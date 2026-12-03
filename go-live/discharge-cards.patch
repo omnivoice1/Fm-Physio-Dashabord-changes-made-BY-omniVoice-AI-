@@ -1,0 +1,345 @@
+diff --git a/index.html b/index.html
+index 103cbe9..fa8d96b 100644
+--- a/index.html
++++ b/index.html
+@@ -546,6 +546,48 @@ body.locked .ml-drawer,body.locked .ml-scrim{display:none !important}
+ .cr-grid{grid-template-columns:1.15fr 1.8fr .9fr .8fr}
+ .dc-grid{grid-template-columns:1.15fr .8fr .95fr 1.1fr 1.2fr}
+ @media (max-width:860px){.cx-grid,.cr-grid,.dc-grid{grid-template-columns:1fr !important}}
++/* Discharged patients — one card per patient + a "Full activity" panel
++   that slides in from the right (3 Dec 2026). Same look as the Meta lead
++   cards, but with its OWN class names (dx-) so neither depends on the
++   other. Every sentence on a card is written in Supabase (view
++   dashboard_discharge_patients) and printed as-is. */
++.dx-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:22px}
++.dx-row{display:block;padding:16px 4px;border-bottom:1px solid var(--line)}
++.dx-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
++.dx-now{font-size:14.5px;font-weight:700;margin:10px 0 12px}
++.dx-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 18px}
++.dx-k{display:block;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
++.dx-v{display:block;font-size:13.5px}
++.dx-hist{margin-top:12px}
++.dx-hist>summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--teal-deep)}
++.dx-steps{list-style:none;margin:10px 0 0;padding:0;border-left:2px solid var(--line)}
++.dx-steps li{padding:6px 0 8px 14px}
++.dx-when{display:inline-block;min-width:128px;font-size:12.5px;color:var(--muted)}
++.dx-line{font-size:13.5px;font-weight:700}
++.dx-run-head{font-size:12.5px;font-weight:800;color:var(--muted);margin:14px 0 0}
++.dx-click{cursor:pointer;border-radius:6px}
++.dx-click:hover{background:var(--surface-3)}
++.dx-scrim{position:fixed;inset:0;z-index:95;background:rgba(20,18,15,.38);display:none}
++.dx-scrim.open{display:block}
++.dx-drawer{position:fixed;top:0;right:0;bottom:0;z-index:96;width:min(620px,100vw);background:var(--surface);color:var(--ink);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(20,18,15,.18);display:flex;flex-direction:column;visibility:hidden;transform:translateX(100%);transition:transform .22s ease,visibility 0s .22s}
++.dx-drawer.open{visibility:visible;transform:none;transition:transform .22s ease,visibility 0s}
++.dx-d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
++.dx-d-body{padding:16px 20px 28px;overflow-y:auto;flex:1}
++.dx-d-body .dx-facts{grid-template-columns:1fr 1fr}
++.dx-d-h{font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:22px 0 2px}
++.dx-step{border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:var(--radius-s);padding:11px 14px 12px;margin-top:10px;background:var(--surface-3)}
++.dx-step.call{border-left-color:var(--teal)}
++.dx-step.text{border-left-color:var(--amber-dot)}
++.dx-step.callback{border-left-color:var(--sage)}
++.dx-step.escalation{border-left-color:var(--red-dot)}
++.dx-step .dx-when{display:block;min-width:0}
++.dx-step .dx-line{display:block;margin-top:2px;font-size:14px}
++.dx-kv{font-size:13px;margin-top:7px}
++.dx-kv b{font-weight:800;color:var(--ink-2)}
++.dx-quote{font-size:13px;margin-top:4px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);white-space:pre-wrap}
++body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
++@media (max-width:1100px){.dx-kpis{grid-template-columns:repeat(3,1fr)}}
++@media (max-width:860px){.dx-facts{grid-template-columns:1fr 1fr}.dx-kpis{grid-template-columns:1fr 1fr}}
+ 
+ /* Team & Performance */
+ .perf-grid{grid-template-columns:1.2fr .52fr .48fr .52fr .62fr .58fr .92fr .68fr .72fr .62fr .78fr;font-size:13px}
+@@ -1371,12 +1413,14 @@ body.locked .app,body.locked .assist-fab,body.locked .assist-panel,body.locked .
+           <button class="btn ovBackBtn" id="ovBackDischargedBtn" data-back-page="discharged" type="button" hidden>← Back to Overview</button>
+         </div>
+         <div class="off-banner" id="dcOffBanner"><b>Discharge engine is OFF in n8n</b> — sequences not running; this list is from historical data.</div>
+-        <div class="kpis kpis-3">
++        <!-- One card per discharged patient (3 Dec 2026). Filled by renderDischargeCards when Supabase answers fn_discharge_patients; hidden otherwise, and the original table below is used. -->
++        <div id="dxWrap" hidden></div>
++        <div class="kpis kpis-3" id="dcOldKpis">
+           <div class="kpi"><div class="k-label">Booked again after discharge</div><div class="k-value num" id="dcBooked">—</div><div class="k-sub" id="dcBookedSub">reactivated patients listed below</div></div>
+           <div class="kpi"><div class="k-label">With open tasks</div><div class="k-value num" id="dcTasks">—</div></div>
+           <div class="kpi"><div class="k-label">Discharge sequence</div><div class="k-value num" style="font-size:25px;margin-top:13px" id="dcSeq">—</div><div class="k-sub" id="dcSeqSub">—</div></div>
+         </div>
+-        <div class="list-card">
++        <div class="list-card" id="dcOldCard">
+           <div class="list-head dc-grid">
+             <span>Patient</span><span>Discharged</span><span>Booked again</span><span>Next appointment</span><span>Open tasks</span>
+           </div>
+@@ -5486,6 +5530,212 @@ function dcIsLive(seqDefs, dcSeq, dischargedCompleted){
+    "No data yet" even though the view rows were fetched. */
+ var JOURNEY_ROWS = null;
+ 
++/* ============ DISCHARGED PATIENTS — one card per patient, from Supabase (3 Dec 2026) ============
++   When the Supabase function fn_discharge_patients answers (owner +
++   admin logins), the page shows ONE CARD PER DISCHARGED PATIENT taken
++   from the view dashboard_discharge_patients: what is happening now,
++   whether we reached them, whether they booked again, who it was passed
++   to, and every step in order (each call with its summary, each text,
++   each callback request, each hand-off to a person). Every sentence is
++   the text Supabase wrote — the dashboard adds only the small labels.
++   The "Full activity" button, or a click anywhere on the card's top
++   line, opens the same history as a panel from the right.
++   Failure-safe: if the function is missing, refuses, errors or returns
++   no rows, DX_ROWS stays null and the original table (DC_ROWS, below)
++   is shown exactly as before. Own names (dx / DX) throughout — nothing
++   here touches the Meta lead cards. */
++var DX_ROWS = null;       /* published by applyLiveData */
++var DX_OPEN = {};         /* "Step by step" lists left open — survives the 5-minute auto-refresh */
++var DX_DRAWER = null;     /* key of the patient whose Full activity panel is open */
++var dxShowN = 60;
++var DX_TAG = {"Booked again":"green", "In AI follow-up":"green", "Needs a human call":"red", "Spoke to patient":"amber", "No answer so far":"amber", "Not contacted":"blue", "Do not contact":"dnc", "Follow-up paused":"blue", "Follow-up stopped":"blue"};
++function dxKey(r){ return String(r.ghl_contact_id || r.contact_id || ""); }
++function dxDay(r){ return String(r.latest_run_at || r.last_activity_at || "").slice(0,10); }
++function dxRows(){
++  return (DX_ROWS || []).filter(function(r){ return inRange(dxDay(r)); })
++    .sort(function(a, b){ var x = String(a.last_activity_at || ""), y = String(b.last_activity_at || ""); return x < y ? 1 : (x > y ? -1 : 0); });
++}
++function dxFind(key){ var f = null; (DX_ROWS || []).forEach(function(r){ if (dxKey(r) === key) f = r; }); return f; }
++function dxSub(r){
++  var sub = [], d = String(r.discharged_on || "").slice(0,10);
++  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) sub.push("Discharged " + fmtISO(d));
++  if (r.physio_name) sub.push("Physio: " + escHtml(r.physio_name));
++  if ((r.run_count || 0) > 1) sub.push(r.run_count + " follow-ups for this patient");
++  return sub;
++}
++function dxNameHtml(r){
++  var nm = escHtml(r.patient_name || "Patient");
++  return r.contact_id != null
++    ? '<button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+escHtml(String(r.contact_id))+'">'+nm+'</button>'
++    : '<span class="cell-main">'+nm+'</span>';
++}
++function dxFactsHtml(r){
++  function f(k, v){ return '<div><span class="dx-k">'+k+'</span><span class="dx-v">'+escHtml(v || "—")+'</span></div>'; }
++  return '<div class="dx-facts">'
++    + f("Contacted", (r.contacted || "") + (r.contact_summary ? " – " + r.contact_summary : ""))
++    + f("Picked up the call", r.picked_up)
++    + f("Replied", r.replied)
++    + f("Booked again", r.booked_again)
++    + f("Passed to", r.escalated_to)
++    + f("Next step", r.next_step)
++    + '</div>';
++}
++function dxStepsHtml(items){
++  return '<ol class="dx-steps">' + (items || []).map(function(t){
++    return '<li><span class="dx-when">'+escHtml(t.when_uk || "")+'</span><span class="dx-line">'+escHtml(t.line || "")+'</span>'
++      + (t.detail ? '<div class="cell-sub" style="margin-top:3px">'+escHtml(t.detail)+'</div>' : '')
++      + (t.then ? '<div class="cell-sub" style="margin-top:3px">→ '+escHtml(t.then)+'</div>' : '')
++      + '</li>';
++  }).join("") + '</ol>';
++}
++/* The timeline split into follow-ups: the newest follow-up first, then
++   the earlier ones, then anything recorded before follow-ups were
++   numbered (run 0 — calls from the earlier engine, or "not called"). */
++function dxRuns(r){
++  var all = Array.isArray(r.timeline) ? r.timeline : [], byNo = {};
++  all.forEach(function(t){ var k = Number(t.run_no) || 0; (byNo[k] = byNo[k] || []).push(t); });
++  var nos = Object.keys(byNo).map(Number).sort(function(a, b){ return b - a; });
++  return { all: all, byNo: byNo, nos: nos, latest: nos.length ? byNo[nos[0]] : [] };
++}
++function dxRunTitle(k, g){
++  if (g.nos.length <= 1) return "Full activity";
++  if (k === g.nos[0]) return k === 0 ? "Activity" : "Latest follow-up";
++  return k === 0 ? "Earlier activity" : "Earlier follow-up " + k;
++}
++function renderDischargeCards(wrap){
++  var rows = dxRows(), n = {};
++  rows.forEach(function(r){ var k = r.status || "—"; n[k] = (n[k] || 0) + 1; });
++  var kpis = [
++    {l:"Discharged patients", v:rows.length},
++    {l:"Booked again", v:n["Booked again"] || 0},
++    {l:"In AI follow-up", v:n["In AI follow-up"] || 0},
++    {l:"Needs a human call", v:n["Needs a human call"] || 0},
++    {l:"Spoke to patient", v:n["Spoke to patient"] || 0},
++    {l:"Not contacted", v:n["Not contacted"] || 0}
++  ];
++  var head = '<div class="dx-kpis">' + kpis.map(function(k){ return '<div class="kpi"><div class="k-label">'+k.l+'</div><div class="k-value num">'+k.v+'</div></div>'; }).join("") + '</div>';
++  var list;
++  if (!rows.length){
++    list = '<div class="empty-note">No discharged patients in this date range.</div>';
++  } else {
++    list = rows.slice(0, dxShowN).map(function(r){
++      var key = dxKey(r), g = dxRuns(r);
++      var earlierCount = g.all.length - g.latest.length;
++      var earlierHtml = g.nos.slice(1).map(function(k){
++        return '<div class="dx-run-head">'+dxRunTitle(k, g)+'</div>' + dxStepsHtml(g.byNo[k]);
++      }).join("");
++      return '<div class="dx-row">'
++        + '<div class="dx-top dx-click" data-dx-open="'+escHtml(key)+'" role="button" tabindex="0" title="Open full activity"><div>'+dxNameHtml(r)+(r.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+dxSub(r).join(" · ")+'</div></div>'
++        + '<div style="display:flex;align-items:center;gap:10px"><span class="tag '+(DX_TAG[r.status] || "blue")+'">'+escHtml(r.status || "")+'</span><button class="btn small" type="button" data-dx-open="'+escHtml(key)+'">Full activity</button></div></div>'
++        + '<div class="dx-now">'+escHtml(r.whats_happening || "")+'</div>'
++        + dxFactsHtml(r)
++        + '<details class="dx-hist" data-dx="'+escHtml(key)+'"'+(DX_OPEN[key] ? " open" : "")+'><summary>Step by step ('+g.latest.length+(earlierCount ? " + " + earlierCount + " earlier" : "")+')</summary>'
++        + dxStepsHtml(g.latest) + earlierHtml + '</details>'
++        + '</div>';
++    }).join("")
++    + (rows.length > dxShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + Math.min(dxShowN, rows.length) + ' of ' + rows.length + '</span> <button class="btn" id="dxMore">Load more · ' + (rows.length - dxShowN) + ' left</button></div>' : '');
++  }
++  wrap.innerHTML = head + '<div class="list-card"><div style="padding:16px 4px 4px"><h3 style="font-size:18px">Discharged patients — '+rows.length+'</h3><p class="nb-note" style="margin-top:6px">Latest activity first · '+rangeText()+'. The wording on each patient is the text held in Supabase. Open “Full activity” for every call, text and hand-off.</p></div>' + list + '</div>';
++  bindPatientClicks(wrap);
++  var more = document.getElementById("dxMore");
++  if (more) more.addEventListener("click", function(){ dxShowN += 60; renderDischarged(); });
++  /* toggle does not bubble — one capture listener on the wrap, bound once. */
++  if (!wrap.dxBound && wrap.addEventListener){
++    wrap.dxBound = true;
++    wrap.addEventListener("toggle", function(ev){
++      var d = ev.target; if (!d || !d.getAttribute) return;
++      var k = d.getAttribute("data-dx"); if (!k) return;
++      if (d.open) DX_OPEN[k] = 1; else delete DX_OPEN[k];
++    }, true);
++  }
++}
++/* "Full activity" panel — every step for one discharged patient: each
++   call (how it ended, how long, the call summary), each text, each
++   callback request (and whether the callback was made), each hand-off
++   to a person (why, and the staff task), and how each follow-up ended.
++   All sentences are the Supabase timeline text; only the small labels
++   are written here. Times are UK time, as Supabase writes them. */
++function dxKv(label, value){ return value ? '<div class="dx-kv"><b>'+label+':</b> '+escHtml(value)+'</div>' : ''; }
++function dxQuote(label, value){ return value ? '<div class="dx-kv"><b>'+label+':</b><div class="dx-quote">'+escHtml(value)+'</div></div>' : ''; }
++function dxStepCard(t){
++  var ty = String(t.type || ""), extra = "";
++  if (ty === "call") extra = dxKv("How it ended", t.ended) + dxKv("Length of the call", t.talk_time) + dxQuote("Call summary", t.detail) + dxKv("What happened next", t.then);
++  else if (ty === "text") extra = dxQuote("Text we sent", t.detail) + dxKv("What happened next", t.then);
++  else if (ty === "callback") extra = dxKv("What happened next", t.then);
++  else if (ty === "escalation") extra = dxKv("Why", t.detail) + dxKv("Task", t.then);
++  else extra = dxKv("Detail", t.detail) + dxKv("Then", t.then);
++  return '<div class="dx-step '+escHtml(ty)+'"><span class="dx-when">'+escHtml(t.when_uk || "")+'</span><span class="dx-line">'+escHtml(t.line || "")+'</span>'+extra+'</div>';
++}
++function dxEnsureDrawer(){
++  var d = document.getElementById("dxDrawer");
++  if (d) return d;
++  var sc = document.createElement("div"); sc.className = "dx-scrim"; sc.id = "dxScrim";
++  d = document.createElement("aside"); d.className = "dx-drawer"; d.id = "dxDrawer";
++  d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Discharged patient full activity");
++  d.innerHTML = '<div class="dx-d-head" id="dxDrawerHead"></div><div class="dx-d-body" id="dxDrawerBody"></div>';
++  document.body.appendChild(sc); document.body.appendChild(d);
++  sc.addEventListener("click", closeDischargeDrawer);
++  d.addEventListener("click", function(ev){
++    var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
++    if (t.closest("[data-dx-close]")){ closeDischargeDrawer(); return; }
++    if (t.closest("[data-patient-link]")) closeDischargeDrawer();
++  });
++  return d;
++}
++function renderDischargeDrawer(){
++  if (!DX_DRAWER) return;
++  var r = dxFind(DX_DRAWER);
++  if (!r){ closeDischargeDrawer(); return; }
++  dxEnsureDrawer();
++  var head = document.getElementById("dxDrawerHead"), body = document.getElementById("dxDrawerBody");
++  var keep = body.scrollTop, g = dxRuns(r);
++  head.innerHTML = '<div><div class="cell-main" style="font-size:18px">'+escHtml(r.patient_name || "Patient")+(r.test_mode ? ' <span class="tag amber">Test</span>' : '')+'</div>'
++    + '<div class="cell-sub" style="margin-top:3px">'+dxSub(r).join(" · ")+'</div>'
++    + '<div style="margin-top:8px"><span class="tag '+(DX_TAG[r.status] || "blue")+'">'+escHtml(r.status || "")+'</span></div></div>'
++    + '<button class="btn small" type="button" data-dx-close="1">Close</button>';
++  var steps = g.nos.map(function(k){
++    return '<div class="dx-d-h">'+dxRunTitle(k, g)+' · '+g.byNo[k].length+(g.byNo[k].length === 1 ? ' step' : ' steps')+'</div>' + g.byNo[k].map(dxStepCard).join("");
++  }).join("");
++  body.innerHTML = '<div class="dx-now" style="margin-top:0">'+escHtml(r.whats_happening || "")+'</div>'
++    + dxFactsHtml(r)
++    + (r.contact_id != null ? '<div style="margin-top:14px"><button class="btn small" type="button" data-patient-link="'+escHtml(String(r.contact_id))+'">Open patient profile</button></div>' : '')
++    + (steps || '<div class="empty-note">No activity recorded yet.</div>')
++    + '<p class="nb-note" style="margin:18px 0 0">Times are UK time. The wording is the same text held in Supabase.</p>';
++  bindPatientClicks(body);
++  body.scrollTop = keep;
++}
++function openDischargeDrawer(key){
++  if (!dxFind(key)) return;
++  var fresh = (DX_DRAWER !== key);
++  DX_DRAWER = key;
++  var d = dxEnsureDrawer();
++  renderDischargeDrawer();
++  if (fresh) document.getElementById("dxDrawerBody").scrollTop = 0;
++  d.classList.add("open");
++  document.getElementById("dxScrim").classList.add("open");
++}
++function closeDischargeDrawer(){
++  DX_DRAWER = null;
++  var d = document.getElementById("dxDrawer"), sc = document.getElementById("dxScrim");
++  if (d) d.classList.remove("open");
++  if (sc) sc.classList.remove("open");
++}
++/* One delegated listener for every "open full activity" control, so it
++   survives each re-render. A click on the patient-name link keeps its
++   own job (patient profile) and does not open the panel. */
++document.addEventListener("click", function(ev){
++  var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
++  var o = t.closest("[data-dx-open]"); if (!o) return;
++  if (t.closest("[data-patient-link]")) return;
++  openDischargeDrawer(o.getAttribute("data-dx-open"));
++});
++document.addEventListener("keydown", function(ev){
++  if (ev.key === "Escape" && DX_DRAWER){ closeDischargeDrawer(); return; }
++  if (ev.key !== "Enter") return;
++  var t = ev.target; if (!t || !t.getAttribute || !t.hasAttribute("data-dx-open") || t.tagName === "BUTTON") return;
++  ev.preventDefault(); openDischargeDrawer(t.getAttribute("data-dx-open"));
++});
++
+ function renderDischarged(){
+   var el = document.getElementById("dcList"); if(!el) return;
+   /* OFF banner follows the live data (1 Dec 2026): hidden as soon as
+@@ -5493,6 +5743,17 @@ function renderDischarged(){
+      purely historical / QA. DC_LIVE is published by applyLiveData. */
+   var offB = document.getElementById("dcOffBanner");
+   if (offB) offB.hidden = !!DC_LIVE;
++  /* Cards mode (3 Dec 2026): when Supabase supplied the per-patient rows
++     the cards replace the original KPI row, table and footnote; with no
++     rows everything below runs exactly as it always did. */
++  var dxWrap = document.getElementById("dxWrap"), dxOn = !!(DX_ROWS && DX_ROWS.length && dxWrap);
++  var dxOldK = document.getElementById("dcOldKpis"), dxOldC = document.getElementById("dcOldCard"), dxOldF = document.getElementById("dcFoot");
++  if (dxWrap) dxWrap.hidden = !dxOn;
++  if (dxOldK) dxOldK.hidden = dxOn;
++  if (dxOldC) dxOldC.hidden = dxOn;
++  if (dxOldF) dxOldF.hidden = dxOn;
++  if (dxOn){ renderDischargeCards(dxWrap); if (DX_DRAWER) renderDischargeDrawer(); return; }
++  if (DX_DRAWER) closeDischargeDrawer();
+   var rows = DC_ROWS.filter(function(r){ return inRange(r.rebookISO); });
+   document.getElementById("dcBooked").textContent = rows.filter(function(r){ return r.rebooked; }).length;
+   document.getElementById("dcTasks").textContent = rows.filter(function(r){ return r.tasks.length; }).length;
+@@ -7788,7 +8049,30 @@ function fetchAll(){
+     gated(["my-patients","my-tasks"], function(){ return fetchMyWork(); }, function(d){ lists.myPatientIds = d.ids || []; lists.myContacts = d.contacts || []; lists.myTasks = d.tasks || []; }),
+     /* Same gate as fetchMyWork: the named list replaces what fetchMyWork's
+        tasks used to feed (My Tasks, the bell, the Overview tiles). */
+-    gated(["my-patients","my-tasks"], function(){ return fetchMyNamedTasks(); }, function(d){ lists.myNamedTasks = null; lists.myNamedContacts = []; })
++    gated(["my-patients","my-tasks"], function(){ return fetchMyNamedTasks(); }, function(d){ lists.myNamedTasks = null; lists.myNamedContacts = []; }),
++    /* Discharged patients as cards (3 Dec 2026) — one row per patient
++       from the Supabase function fn_discharge_patients (it reads the
++       view dashboard_discharge_patients and answers owner + admin
++       logins only). Failure-safe: a missing function, a refusal or any
++       error leaves lists.dischargeRows null, and the Discharged page
++       keeps its original table — nothing else on the page changes. */
++    gated(["discharged"], function(){
++      if (!(ACCESS.isOwner || ACCESS.role === "admin")){ lists.dischargeRows = null; return Promise.resolve(); }
++      var DX_COLS = "contact_id,ghl_contact_id,patient_name,physio_name,test_mode,discharged_on,run_count,latest_run_at,last_activity_at,calls_made,calls_answered,texts_sent,status,whats_happening,contacted,contact_count,contact_summary,picked_up,replied,booked_again,escalated_to,next_step,timeline";
++      var dxOut = [];
++      function dxNext(from){
++        return sb.rpc("fn_discharge_patients").select(DX_COLS).order("ghl_contact_id", { ascending: true }).range(from, from + 499).then(function(r){
++          if (r.error) throw r.error;
++          var d = r.data || [];
++          dxOut = dxOut.concat(d);
++          if (d.length === 500) return dxNext(from + 500);
++          return dxOut;
++        });
++      }
++      var dxJob;
++      try { dxJob = dxNext(0); } catch(e){ lists.dischargeRows = null; return Promise.resolve(); }
++      return dxJob.then(function(rows){ lists.dischargeRows = rows; }).catch(function(){ lists.dischargeRows = null; });
++    }, function(d){ lists.dischargeRows = null; })
+   ];
+   return Promise.all(jobs.concat(listJobs)).then(function(){
+     /* Per-practitioner totals (exact counts) */
+@@ -9130,6 +9414,11 @@ function applyLiveData(data){
+   DC_SEQ_SUB = dcSeq.length ? ("DISCHARGE_RETRY · " + dcSeq.length + " sequence" + (dcSeq.length === 1 ? "" : "s")) : "No discharge sequence";
+   var dcRbN = DC_ROWS.filter(function(r){ return r.rebooked; }).length;
+   DC_BOOKED_SUB = dcRbN + " of " + DC_ROWS.length + " discharged";
++  /* Discharged patients as cards (3 Dec 2026): the per-patient rows
++     Supabase wrote (fn_discharge_patients). Null when the function is
++     missing, refused, or returned nothing — the page then renders the
++     original table from DC_ROWS above. */
++  DX_ROWS = (Array.isArray(lists.dischargeRows) && lists.dischargeRows.length) ? lists.dischargeRows : null;
+   /* Publish the journey rows for the Payments page renderer (global —
+      it cannot see this script's LIVE object). */
+   JOURNEY_ROWS = lists.journey || null;

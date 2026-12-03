@@ -101,3 +101,12 @@ These are not needed to put the page live, but belong to the same change:
 - No reassign button. The name comes from Supabase only.
 - "Passed to Stuart" and "Passed to Admin" still close the task, as before.
 - Tasks created before naming existed have no name. They are placed exactly as before.
+
+## 11. Added later: Discharged Patients as cards (3 Dec 2026)
+
+The Discharged Patients page can show one card per patient with a "Full activity" side panel, the same way the Meta leads page works.
+
+- **Supabase first:** run `discharge-sql/setup.sql` (see `discharge-sql/README.md`). Until it is run, the page keeps its original table, so the order does not matter for safety.
+- **The page:** `go-live/discharge-cards.patch` holds this change on its own. It goes on top of the follow-the-name change (apply `follow-the-name.patch` first). Both were checked against the real dashboard file as it stood on 3 Dec.
+- **Ready file:** `go-live/index.follow-the-name-plus-discharge.html` is the real dashboard page with both changes and without the Meta leads work. Use it the same way as "Way A" above, instead of the follow-the-name-only file, if you want both at once.
+- **Undo:** revert the page commit; `discharge-sql/undo.sql` removes the Supabase view and function.

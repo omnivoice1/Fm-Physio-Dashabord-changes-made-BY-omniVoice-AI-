@@ -25,6 +25,10 @@ Supabase now writes a person's name on every new task. The changed page follows 
 
 Until the Supabase permission block has been run, point 1 has no effect: the page keeps showing the previous list.
 
+## Discharged Patients as cards (3 Dec 2026)
+
+The Discharged Patients page shows one card per discharged patient with a "Full activity" side panel (every call with its summary, every text, callback requests, hand-offs to staff). It needs the Supabase view in [`discharge-sql/`](discharge-sql/README.md). Until that is installed the page shows its original table.
+
 ## Putting it on the live dashboard
 
 See [`go-live/GO-LIVE.md`](go-live/GO-LIVE.md): what is already live, the exact steps, the checks, and the undo.
