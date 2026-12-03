@@ -1,8 +1,8 @@
 diff --git a/index.html b/index.html
-index 103cbe9..fa8d96b 100644
+index 103cbe9..f902d18 100644
 --- a/index.html
 +++ b/index.html
-@@ -546,6 +546,48 @@ body.locked .ml-drawer,body.locked .ml-scrim{display:none !important}
+@@ -546,6 +546,51 @@ body.locked .ml-drawer,body.locked .ml-scrim{display:none !important}
  .cr-grid{grid-template-columns:1.15fr 1.8fr .9fr .8fr}
  .dc-grid{grid-template-columns:1.15fr .8fr .95fr 1.1fr 1.2fr}
  @media (max-width:860px){.cx-grid,.cr-grid,.dc-grid{grid-template-columns:1fr !important}}
@@ -25,8 +25,11 @@ index 103cbe9..fa8d96b 100644
 +.dx-when{display:inline-block;min-width:128px;font-size:12.5px;color:var(--muted)}
 +.dx-line{font-size:13.5px;font-weight:700}
 +.dx-run-head{font-size:12.5px;font-weight:800;color:var(--muted);margin:14px 0 0}
-+.dx-click{cursor:pointer;border-radius:6px}
++.dx-click{cursor:pointer}
 +.dx-click:hover{background:var(--surface-3)}
++.dx-row.dx-click{padding-left:12px;padding-right:12px;margin:0 -8px;border-radius:8px}
++.dx-row .dx-hist,.dx-row .dx-hist *{cursor:auto}
++.dx-row .dx-hist>summary{cursor:pointer}
 +.dx-scrim{position:fixed;inset:0;z-index:95;background:rgba(20,18,15,.38);display:none}
 +.dx-scrim.open{display:block}
 +.dx-drawer{position:fixed;top:0;right:0;bottom:0;z-index:96;width:min(620px,100vw);background:var(--surface);color:var(--ink);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(20,18,15,.18);display:flex;flex-direction:column;visibility:hidden;transform:translateX(100%);transition:transform .22s ease,visibility 0s .22s}
@@ -51,7 +54,7 @@ index 103cbe9..fa8d96b 100644
  
  /* Team & Performance */
  .perf-grid{grid-template-columns:1.2fr .52fr .48fr .52fr .62fr .58fr .92fr .68fr .72fr .62fr .78fr;font-size:13px}
-@@ -1371,12 +1413,14 @@ body.locked .app,body.locked .assist-fab,body.locked .assist-panel,body.locked .
+@@ -1371,12 +1416,14 @@ body.locked .app,body.locked .assist-fab,body.locked .assist-panel,body.locked .
            <button class="btn ovBackBtn" id="ovBackDischargedBtn" data-back-page="discharged" type="button" hidden>← Back to Overview</button>
          </div>
          <div class="off-banner" id="dcOffBanner"><b>Discharge engine is OFF in n8n</b> — sequences not running; this list is from historical data.</div>
@@ -68,7 +71,7 @@ index 103cbe9..fa8d96b 100644
            <div class="list-head dc-grid">
              <span>Patient</span><span>Discharged</span><span>Booked again</span><span>Next appointment</span><span>Open tasks</span>
            </div>
-@@ -5486,6 +5530,212 @@ function dcIsLive(seqDefs, dcSeq, dischargedCompleted){
+@@ -5486,6 +5533,216 @@ function dcIsLive(seqDefs, dcSeq, dischargedCompleted){
     "No data yet" even though the view rows were fetched. */
  var JOURNEY_ROWS = null;
  
@@ -166,8 +169,11 @@ index 103cbe9..fa8d96b 100644
 +      var earlierHtml = g.nos.slice(1).map(function(k){
 +        return '<div class="dx-run-head">'+dxRunTitle(k, g)+'</div>' + dxStepsHtml(g.byNo[k]);
 +      }).join("");
-+      return '<div class="dx-row">'
-+        + '<div class="dx-top dx-click" data-dx-open="'+escHtml(key)+'" role="button" tabindex="0" title="Open full activity"><div>'+dxNameHtml(r)+(r.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+dxSub(r).join(" · ")+'</div></div>'
++      /* The whole card opens the Full activity panel. Two things inside
++         it keep their own job: the patient's name opens the patient
++         profile, and "Step by step" opens and closes in place. */
++      return '<div class="dx-row dx-click" data-dx-open="'+escHtml(key)+'" role="button" tabindex="0" title="Open full activity">'
++        + '<div class="dx-top"><div>'+dxNameHtml(r)+(r.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+dxSub(r).join(" · ")+'</div></div>'
 +        + '<div style="display:flex;align-items:center;gap:10px"><span class="tag '+(DX_TAG[r.status] || "blue")+'">'+escHtml(r.status || "")+'</span><button class="btn small" type="button" data-dx-open="'+escHtml(key)+'">Full activity</button></div></div>'
 +        + '<div class="dx-now">'+escHtml(r.whats_happening || "")+'</div>'
 +        + dxFactsHtml(r)
@@ -268,7 +274,8 @@ index 103cbe9..fa8d96b 100644
 +document.addEventListener("click", function(ev){
 +  var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
 +  var o = t.closest("[data-dx-open]"); if (!o) return;
-+  if (t.closest("[data-patient-link]")) return;
++  if (t.closest("[data-patient-link]")) return;      /* the name -> patient profile */
++  if (t.closest("details.dx-hist")) return;          /* Step by step -> opens / closes in place */
 +  openDischargeDrawer(o.getAttribute("data-dx-open"));
 +});
 +document.addEventListener("keydown", function(ev){
@@ -281,7 +288,7 @@ index 103cbe9..fa8d96b 100644
  function renderDischarged(){
    var el = document.getElementById("dcList"); if(!el) return;
    /* OFF banner follows the live data (1 Dec 2026): hidden as soon as
-@@ -5493,6 +5743,17 @@ function renderDischarged(){
+@@ -5493,6 +5750,17 @@ function renderDischarged(){
       purely historical / QA. DC_LIVE is published by applyLiveData. */
    var offB = document.getElementById("dcOffBanner");
    if (offB) offB.hidden = !!DC_LIVE;
@@ -299,7 +306,7 @@ index 103cbe9..fa8d96b 100644
    var rows = DC_ROWS.filter(function(r){ return inRange(r.rebookISO); });
    document.getElementById("dcBooked").textContent = rows.filter(function(r){ return r.rebooked; }).length;
    document.getElementById("dcTasks").textContent = rows.filter(function(r){ return r.tasks.length; }).length;
-@@ -7788,7 +8049,30 @@ function fetchAll(){
+@@ -7788,7 +8056,30 @@ function fetchAll(){
      gated(["my-patients","my-tasks"], function(){ return fetchMyWork(); }, function(d){ lists.myPatientIds = d.ids || []; lists.myContacts = d.contacts || []; lists.myTasks = d.tasks || []; }),
      /* Same gate as fetchMyWork: the named list replaces what fetchMyWork's
         tasks used to feed (My Tasks, the bell, the Overview tiles). */
@@ -331,7 +338,7 @@ index 103cbe9..fa8d96b 100644
    ];
    return Promise.all(jobs.concat(listJobs)).then(function(){
      /* Per-practitioner totals (exact counts) */
-@@ -9130,6 +9414,11 @@ function applyLiveData(data){
+@@ -9130,6 +9421,11 @@ function applyLiveData(data){
    DC_SEQ_SUB = dcSeq.length ? ("DISCHARGE_RETRY · " + dcSeq.length + " sequence" + (dcSeq.length === 1 ? "" : "s")) : "No discharge sequence";
    var dcRbN = DC_ROWS.filter(function(r){ return r.rebooked; }).length;
    DC_BOOKED_SUB = dcRbN + " of " + DC_ROWS.length + " discharged";
