@@ -449,6 +449,22 @@ h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:600;line-height:1.15;m
 .enq-nb-grid{grid-template-columns:1.25fr 1.7fr .85fr auto}
 .enq-bk-grid{grid-template-columns:1.25fr 1.9fr .9fr}
 @media (max-width:860px){.enq-nb-grid,.enq-bk-grid{grid-template-columns:1fr !important}}
+/* Meta speed-to-lead — one card per lead. Every sentence on the card is
+   written in Supabase (view dashboard_meta_stl_leads) and printed as-is. */
+.ml-row{display:block;padding:16px 4px;border-bottom:1px solid var(--line)}
+.ml-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.ml-now{font-size:14.5px;font-weight:700;margin:10px 0 12px}
+.ml-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 18px}
+.ml-k{display:block;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.ml-v{display:block;font-size:13.5px}
+.ml-hist{margin-top:12px}
+.ml-hist>summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--teal-deep)}
+.ml-steps{list-style:none;margin:10px 0 0;padding:0;border-left:2px solid var(--line)}
+.ml-steps li{padding:6px 0 8px 14px}
+.ml-when{display:inline-block;min-width:128px;font-size:12.5px;color:var(--muted)}
+.ml-line{font-size:13.5px;font-weight:700}
+.ml-enq-head{font-size:12.5px;font-weight:800;color:var(--muted);margin:14px 0 0}
+@media (max-width:860px){.ml-facts{grid-template-columns:1fr 1fr}}
 
 /* Enquiries not booked */
 .nb-note{font-size:13px;color:var(--muted);margin:0 0 14px}
@@ -4311,7 +4327,18 @@ function adminDoneRowHTML(a, kind){
    Retell voice = after-hours, or reactivation when the summary is a follow-up / check-in).
    There is no ad-source column, so Google ads carries NO numbers — it
    lives in Google Ads. Referrals are different:
-   they live in Supabase (public.referrals) and are shown from REFERRALS below. */
+   they live in Supabase (public.referrals) and are shown from REFERRALS below.
+   Meta speed-to-lead (3 Dec 2026): when the Supabase function
+   fn_meta_stl_leads answers (owner + admin logins), Meta rows are ONE
+   ROW PER LEAD taken from the view dashboard_meta_stl_leads, and every
+   sentence shown for a lead is the text Supabase wrote (whats_happening,
+   contact_summary, picked_up, replied, escalated_to, timeline) — the
+   dashboard adds no wording of its own. Interactions that belong to a
+   Meta lead (Mona's calls, her texts, the lead's replies, her pre-call
+   checks) are then left out of the other sources, and other agents'
+   internal pre-call check rows (provider "assistant") are no longer
+   shown as Meta. If the function is missing or refuses, nothing changes:
+   the old interaction-based rows are used. */
 var ENQ_SOURCES = [
   {key:"afterhours", name:"AI after-hours calls", role:"Inbound Voice Agent", via:"Retell · voice, inbound", sub:"Inbound Voice Agent · Retell"},
   {key:"chat", name:"AI chat assistant", role:"Inbound Chat Agent", via:"Vapi · web", sub:"Inbound Chat Agent · Vapi"},
@@ -4401,7 +4428,12 @@ function enqLostReason(e){
   if(/too expensive|can't afford|cannot afford|couldn't afford/.test(t)) return "Price";
   return null;
 }
+/* Meta lead rows carry the Supabase lead record on e.lead. */
+var ML_BUCKET = {"In AI follow-up":"ai", "Needs a human call":"human", "Do not contact":"dnc", "Spoke to lead":"lost", "Booked by AI":"ai"};
+var ML_TAG = {"In AI follow-up":"green", "Needs a human call":"red", "Do not contact":"dnc", "Spoke to lead":"amber", "Booked by AI":"green"};
+function enqName(e){ return e.lead ? (e.lead.patient_name || "Name not given") : enqPatient(e.pid).name; }
 function enqBucket(e){
+  if (e.lead) return ML_BUCKET[e.lead.status] || "human";
   var p = enqPatient(e.pid);
   var oc = (e.outcome||"").toLowerCase(), rs = (e.reason||"").toLowerCase();
   if(p.dnc || oc.indexOf("do not call")!==-1) return "dnc";
@@ -4410,10 +4442,12 @@ function enqBucket(e){
   return "ai";
 }
 function enqAttempts(e){
+  if (e.lead) return escHtml(e.lead.contact_summary || "\u2014");
   var m = /(\d+)\s*(?:times|attempts)/i.exec(e.reason||"");
   return m ? m[1] : "—";
 }
 function enqLastContact(e){
+  if (e.lead) return escHtml(e.lastContactLabel || "Not contacted yet");
   var d = Math.round((new Date(TODAY_ISO+"T12:00:00") - new Date(e.date+"T12:00:00"))/86400000);
   if(d<=0) return "Today";
   if(d===1) return "Yesterday";
@@ -4421,6 +4455,7 @@ function enqLastContact(e){
   return fmtISO(e.date);
 }
 function enqTopic(e){
+  if (e.lead) return e.lead.enquired_about || "\u2014";
   var t = ((e.outcome||"")+" "+(e.reason||"")).toLowerCase();
   if(t.indexOf("shoulder")!==-1) return "Shoulder";
   if(t.indexOf("shockwave")!==-1) return "Shockwave treatment";
@@ -4477,7 +4512,7 @@ function renderNotBooked(tabbed){
         var p = enqPatient(e.pid);
         var s = enqSourceDef(e.src);
         return '<div class="list-row nb-t-grid">'
-          + '<div><button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(p.name)+'</button><div class="cell-sub">'+fmtISO(e.date)+'</div></div>'
+          + '<div>'+(e.lead && !e.pid ? '<span class="cell-main">'+escHtml(enqName(e))+'</span>' : '<button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(e.lead ? enqName(e) : p.name)+'</button>')+(e.lead && e.lead.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+fmtISO(e.date)+'</div></div>'
           + '<div style="font-weight:600;font-size:13.5px">'+(s ? s.name : escHtml(e.src))+'</div>'
           + '<div style="font-size:13.5px">'+escHtml(enqTopic(e))+'</div>'
           + '<div class="num" style="font-weight:700">'+enqAttempts(e)+'</div>'
@@ -4713,6 +4748,7 @@ function renderEnqLevel2(){
       + '<div class="empty-state"><div class="big">No data yet</div></div>';
     return;
   }
+  if(enqSrc==="mastl" && window.META_LEADS_ON){ renderMetaLeads(wrap, s, tabLabel); return; }
   var rows = enqFiltered(enqSrc);
   var bookedRows = rows.filter(function(e){ return e.booked; });
   var nbRows = rows.filter(function(e){ return !e.booked; });
@@ -4762,6 +4798,94 @@ function renderEnqLevel2(){
   /* "Booked via admin task" clicks are handled by the delegated
      save-control listener in the live-data script — bound once on
      document, so they survive every re-render of this drill-down. */
+}
+
+/* Meta speed-to-lead drill-down — one card per lead (3 Dec 2026).
+   Every sentence is the Supabase text, printed as-is: the top line is
+   whats_happening; the four facts are contacted + contact_summary,
+   picked_up, replied and escalated_to; "Step by step" prints the
+   timeline lines in order (line, when_uk, detail, then). The latest
+   enquiry is listed first; earlier enquiries from the same person sit
+   underneath it. Open/closed state of each history survives the
+   5-minute auto-refresh (ML_OPEN). */
+var ML_OPEN = {};
+var mlShowN = 60;
+function mlStepsHtml(items){
+  return '<ol class="ml-steps">' + items.map(function(t){
+    return '<li><span class="ml-when">'+escHtml(t.when_uk || "")+'</span><span class="ml-line">'+escHtml(t.line || "")+'</span>'
+      + (t.detail ? '<div class="cell-sub" style="margin-top:3px">'+escHtml(t.detail)+'</div>' : '')
+      + (t.then ? '<div class="cell-sub" style="margin-top:3px">\u2192 '+escHtml(t.then)+'</div>' : '')
+      + '</li>';
+  }).join("") + '</ol>';
+}
+function renderMetaLeads(wrap, s, tabLabel){
+  var rows = enqFiltered("mastl").slice().sort(function(a, b){ var x = a.ts || "", y = b.ts || ""; return x < y ? 1 : (x > y ? -1 : 0); });
+  var n = {};
+  rows.forEach(function(e){ var k = e.lead.status || "\u2014"; n[k] = (n[k] || 0) + 1; });
+  var kpis = [
+    {l:"Leads", v:rows.length},
+    {l:"Booked by AI", v:n["Booked by AI"] || 0},
+    {l:"In AI follow-up", v:n["In AI follow-up"] || 0},
+    {l:"Needs a human call", v:n["Needs a human call"] || 0},
+    {l:"Spoke to lead", v:n["Spoke to lead"] || 0},
+    {l:"Do not contact", v:n["Do not contact"] || 0}
+  ];
+  var head = '<div class="page-head"><div><h2 style="font-size:24px">'+s.name+'</h2><p>Mona \u00b7 calls and texts \u00b7 one row per lead \u2014 '+tabLabel.toLowerCase()+' \u00b7 '+rangeText()+'</p></div></div>'
+    + '<div class="kpis-6">' + kpis.map(function(k){ return '<div class="kpi"><div class="k-label">'+k.l+'</div><div class="k-value num">'+k.v+'</div></div>'; }).join("") + '</div>';
+  var list;
+  if(!rows.length){
+    list = '<div class="empty-note">No Meta leads in this date range.</div>';
+  } else {
+    list = rows.slice(0, mlShowN).map(function(e){
+      var l = e.lead;
+      var all = Array.isArray(l.timeline) ? l.timeline : [];
+      var latestNo = l.enquiry_count || 1;
+      var latest = all.filter(function(t){ return (t.enquiry_no || 1) === latestNo; });
+      var earlier = all.filter(function(t){ return (t.enquiry_no || 1) !== latestNo; });
+      var name = e.pid
+        ? '<button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(enqName(e))+'</button>'
+        : '<span class="cell-main">'+escHtml(enqName(e))+'</span>';
+      var sub = [ "Enquired " + escHtml(e.when || fmtISO(e.date)) ];
+      if (l.enquired_about) sub.push(escHtml(l.enquired_about));
+      sub.push(e.isNew ? "New patient" : "Existing patient");
+      if (latestNo > 1) sub.push("Enquiry " + latestNo + " from this person");
+      var earlierHtml = "";
+      if (earlier.length){
+        var byNo = {};
+        earlier.forEach(function(t){ var k = t.enquiry_no || 1; (byNo[k] = byNo[k] || []).push(t); });
+        earlierHtml = Object.keys(byNo).map(Number).sort(function(a, b){ return b - a; }).map(function(k){
+          return '<div class="ml-enq-head">Earlier enquiry '+k+'</div>' + mlStepsHtml(byNo[k]);
+        }).join("");
+      }
+      return '<div class="ml-row">'
+        + '<div class="ml-top"><div>'+name+(l.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+sub.join(" \u00b7 ")+'</div></div>'
+        + '<div><span class="tag '+(ML_TAG[l.status] || "blue")+'">'+escHtml(l.status || "")+'</span></div></div>'
+        + '<div class="ml-now">'+escHtml(l.whats_happening || "")+'</div>'
+        + '<div class="ml-facts">'
+        + '<div><span class="ml-k">Contacted</span><span class="ml-v">'+escHtml((l.contacted || "") + (l.contact_summary ? " \u2013 " + l.contact_summary : ""))+'</span></div>'
+        + '<div><span class="ml-k">Picked up the call</span><span class="ml-v">'+escHtml(l.picked_up || "")+'</span></div>'
+        + '<div><span class="ml-k">Replied</span><span class="ml-v">'+escHtml(l.replied || "")+'</span></div>'
+        + '<div><span class="ml-k">Passed to</span><span class="ml-v">'+escHtml(l.escalated_to || "")+'</span></div>'
+        + '</div>'
+        + '<details class="ml-hist" data-ml="'+escHtml(e.id)+'"'+(ML_OPEN[e.id] ? " open" : "")+'><summary>Step by step ('+latest.length+(earlier.length ? " + " + earlier.length + " earlier" : "")+')</summary>'
+        + mlStepsHtml(latest) + earlierHtml + '</details>'
+        + '</div>';
+    }).join("")
+    + (rows.length > mlShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + Math.min(mlShowN, rows.length) + ' of ' + rows.length + '</span> <button class="btn" id="mlMore">Load more \u00b7 ' + (rows.length - mlShowN) + ' more</button></div>' : "");
+  }
+  wrap.innerHTML = head + '<div class="list-card"><div style="padding:16px 4px 4px"><h3 style="font-size:18px">Leads \u2014 '+rows.length+'</h3><p class="nb-note" style="margin-top:6px">Newest enquiry first. The wording on each lead is the same text held in Supabase.</p></div>' + list + '</div>';
+  bindPatientClicks(wrap);
+  var more = document.getElementById("mlMore");
+  if (more) more.addEventListener("click", function(){ mlShowN += 60; renderEnqLevel2(); });
+  /* toggle does not bubble — one capture listener on the wrap, bound once. */
+  if (!wrap.mlBound && wrap.addEventListener){
+    wrap.mlBound = true;
+    wrap.addEventListener("toggle", function(ev){
+      var d = ev.target; if (!d || !d.getAttribute) return;
+      var k = d.getAttribute("data-ml"); if (!k) return;
+      if (d.open) ML_OPEN[k] = 1; else delete ML_OPEN[k];
+    }, true);
+  }
 }
 
 /* ================= CANCELLATIONS & DNA ================= */
@@ -7306,6 +7430,27 @@ function fetchAll(){
     gated(["admin-today","overview","owner-overview","team-tasks","complaints"], function(){ return listAll("tasks",TASK_COLS,"created_at",false).then(function(d){ lists.tasks = d; }); }, function(d){ lists.tasks = d; }),
     gated(["appointments","overview","owner-overview","admin-today","unprocessed","patients","cancellations","performance","progress"], function(){ return listAll("appointments",APPT_COLS,"starts_at",false).then(function(d){ lists.appts = d; }); }, function(d){ lists.appts = d; }),
     gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id","created_at",false).then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
+    /* Meta speed-to-lead leads (3 Dec 2026) — one row per lead from the
+       Supabase function fn_meta_stl_leads (it reads the view
+       dashboard_meta_stl_leads and answers owner + admin logins only).
+       Failure-safe: a missing function, a refusal or any error leaves
+       lists.metaLeads null, and applyLiveData keeps the old
+       interaction-based Meta rows — nothing else on the page changes. */
+    gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview"], function(){
+      if (!(ACCESS.isOwner || ACCESS.role === "admin")){ lists.metaLeads = null; return Promise.resolve(); }
+      var ML_COLS = "contact_id,ghl_contact_id,patient_name,enquired_about,test_mode,status,enquiry_count,latest_enquiry_at,last_contact_at,whats_happening,contacted,contact_count,contact_summary,picked_up,replied,escalated_to,timeline";
+      var out = [];
+      function page(from){
+        return sb.rpc("fn_meta_stl_leads").select(ML_COLS).order("ghl_contact_id", { ascending: true }).range(from, from + 499).then(function(r){
+          if (r.error) throw r.error;
+          var d = r.data || [];
+          out = out.concat(d);
+          if (d.length === 500) return page(from + 500);
+          return out;
+        });
+      }
+      return page(0).then(function(d){ lists.metaLeads = d; }).catch(function(){ lists.metaLeads = null; });
+    }, function(d){ lists.metaLeads = null; }),
     /* Supabase call records (durations) for the one aggregate line on the
        AI Agents page. Cost is NULL on all rows, so this line is minutes
        only and never a second cost source. */
@@ -8372,14 +8517,47 @@ function applyLiveData(data){
     if (earliestApptByPid[k] == null || d < earliestApptByPid[k]) earliestApptByPid[k] = d;
   });
 
-  ENQUIRIES = (lists.interactions || []).map(function(x){
+  /* Meta speed-to-lead (3 Dec 2026). When the Supabase lead list loaded
+     (metaLeads is an array), Meta is shown as one row per lead:
+       - interactions that belong to a Meta lead are left out of the
+         interaction-based rows. They are recognised by the reference the
+         Meta workflows write (provider_interaction_id starts "meta-stl-":
+         pre-call checks, texts, replies) or by being one of the calls
+         listed in a lead's timeline (Mona's Retell calls);
+       - the other provider "assistant" rows are other agents' internal
+         pre-call checks, not enquiries, so they are no longer shown
+         under Meta speed-to-lead;
+       - one ENQUIRIES row per lead is added, carrying the Supabase
+         record on .lead. Its status and sentences are printed as-is.
+     When the list did not load (null), the old rows below are used
+     unchanged. */
+  var metaLeads = Array.isArray(lists.metaLeads) ? lists.metaLeads : null;
+  var metaCallInt = {};
+  if (metaLeads) metaLeads.forEach(function(l){
+    (Array.isArray(l.timeline) ? l.timeline : []).forEach(function(t){ if (t && t.interaction_id != null) metaCallInt[String(t.interaction_id)] = 1; });
+  });
+  ENQUIRIES = [];
+  (lists.interactions || []).forEach(function(x){
     var prov = String(x.provider || "").toLowerCase();
+    if (metaLeads){
+      if (String(x.provider_interaction_id || "").indexOf("meta-stl-") === 0 || metaCallInt[String(x.id)] === 1) return;
+      if (prov === "assistant") return;
+    }
     var src = prov === "vapi" ? "chat" : (prov === "assistant" ? "mastl" : (x.direction === "outbound" ? "reactivation" : "afterhours"));
-    return { id: "q" + x.id, pid: pidOf(x.contact_id), src: src, date: (x.created_at || "").slice(0,10),
+    ENQUIRIES.push({ id: "q" + x.id, pid: pidOf(x.contact_id), src: src, date: (x.created_at || "").slice(0,10),
       when: fmtWhen(x.created_at), ts: x.created_at || "",
       booked: x.outcome === "appointment_booked", isNew: enqIsNew(src, x.summary, pidOf(x.contact_id), (x.created_at || "").slice(0,10), earliestApptByPid),
-      outcome: stripMarkup(humanize(x.outcome || "")), tag: outcomeTag(x.outcome), reason: stripMarkup(x.summary || "") };
+      outcome: stripMarkup(humanize(x.outcome || "")), tag: outcomeTag(x.outcome), reason: stripMarkup(x.summary || "") });
   });
+  if (metaLeads) metaLeads.forEach(function(l){
+    var lpid = pidOf(l.contact_id), lts = l.latest_enquiry_at || "", ldate = lts.slice(0,10);
+    ENQUIRIES.push({ id: "ml-" + l.ghl_contact_id, pid: lpid, src: "mastl", date: ldate,
+      when: fmtWhen(lts), ts: lts,
+      booked: l.status === "Booked by AI", isNew: enqIsNew("mastl", "", lpid, ldate, earliestApptByPid),
+      outcome: stripMarkup(l.status || ""), tag: l.status === "Booked by AI" ? "green" : "blue", reason: stripMarkup(l.whats_happening || ""),
+      lastContactLabel: l.last_contact_at ? fmtWhen(l.last_contact_at) : "", lead: l });
+  });
+  window.META_LEADS_ON = !!metaLeads;
 
   /* Tasks -> admin actions, complaints/refunds, completed, cancelled.
      Completed = status "completed" ONLY; cancelled tasks go to their
