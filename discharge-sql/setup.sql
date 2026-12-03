@@ -115,12 +115,13 @@ people as (
 ),
 person as (
   select p.gid, co.id as contact_id, coalesce(co.dnc, false) as dnc,
-         coalesce(nullif(btrim(concat_ws(' ', co.first_name, co.last_name)), ''), h.patient_name) as patient_name,
-         h.physio_name as hold_physio
+         coalesce(nullif(btrim(concat_ws(' ', co.first_name, co.last_name)), ''), h.patient_name, 'Name not given') as patient_name,
+         h.physio_name as hold_physio,
+         (h.gid is not null) as has_hold
   from people p
   left join lateral (select c1.id, c1.dnc, c1.first_name, c1.last_name from public.contacts c1
                      where c1.ghl_contact_id = p.gid order by c1.id limit 1) co on true
-  left join lateral (select hh.patient_name, hh.physio_name from hold hh
+  left join lateral (select hh.gid, hh.patient_name, hh.physio_name from hold hh
                      where hh.gid = p.gid order by hh.id desc limit 1) h on true
 ),
 rw (code, words) as (values
@@ -374,7 +375,7 @@ base as (
   left join lseq ls on ls.gid = pe.gid
   left join appt ap on ap.gid = pe.gid
   left join lastphysio lp on lp.gid = pe.gid
-  where pe.patient_name is not null
+  where pe.contact_id is not null or pe.has_hold
 )
 select
   b.contact_id,
