@@ -465,6 +465,28 @@ h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:600;line-height:1.15;m
 .ml-line{font-size:13.5px;font-weight:700}
 .ml-enq-head{font-size:12.5px;font-weight:800;color:var(--muted);margin:14px 0 0}
 @media (max-width:860px){.ml-facts{grid-template-columns:1fr 1fr}}
+/* Meta lead "Full activity" panel — slides in from the right. */
+.ml-click{cursor:pointer;border-radius:6px}
+.ml-click:hover{background:var(--surface-3)}
+.ml-scrim{position:fixed;inset:0;z-index:95;background:rgba(20,18,15,.38);display:none}
+.ml-scrim.open{display:block}
+.ml-drawer{position:fixed;top:0;right:0;bottom:0;z-index:96;width:min(620px,100vw);background:var(--surface);color:var(--ink);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(20,18,15,.18);display:flex;flex-direction:column;visibility:hidden;transform:translateX(100%);transition:transform .22s ease,visibility 0s linear .22s}
+.ml-drawer.open{visibility:visible;transform:none;transition:transform .22s ease,visibility 0s}
+.ml-d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.ml-d-body{padding:16px 20px 28px;overflow-y:auto;flex:1}
+.ml-d-body .ml-facts{grid-template-columns:1fr 1fr}
+.ml-d-h{font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:22px 0 2px}
+.ml-step{border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:var(--radius-s);padding:11px 14px 12px;margin-top:10px;background:var(--surface-3)}
+.ml-step.call{border-left-color:var(--teal)}
+.ml-step.text{border-left-color:var(--amber-dot)}
+.ml-step.reply{border-left-color:var(--sage)}
+.ml-step.escalation{border-left-color:var(--red-dot)}
+.ml-step .ml-when{display:block;min-width:0}
+.ml-step .ml-line{display:block;margin-top:2px;font-size:14px}
+.ml-kv{font-size:13px;margin-top:7px}
+.ml-kv b{font-weight:800;color:var(--ink-2)}
+.ml-quote{font-size:13px;margin-top:4px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);white-space:pre-wrap}
+body.locked .ml-drawer,body.locked .ml-scrim{display:none !important}
 
 /* Enquiries not booked */
 .nb-note{font-size:13px;color:var(--muted);margin:0 0 14px}
@@ -4511,7 +4533,7 @@ function renderNotBooked(tabbed){
       + nb.slice(0, nbShowN).map(function(e){
         var p = enqPatient(e.pid);
         var s = enqSourceDef(e.src);
-        return '<div class="list-row nb-t-grid">'
+        return '<div class="list-row nb-t-grid'+(e.lead ? ' ml-click" data-ml-open="'+escHtml(e.id)+'" role="button" tabindex="0" title="Open full activity' : '')+'">'
           + '<div>'+(e.lead && !e.pid ? '<span class="cell-main">'+escHtml(enqName(e))+'</span>' : '<button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(e.lead ? enqName(e) : p.name)+'</button>')+(e.lead && e.lead.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+fmtISO(e.date)+'</div></div>'
           + '<div style="font-weight:600;font-size:13.5px">'+(s ? s.name : escHtml(e.src))+'</div>'
           + '<div style="font-size:13.5px">'+escHtml(enqTopic(e))+'</div>'
@@ -4670,6 +4692,7 @@ function renderEnquiries(){
   renderOutcomeSelect(ocDefs, ocCounts);
   renderNotBooked(tabbed);
   if(enqSrc) renderEnqLevel2();
+  if(ML_DRAWER) renderMetaDrawer();
 }
 /* Level-2 scroll restore (1 Dec 2026) uses the shared
    saveDetailScroll / restoreDetailScroll helpers now — the old
@@ -4859,7 +4882,7 @@ function renderMetaLeads(wrap, s, tabLabel){
       }
       return '<div class="ml-row">'
         + '<div class="ml-top"><div>'+name+(l.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+sub.join(" \u00b7 ")+'</div></div>'
-        + '<div><span class="tag '+(ML_TAG[l.status] || "blue")+'">'+escHtml(l.status || "")+'</span></div></div>'
+        + '<div style="display:flex;align-items:center;gap:10px"><span class="tag '+(ML_TAG[l.status] || "blue")+'">'+escHtml(l.status || "")+'</span><button class="btn small" type="button" data-ml-open="'+escHtml(e.id)+'">Full activity</button></div></div>'
         + '<div class="ml-now">'+escHtml(l.whats_happening || "")+'</div>'
         + '<div class="ml-facts">'
         + '<div><span class="ml-k">Contacted</span><span class="ml-v">'+escHtml((l.contacted || "") + (l.contact_summary ? " \u2013 " + l.contact_summary : ""))+'</span></div>'
@@ -4887,6 +4910,119 @@ function renderMetaLeads(wrap, s, tabLabel){
     }, true);
   }
 }
+
+/* Meta lead "Full activity" panel (3 Dec 2026) — opens from the right
+   when a Meta lead row is clicked (anywhere except the patient-name
+   link) or from the "Full activity" button on a lead card. It shows
+   every step for the lead in order: each call (how it ended, how long
+   the line was open, the call summary, what happened next), each text
+   we sent (the full text), each reply (their words, what we did) and
+   each hand-off to a person. All sentences are the Supabase timeline
+   text; only the small labels ("How it ended", "Text we sent") are
+   written here. Times are UK time, as Supabase writes them. */
+var ML_DRAWER = null;
+function mlFindLead(id){ var f = null; ENQUIRIES.forEach(function(e){ if (e.id === id && e.lead) f = e; }); return f; }
+function mlKv(label, value){ return value ? '<div class="ml-kv"><b>'+label+':</b> '+escHtml(value)+'</div>' : ''; }
+function mlQuote(label, value){ return value ? '<div class="ml-kv"><b>'+label+':</b><div class="ml-quote">'+escHtml(value)+'</div></div>' : ''; }
+function mlStepCard(t){
+  var ty = String(t.type || ""), extra = "";
+  if (ty === "call"){
+    extra = mlKv("How it ended", t.ended) + mlKv("Length of the call", t.talk_time) + mlQuote("Call summary", t.detail) + mlKv("What happened next", t.then);
+  } else if (ty === "text"){
+    extra = mlQuote("Text we sent", t.detail);
+  } else if (ty === "reply"){
+    extra = mlQuote("Their words", t.detail) + mlKv("What we did", t.then);
+  } else if (ty === "escalation"){
+    extra = mlKv("Why", t.detail) + mlKv("Task", t.then);
+  } else {
+    extra = mlKv("Detail", t.detail) + mlKv("Then", t.then);
+  }
+  return '<div class="ml-step '+escHtml(ty)+'"><span class="ml-when">'+escHtml(t.when_uk || "")+'</span><span class="ml-line">'+escHtml(t.line || "")+'</span>'+extra+'</div>';
+}
+function mlEnsureDrawer(){
+  var d = document.getElementById("mlDrawer");
+  if (d) return d;
+  var sc = document.createElement("div"); sc.className = "ml-scrim"; sc.id = "mlScrim";
+  d = document.createElement("aside"); d.className = "ml-drawer"; d.id = "mlDrawer";
+  d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Meta lead full activity");
+  d.innerHTML = '<div class="ml-d-head" id="mlDrawerHead"></div><div class="ml-d-body" id="mlDrawerBody"></div>';
+  document.body.appendChild(sc); document.body.appendChild(d);
+  sc.addEventListener("click", closeMetaDrawer);
+  d.addEventListener("click", function(ev){
+    var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+    if (t.closest("[data-ml-close]")){ closeMetaDrawer(); return; }
+    if (t.closest("[data-patient-link]")) closeMetaDrawer();
+  });
+  return d;
+}
+function renderMetaDrawer(){
+  if (!ML_DRAWER) return;
+  var e = mlFindLead(ML_DRAWER);
+  if (!e){ closeMetaDrawer(); return; }
+  var d = mlEnsureDrawer(), l = e.lead;
+  var head = document.getElementById("mlDrawerHead"), body = document.getElementById("mlDrawerBody");
+  var keep = body.scrollTop;
+  var all = Array.isArray(l.timeline) ? l.timeline : [];
+  var latestNo = l.enquiry_count || 1;
+  var sub = [ "Enquired " + escHtml(e.when || fmtISO(e.date)) ];
+  if (l.enquired_about) sub.push(escHtml(l.enquired_about));
+  sub.push(e.isNew ? "New patient" : "Existing patient");
+  head.innerHTML = '<div><div class="cell-main" style="font-size:18px">'+escHtml(enqName(e))+(l.test_mode ? ' <span class="tag amber">Test</span>' : '')+'</div>'
+    + '<div class="cell-sub" style="margin-top:3px">'+sub.join(" \u00b7 ")+'</div>'
+    + '<div style="margin-top:8px"><span class="tag '+(ML_TAG[l.status] || "blue")+'">'+escHtml(l.status || "")+'</span></div></div>'
+    + '<button class="btn small" type="button" data-ml-close="1">Close</button>';
+  var byNo = {};
+  all.forEach(function(t){ var k = t.enquiry_no || 1; (byNo[k] = byNo[k] || []).push(t); });
+  var nos = Object.keys(byNo).map(Number).sort(function(a, b){ return b - a; });
+  var steps = nos.map(function(k){
+    var title = nos.length > 1 ? (k === latestNo ? "Latest enquiry (enquiry " + k + ")" : "Earlier enquiry " + k) : "Full activity";
+    return '<div class="ml-d-h">'+title+' \u00b7 '+byNo[k].length+' steps</div>' + byNo[k].map(mlStepCard).join("");
+  }).join("");
+  body.innerHTML = '<div class="ml-now" style="margin-top:0">'+escHtml(l.whats_happening || "")+'</div>'
+    + '<div class="ml-facts">'
+    + '<div><span class="ml-k">Contacted</span><span class="ml-v">'+escHtml((l.contacted || "") + (l.contact_summary ? " \u2013 " + l.contact_summary : ""))+'</span></div>'
+    + '<div><span class="ml-k">Picked up the call</span><span class="ml-v">'+escHtml(l.picked_up || "")+'</span></div>'
+    + '<div><span class="ml-k">Replied</span><span class="ml-v">'+escHtml(l.replied || "")+'</span></div>'
+    + '<div><span class="ml-k">Passed to</span><span class="ml-v">'+escHtml(l.escalated_to || "")+'</span></div>'
+    + '</div>'
+    + (e.pid ? '<div style="margin-top:14px"><button class="btn small" type="button" data-patient-link="'+e.pid+'">Open patient profile</button></div>' : '')
+    + (steps || '<div class="empty-note">No activity recorded yet.</div>')
+    + '<p class="nb-note" style="margin:18px 0 0">Times are UK time. The wording is the same text held in Supabase.</p>';
+  bindPatientClicks(body);
+  body.scrollTop = keep;
+}
+function openMetaDrawer(id){
+  if (!mlFindLead(id)) return;
+  var fresh = (ML_DRAWER !== id);
+  ML_DRAWER = id;
+  var d = mlEnsureDrawer();
+  if (fresh) document.getElementById("mlDrawerBody").scrollTop = 0;
+  renderMetaDrawer();
+  if (fresh) document.getElementById("mlDrawerBody").scrollTop = 0;
+  d.classList.add("open");
+  document.getElementById("mlScrim").classList.add("open");
+}
+function closeMetaDrawer(){
+  ML_DRAWER = null;
+  var d = document.getElementById("mlDrawer"), sc = document.getElementById("mlScrim");
+  if (d) d.classList.remove("open");
+  if (sc) sc.classList.remove("open");
+}
+/* One delegated listener for every "open full activity" control, so it
+   survives each re-render. A click on the patient-name link inside the
+   row keeps its own job (patient profile) and does not open the panel. */
+document.addEventListener("click", function(ev){
+  var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+  var o = t.closest("[data-ml-open]"); if (!o) return;
+  if (t.closest("[data-patient-link]")) return;
+  openMetaDrawer(o.getAttribute("data-ml-open"));
+});
+document.addEventListener("keydown", function(ev){
+  if (ev.key === "Escape" && ML_DRAWER){ closeMetaDrawer(); return; }
+  if (ev.key !== "Enter") return;
+  var t = ev.target; if (!t || !t.getAttribute || !t.hasAttribute("data-ml-open") || t.tagName === "BUTTON") return;
+  ev.preventDefault(); openMetaDrawer(t.getAttribute("data-ml-open"));
+});
 
 /* ================= CANCELLATIONS & DNA ================= */
 /* Totals are the verified live counts: 100 cancelled, 30 missed (DNA).
@@ -8549,13 +8685,24 @@ function applyLiveData(data){
       booked: x.outcome === "appointment_booked", isNew: enqIsNew(src, x.summary, pidOf(x.contact_id), (x.created_at || "").slice(0,10), earliestApptByPid),
       outcome: stripMarkup(humanize(x.outcome || "")), tag: outcomeTag(x.outcome), reason: stripMarkup(x.summary || "") });
   });
+  /* Meta lead times are printed in UK time in the same shape Supabase
+     writes them ("Thu 3 Dec, 00:28"), so the row, the card and the
+     step-by-step history never show two different clocks. */
+  function ukWhen(ts){
+    try {
+      var d = new Date(ts); if (!ts || isNaN(d.getTime())) return "";
+      var o = {};
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).forEach(function(p){ o[p.type] = p.value; });
+      return o.weekday + " " + o.day + " " + o.month + ", " + o.hour + ":" + o.minute;
+    } catch(e){ return fmtWhen(ts); }
+  }
   if (metaLeads) metaLeads.forEach(function(l){
     var lpid = pidOf(l.contact_id), lts = l.latest_enquiry_at || "", ldate = lts.slice(0,10);
     ENQUIRIES.push({ id: "ml-" + l.ghl_contact_id, pid: lpid, src: "mastl", date: ldate,
-      when: fmtWhen(lts), ts: lts,
+      when: ukWhen(lts), ts: lts,
       booked: l.status === "Booked by AI", isNew: enqIsNew("mastl", "", lpid, ldate, earliestApptByPid),
       outcome: stripMarkup(l.status || ""), tag: l.status === "Booked by AI" ? "green" : "blue", reason: stripMarkup(l.whats_happening || ""),
-      lastContactLabel: l.last_contact_at ? fmtWhen(l.last_contact_at) : "", lead: l });
+      lastContactLabel: l.last_contact_at ? ukWhen(l.last_contact_at) : "", lead: l });
   });
   window.META_LEADS_ON = !!metaLeads;
 

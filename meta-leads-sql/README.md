@@ -3,7 +3,7 @@
 Two files. Run them in the Supabase Dashboard SQL Editor
 (project `qyvkseltcebgkojmmuno`) as the project owner.
 
-1. `setup.sql` — installs version 3 of the view
+1. `setup.sql` — installs version 4 of the view
    `dashboard_meta_stl_leads` (one row per Meta lead) and the function
    `fn_meta_stl_leads()` the dashboard reads it through. Safe to run
    again. It changes no table and no other view.
@@ -25,7 +25,8 @@ adds no wording of its own. To change a sentence, change it in
   still open.
 - `timeline` — every step in order (enquiry, each call, each text, each
   reply, each hand-off to a person). Each item has `line`, `when_uk`,
-  `detail` and `then`.
+  `detail` and `then`; calls also have `ended` (how the call ended) and
+  `talk_time` (how long the line was open).
 
 The first 40 columns are unchanged from version 2. New columns are only
 ever added at the end.

@@ -173,6 +173,7 @@ tl_raw as (
                   when 'not_interested' then ', not interested'
                   when 'wrong_person' then ', wrong person' end, '')
            when c.outcome = 'unanswered' and c.note = 'voicemail_detected_in_transcript' then 'voicemail, no message left'
+           when c.outcome = 'unanswered' and c.provider_reason = 'user_hangup' then 'no conversation, the line was cut straight away'
            when c.outcome = 'unanswered' then 'no answer'
            when c.outcome in ('failed', 'launch_failed') then 'did not connect'
            else coalesce(replace(c.outcome, '_', ' '), 'result not recorded')
@@ -464,15 +465,38 @@ select b.*,
   case when n.last_esc_line is null then 'Not passed to anyone'
        else n.last_esc_line || coalesce(' (' || n.last_esc_task || ')', '')
   end                                                      as escalated_to,
-  -- Every step in order. Each item: enquiry_no, contact_no, at, when_uk, type, line, detail, then, interaction_id, task_id
+  -- Every step in order. Each item: enquiry_no, contact_no, at, when_uk, type, line, detail, then, interaction_id, task_id, ended, talk_time
   (select jsonb_agg(jsonb_build_object(
       'enquiry_no', t.enquiry_no, 'contact_no', t.contact_no, 'at', t.at,
       'when_uk', to_char(t.at at time zone 'Europe/London', 'Dy FMDD Mon, HH24:MI'),
       'type', t.type,
       'line', case when t.contact_no is not null then 'Contact ' || t.contact_no || ' · ' || t.line else t.line end,
-      'detail', t.detail, 'then', t.then_text, 'interaction_id', t.interaction_id, 'task_id', t.task_id)
+      'detail', t.detail, 'then', t.then_text, 'interaction_id', t.interaction_id, 'task_id', t.task_id,
+      -- v4: calls only. How the call ended, and how long the line was open.
+      'ended', case when t.type = 'call' then case ce.metadata->>'disconnection_reason'
+          when 'user_hangup' then 'They ended the call'
+          when 'agent_hangup' then 'Mona ended the call'
+          when 'dial_no_answer' then 'It rang out, nobody picked up'
+          when 'dial_busy' then 'The line was busy'
+          when 'dial_failed' then 'The call could not connect'
+          when 'voicemail_reached' then 'It went to voicemail'
+          when 'machine_detected' then 'An answering machine picked up'
+          when 'inactivity' then 'The line went quiet and the call ended'
+          when 'max_duration_reached' then 'The call reached its time limit'
+          when 'call_transfer' then 'The call was transferred'
+          when 'user_declined' then 'They declined the call'
+          when 'invalid_destination' then 'The phone number is not valid'
+          else case when ce.metadata->>'disconnection_reason' like 'error%' then 'A system error ended the call'
+                    else nullif(replace(coalesce(ce.metadata->>'disconnection_reason', ''), '_', ' '), '') end
+        end end,
+      'talk_time', case when t.type = 'call' and ce.metadata->>'duration_ms' ~ '^[0-9]+$' and (ce.metadata->>'duration_ms')::bigint >= 1000 then
+          case when (ce.metadata->>'duration_ms')::bigint < 60000
+               then round((ce.metadata->>'duration_ms')::numeric / 1000) || ' seconds'
+               else ((ce.metadata->>'duration_ms')::bigint / 60000) || ' min ' || (((ce.metadata->>'duration_ms')::bigint % 60000) / 1000) || ' sec' end
+        end)
       order by t.enquiry_no, t.at, t.sort_id)
-   from tl t where t.ghl_contact_id = b.ghl_contact_id)     as timeline
+   from tl t left join ev ce on t.type = 'call' and ce.id = t.sort_id
+   where t.ghl_contact_id = b.ghl_contact_id)               as timeline
 from base b
 join now_counts n on n.ghl_contact_id = b.ghl_contact_id;
 
@@ -496,6 +520,6 @@ revoke all on function public.fn_meta_stl_leads() from public;
 revoke all on function public.fn_meta_stl_leads() from anon;
 grant execute on function public.fn_meta_stl_leads() to authenticated;
 
-select 'STEP 1 DONE - view version 3 and the dashboard function are installed. Now run the STEP 2 file.' as result,
+select 'STEP 1 DONE - view version 4 is installed (each call now says how it ended and how long it lasted).' as result,
        count(*) as leads_in_view, count(whats_happening) as leads_with_whats_happening
 from public.dashboard_meta_stl_leads;
