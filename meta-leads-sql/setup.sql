@@ -129,6 +129,34 @@ evx as (
   left join lateral (select max(c2.enquiry_no) as enquiry_no from cyc c2
                      where c2.ghl_contact_id = ev.ghl_contact_id and c2.started_at <= ev.occurred_at) f on true
 ),
+-- v5: who a hand-over is with. This follows the SAME rule as the dashboard's task pages ("With: ..."):
+--   1. the name Supabase stamped on the task (metadata.assigned_label; the label "Admin" is shown as Monique),
+--   2. otherwise the owner in task_sla_rules for that task type,
+--   3. otherwise no name (the wording stays "clinic staff" / "the technical team").
+-- If the dashboard's rule changes (function taskNamedPerson in index.html), change it here too.
+esc as (
+  select x.id, x.ghl_contact_id, x.enquiry_no, x.occurred_at, x.status, x.metadata,
+         t.id as task_id, t.status::text as task_status,
+         coalesce(
+           case when nullif(btrim(t.metadata->>'assigned_role'), '') is not null
+                then case when btrim(t.metadata->>'assigned_label') = 'Admin' then 'Monique'
+                          else nullif(btrim(t.metadata->>'assigned_label'), '') end end,
+           nullif(btrim(sr.owner_label), '')) as person
+  from evx x
+  left join public.tasks t on t.id::text = x.metadata->'escalation'->>'task_id'
+  left join lateral (select r.owner_label from public.task_sla_rules r
+                     where r.task_type::text = t.task_type::text order by r.owner_label limit 1) sr on true
+  where x.event_type = 'meta_stl_escalation_due' and x.status <> 'ignored'
+),
+-- The newest named hand-over inside each enquiry: one name for clinic staff, one for the technical side.
+who as (
+  select ghl_contact_id, enquiry_no,
+         replace((array_agg(person order by occurred_at desc, id desc)
+                  filter (where person is not null and metadata->>'kind' is distinct from 'technical'))[1], '\', '\\') as staff_person,
+         replace((array_agg(person order by occurred_at desc, id desc)
+                  filter (where person is not null and metadata->>'kind' = 'technical'))[1], '\', '\\') as tech_person
+  from esc group by ghl_contact_id, enquiry_no
+),
 -- Same wording as next_step above. If you change one, change the other.
 dl(decision, label) as (values
   ('answered_wants_info', 'Answered – asked for the details, passed to staff'),
@@ -238,7 +266,7 @@ tl_raw as (
   select x.ghl_contact_id, x.enquiry_no, x.occurred_at, x.id, 'escalation', false, null,
          case
            when x.status = 'processed' or (x.status = 'failed' and x.metadata->'escalation'->>'task_id' is not null)
-             then case when x.metadata->>'kind' = 'technical' then 'Passed to the technical team' else 'Passed to clinic staff' end
+             then 'Passed to ' || coalesce(x.person, case when x.metadata->>'kind' = 'technical' then 'the technical team' else 'clinic staff' end)
            when x.status = 'failed' then 'Could not be passed to staff (system error)'
            else case when x.metadata->>'kind' = 'technical' then 'Being passed to the technical team now' else 'Being passed to clinic staff now' end
          end || ' – ' || case x.metadata->>'kind'
@@ -257,13 +285,11 @@ tl_raw as (
          nullif(concat_ws(' ', nullif(x.metadata->>'reason', ''),
                 case when x.metadata->'escalation'->>'task_id' is not null and x.metadata->'escalation'->>'email_status' is distinct from 'success'
                      then 'The alert email was not sent.' end), ''),
-         case when t.id is not null then 'Staff task ' || t.id || ' – ' || case t.status
+         case when x.task_id is not null then 'Staff task ' || x.task_id || ' – ' || case x.task_status
                 when 'open' then 'still open' when 'completed' then 'done' when 'cancelled' then 'cancelled'
-                else replace(t.status, '_', ' ') end end,
+                else replace(x.task_status, '_', ' ') end end,
          null, x.metadata->'escalation'->>'task_id'
-  from evx x
-  left join public.tasks t on t.id::text = x.metadata->'escalation'->>'task_id'
-  where x.event_type = 'meta_stl_escalation_due' and x.status <> 'ignored'
+  from esc x
   union all
   -- stopped before or between contacts
   select x.ghl_contact_id, x.enquiry_no, x.occurred_at, x.id, 'stopped', false, null,
@@ -445,7 +471,11 @@ select b.*,
         case when b.next_call_at <= now() then 'next call due now'
              else 'next call ' || to_char(b.next_call_at at time zone 'Europe/London', 'Dy FMDD Mon, HH24:MI') end
       when b.status = 'Booked by AI' then 'Mona booked an appointment on the call'
-      else coalesce(b.status_detail, b.next_step, b.last_escalation_reason) end, '') as whats_happening,
+      -- v5: where a staff task exists, "staff" becomes the person the task is with
+      else regexp_replace(regexp_replace(regexp_replace(coalesce(b.status_detail, b.next_step, b.last_escalation_reason),
+          '([Pp])assed to (clinic )?staff', case when w.staff_person is null then '\&' else '\1assed to ' || w.staff_person end, 'g'),
+          '\mstaff to (ring|check|follow up|contact)', case when w.staff_person is null then '\&' else w.staff_person || ' to \1' end, 'g'),
+          '([Pp])assed to (the )?technical team', case when w.tech_person is null then '\&' else '\1assed to ' || w.tech_person end, 'g') end, '') as whats_happening,
   case when n.calls + n.texts > 0 then 'Yes' else 'No' end as contacted,
   (n.calls + n.texts)::int                                 as contact_count,
   case when n.calls + n.texts = 0 then 'Not contacted yet'
@@ -471,7 +501,14 @@ select b.*,
       'when_uk', to_char(t.at at time zone 'Europe/London', 'Dy FMDD Mon, HH24:MI'),
       'type', t.type,
       'line', case when t.contact_no is not null then 'Contact ' || t.contact_no || ' · ' || t.line else t.line end,
-      'detail', t.detail, 'then', t.then_text, 'interaction_id', t.interaction_id, 'task_id', t.task_id,
+      'detail', t.detail,
+      -- v5: "passed to staff" after a call or a reply becomes the person the task is with
+      'then', case when t.type in ('call', 'reply') then regexp_replace(regexp_replace(regexp_replace(t.then_text,
+          '([Pp])assed to (clinic )?staff', case when w.staff_person is null then '\&' else '\1assed to ' || w.staff_person end, 'g'),
+          '\mstaff to (ring|check|follow up|contact)', case when w.staff_person is null then '\&' else w.staff_person || ' to \1' end, 'g'),
+          '([Pp])assed to (the )?technical team', case when w.tech_person is null then '\&' else '\1assed to ' || w.tech_person end, 'g')
+                   else t.then_text end,
+      'interaction_id', t.interaction_id, 'task_id', t.task_id,
       -- v4: calls only. How the call ended, and how long the line was open.
       'ended', case when t.type = 'call' then case ce.metadata->>'disconnection_reason'
           when 'user_hangup' then 'They ended the call'
@@ -496,12 +533,14 @@ select b.*,
         end)
       order by t.enquiry_no, t.at, t.sort_id)
    from tl t left join ev ce on t.type = 'call' and ce.id = t.sort_id
+        left join who w on w.ghl_contact_id = t.ghl_contact_id and w.enquiry_no = t.enquiry_no
    where t.ghl_contact_id = b.ghl_contact_id)               as timeline
 from base b
-join now_counts n on n.ghl_contact_id = b.ghl_contact_id;
+join now_counts n on n.ghl_contact_id = b.ghl_contact_id
+left join who w on w.ghl_contact_id = b.ghl_contact_id and w.enquiry_no = n.enquiry_count;
 
 comment on view public.dashboard_meta_stl_leads is
-  'One row per Meta speed-to-lead lead (AUT-04, Mona). The dashboard prints whats_happening, contacted, contact_summary, picked_up, replied, escalated_to and timeline exactly as written here. Read-only; built from fm_meta_stl events, Mona call interactions and staff tasks.';
+  'One row per Meta speed-to-lead lead (AUT-04, Mona). The dashboard prints whats_happening, contacted, contact_summary, picked_up, replied, escalated_to and timeline exactly as written here. Read-only; built from fm_meta_stl events, Mona call interactions, staff tasks and task_sla_rules. A hand-over names the person the task is with, by the same rule as the dashboard task pages.';
 
 -- The dashboard reads the leads through this function. It only answers the owner and admin logins.
 create or replace function public.fn_meta_stl_leads()
@@ -520,6 +559,6 @@ revoke all on function public.fn_meta_stl_leads() from public;
 revoke all on function public.fn_meta_stl_leads() from anon;
 grant execute on function public.fn_meta_stl_leads() to authenticated;
 
-select 'STEP 1 DONE - view version 4 is installed (each call now says how it ended and how long it lasted).' as result,
+select 'STEP 1 DONE - view version 5 is installed (a hand-over now names the person the task is with, same as the task pages).' as result,
        count(*) as leads_in_view, count(whats_happening) as leads_with_whats_happening
 from public.dashboard_meta_stl_leads;

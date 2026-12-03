@@ -3,7 +3,7 @@
 Two files. Run them in the Supabase Dashboard SQL Editor
 (project `qyvkseltcebgkojmmuno`) as the project owner.
 
-1. `setup.sql` — installs version 4 of the view
+1. `setup.sql` — installs version 5 of the view
    `dashboard_meta_stl_leads` (one row per Meta lead) and the function
    `fn_meta_stl_leads()` the dashboard reads it through. Safe to run
    again. It changes no table and no other view.
@@ -27,6 +27,23 @@ adds no wording of its own. To change a sentence, change it in
   reply, each hand-off to a person). Each item has `line`, `when_uk`,
   `detail` and `then`; calls also have `ended` (how the call ended) and
   `talk_time` (how long the line was open).
+
+## Who a hand-off is with (version 5)
+
+When a lead is passed to a person, the wording names the person the
+staff task is with, by the same rule as the dashboard's task pages
+(`taskNamedPerson` and the SLA rule in `index.html`):
+
+1. the name Supabase stamped on the task (`metadata.assigned_label`;
+   the label "Admin" is shown as Monique),
+2. otherwise the owner in `task_sla_rules` for that task type,
+3. otherwise the wording stays "clinic staff" / "the technical team"
+   (also while the task does not exist yet).
+
+So a row reads "passed to Monique" where the task page reads
+"With: Monique". If the dashboard's naming rule changes, change the
+`esc` block in `setup.sql` too. `check-wording.sql` lists every Meta
+hand-off next to the name on its task.
 
 The first 40 columns are unchanged from version 2. New columns are only
 ever added at the end.
