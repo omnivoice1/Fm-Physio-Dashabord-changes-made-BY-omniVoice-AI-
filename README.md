@@ -25,6 +25,10 @@ Supabase now writes a person's name on every new task. The changed page follows 
 
 Until the Supabase permission block has been run, point 1 has no effect: the page keeps showing the previous list.
 
+## Putting it on the live dashboard
+
+See [`go-live/GO-LIVE.md`](go-live/GO-LIVE.md): what is already live, the exact steps, the checks, and the undo.
+
 ## History
 - Commit 1 = an exact, unchanged copy of the main dashboard (main repository commit 7a3c125).
 - Commit 2 = the changes above, in `index.html` only; `original.html` keeps the unchanged copy.
