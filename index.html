@@ -2126,7 +2126,9 @@ function taskDetailRows(t, patientName){
      task the dash stands: nothing has been recorded yet. Outcome time
      falls back to the completion time when no outcome_at was stored. */
   var doneNow = taskIsDone(t);
-  var outVal = t.outcome || t.savedOutcome || "";
+  /* A copy closed by its pair (refund: Monique + Stuart) has no outcome
+     of its own — show who completed the other copy instead. */
+  var outVal = t.outcome || t.savedOutcome || (doneNow ? taskPairClosedText(t) : "") || "";
   rows += kvRowLeft("Outcome", escHtml(outVal || (doneNow ? "No outcome recorded" : "—")));
   if (t.outcomeAt) rows += kvRowLeft("Outcome time", escHtml(t.outcomeAt));
   else if (doneNow && t.completedLabel) rows += kvRowLeft("Outcome time", escHtml(t.completedLabel));
@@ -3174,6 +3176,13 @@ var MY_PATIENTS = [];
 var MY_TASKS = [];
 var MY_TASKS_DONE = [];
 var MY_TASKS_CANCELLED = [];
+/* Follow the name (3 Dec 2026): for a physio, MY_TASKS now holds the
+   tasks NAMED to them in Supabase (tasks.assigned_to), not every task of
+   their patients. The patient file still shows the whole patient — it
+   reads this separate list of the physio's patients' tasks (all
+   statuses, read-only rows, exactly what the file showed before).
+   Empty for the owner and for unmapped users. */
+var MY_PATIENT_TASKS = [];
 /* Team Tasks lists — owner only, built in applyLiveData from the same
    tasks fetch: every task EXCEPT the owner's own queue above, split by
    status like MY_TASKS. Named TT_* because the Team page's TEAM_TASKS
@@ -3440,6 +3449,34 @@ function slaRuleFor(taskType){
   if (!SLA_RULES || !taskType) return null;
   return SLA_RULES[String(taskType)] || null;
 }
+/* Follow the name (3 Dec 2026). Supabase now names every NEW task: the
+   insert trigger sets tasks.assigned_to and stamps metadata.assigned_role
+   (admin / physio / owner / technical) and metadata.assigned_label (the
+   person — "Lucy Byott", "Stuart Goldfinch", "Omni Voice", or "Admin"
+   for Monique). When a task carries that name the dashboard follows it:
+   the With flag, the Admin and Stuart queues and the pending-by-person
+   groups all read it. A task with NO name (every task created before the
+   naming existed) is untouched — each rule below falls back to exactly
+   what it did before (task_sla_rules, or the patient's physio). */
+function taskNamedRole(md){
+  return (md && md.assigned_role) ? String(md.assigned_role).trim().toLowerCase() : "";
+}
+function taskNamedPerson(md){
+  if (!taskNamedRole(md)) return "";
+  var l = (md && md.assigned_label) ? String(md.assigned_label).trim() : "";
+  /* The admin's label in Supabase is the role word "Admin"; every other
+     place on this dashboard calls her Monique. */
+  return l === "Admin" ? "Monique" : l;
+}
+/* A linked pair (the refund copy for Monique + the copy for Stuart):
+   when one copy is completed Supabase closes the other and stamps who
+   did it. Shown as the outcome of the auto-closed copy, which has no
+   outcome of its own. "" for every other task. */
+function taskPairClosedText(t){
+  var md = t && t.metadata;
+  if (!md || !(md.auto_closed_by_sibling === true || md.auto_closed_by_sibling === "true")) return "";
+  return String(md.closed_reason || ("Completed by " + (md.closed_by || "the co-owner")));
+}
 /* Still open AND older than the type's escalation_minutes. "Now" is the
    viewer's clock; createdAt is the task's created_at from Supabase. */
 function taskIsOpen(t){
@@ -3464,6 +3501,9 @@ function taskEscalated(t){
    instead (outcome / by / at / lateness). */
 function taskWithText(t){
   if (!taskIsOpen(t)) return "";
+  /* Named in Supabase -> the person, not the team rule. */
+  var named = taskNamedPerson(t.metadata);
+  if (named) return named + " (assigned)" + (taskEscalated(t) ? " · Escalated" : "");
   var r = slaRuleFor(t.taskType || t.type);
   if (!r || !r.owner) return "";
   return r.owner + " (SLA rule — no handoff recorded)" + (taskEscalated(t) ? " · Escalated" : "");
@@ -3472,9 +3512,12 @@ function taskWithText(t){
    Open tasks only (see taskWithText). */
 function withFlagHTML(t){
   if (!taskIsOpen(t)) return "";
+  /* Named in Supabase -> "With: Lucy Byott" instead of "With:
+     Physiotherapy team". Unnamed tasks keep the rule's team label. */
+  var named = taskNamedPerson(t.metadata);
   var r = slaRuleFor(t.taskType || t.type);
-  if (!r || !r.owner) return "";
-  var h = '<span class="tag">With: ' + escHtml(r.owner) + '</span>';
+  if (!named && (!r || !r.owner)) return "";
+  var h = '<span class="tag">With: ' + escHtml(named || r.owner) + '</span>';
   if (taskEscalated(t)) h += ' <span class="tag red">Escalated</span>';
   return h;
 }
@@ -3503,7 +3546,7 @@ function taskLateText(t){
 }
 function taskHistoryText(t){
   if (!taskIsDone(t)) return "";
-  var out = t.outcome || t.savedOutcome || "";
+  var out = t.outcome || t.savedOutcome || taskPairClosedText(t) || "";
   var by = t.outcomeBy || "";
   var when = t.outcomeAt || t.completedLabel || "";
   var late = taskLateText(t);
@@ -3894,8 +3937,18 @@ function ownerQueueMatch(savedOutcome, type, metadata){
      metadata.subtype "professional_enquiry" (the
      dashboard_professional_inquiries view's rule) — NOT a task_type;
      no task carries that type live. */
-  return savedOutcome === "Passed to Stuart" || type === "complaint" || type === "refund"
-    || !!(metadata && metadata.subtype === "professional_enquiry");
+  /* Follow the name (3 Dec 2026): a task NAMED in Supabase belongs to
+     Stuart's queue exactly when its name is the owner — so a package or
+     deposit-refund task named to Stuart arrives here, and the refund
+     copy named to Monique stays with the admin (Stuart has his own
+     copy). "Passed to Stuart" and a professional enquiry still come
+     here whatever the name. An unnamed (older) task keeps the previous
+     rule: complaint or refund. */
+  if (savedOutcome === "Passed to Stuart") return true;
+  if (metadata && metadata.subtype === "professional_enquiry") return true;
+  var namedRole = taskNamedRole(metadata);
+  if (namedRole) return namedRole === "owner";
+  return type === "complaint" || type === "refund";
 }
 /* The admin's queue (2 Dec 2026) — Admin Today shows ONLY the admin's
    own tasks, mirroring ownerQueueMatch: a task belongs to the admin when
@@ -3917,6 +3970,18 @@ function adminQueueMatch(savedOutcome, type, metadata){
      two queues stay a partition instead of both showing the task. */
   if (savedOutcome === "Passed to Stuart") return false;
   if (savedOutcome === "Passed to Admin") return true;
+  /* Follow the name (3 Dec 2026): a task NAMED in Supabase is the
+     admin's exactly when its name is the admin — a clinical task named
+     to a physio leaves this queue even if its type rule says Monique
+     (running late), and a task named to the admin stays here even if
+     its type rule says someone else. A professional enquiry is always
+     Stuart's (ownerQueueMatch claims it), so the two queues stay a
+     partition. An unnamed (older) task keeps the previous rule below. */
+  var namedRole = taskNamedRole(metadata);
+  if (namedRole){
+    if (metadata && metadata.subtype === "professional_enquiry") return false;
+    return namedRole === "admin";
+  }
   var r = slaRuleFor(type);
   if (!r || !r.owner) return false;
   return r.owner === "Monique" || r.owner === "Monique + Omni Voice";
@@ -3937,6 +4002,9 @@ function ownerDecisionReason(a){
   if (a.type === "complaint") return "Complaint";
   if (a.type === "refund") return "Refund";
   if (a.metadata && a.metadata.subtype === "professional_enquiry") return "Professional enquiry";
+  /* Named to Stuart in Supabase for any other reason (package or
+     service concern, deposit refund, …). */
+  if (taskNamedRole(a.metadata) === "owner") return "Assigned to " + (taskNamedPerson(a.metadata) || "Stuart");
   return "";
 }
 /* Passed to Admin inbox derivation — pure, so the harness can test it:
@@ -3954,6 +4022,17 @@ function passedToAdminTasks(){
    ("Monique" shows as "Admin (Monique)"). No rule, or a team task
    with no physio to attribute, goes to Unassigned. */
 function ownerPendingGroup(a){
+  /* Follow the name (3 Dec 2026): a task NAMED in Supabase sits with
+     that person — a physio task groups under the physio it is named to
+     (not the patient's physio), the admin's under "Admin (Monique)",
+     Stuart's and Omni Voice's under their own names. The keys are the
+     same ones the unnamed rule below produces, so named and unnamed
+     tasks of one person land in ONE group. */
+  var namedRole = taskNamedRole(a.metadata), namedWho = taskNamedPerson(a.metadata);
+  if (namedRole && namedWho){
+    if (namedRole === "physio") return { key: "physio:" + namedWho, name: namedWho, kind: "physio" };
+    return { key: "label:" + namedWho, name: namedWho === "Monique" ? "Admin (Monique)" : namedWho, kind: "label", label: namedWho };
+  }
   var r = slaRuleFor(a.type);
   var label = r ? (r.owner || "") : "";
   if (label === "Physiotherapy team"){
@@ -6945,15 +7024,32 @@ function saveTaskDone(taskId, outcomeLabel){
     (list || []).forEach(function(a){ if (String(a.id) === String(taskId)) task = a; });
   });
   var now = new Date().toISOString();
-  var merged = {};
-  var cur = (task && task.metadata && typeof task.metadata === "object") ? task.metadata : {};
-  Object.keys(cur).forEach(function(k){ merged[k] = cur[k]; });
-  merged.outcome = outcomeLabel || null;
-  merged.outcome_at = now;
-  merged.outcome_by = adminEmail();
-  return sb.from("tasks").update({ status: "completed", completed_at: now, metadata: merged }).eq("id", taskId).select("id")
-    .then(function(res){ return !res.error && !!(res.data && res.data.length); })
-    .catch(function(){ return false; });
+  var local = (task && task.metadata && typeof task.metadata === "object") ? task.metadata : {};
+  function writeDone(cur){
+    var merged = {};
+    Object.keys(cur).forEach(function(k){ merged[k] = cur[k]; });
+    merged.outcome = outcomeLabel || null;
+    merged.outcome_at = now;
+    merged.outcome_by = adminEmail();
+    return sb.from("tasks").update({ status: "completed", completed_at: now, metadata: merged }).eq("id", taskId).select("id")
+      .then(function(res){ return !res.error && !!(res.data && res.data.length); })
+      .catch(function(){ return false; });
+  }
+  /* Safer merge (3 Dec 2026): the page's copy of the task can be minutes
+     old, and the automations also write notes onto open tasks (e.g.
+     "physio notified at …"). Saving the old copy would erase whatever
+     they added since the page loaded. So the task's notes are read from
+     Supabase again right here and the outcome is merged onto THAT. If
+     the re-read fails for any reason, the save falls back to the page's
+     copy — exactly the previous behaviour. */
+  var fresh;
+  try { fresh = sb.from("tasks").select("metadata").eq("id", taskId).limit(1); } catch(e){ fresh = null; }
+  if (!fresh || typeof fresh.then !== "function") return writeDone(local);
+  return fresh.then(function(r){
+    var row = (r && !r.error && r.data && r.data.length) ? r.data[0] : null;
+    var cur = (row && row.metadata && typeof row.metadata === "object") ? row.metadata : null;
+    return writeDone(cur || local);
+  }, function(){ return writeDone(local); });
 }
 
 /* ---------- delegated save controls ----------
@@ -7301,6 +7397,37 @@ function fetchAll(){
       lists.myPatientIds = []; lists.myContacts = []; lists.myTasks = [];
     });
   }
+  /* Follow the name (3 Dec 2026) — the tasks NAMED to the signed-in
+     physio in Supabase (tasks.assigned_to = their staff record), plus
+     the contact rows of those tasks so a task about someone who is not
+     (yet) their patient still shows who it is about. fn_my_staff_id is
+     the server-side "which staff member is this login". lists.myNamedTasks
+     stays NULL — never an empty list — whenever that helper is missing,
+     errors, or the login maps to no staff record: applyLiveData then
+     keeps the previous My Tasks (the patients' tasks), so a missing
+     backend piece changes nothing instead of emptying the page. */
+  function fetchMyNamedTasks(){
+    lists.myNamedTasks = null; lists.myNamedContacts = [];
+    if (!ACCESS.practitionerId) return Promise.resolve();
+    return sb.rpc("fn_my_staff_id").then(function(res){
+      if (res.error) throw res.error;
+      var sid = res.data;
+      if (Array.isArray(sid)) sid = sid.length ? sid[0] : null;
+      if (sid && typeof sid === "object") sid = sid.fn_my_staff_id || sid.id || null;
+      if (!sid) return;
+      return sb.from("tasks").select(TASK_COLS).eq("assigned_to", sid).then(function(r){
+        if (r.error) throw r.error;
+        var named = r.data || [];
+        var seen = {}, ids = [];
+        named.forEach(function(t){ if (t && t.contact_id != null && !seen[t.contact_id]){ seen[t.contact_id] = true; ids.push(t.contact_id); } });
+        if (!ids.length){ lists.myNamedTasks = named; return; }
+        return sb.from("contacts").select("id,first_name,last_name,email,phone_e164,dnc,created_at").in("id", ids).then(function(c){
+          lists.myNamedContacts = (c && !c.error && c.data) ? c.data : [];
+          lists.myNamedTasks = named;
+        }, function(){ lists.myNamedContacts = []; lists.myNamedTasks = named; });
+      });
+    }).catch(function(){ lists.myNamedTasks = null; lists.myNamedContacts = []; });
+  }
   var listJobs = [
     gated(["patients","overview","owner-overview","enquiries","dnc","admin-today"], function(){ return listAll("contacts","id,first_name,last_name,email,phone_e164,dnc,human_takeover,ghl_contact_id,practicehub_patient_id,created_at","created_at",false).then(function(d){ lists.contacts = d; }); }, function(d){ lists.contacts = d; }),
     gated(["admin-today","overview","owner-overview","team-tasks","complaints"], function(){ return listAll("tasks",TASK_COLS,"created_at",false).then(function(d){ lists.tasks = d; }); }, function(d){ lists.tasks = d; }),
@@ -7377,7 +7504,10 @@ function fetchAll(){
        list and tasks server-side (see helpers above). */
     gated(["my-appointments"], function(){ return fetchMyAppts(); }, function(d){ lists.myAppts = d; }),
     gated(["my-appointments","appointments"], function(){ return listQ("practicehub_appointment_types","appointment_type_id,name",null,false,50).then(function(d){ lists.apptTypes = d; }).catch(function(){ lists.apptTypes = []; }); }, function(d){ lists.apptTypes = d; }),
-    gated(["my-patients","my-tasks"], function(){ return fetchMyWork(); }, function(d){ lists.myPatientIds = d.ids || []; lists.myContacts = d.contacts || []; lists.myTasks = d.tasks || []; })
+    gated(["my-patients","my-tasks"], function(){ return fetchMyWork(); }, function(d){ lists.myPatientIds = d.ids || []; lists.myContacts = d.contacts || []; lists.myTasks = d.tasks || []; }),
+    /* Same gate as fetchMyWork: the named list replaces what fetchMyWork's
+       tasks used to feed (My Tasks, the bell, the Overview tiles). */
+    gated(["my-patients","my-tasks"], function(){ return fetchMyNamedTasks(); }, function(d){ lists.myNamedTasks = null; lists.myNamedContacts = []; })
   ];
   return Promise.all(jobs.concat(listJobs)).then(function(){
     /* Per-practitioner totals (exact counts) */
@@ -7623,10 +7753,15 @@ function renderMyPatientFile(cid, p, histRows){
   panel.hidden = false;
   var rows = histRows || [];
   var comms = commsForContact(cid);
-  var allTasks = (typeof MY_TASKS !== "undefined" ? MY_TASKS : [])
-    .concat(typeof MY_TASKS_DONE !== "undefined" ? MY_TASKS_DONE : [])
-    .concat(typeof MY_TASKS_CANCELLED !== "undefined" ? MY_TASKS_CANCELLED : [])
-    .filter(function(t){ return String(t.pid) === String(cid); });
+  /* A physio's file reads the patients' own list (MY_PATIENT_TASKS) —
+     since 3 Dec 2026 MY_TASKS holds only the tasks named to the physio,
+     and the file must keep showing everything about the patient. The
+     owner's file is unchanged (his MY_TASKS lists). */
+  var pfSrc = (ACCESS.practitionerId != null && typeof MY_PATIENT_TASKS !== "undefined") ? MY_PATIENT_TASKS
+    : (typeof MY_TASKS !== "undefined" ? MY_TASKS : [])
+      .concat(typeof MY_TASKS_DONE !== "undefined" ? MY_TASKS_DONE : [])
+      .concat(typeof MY_TASKS_CANCELLED !== "undefined" ? MY_TASKS_CANCELLED : []);
+  var allTasks = pfSrc.filter(function(t){ return String(t.pid) === String(cid); });
   var openTasks = allTasks.filter(function(t){ return !t.done; });
   var initials = String(p.name || "Patient").split(" ").map(function(w){ return w.charAt(0); }).join("").slice(0,2).toUpperCase();
   var mainPhysio = rows.length ? (rows[0].practitioner_name || "—") : "—";
@@ -8129,7 +8264,11 @@ function applyLiveData(data){
   var apptTypeName = {};
   (lists.apptTypes || []).forEach(function(t){ apptTypeName[t.appointment_type_id] = cleanName(t.name); });
   var contactName = {};
-  (lists.contacts || []).concat(lists.myContacts || []).forEach(function(c){
+  /* + the contacts of the tasks NAMED to the signed-in physio (3 Dec
+     2026), so such a task shows who it is about even when that person
+     is not one of the physio's patients. Names only — these rows never
+     join MY_PATIENTS (that list is filtered by fn_my_patient_ids). */
+  (lists.contacts || []).concat(lists.myContacts || []).concat(lists.myNamedContacts || []).forEach(function(c){
     contactName[c.id] = cleanName(((c.first_name || "") + " " + (c.last_name || "")).trim()) || cleanName(c.email) || "Patient";
   });
   function pidOf(id){ return id == null ? null : String(id); }
@@ -8182,6 +8321,7 @@ function applyLiveData(data){
   MY_TASKS = [];
   MY_TASKS_DONE = [];
   MY_TASKS_CANCELLED = [];
+  MY_PATIENT_TASKS = [];
   TT_TASKS = [];
   TT_TASKS_DONE = [];
   TT_TASKS_CANCELLED = [];
@@ -8195,7 +8335,12 @@ function applyLiveData(data){
   var ownerMode = ACCESS.isOwner;
   var srcAppts = myPid != null ? (lists.myAppts || []) : (ownerMode ? (lists.appts || []) : []);
   var srcContacts = myPid != null ? (lists.myContacts || []) : (ownerMode ? (lists.contacts || []) : []);
-  var srcTasks = myPid != null ? (lists.myTasks || []) : (ownerMode ? (lists.tasks || []) : []);
+  /* Follow the name (3 Dec 2026): a physio's My Tasks is the list of
+     tasks NAMED to them (fetchMyNamedTasks). When that list is null —
+     the helper is not installed yet, or this login maps to no staff
+     record — the previous source stays: the tasks of their patients. */
+  var namedMode = myPid != null && Array.isArray(lists.myNamedTasks);
+  var srcTasks = myPid != null ? (namedMode ? lists.myNamedTasks : (lists.myTasks || [])) : (ownerMode ? (lists.tasks || []) : []);
   if (myPid != null || ownerMode){
     var myContactIds = {};
     (lists.myPatientIds || []).forEach(function(id){ myContactIds[String(id)] = true; });
@@ -8227,7 +8372,9 @@ function applyLiveData(data){
     }).sort(function(x, y){ return (x.name < y.name ? -1 : 1); });
     var myApptById = {};
     srcAppts.forEach(function(a){ myApptById[String(a.id)] = a; });
-    srcTasks.forEach(function(t){
+    /* One builder for a task item, shared by My Tasks / Team Tasks below
+       and by the patient file's list (MY_PATIENT_TASKS). */
+    var mkTaskItem = function(t){
       var dueRaw = t.due_at || t.created_at || "";
       var dueISO = londonISO(dueRaw) || dueRaw.slice(0,10);
       var md = t.metadata || {};
@@ -8251,6 +8398,10 @@ function applyLiveData(data){
         reason: stripMarkup(t.reason || ""), department: stripMarkup(t.department || ""),
         outcomeAt: md.outcome_at ? fmtWhen(md.outcome_at) : "", outcomeBy: stripMarkup(md.outcome_by || ""),
         apptLabel: appt ? (fmtWhen(appt.starts_at) + " · " + (pracName[appt.practitioner_id] || "") + " · " + humanize(appt.status || "")) : "" };
+      return item;
+    };
+    srcTasks.forEach(function(t){
+      var item = mkTaskItem(t);
       /* Owner scope (30 Nov 2026): the owner's My Tasks holds only
          his own queue — ownerQueueMatch, the SAME predicate the Owner
          Overview "Needs your decision" panel uses (passed to Stuart,
@@ -8274,6 +8425,21 @@ function applyLiveData(data){
     TT_TASKS.sort(function(x, y){ return (x.createdISO < y.createdISO ? 1 : -1); });
     TT_TASKS_DONE.sort(function(x, y){ return (x.createdISO < y.createdISO ? 1 : -1); });
     TT_TASKS_CANCELLED.sort(function(x, y){ return (x.createdISO < y.createdISO ? 1 : -1); });
+    /* The patient file's own list (3 Dec 2026): every task of the
+       physio's patients — what fetchMyWork returns — open first, then
+       completed, then cancelled, the order the file showed when it read
+       MY_TASKS. The file renders these as plain rows with no buttons. */
+    if (myPid != null){
+      var pfOpen = [], pfDone = [], pfCanc = [];
+      (lists.myTasks || []).forEach(function(t){
+        var it = mkTaskItem(t);
+        if (t.status === "open") pfOpen.push(it);
+        else if (t.status === "completed") pfDone.push(it);
+        else if (t.status === "cancelled") pfCanc.push(it);
+      });
+      [pfOpen, pfDone, pfCanc].forEach(function(l){ l.sort(function(x, y){ return (x.createdISO < y.createdISO ? 1 : -1); }); });
+      MY_PATIENT_TASKS = pfOpen.concat(pfDone).concat(pfCanc);
+    }
   }
   /* SLA map from vw_task_sla — null when the view fetch failed, in
      which case every task falls back to the old due-date overdue test.
