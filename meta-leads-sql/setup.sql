@@ -53,7 +53,10 @@ texts as (
 ),
 replies as (
   select ghl_contact_id, id, coalesce((metadata->>'received_at')::timestamptz, occurred_at) as received_at,
-         metadata->>'body' as body, metadata->>'interpretation' as interpretation, metadata->>'action' as action,
+         metadata->>'body' as body,
+         -- v6: a START / UNSTOP text means the lead switched texts back on (also for replies saved before the reply watcher knew the word)
+         case when lower(btrim(metadata->>'body')) ~ '^(start|unstop)[[:space:].!]*$' then 'opt_in' else metadata->>'interpretation' end as interpretation,
+         metadata->>'action' as action,
          metadata->>'reader' as reader
   from ev where event_type = 'meta_stl_reply'
 ),
@@ -100,8 +103,9 @@ agg as (
     (select count(*) from texts t where t.ghl_contact_id = l.ghl_contact_id) as texts_sent,
     (select count(*) from replies r where r.ghl_contact_id = l.ghl_contact_id) as replies_received,
     (select bool_or(c.call_disposition = 'appointment_booked') from calls c where c.ghl_contact_id = l.ghl_contact_id) as booked_by_ai,
-    (select bool_or(r.interpretation in ('opt_out', 'decline')) from replies r where r.ghl_contact_id = l.ghl_contact_id) as opted_out,
-    (select bool_or(r.interpretation = 'opt_out') from replies r where r.ghl_contact_id = l.ghl_contact_id) as stop_by_text,
+    -- v6: a STOP or refusal counts only while no START came after it
+    (select bool_or(r.interpretation in ('opt_out', 'decline') and not exists (select 1 from replies r2 where r2.ghl_contact_id = r.ghl_contact_id and r2.id > r.id and r2.interpretation = 'opt_in')) from replies r where r.ghl_contact_id = l.ghl_contact_id) as opted_out,
+    (select bool_or(r.interpretation = 'opt_out' and not exists (select 1 from replies r2 where r2.ghl_contact_id = r.ghl_contact_id and r2.id > r.id and r2.interpretation = 'opt_in')) from replies r where r.ghl_contact_id = l.ghl_contact_id) as stop_by_text,
     (select bool_or(r.interpretation = 'already_booked') from replies r where r.ghl_contact_id = l.ghl_contact_id) as says_booked,
     (select bool_or(r.interpretation = 'wants_info') from replies r where r.ghl_contact_id = l.ghl_contact_id) as asked_info_by_reply,
     (select bool_or(c.wants_details_by_text) from calls c where c.ghl_contact_id = l.ghl_contact_id) as asked_info_on_call,
@@ -238,6 +242,7 @@ tl_raw as (
   select x.ghl_contact_id, x.enquiry_no, r.received_at, r.id, 'reply', false, null,
          'Lead replied by text – ' || case r.interpretation
            when 'opt_out' then 'asked us to stop'
+           when 'opt_in' then 'switched texts back on (START)'
            when 'decline' then 'not interested'
            when 'time' then 'gave a time to call'
            when 'asap' then 'asked to be called now'
@@ -250,6 +255,7 @@ tl_raw as (
          case r.action
            when 'call_rescheduled_from_reply' then 'Call booked for the time they asked'
            when 'calls_cancelled_opt_out' then 'Calls and texts stopped'
+           when 'opted_back_in' then 'Texts allowed again. Mona''s calls did not restart – passed to clinic staff'
            when 'calls_cancelled_declined' then 'Calls cancelled'
            when 'calls_cancelled_already_booked' then 'Calls cancelled – staff to check'
            when 'info_text_queued' then 'Details sent by text'
@@ -424,6 +430,9 @@ select
     when a.opted_out then 'Not interested (by text)'
     when a.booked_by_ai then 'Booked by Mona'
     when nc.due_at is not null then case when nc.reason = 'lead_replied_with_time' then 'Call booked for the time the lead asked for' else 'Next call booked' end
+    -- v6: START is the newest thing that happened with this lead
+    when lrep.interpretation = 'opt_in' and lrep.received_at >= coalesce(lp.occurred_at, lrep.received_at) and lrep.received_at >= coalesce(lcall.occurred_at, lrep.received_at)
+      then 'Texts switched back on (START) – staff to ring'
     when a.says_booked then 'Says they are already booked – staff to check'
     when gb.is_current and gb.block_type = 'already_booked' then 'Not called – already has an appointment'
     when gb.is_current and gb.block_type = 'safety_stop' then 'Not called – stopped by the safety check'
@@ -559,6 +568,6 @@ revoke all on function public.fn_meta_stl_leads() from public;
 revoke all on function public.fn_meta_stl_leads() from anon;
 grant execute on function public.fn_meta_stl_leads() to authenticated;
 
-select 'STEP 1 DONE - view version 5 is installed (a hand-over now names the person the task is with, same as the task pages).' as result,
+select 'STEP 1 DONE - view version 6 is installed (Do not contact now clears when the lead texts START after a STOP).' as result,
        count(*) as leads_in_view, count(whats_happening) as leads_with_whats_happening
 from public.dashboard_meta_stl_leads;

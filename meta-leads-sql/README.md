@@ -3,7 +3,7 @@
 Two files. Run them in the Supabase Dashboard SQL Editor
 (project `qyvkseltcebgkojmmuno`) as the project owner.
 
-1. `setup.sql` — installs version 5 of the view
+1. `setup.sql` — installs version 6 of the view
    `dashboard_meta_stl_leads` (one row per Meta lead) and the function
    `fn_meta_stl_leads()` the dashboard reads it through. Safe to run
    again. It changes no table and no other view.
@@ -63,3 +63,11 @@ texts, replies, pre-call checks) are left out of the other sources, and
 other agents' internal pre-call check rows (provider `assistant`) are no
 longer shown as Meta. If the function is missing or errors, the page
 behaves exactly as before.
+
+## STOP and START (version 6)
+
+A lead who replies STOP shows as "Do not contact". From version 6 that clears
+when the same lead later texts START (or UNSTOP), because the phone system then
+allows texts again. A STOP sent after the START puts "Do not contact" back.
+Nothing else changed: same 50 columns, and every lead without a START reads
+exactly as in version 5. To go back, run the version 5 file again.
