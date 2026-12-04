@@ -8,11 +8,22 @@ one row per patient, written in plain words by Supabase, with every step of acti
 | `setup.sql` | Installs the view `dashboard_discharge_patients` and the function `fn_discharge_patients()`. Creates two new things and changes nothing that exists. Safe to run again. The file has no comment lines, so the whole file can be copied and pasted. |
 | `check.sql` | Read-only. Shows how many patients are in the view, by status, and that the function is installed. |
 | `undo.sql` | Removes the two things `setup.sql` created. The page then shows its original table again. |
+| `proof-days.sql` | Read-only. For the test contact, lists which days are in the discharge history and how many discharge calls and texts each day holds. Use it to confirm no Meta-day activity is inside the discharge history. |
 
 ## How to install
 
 1. Open `setup.sql`, copy the whole file, paste it into the Supabase SQL editor, run it.
-2. The result is one line starting `DONE - discharge view version 1 is installed.` with the number of patients.
+2. The result is one line starting `DONE - discharge view version 2 is installed.` with the number of patients.
+
+### Version 2 (4 Dec 2026) — wording only
+
+Same columns, same rows, same numbers. Only the words changed, so the page cannot be mistaken for the Meta leads page:
+
+- each call line now starts `Discharge call N` (was `Contact N · Call N`),
+- each text line now starts `Discharge text N` (was `Contact N · Text N`),
+- the summaries say `discharge calls` / `discharge texts`, and say `in the latest follow-up` when the patient has had more than one follow-up.
+
+Running `setup.sql` again replaces version 1 in place. Run it when no test call is in progress.
 
 ## What the page shows from it
 
@@ -49,6 +60,13 @@ and the page then keeps its original table. No table permission is changed.
 
 - The patient's reply to a discharge text.
 - The wording of each discharge text (only which text, the channel, and whether it was delivered).
+
+## What is deliberately NOT in this view
+
+Only activity stamped as discharge is read (the discharge events, and calls stamped `AUT-03` or `discharge-reactivation`).
+Meta lead calls and texts (stamped `AUT-04`) are never read, even when the same person is both a discharged patient and a Meta lead.
+Checked 4 Dec 2026 on a copy of the live records for the test contact: discharge history = 45 steps, all on Wed 2 Dec;
+Meta history = 56 steps on Wed 2 Dec (late evening) and Thu 3 Dec; calls in both = 0; staff tasks in both = 0.
 
 ## Tested
 

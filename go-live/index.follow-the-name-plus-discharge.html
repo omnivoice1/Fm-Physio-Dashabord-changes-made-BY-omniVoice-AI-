@@ -5299,8 +5299,21 @@ function dxRows(){
     .sort(function(a, b){ var x = String(a.last_activity_at || ""), y = String(b.last_activity_at || ""); return x < y ? 1 : (x > y ? -1 : 0); });
 }
 function dxFind(key){ var f = null; (DX_ROWS || []).forEach(function(r){ if (dxKey(r) === key) f = r; }); return f; }
+/* The time of this patient's newest discharge step, as Supabase wrote it
+   (UK time). Printed on the card and in the panel so it is plain which
+   day this discharge activity belongs to. */
+function dxLastWhen(r){
+  var best = null;
+  (Array.isArray(r.timeline) ? r.timeline : []).forEach(function(t){ if (t && t.at && (!best || String(t.at) > String(best.at))) best = t; });
+  return best ? String(best.when_uk || "") : "";
+}
+/* Small fixed label: everything on this page is the discharge follow-up
+   and nothing else (4 Dec 2026). A person can also be a Meta lead — that
+   history lives on the Meta speed-to-lead page, never here. */
+var DX_FLOW_TAG = ' <span class="tag grey">Discharge follow-up</span>';
 function dxSub(r){
-  var sub = [], d = String(r.discharged_on || "").slice(0,10);
+  var sub = [], d = String(r.discharged_on || "").slice(0,10), lw = dxLastWhen(r);
+  if (lw) sub.push("Last discharge activity " + escHtml(lw));
   if (/^\d{4}-\d{2}-\d{2}$/.test(d)) sub.push("Discharged " + fmtISO(d));
   if (r.physio_name) sub.push("Physio: " + escHtml(r.physio_name));
   if ((r.run_count || 0) > 1) sub.push(r.run_count + " follow-ups for this patient");
@@ -5341,9 +5354,11 @@ function dxRuns(r){
   return { all: all, byNo: byNo, nos: nos, latest: nos.length ? byNo[nos[0]] : [] };
 }
 function dxRunTitle(k, g){
-  if (g.nos.length <= 1) return "Full activity";
-  if (k === g.nos[0]) return k === 0 ? "Activity" : "Latest follow-up";
-  return k === 0 ? "Earlier activity" : "Earlier follow-up " + k;
+  var first = (g.byNo[k] || [])[0], day = first ? String(first.when_uk || "").split(",")[0] : "";
+  var name = g.nos.length <= 1 ? "Discharge activity"
+    : (k === g.nos[0] ? (k === 0 ? "Discharge activity" : "Latest discharge follow-up")
+      : (k === 0 ? "Earlier discharge activity" : "Earlier discharge follow-up " + k));
+  return name + (day ? " · " + escHtml(day) : "");
 }
 function renderDischargeCards(wrap){
   var rows = dxRows(), n = {};
@@ -5371,7 +5386,7 @@ function renderDischargeCards(wrap){
          it keep their own job: the patient's name opens the patient
          profile, and "Step by step" opens and closes in place. */
       return '<div class="dx-row dx-click" data-dx-open="'+escHtml(key)+'" role="button" tabindex="0" title="Open full activity">'
-        + '<div class="dx-top"><div>'+dxNameHtml(r)+(r.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+dxSub(r).join(" · ")+'</div></div>'
+        + '<div class="dx-top"><div>'+dxNameHtml(r)+DX_FLOW_TAG+(r.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+dxSub(r).join(" · ")+'</div></div>'
         + '<div style="display:flex;align-items:center;gap:10px"><span class="tag '+(DX_TAG[r.status] || "blue")+'">'+escHtml(r.status || "")+'</span><button class="btn small" type="button" data-dx-open="'+escHtml(key)+'">Full activity</button></div></div>'
         + '<div class="dx-now">'+escHtml(r.whats_happening || "")+'</div>'
         + dxFactsHtml(r)
@@ -5381,7 +5396,7 @@ function renderDischargeCards(wrap){
     }).join("")
     + (rows.length > dxShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + Math.min(dxShowN, rows.length) + ' of ' + rows.length + '</span> <button class="btn" id="dxMore">Load more · ' + (rows.length - dxShowN) + ' left</button></div>' : '');
   }
-  wrap.innerHTML = head + '<div class="list-card"><div style="padding:16px 4px 4px"><h3 style="font-size:18px">Discharged patients — '+rows.length+'</h3><p class="nb-note" style="margin-top:6px">Latest activity first · '+rangeText()+'. The wording on each patient is the text held in Supabase. Open “Full activity” for every call, text and hand-off.</p></div>' + list + '</div>';
+  wrap.innerHTML = head + '<div class="list-card"><div style="padding:16px 4px 4px"><h3 style="font-size:18px">Discharged patients — '+rows.length+'</h3><p class="nb-note" style="margin-top:6px">Latest activity first · '+rangeText()+'. This page shows the discharge follow-up only — calls and texts from other flows (for example Meta leads) are not listed here. The wording on each patient is the text held in Supabase. Open “Full activity” for every call, text and hand-off.</p></div>' + list + '</div>';
   bindPatientClicks(wrap);
   var more = document.getElementById("dxMore");
   if (more) more.addEventListener("click", function(){ dxShowN += 60; renderDischarged(); });
@@ -5435,7 +5450,7 @@ function renderDischargeDrawer(){
   dxEnsureDrawer();
   var head = document.getElementById("dxDrawerHead"), body = document.getElementById("dxDrawerBody");
   var keep = body.scrollTop, g = dxRuns(r);
-  head.innerHTML = '<div><div class="cell-main" style="font-size:18px">'+escHtml(r.patient_name || "Patient")+(r.test_mode ? ' <span class="tag amber">Test</span>' : '')+'</div>'
+  head.innerHTML = '<div><div class="cell-main" style="font-size:18px">'+escHtml(r.patient_name || "Patient")+DX_FLOW_TAG+(r.test_mode ? ' <span class="tag amber">Test</span>' : '')+'</div>'
     + '<div class="cell-sub" style="margin-top:3px">'+dxSub(r).join(" · ")+'</div>'
     + '<div style="margin-top:8px"><span class="tag '+(DX_TAG[r.status] || "blue")+'">'+escHtml(r.status || "")+'</span></div></div>'
     + '<button class="btn small" type="button" data-dx-close="1">Close</button>';
@@ -5444,8 +5459,9 @@ function renderDischargeDrawer(){
   }).join("");
   body.innerHTML = '<div class="dx-now" style="margin-top:0">'+escHtml(r.whats_happening || "")+'</div>'
     + dxFactsHtml(r)
-    + (r.contact_id != null ? '<div style="margin-top:14px"><button class="btn small" type="button" data-patient-link="'+escHtml(String(r.contact_id))+'">Open patient profile</button></div>' : '')
-    + (steps || '<div class="empty-note">No activity recorded yet.</div>')
+    + (r.contact_id != null ? '<div style="margin-top:14px"><button class="btn small" type="button" data-patient-link="'+escHtml(String(r.contact_id))+'">Open patient profile</button><div class="cell-sub" style="margin-top:6px">The patient profile lists every call this person has had, from all flows.</div></div>' : '')
+    + '<p class="nb-note" style="margin:16px 0 0">Discharge follow-up history only. Calls and texts from other flows (for example Meta leads) are not part of this list.</p>'
+    + (steps || '<div class="empty-note">No discharge activity recorded yet.</div>')
     + '<p class="nb-note" style="margin:18px 0 0">Times are UK time. The wording is the same text held in Supabase.</p>';
   bindPatientClicks(body);
   body.scrollTop = keep;

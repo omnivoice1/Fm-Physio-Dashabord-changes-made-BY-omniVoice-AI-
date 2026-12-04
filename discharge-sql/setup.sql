@@ -162,7 +162,7 @@ tl_raw as (
   from hold h where h.gid is not null
   union all
   select a.gid, coalesce(c.run_no, 0), a.at, a.sort_id, 'call', true, coalesce(a.outcome = 'answered', false),
-         'Call' || coalesce(' ' || a.attempt, '') || ' – ' ||
+         'Discharge call' || coalesce(' ' || a.attempt, '') || ' – ' ||
          case
            when a.outcome = 'answered' and a.disposition = 'appointment_booked' then 'picked up and booked an appointment'
            when a.outcome = 'answered' and a.callback_requested
@@ -201,7 +201,7 @@ tl_raw as (
   union all
   select x.gid, coalesce(c.run_no, 0), coalesce(tx.handled_at, x.occurred_at), x.id, 'text',
          tx.sent, null,
-         'Text ' || coalesce(x.metadata->>'touchpoint', '') ||
+         'Discharge text ' || coalesce(x.metadata->>'touchpoint', '') ||
          case
            when tx.sent and tx.delivered then ' sent – delivered' || coalesce(' by ' || tx.channel, '')
            when tx.sent then ' sent – delivery not confirmed yet' || coalesce(' (' || tx.channel || ')', '')
@@ -400,8 +400,8 @@ select
              'next step due ' || to_char(b.next_action_at at time zone 'Europe/London', 'Dy FMDD Mon, HH24:MI'),
              b.last_callback_then)
       when 'Spoke to patient' then 'last picked up on ' || to_char(b.last_picked_at at time zone 'Europe/London', 'Dy FMDD Mon, HH24:MI')
-      when 'No answer so far' then b.calls || case when b.calls = 1 then ' call' else ' calls' end
-                               || case when b.texts > 0 then ' and ' || b.texts || case when b.texts = 1 then ' text' else ' texts' end else '' end
+      when 'No answer so far' then b.calls || case when b.calls = 1 then ' discharge call' else ' discharge calls' end
+                               || case when b.texts > 0 then ' and ' || b.texts || case when b.texts = 1 then ' discharge text' else ' discharge texts' end else '' end
                                || ', nobody picked up'
       when 'Not contacted' then lower(left(replace(b.last_hold_line, 'Not called – ', ''), 1))
                                || substring(replace(b.last_hold_line, 'Not called – ', '') from 2)
@@ -411,11 +411,12 @@ select
   (b.calls + b.texts)::int as contact_count,
   case when b.calls + b.texts = 0 then 'Not contacted yet'
        else concat_ws(', ',
-              case when b.calls > 0 then b.calls || case when b.calls = 1 then ' call' else ' calls' end end,
-              case when b.texts > 0 then b.texts || case when b.texts = 1 then ' text' else ' texts' end end) end as contact_summary,
+              case when b.calls > 0 then b.calls || case when b.calls = 1 then ' discharge call' else ' discharge calls' end end,
+              case when b.texts > 0 then b.texts || case when b.texts = 1 then ' discharge text' else ' discharge texts' end end)
+            || case when b.run_count > 1 then ' in the latest follow-up' else '' end end as contact_summary,
   case when b.calls = 0 then 'Not called yet'
-       when b.picked > 0 then 'Yes – ' || b.picked || ' of ' || b.calls || case when b.calls = 1 then ' call' else ' calls' end
-       else 'No – 0 of ' || b.calls || case when b.calls = 1 then ' call' else ' calls' end end as picked_up,
+       when b.picked > 0 then 'Yes – ' || b.picked || ' of ' || b.calls || case when b.calls = 1 then ' discharge call' else ' discharge calls' end
+       else 'No – 0 of ' || b.calls || case when b.calls = 1 then ' discharge call' else ' discharge calls' end end as picked_up,
   'Replies are not recorded yet'::text as replied,
   case when b.next_appointment_at is not null
        then 'Yes – ' || to_char(b.next_appointment_at at time zone 'Europe/London', 'Dy FMDD Mon YYYY, HH24:MI')
@@ -431,7 +432,7 @@ select
       'run_no', t.run_no, 'contact_no', t.contact_no, 'at', t.at,
       'when_uk', to_char(t.at at time zone 'Europe/London', 'Dy FMDD Mon, HH24:MI'),
       'type', t.type,
-      'line', case when t.contact_no is not null then 'Contact ' || t.contact_no || ' · ' || t.line else t.line end,
+      'line', t.line,
       'detail', t.detail,
       'then', t.then_text,
       'interaction_id', t.interaction_id, 'task_id', t.task_id,
@@ -460,7 +461,7 @@ revoke all on function public.fn_discharge_patients() from public;
 revoke all on function public.fn_discharge_patients() from anon;
 grant execute on function public.fn_discharge_patients() to authenticated;
 
-select 'DONE - discharge view version 1 is installed.' as result,
+select 'DONE - discharge view version 2 is installed.' as result,
        count(*) as patients_in_view,
        count(*) filter (where status = 'Not contacted') as not_contacted,
        count(*) filter (where calls_made > 0) as called
