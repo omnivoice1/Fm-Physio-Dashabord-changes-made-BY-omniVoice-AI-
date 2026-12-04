@@ -8,8 +8,8 @@ Kept by the AI session working on this test copy. Newest first.
 2. **Reassign a task with one button** — one click moves a task to another person; it then shows in that person's view, and they get a notification.
    (This replaces the earlier decision of 3 Dec "no reassign button on the dashboard".)
 3. **Completion notice to Stuart** — when any physio, admin or Omni Voice user completes a task, Stuart's dashboard view shows a notification.
-4. **Red flag on the patient record** — every red-flag task marks the patient's record as red flag; if the patient has no record, one is created and the task is linked to it.
-   Plan written, waiting for approval (see the session notes, section AW). Needs a dashboard badge on this test copy as well.
+4. **Red flag on the patient record** — BUILT on this test copy (dashboard) and in `red-flag-sql/patient-record.sql` (Supabase, not run yet).
+   Stuart clears a red flag from the patient file; that clears it in Supabase.
 
 ## Not part of this list
 - The live dashboard is sorted later. Dashboard changes go to this test copy first.

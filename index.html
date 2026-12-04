@@ -167,6 +167,7 @@ h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:600;line-height:1.15;m
 .tag.green{background:var(--green-bg);color:var(--green)}
 .tag.amber{background:var(--amber-bg);color:var(--amber)}
 .tag.red{background:var(--red-bg);color:var(--red)}
+.rf-panel{border-color:var(--red);border-left-width:4px}
 .tag.blue{background:var(--blue-bg);color:var(--blue)}
 .tag.violet{background:var(--violet-bg);color:var(--violet)}
 .tag.grey{background:var(--surface-2);color:var(--ink-2)}
@@ -2193,6 +2194,7 @@ function taskDetailRows(t, patientName){
   var rows = "";
   rows += kvRowLeft("Title", escHtml(t.t || t.title || ""));
   rows += kvRowLeft("Type", escHtml(t.typeLabel || t.type));
+  if (rfTaskFlag(t.metadata)) rows += kvRowLeft("Red flag", "Yes \u2014 sent to Stuart");
   rows += kvRowLeft("Status", escHtml(t.st));
   var withText = taskWithText(t);
   if (withText) rows += kvRowLeft("Currently with", escHtml(withText));
@@ -2702,6 +2704,7 @@ function openPatient(id){
   var bb0 = document.getElementById("backBtn"); if (bb0) bb0.style.display = "";
   rememberScroll();
   var tags = "";
+  if(p.redFlag) tags += RF_TAG;
   if(p.dnc) tags += '<span class="tag dnc">Do Not Call</span>';
   if(p.takeover) tags += '<span class="tag amber">Human takeover</span>';
   if(!p.dnc && !p.takeover) tags += '<span class="tag blue">Active</span>';
@@ -2733,6 +2736,7 @@ function openPatient(id){
     + '<div class="ph-stats"><div class="ph-stat"><div class="v num">'+p.appts+'</div><div class="l">Appointments</div></div>'
     + '<div class="ph-stat"><div class="v num">'+p.interactions+'</div><div class="l">Calls / chats</div></div>'
     + '<div class="ph-stat"><div class="v num">'+p.openTasks+'</div><div class="l">Open tasks</div></div></div></div>'
+    + rfPanelHTML(id, p)
     + '<div class="panel"><h3>History</h3><div class="timeline">'+tl+'</div></div>'
     + patientCommsSectionsHTML(id)
     + '<div id="inlineChat" style="margin-top:14px"></div>'
@@ -2767,6 +2771,7 @@ function openPatient(id){
     el.addEventListener("click", function(){ openTaskDetail(currentPatientId, parseInt(el.getAttribute("data-task-detail"), 10)); });
     el.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); openTaskDetail(currentPatientId, parseInt(el.getAttribute("data-task-detail"), 10)); } });
   });
+  bindRfClear(id);
   showPage("patient");
 }
 document.getElementById("backBtn").addEventListener("click", function(){ showPage(returnPage, returnScrollY); });
@@ -2855,7 +2860,7 @@ function renderPatients(filter, query){
   });
   matched.slice(0, patShowN).forEach(function(id){
     var p = PATIENTS[id];
-    var flag = p.dnc ? ' <span class="tag dnc">DNC</span>' : (p.takeover ? ' <span class="tag amber">Human takeover</span>' : '');
+    var flag = (p.redFlag ? ' ' + RF_TAG : '') + (p.dnc ? ' <span class="tag dnc">DNC</span>' : (p.takeover ? ' <span class="tag amber">Human takeover</span>' : ''));
     var cx = patCxCounts[id] || { cancelled: 0, missed: 0, resched: 0 };
     var pkg = patPackage(p);
     var pkgCell = pkg.state === "package"
@@ -3595,8 +3600,59 @@ function taskWithText(t){
 }
 /* Row tag — short form; the detail view carries the honest qualifier.
    Open tasks only (see taskWithText). */
+/* Red flag (4 Dec 2026). Supabase marks a patient record when a red-flag
+   task arrives (metadata.red_flag_state) and marks the task itself
+   (metadata.red_flag). Only Stuart (owner) can clear the record's flag,
+   through fn_clear_red_flag. Nothing here decides what is a red flag. */
+function rfActive(st){ return !!(st && (st.active === true || st.active === "true")); }
+function rfTaskFlag(md){ return !!(md && (md.red_flag === true || md.red_flag === "true")); }
+var RF_TAG = '<span class="tag red">Red flag</span>';
+function rfWhen(ts){
+  if (!ts) return "";
+  try { return new Date(ts).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  catch(e){ return String(ts).slice(0, 16).replace("T", " "); }
+}
+function rfPanelHTML(id, p){
+  var st = p && p.redFlag; if (!st) return "";
+  var ids = Array.isArray(st.task_ids) ? st.task_ids : [];
+  var when = rfWhen(st.last_at);
+  var h = '<div class="panel rf-panel"><h3>Red flag on this patient</h3>'
+    + '<div class="cell-main" style="font-size:14.5px;margin-top:10px">' + escHtml(st.last_summary || "Red-flag task raised.") + '</div>'
+    + '<div class="cell-sub" style="margin-top:6px">Last red flag ' + escHtml(when) + (ids.length ? ' · task' + (ids.length === 1 ? ' ' : 's ') + ids.map(function(x){ return '#' + escHtml(String(x)); }).join(", ") : '') + '</div>'
+    + (st.unverified === true || st.unverified === "true" ? '<div class="cell-sub" style="margin-top:6px"><span class="tag amber">Not verified</span> Linked by the contact details the caller gave; their identity was not verified.</div>' : '');
+  if (ACCESS.isOwner){
+    h += '<div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="btn small" type="button" id="rfClearBtn" data-rf-clear="' + escHtml(String(id)) + '">Clear red flag</button><span class="cell-sub" id="rfClearMsg"></span></div>';
+  }
+  return h + '</div>';
+}
+function bindRfClear(id){
+  var b = document.getElementById("rfClearBtn"); if (!b) return;
+  b.addEventListener("click", function(){
+    var msg = document.getElementById("rfClearMsg");
+    if (b.getAttribute("data-armed") !== "1"){
+      b.setAttribute("data-armed", "1"); b.textContent = "Confirm: clear red flag";
+      if (msg) msg.textContent = "Click again to clear. The red-flag tasks stay as they are.";
+      return;
+    }
+    b.disabled = true; if (msg) msg.textContent = "Clearing…";
+    var done = function(res){
+      if (res && res.error){ b.disabled = false; if (msg) msg.textContent = "Not cleared: " + (res.error.message || "error"); return; }
+      if (PATIENTS[id]) PATIENTS[id].redFlag = null;
+      openPatient(id);
+      var m2 = document.getElementById("rfClearMsg"); if (m2) m2.textContent = "";
+    };
+    try {
+      if (typeof window.rfClearRedFlag !== "function") { done({ error: { message: "not connected to Supabase" } }); return; }
+      window.rfClearRedFlag(id).then(done, function(e){ done({ error: e }); });
+    } catch(e){ done({ error: e }); }
+  });
+}
 function withFlagHTML(t){
   if (!taskIsOpen(t)) return "";
+  if (rfTaskFlag(t.metadata)) return RF_TAG + " " + withFlagCore(t);
+  return withFlagCore(t);
+}
+function withFlagCore(t){
   /* Named in Supabase -> "With: Lucy Byott" instead of "With:
      Physiotherapy team". Unnamed tasks keep the rule's team label. */
   var named = taskNamedPerson(t.metadata);
@@ -7920,7 +7976,7 @@ function fetchAll(){
         var apptIds = (ar.error ? [] : (ar.data || []).map(function(a){ return a.id; }));
         var jobs = [];
         if (ids.length){
-          jobs.push(sb.from("contacts").select("id,first_name,last_name,email,phone_e164,dnc,created_at").in("id", ids).then(function(r){ if (r.error) throw r.error; return r.data || []; }));
+          jobs.push(sb.from("contacts").select("id,first_name,last_name,email,phone_e164,dnc,created_at,red_flag:metadata->red_flag_state").in("id", ids).then(function(r){ if (r.error) throw r.error; return r.data || []; }));
           jobs.push(sb.from("tasks").select(TASK_COLS).in("contact_id", ids).then(function(r){ if (r.error) throw r.error; return r.data || []; }));
         } else {
           jobs.push(Promise.resolve([]), Promise.resolve([]));
@@ -7965,7 +8021,7 @@ function fetchAll(){
         var seen = {}, ids = [];
         named.forEach(function(t){ if (t && t.contact_id != null && !seen[t.contact_id]){ seen[t.contact_id] = true; ids.push(t.contact_id); } });
         if (!ids.length){ lists.myNamedTasks = named; return; }
-        return sb.from("contacts").select("id,first_name,last_name,email,phone_e164,dnc,created_at").in("id", ids).then(function(c){
+        return sb.from("contacts").select("id,first_name,last_name,email,phone_e164,dnc,created_at,red_flag:metadata->red_flag_state").in("id", ids).then(function(c){
           lists.myNamedContacts = (c && !c.error && c.data) ? c.data : [];
           lists.myNamedTasks = named;
         }, function(){ lists.myNamedContacts = []; lists.myNamedTasks = named; });
@@ -7973,7 +8029,7 @@ function fetchAll(){
     }).catch(function(){ lists.myNamedTasks = null; lists.myNamedContacts = []; });
   }
   var listJobs = [
-    gated(["patients","overview","owner-overview","enquiries","dnc","admin-today"], function(){ return listAll("contacts","id,first_name,last_name,email,phone_e164,dnc,human_takeover,ghl_contact_id,practicehub_patient_id,created_at","created_at",false).then(function(d){ lists.contacts = d; }); }, function(d){ lists.contacts = d; }),
+    gated(["patients","overview","owner-overview","enquiries","dnc","admin-today"], function(){ return listAll("contacts","id,first_name,last_name,email,phone_e164,dnc,human_takeover,ghl_contact_id,practicehub_patient_id,created_at,red_flag:metadata->red_flag_state","created_at",false).then(function(d){ lists.contacts = d; }); }, function(d){ lists.contacts = d; }),
     gated(["admin-today","overview","owner-overview","team-tasks","complaints"], function(){ return listAll("tasks",TASK_COLS,"created_at",false).then(function(d){ lists.tasks = d; }); }, function(d){ lists.tasks = d; }),
     gated(["appointments","overview","owner-overview","admin-today","unprocessed","patients","cancellations","performance","progress"], function(){ return listAll("appointments",APPT_COLS,"starts_at",false).then(function(d){ lists.appts = d; }); }, function(d){ lists.appts = d; }),
     gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id","created_at",false).then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
@@ -8261,7 +8317,7 @@ function renderMyPatients(){
   if (empty) empty.classList.add("hidden-row");
   var patShown = Math.min(myPatShowN, patInR.length);
   rows.innerHTML = patInR.slice(0, myPatShowN).map(function(p){
-    var dnc = p.dnc ? ' <span class="tag dnc">Do Not Call</span>' : "";
+    var dnc = (p.redFlag ? ' ' + RF_TAG : '') + (p.dnc ? ' <span class="tag dnc">Do Not Call</span>' : "");
     return '<div class="list-row" style="grid-template-columns:1.5fr 1fr .8fr"><div class="cell-main">' + escHtml(p.name) + dnc + '</div><div class="cell-sub">' + escHtml(p.lastSeen) + '</div><div style="text-align:right"><button class="btn small primary" type="button" data-my-patient="' + p.id + '">View history</button></div></div>';
   }).join("") + (patInR.length > myPatShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + patShown + ' of ' + patInR.length + '</span> <button class="btn" id="myPatMore">Load more · ' + (patInR.length - myPatShowN) + ' more</button></div>' : "");
   rows.querySelectorAll("[data-my-patient]").forEach(function(btn){
@@ -8406,6 +8462,7 @@ function renderMyPatientFile(cid, p, histRows){
     + kvRow("Package", "—")
     + '<p class="foot-note" style="text-align:left">Package info isn\u2019t available to physios yet — the package records need a backend change (read access for physios + a patient link in the physio\u2019s own data).</p></div>';
   body.innerHTML = head
+    + rfPanelHTML(cid, p)
     + '<div class="panel"><h3>History</h3><div class="timeline">' + (tl || '<div class="empty-note">No history on file.</div>') + '</div></div>'
     + patientCommsSectionsHTML(cid)
     + '<div class="grid-2eq" style="margin-top:14px"><div class="panel"><h3>Tasks</h3>' + taskRows + '</div>' + onFile + '</div>';
@@ -8956,7 +9013,7 @@ function applyLiveData(data){
       var last = "";
       mine.forEach(function(a){ var d = a.starts_at || ""; if (d > last) last = d; });
       return { id: c.id, name: contactName[c.id] || "Patient", email: c.email || "", phone: c.phone_e164 || "", dnc: !!c.dnc,
-        lastSeen: last ? fmtDay(last) : "—", apptCount: mine.length };
+        lastSeen: last ? fmtDay(last) : "—", apptCount: mine.length, redFlag: rfActive(c.red_flag) ? c.red_flag : null };
     }).sort(function(x, y){ return (x.name < y.name ? -1 : 1); });
     var myApptById = {};
     srcAppts.forEach(function(a){ myApptById[String(a.id)] = a; });
@@ -9595,6 +9652,7 @@ function applyLiveData(data){
       ghl: cleanName(c.ghl_contact_id || ""), ph: cleanName(c.practicehub_patient_id || ""),
       appts: appts.length, interactions: ints.length, openTasks: tasks.filter(function(t){ return t.status === "open"; }).length,
       last: fmtDay(lastTs), dnc: !!c.dnc, takeover: !!c.human_takeover, next: "\u2014",
+      redFlag: rfActive(c.red_flag) ? c.red_flag : null,
       history: acts.length ? acts.map(function(h){ return { d: fmtWhen(h.ts), dot: h.dot, title: h.title, brief: h.brief, detail: h.detail, reason: h.reason || "", convId: h.convId || null }; })
         : [{ d: fmtWhen(c.created_at), dot: "grey", title: "Contact created", brief: "No appointments, interactions or tasks for this contact.", detail: "" }] };
     newLast[id] = (lastTs || "").slice(0,10);
@@ -11192,6 +11250,12 @@ if (!sb){
    / renderMyPatients by name on navigation, and typeof checks there
    must see them. */
 window.renderMyTasks = renderMyTasks;
+/* Red flag clear (4 Dec 2026): Stuart only — fn_clear_red_flag refuses
+   every other login on the Supabase side. */
+window.rfClearRedFlag = function(id){
+  if (!sb) return Promise.resolve({ error: { message: "not connected to Supabase" } });
+  return sb.rpc("fn_clear_red_flag", { p_contact_id: Number(id) });
+};
 window.renderMyAppts = renderMyAppts;
 window.renderMyPatients = renderMyPatients;
 window.renderTeamTasks = renderTeamTasks;
