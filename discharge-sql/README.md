@@ -80,3 +80,9 @@ Run AFTER setup.sql (version 1, with "Name not given"). It refuses to run on any
 - Discharged Patients page: "Replied" shows the real reply, each reply is a step, "Passed to" also counts discharge tasks found by their task reference.
 - Undo: replies-undo.sql (view back to version 1; table and function removed; do-not-contact flags already set are left as they are).
 Used by n8n workflow "FM Physio - Discharge - Text Reply Watcher [WF-DISCHARGE-007]".
+
+## precontact-check.sql — every stop rule before every discharge call / text, 4 Dec 2026
+Read-only function `fn_discharge_precontact_check` (n8n only). Blocks contact when: not exactly one patient record, phone differs, do not contact,
+deceased, staff takeover, ignore automation, active red flag, active complaint / refund / dnc / takeover request, open complaint or refund task,
+or the patient texted since (callback: since asking; call 2 and texts: since call 1). Used by n8n "Discharge - Pre-Contact Check [WF-DISCHARGE-008]",
+which also checks GHL (STOP/DND, stop tags, phone) and PracticeHub (upcoming appointment). Undo: precontact-check-undo.sql.
