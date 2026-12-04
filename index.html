@@ -1221,6 +1221,7 @@ body.locked .app,body.locked .assist-fab,body.locked .assist-panel,body.locked .
         <div class="toolbar">
           <div class="pills" id="patientPills">
             <button class="pill active" data-pfilter="all">All · <span id="pillPatAll">—</span></button>
+            <button class="pill" data-pfilter="redflag">Red flag · <span id="pillPatRf">—</span></button>
             <button class="pill" data-pfilter="dnc">Do Not Call · <span id="pillDnc">—</span></button>
             <button class="pill" data-pfilter="takeover">Human takeover · <span id="pillPatTake">—</span></button>
             <button class="pill" data-pfilter="tasks">With open tasks · <span id="pillPatTasks">—</span></button>
@@ -2800,7 +2801,7 @@ function renderPatients(filter, query){
      the current physio selection, so they agree with the date filter
      (and are independent of the search text). */
   var cpMap = (typeof CONTACT_PHYSIO !== "undefined") ? CONTACT_PHYSIO : {};
-  var patCounts = { all: 0, dnc: 0, takeover: 0, tasks: 0 };
+  var patCounts = { all: 0, dnc: 0, takeover: 0, tasks: 0, redflag: 0 };
   /* Package pill counts — same in-range + physio set as the other pills,
      so they agree with the date filter and the dropdown. Undetermined
      patients (no PH id, or the package fetch failed) count in NEITHER
@@ -2812,6 +2813,7 @@ function renderPatients(filter, query){
     var pp = PATIENTS[id];
     patCounts.all++;
     if(pp.dnc) patCounts.dnc++;
+    if(pp.redFlag) patCounts.redflag++;
     if(pp.takeover) patCounts.takeover++;
     if(pp.openTasks) patCounts.tasks++;
     var pk = patPackage(pp);
@@ -2821,6 +2823,7 @@ function renderPatients(filter, query){
   function setPillCount(id, n){ var el = document.getElementById(id); if (el) el.textContent = fmtCount(n); }
   setPillCount("pillPatAll", patCounts.all);
   setPillCount("pillDnc", patCounts.dnc);
+  setPillCount("pillPatRf", patCounts.redflag);
   setPillCount("pillPatTake", patCounts.takeover);
   setPillCount("pillPatTasks", patCounts.tasks);
   setPillCount("pillPatPkg", patPkgCounts.package);
@@ -2829,6 +2832,7 @@ function renderPatients(filter, query){
   ids.forEach(function(id){
     var p = PATIENTS[id];
     if(filter==="dnc" && !p.dnc) return;
+    if(filter==="redflag" && !p.redFlag) return;
     if(filter==="takeover" && !p.takeover) return;
     if(filter==="tasks" && !p.openTasks) return;
     if(filter==="package" && patPackage(p).state!=="package") return;
@@ -8536,6 +8540,7 @@ function myTaskRowHTML(a, idx, kind){
   /* Same urgentSignals rule as Admin Today — the badge is what makes
      urgency visible in the main list below the Urgent section. */
   if (urgentSignals(a).length) badge += ' <span class="tag red">Urgent</span>';
+  if (rfTaskFlag(a.metadata)) badge = RF_TAG + ' ' + badge;
   var opts = '<option value="">Choose outcome</option>' + outcomeOptions().map(function(o){ return '<option'+(a.outcome===o?" selected":"")+'>'+o+'</option>'; }).join("");
   return '<div class="action-row" data-action-kind="'+k+'" data-action-idx="'+idx+'">'
     + (a.done
@@ -8544,7 +8549,7 @@ function myTaskRowHTML(a, idx, kind){
     + '<div>'+badge+'</div>'
     + '<div><span class="a-patient">'+escHtml(a.patient)+'</span></div>'
     + '<div class="a-action">'+escHtml(a.action)+'</div>'
-    + '<div class="a-why">'+escHtml(a.why)+withFlagHTML(a)+'</div>' /* "Currently with" flag — same placement as the Admin Today rows (actionRowHTML). withFlagHTML returns "" for done tasks, and this builder only renders open rows, so no extra guard. */
+    + '<div class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+'</div>' /* "Currently with" flag — same placement as the Admin Today rows (actionRowHTML). withFlagHTML returns "" for done tasks, and this builder only renders open rows, so no extra guard. */
     + '<div class="a-due">'+escHtml(a.openedLabel)+'</div>'
     + '<div class="a-outcome"><select class="act-outcome" aria-label="Outcome">'+opts+'</select>'
     + '<input type="text" class="act-custom" placeholder="Or type an outcome…" value="'+a.custom.replace(/"/g,"&quot;")+'" aria-label="Type your own outcome" /></div>'
