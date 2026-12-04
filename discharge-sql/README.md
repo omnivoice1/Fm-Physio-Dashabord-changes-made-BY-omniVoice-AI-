@@ -72,3 +72,11 @@ Meta history = 56 steps on Wed 2 Dec (late evening) and Thu 3 Dec; calls in both
 
 Installed twice in a local copy of the database built from the live discharge records (3 Dec 2026):
 67 patients, 126 steps, no errors. The page was then run against those rows for owner, admin and physio logins.
+
+## replies.sql — discharge text replies (STOP / START), 4 Dec 2026
+Run AFTER setup.sql (version 1, with "Name not given"). It refuses to run on any other version, and refuses a second run.
+- New table `discharge_text_replies` (one row per GHL reply message) and function `fn_discharge_text_reply` (n8n only).
+- STOP to a discharge text -> patient marked do not contact. START -> removed, but only if a STOP text set it; admin task to decide about a call.
+- Discharged Patients page: "Replied" shows the real reply, each reply is a step, "Passed to" also counts discharge tasks found by their task reference.
+- Undo: replies-undo.sql (view back to version 1; table and function removed; do-not-contact flags already set are left as they are).
+Used by n8n workflow "FM Physio - Discharge - Text Reply Watcher [WF-DISCHARGE-007]".
