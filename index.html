@@ -1410,7 +1410,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" data-goto="progress"><div class="k-label">Package revenue</div><div class="k-value nodata" id="ooRev">No data yet</div><div class="k-sub" id="ooRevSub">No package data yet</div></button>
           <button class="kpi kpi-link" data-goto="enquiries"><div class="k-label">New patients</div><div class="k-value num" id="ooNewPatients">—</div><div class="k-sub" id="ooNewPatientsSub">New contacts</div></button>
           <button class="kpi kpi-link" data-goto="progress"><div class="k-label">Packages sold</div><div class="k-value nodata" id="ooPkgSold">No data yet</div><div class="k-sub" id="ooPkgSoldSub">No package data yet</div></button>
-          <button class="kpi kpi-link" data-goto="progress"><div class="k-label">New patient to package conversion</div><div class="k-value nodata">No data yet</div><div class="k-sub">No package data yet</div></button>
+          <button class="kpi kpi-link" data-goto="progress"><div class="k-label">New patient to package conversion</div><div class="k-value nodata" id="ooConv">No data yet</div><div class="k-sub">No package data yet</div></button>
           <button class="kpi kpi-link" data-goto="progress"><div class="k-label">Attended appointments</div><div class="k-value num" id="ooAttended">—</div><div class="k-sub" id="ooAttendedSub"></div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">Rebook rate</div><div class="k-value num" id="ooRebookRate">—</div><div class="k-sub" id="ooRebookRateSub">—</div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">Cancel no rebook</div><div class="k-value num" id="ooCancelNoRebook">—</div><div class="k-sub" id="ooCancelNoRebookSub">—</div></button>
@@ -1418,7 +1418,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Average spend per appointment</div><div class="k-value nodata">No data yet</div><div class="k-sub">No payment data yet</div></button>
           <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Late cancellation fees</div><div class="k-value nodata" id="ooLateFees">No data yet</div><div class="k-sub">No payment data yet</div></button>
           <button class="kpi kpi-link" data-goto="enquiries"><div class="k-label">Lost leads</div><div class="k-value num" id="ooLost">—</div><div class="k-sub">Enquiries not booked</div></button>
-          <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Payment issues</div><div class="k-value nodata">No data yet</div><div class="k-sub">No payment data yet</div></button>
+          <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Payment issues</div><div class="k-value nodata" id="ooPayIssues">No data yet</div><div class="k-sub">No payment data yet</div></button>
           <button class="kpi kpi-link" data-goto="complaints"><div class="k-label">Refunds</div><div class="k-value num" id="ooCompRef2">—</div><div class="k-sub">All time</div></button>
         </div>
 
@@ -11904,7 +11904,32 @@ window.applyLiveData = applyLiveData;
       var sub = el.parentNode && el.parentNode.querySelector(".k-sub"); if (sub) sub.textContent = "Late cancellations marked valid for a fee";
     });
   }
-  var n = 0, t = setInterval(function(){ n++; if (window.__fmSb && window.ACCESS && ACCESS.loaded) { clearInterval(t); loadFees(); } else if (n > 120) clearInterval(t); }, 1000);
+  function setBox(id, val, sub){ var el = document.getElementById(id); if (!el) return; el.textContent = val; el.classList.remove("nodata"); el.classList.add("num"); var s = el.parentNode && el.parentNode.querySelector(".k-sub"); if (s) s.textContent = sub; }
+  /* Payment issues = patients whose latest deposit is still pending or whose slot was released unpaid */
+  function loadPayIssues(){
+    var sb = window.__fmSb; if (!sb || !document.getElementById("ooPayIssues")) return;
+    sb.from("contacts").select("latest_deposit_status").in("latest_deposit_status", ["pending","released"]).limit(5000).then(function(r){
+      if (r.error || !r.data) return;
+      var p = r.data.filter(function(x){ return x.latest_deposit_status === "pending"; }).length, rel = r.data.length - p;
+      setBox("ooPayIssues", String(r.data.length), p + " deposit pending · " + rel + " slot released unpaid");
+    });
+  }
+  /* New patient to package conversion = new patients (first appointment in the last 90 days) who bought a package after it */
+  function loadConversion(){
+    var sb = window.__fmSb; if (!sb || !document.getElementById("ooConv")) return;
+    var since = new Date(Date.now() - 90*864e5).toISOString();
+    Promise.all([
+      sb.from("vw_patient_initial_assessor").select("practicehub_patient_id,first_appt_at").gte("first_appt_at", since).limit(5000),
+      sb.from("package_sales").select("practicehub_patient_id,sale_date").gte("sale_date", since).limit(5000)
+    ]).then(function(rs){
+      if (rs[0].error || rs[1].error || !rs[0].data) return;
+      var first = {}; rs[0].data.forEach(function(x){ first[String(x.practicehub_patient_id)] = x.first_appt_at; });
+      var bought = {}; (rs[1].data || []).forEach(function(x){ var k = String(x.practicehub_patient_id), f = first[k]; if (f && x.sale_date >= f) bought[k] = 1; });
+      var n = Object.keys(first).length, b = Object.keys(bought).length;
+      setBox("ooConv", n ? Math.round(b / n * 100) + "%" : "0%", b + " of " + n + " new patients bought a package · last 90 days");
+    });
+  }
+  var n = 0, t = setInterval(function(){ n++; if (window.__fmSb && window.ACCESS && ACCESS.loaded) { clearInterval(t); loadFees(); try { loadPayIssues(); loadConversion(); } catch(_) {} } else if (n > 120) clearInterval(t); }, 1000);
 })();
 </script>
 </body>
