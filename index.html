@@ -1019,6 +1019,55 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
 .needs-strip .ns-item b{color:var(--danger-ink)}
 @media (prefers-reduced-motion:reduce){.kpi-link:hover{transform:none}}
 @media (max-width:560px){.kpi .k-value{font-size:28px}}
+
+/* one-palette: teal family only; red kept for urgent/overdue */
+:root{--accent:#2D7D78;--accent-2:#1B5E5C;--accent-soft:#E2EFEC;--accent-ink:#0F3D3E;
+--info:#2D7D78;--info-bg:#E2EFEC;--info-ink:#0F3D3E;--focus:#2D7D78;
+--success:#1B5E5C;--success-bg:#D3E7E2;--success-ink:#0F3D3E;
+--warn:#5A6462;--warn-bg:#EFE7DC;--warn-ink:#384543;
+--violet:#2D7D78;--violet-bg:#E2EFEC;--violet-ink:#0F3D3E;
+--teal:#1B5E5C;--teal-deep:#0F3D3E;--teal-soft:#E2EFEC;--teal-ink:#0F3D3E;--sage:#2D7D78;
+--amber:#384543;--amber-bg:#EFE7DC;--amber-dot:#8FB5AE;
+--blue:#0F3D3E;--blue-bg:#E2EFEC;--green:#1B5E5C;--green-bg:#D3E7E2;
+--av-mo-bg:#E2EFEC;--av-mo-ink:#0F3D3E;--av-st-bg:#E2EFEC;--av-st-ink:#0F3D3E;--av-el-bg:#E2EFEC;--av-el-ink:#0F3D3E;
+--av-jo-bg:#E2EFEC;--av-jo-ink:#0F3D3E;--av-ra-bg:#E2EFEC;--av-ra-ink:#0F3D3E;--av-pt-bg:#E2EFEC;--av-pt-ink:#0F3D3E;
+--ch1:#0F3D3E;--ch2:#2D7D78;--ch3:#5BA79D;--ch4:#9CCBC3;--ch5:#CFE3DF;
+--p-ok:#2D7D78;--p-mid:#8FB5AE;--p-av:#2D7D78;--p-text:#0F3D3E;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#5BC4B4;--accent-2:#7DD6C8;--accent-soft:#11302E;--accent-ink:#86DACC;
+--info:#5BC4B4;--info-bg:#11302E;--info-ink:#86DACC;--focus:#7DD6C8;
+--success:#7DD6C8;--success-bg:#143A37;--success-ink:#9FE3D8;
+--warn:#92A4A0;--warn-bg:#172525;--warn-ink:#C3D0CD;
+--violet:#5BC4B4;--violet-bg:#11302E;--violet-ink:#86DACC;
+--teal:#5BC4B4;--teal-deep:#5BC4B4;--teal-soft:#11302E;--teal-ink:#86DACC;--sage:#3FA597;
+--amber:#C3D0CD;--amber-bg:#172525;--amber-dot:#4E7A74;
+--blue:#86DACC;--blue-bg:#11302E;--green:#7DD6C8;--green-bg:#143A37;
+--av-mo-bg:#11302E;--av-mo-ink:#86DACC;--av-st-bg:#11302E;--av-st-ink:#86DACC;--av-el-bg:#11302E;--av-el-ink:#86DACC;
+--av-jo-bg:#11302E;--av-jo-ink:#86DACC;--av-ra-bg:#11302E;--av-ra-ink:#86DACC;--av-pt-bg:#11302E;--av-pt-ink:#86DACC;
+--ch1:#86DACC;--ch2:#5BC4B4;--ch3:#3FA597;--ch4:#2F8F84;--ch5:#1E5F59;
+--p-ok:#5BC4B4;--p-mid:#4E7A74;--p-av:#3FA597;--p-text:#86DACC;}:root:not([data-theme="light"]) .btn.acc{color:var(--on-brand)}:root:not([data-theme="light"]) .ref-btn.valid{color:var(--p-text)}}
+:root[data-theme="dark"]{--accent:#5BC4B4;--accent-2:#7DD6C8;--accent-soft:#11302E;--accent-ink:#86DACC;
+--info:#5BC4B4;--info-bg:#11302E;--info-ink:#86DACC;--focus:#7DD6C8;
+--success:#7DD6C8;--success-bg:#143A37;--success-ink:#9FE3D8;
+--warn:#92A4A0;--warn-bg:#172525;--warn-ink:#C3D0CD;
+--violet:#5BC4B4;--violet-bg:#11302E;--violet-ink:#86DACC;
+--teal:#5BC4B4;--teal-deep:#5BC4B4;--teal-soft:#11302E;--teal-ink:#86DACC;--sage:#3FA597;
+--amber:#C3D0CD;--amber-bg:#172525;--amber-dot:#4E7A74;
+--blue:#86DACC;--blue-bg:#11302E;--green:#7DD6C8;--green-bg:#143A37;
+--av-mo-bg:#11302E;--av-mo-ink:#86DACC;--av-st-bg:#11302E;--av-st-ink:#86DACC;--av-el-bg:#11302E;--av-el-ink:#86DACC;
+--av-jo-bg:#11302E;--av-jo-ink:#86DACC;--av-ra-bg:#11302E;--av-ra-ink:#86DACC;--av-pt-bg:#11302E;--av-pt-ink:#86DACC;
+--ch1:#86DACC;--ch2:#5BC4B4;--ch3:#3FA597;--ch4:#2F8F84;--ch5:#1E5F59;
+--p-ok:#5BC4B4;--p-mid:#4E7A74;--p-av:#3FA597;--p-text:#86DACC;}
+:root[data-theme="dark"] .btn.acc{color:var(--on-brand)}:root[data-theme="dark"] .ref-btn.valid{color:var(--p-text)}
+.btn.acc{color:var(--on-brand)}
+.preview-chip strong,.cpw-msg{color:var(--p-text)}
+.nav-badge.warn{background:var(--p-mid)}
+.avatar.a2,.avatar.a3,.avatar.a4,.avatar.a5,.avatar.a6{background:var(--p-av)}
+.health-dot.ok,.mode-dot.on{background:var(--p-ok)}
+.prog-bar-attended,.ov-stack .seg-attended{background:var(--p-ok)}
+.prog-bar-noshow,.ov-stack .seg-noshow{background:var(--p-mid)}
+.ref-btn.valid{border-color:var(--p-ok);color:var(--p-text)}
+.ref-btn.valid.on{background:var(--p-ok);border-color:var(--p-ok);color:#fff}
+.cpw-msg.err{color:var(--danger)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
