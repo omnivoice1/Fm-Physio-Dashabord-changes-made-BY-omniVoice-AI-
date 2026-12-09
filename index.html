@@ -978,6 +978,21 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
 .rf-panel{border-left-width:4px;border-color:color-mix(in srgb,var(--danger) 35%,var(--line));border-left-color:var(--danger)}
 .profile-head{border-radius:var(--r-lg)}
 .ph-tags{display:flex;flex-wrap:wrap;gap:6px}
+/* ===================== V2 REDESIGN — Stage 5: loading / empty / error ===================== */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sk{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--sk-a) 25%,var(--sk-b) 50%,var(--sk-a) 75%);background-size:200% 100%;animation:sk 1.3s ease-in-out infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+.sk-wrap{display:flex;flex-direction:column;gap:14px;padding:12px 4px}
+.sk-row{display:flex;gap:12px;align-items:center}
+.sk-row .sk-dot{width:32px;height:32px;border-radius:50%;flex:none}
+.sk-lines{flex:1;display:flex;flex-direction:column;gap:8px}
+.sk-lines .sk-thin{height:9px}
+.empty-note{margin:6px 0;padding:22px 16px;border:1px dashed var(--line-strong);border-radius:var(--r-md);background:var(--surface-3);color:var(--ink-2);font-size:15px}
+.state-error{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:var(--r-md);background:var(--danger-bg);border:1px solid color-mix(in srgb,var(--danger) 30%,transparent);color:var(--danger-ink);font-weight:600}
+.state-error .se-msg{flex:1;min-width:12em}
+.empty-state{border-radius:var(--r-lg);background:var(--surface-3)}
+.empty-state .big{font-weight:700}
+.boot-shimmer i{background:linear-gradient(90deg,var(--sk-a),var(--brand-3),var(--sk-a))}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -1755,7 +1770,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         </div>
         <div class="panel" id="progRevenuePanel" style="margin-bottom:22px">
           <div class="panel-head"><h3>Revenue</h3><span class="cell-sub">Packages + deposits · all time</span></div>
-          <div id="progRevenueBody"><div class="empty-note">Loading revenue…</div></div>
+          <div id="progRevenueBody"><div class="sk-wrap" role="status" aria-live="polite"><span class="sr-only">Loading revenue…</span><div class="sk-row"><span class="sk sk-dot"></span><span class="sk-lines"><span class="sk" style="width:62%"></span><span class="sk sk-thin" style="width:38%"></span></span></div><div class="sk-row"><span class="sk sk-dot"></span><span class="sk-lines"><span class="sk" style="width:53%"></span><span class="sk sk-thin" style="width:45%"></span></span></div></div></div>
         </div>
         <div class="panel" style="margin-bottom:22px">
           <div class="panel-head"><h3>By physio</h3><span class="cell-sub" id="progPhysioNote"></span></div>
@@ -1924,7 +1939,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div class="panel">
           <div class="panel-head"><h3>All users</h3><button class="btn small" type="button" id="usersRefresh">Refresh list</button></div>
           <p class="users-err" id="usersErr" role="alert"></p>
-          <div id="usersList"><div class="empty-note">Loading users…</div></div>
+          <div id="usersList"><div class="sk-wrap" role="status" aria-live="polite"><span class="sr-only">Loading users…</span><div class="sk-row"><span class="sk sk-dot"></span><span class="sk-lines"><span class="sk" style="width:62%"></span><span class="sk sk-thin" style="width:38%"></span></span></div><div class="sk-row"><span class="sk sk-dot"></span><span class="sk-lines"><span class="sk" style="width:53%"></span><span class="sk sk-thin" style="width:45%"></span></span></div></div></div>
         </div>
       </section>
 
@@ -2515,7 +2530,7 @@ function loadCommsInto(hostId, c){
   var host = document.getElementById(hostId);
   if (!host || !c) return;
   if (COMMS_DETAIL_CACHE[c.id]){ host.innerHTML = commsDetailHTML(c, COMMS_DETAIL_CACHE[c.id]); host.hidden = false; return; }
-  host.innerHTML = '<div class="empty-note">Loading transcript…</div>'; host.hidden = false;
+  host.innerHTML = skeletonHTML("Loading transcript…", 2); host.hidden = false;
   fetchCallDetail(c).then(function(d){
     COMMS_DETAIL_CACHE[c.id] = d;
     var h = document.getElementById(hostId);
@@ -3416,7 +3431,7 @@ function showInlineConversation(cid){
     + '<div class="ch-main"><div class="row-title">Conversation \u00b7 '+escHtml(p.name)+' <span class="tag '+c.tagCls+'">'+escHtml(c.tagLabel)+'</span></div>'
     + '<div class="row-sub">'+escHtml(c.agent)+' \u00b7 '+c.when+'</div></div>'
     + '<button class="btn small" id="inlineChatClose">Close</button></div>'
-    + '<div id="comms-inline-'+c.id+'"><div class="empty-note">Loading transcript…</div></div>'
+    + '<div id="comms-inline-'+c.id+'">' + skeletonHTML("Loading transcript…", 2) + '</div>'
     + '<div class="chat-meta">'
     + '<div class="cm-row"><b>Summary:</b> '+escHtml(c.summary)+'</div>'
     + '<div class="cm-row"><b>AI reason:</b> '+escHtml(c.reason)+'</div>'
@@ -3816,6 +3831,18 @@ function taskWithText(t){
    through fn_clear_red_flag. Nothing here decides what is a red flag. */
 function rfActive(st){ return !!(st && (st.active === true || st.active === "true")); }
 function rfTaskFlag(md){ return !!(md && (md.red_flag === true || md.red_flag === "true")); }
+/* ================= V2 loading / error states (redesign, 9 Dec 2026) =================
+   skeletonHTML: shimmer placeholder while a panel loads (label read by
+   screen readers). errorStateHTML: red-tinted message + Retry button;
+   the caller binds Retry to the SAME load function it already uses. */
+function skeletonHTML(label, n){
+  var rows = ""; n = n || 3;
+  for (var i = 0; i < n; i++) rows += '<div class="sk-row"><span class="sk sk-dot"></span><span class="sk-lines"><span class="sk" style="width:' + (62 - i * 9) + '%"></span><span class="sk sk-thin" style="width:' + (38 + i * 7) + '%"></span></span></div>';
+  return '<div class="sk-wrap" role="status" aria-live="polite"><span class="sr-only">' + escHtml(label || "Loading…") + '</span>' + rows + '</div>';
+}
+function errorStateHTML(msg){
+  return '<div class="state-error" role="alert"><span class="se-msg">' + escHtml(msg || "Could not load this — check your connection.") + '</span><button class="btn small state-retry" type="button">Retry</button></div>';
+}
 /* ================= V2 badges & human labels (redesign, 9 Dec 2026) =================
    Presentation only: these read the same task fields the rows already
    use (metadata.red_flag, metadata.correction, title, priority, status)
@@ -4484,7 +4511,7 @@ function ooDecisionRows(tasks){
   }).join("");
 }
 function ooPendingRows(groups){
-  if (!groups || !groups.length) return '<div class="empty-note">No open tasks.</div>';
+  if (!groups || !groups.length) return '<div class="empty-note">All clear — no open tasks.</div>';
   return groups.map(function(g){
     return '<div class="list-row clickable" data-oo-group="' + escHtml(g.key) + '" style="grid-template-columns:1.4fr .7fr .7fr">'
       + '<div class="cell-main">' + escHtml(g.name) + '</div>'
@@ -4493,7 +4520,7 @@ function ooPendingRows(groups){
   }).join("");
 }
 function ooDrillRows(tasks){
-  if (!tasks || !tasks.length) return '<div class="empty-note">No pending tasks for this group.</div>';
+  if (!tasks || !tasks.length) return '<div class="empty-note">All clear — nothing pending in this group.</div>';
   return tasks.map(function(a){
     return '<div class="list-row clickable" data-oo-task="' + a.id + '" style="grid-template-columns:1.5fr 1fr .8fr">'
       + '<div><div class="cell-main">' + escHtml(a.t || a.action || "") + '</div><div class="cell-sub">' + escHtml(a.typeLabel || typeLabel(a.type)) + '</div></div>'
@@ -8642,12 +8669,13 @@ function openMyPatientFile(cid){
   if (nameEl) nameEl.textContent = p.name;
   panel.hidden = false;
   if (panel.scrollIntoView) panel.scrollIntoView({behavior:"smooth", block:"start"});
-  body.innerHTML = '<div class="empty-note">Loading history…</div>';
+  body.innerHTML = skeletonHTML("Loading history…", 3);
   sb.rpc("fn_patient_history", { p_contact_id: Number(cid) }).then(function(res){
     if (res.error) throw res.error;
     renderMyPatientFile(cid, p, res.data || []);
   }).catch(function(){
-    body.innerHTML = '<div class="empty-note">Could not load this patient’s history — try again.</div>';
+    body.innerHTML = errorStateHTML("Could not load this patient’s history.");
+    var rb = body.querySelector(".state-retry"); if (rb) rb.addEventListener("click", function(){ openMyPatientFile(cid); });
   });
 }
 function renderMyPatientFile(cid, p, histRows){
@@ -8764,7 +8792,7 @@ function openMyPatient(cid){
      the panels + scrolls to top, openPatient is a separate page that
      scrolls to top via showPage. */
   if (panel.scrollIntoView) panel.scrollIntoView({behavior:"smooth", block:"start"});
-  body.innerHTML = '<div class="empty-note">Loading history…</div>';
+  body.innerHTML = skeletonHTML("Loading history…", 3);
   sb.rpc("fn_patient_history", { p_contact_id: Number(cid) }).then(function(res){
     if (res.error) throw res.error;
     var rows = res.data || [];
@@ -8779,7 +8807,8 @@ function openMyPatient(cid){
     }).join("") : '<div class="empty-note">No appointments on file.</div>';
     body.innerHTML = head + '<h3 style="font-size:16px;margin:18px 0 8px">Appointment history — every physio</h3>' + hist;
   }).catch(function(){
-    body.innerHTML = '<div class="empty-note">Could not load this patient’s history — try again.</div>';
+    body.innerHTML = errorStateHTML("Could not load this patient’s history.");
+    var rb = body.querySelector(".state-retry"); if (rb) rb.addEventListener("click", function(){ openMyPatient(cid); });
   });
 }
 var myPatDetailClose = document.getElementById("myPatDetailClose");
@@ -11194,7 +11223,7 @@ function renderUsersList(users){
 }
 function loadUsersList(){
   var err = document.getElementById("usersErr"); if (err) err.textContent = "";
-  var wrap = document.getElementById("usersList"); if (wrap && !usersLoadedOnce) wrap.innerHTML = '<div class="empty-note">Loading users…</div>';
+  var wrap = document.getElementById("usersList"); if (wrap && !usersLoadedOnce) wrap.innerHTML = skeletonHTML("Loading users…", 3);
   adminFn({ action: "list_users" }).then(function(data){
     var users = data.users || data.data || (Array.isArray(data) ? data : []);
     usersLoadedOnce = true;
@@ -11211,7 +11240,7 @@ function loadUsersList(){
     }).catch(function(){ done(); });
   }).catch(function(e){
     if (err) err.textContent = (e && e.message) || "Could not load users — try again.";
-    if (wrap) wrap.innerHTML = '<div class="empty-note">Could not load users.</div>';
+    if (wrap){ wrap.innerHTML = errorStateHTML("Could not load users."); var rb = wrap.querySelector(".state-retry"); if (rb) rb.addEventListener("click", function(){ loadUsersList(); }); }
   });
 }
 /* Global bridge so the date pills (first script, applyDateFilter) can
