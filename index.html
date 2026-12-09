@@ -961,6 +961,23 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
   .trow .a-outcome input{display:block}
   .trow .task-done{flex:1 1 100%;min-height:44px}
 }
+/* ===================== V2 REDESIGN — Stage 4: task detail & patient file ===================== */
+.safety-banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;margin:0 0 12px;border-radius:var(--r-md);border:1px solid var(--line);border-left-width:4px;background:var(--surface)}
+.safety-banner .sb-title{font-weight:700;font-size:16px;color:var(--ink)}
+.safety-banner .sb-text{font-size:15px;font-weight:500;color:var(--ink-2);flex:1;min-width:12em}
+.safety-banner.sb-flag{background:var(--danger-bg);border-color:color-mix(in srgb,var(--danger) 35%,transparent);border-left-color:var(--danger)}
+.safety-banner.sb-flag .sb-title,.safety-banner.sb-flag .sb-text{color:var(--danger-ink)}
+.safety-banner.sb-dnc{border-left-color:var(--dnc-bg);background:var(--surface-2)}
+.safety-banner.sb-correction{background:var(--info-bg);border-color:color-mix(in srgb,var(--info) 30%,transparent);border-left-color:var(--info)}
+.safety-banner.sb-correction .sb-title,.safety-banner.sb-correction .sb-text{color:var(--info-ink)}
+.facts4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin:0 0 14px}
+.facts4 .fact{background:var(--surface-3);padding:10px 12px;min-width:0}
+.facts4 .fact-k{font-size:13px;color:var(--muted);font-weight:600}
+.facts4 .fact-v{font-size:15px;font-weight:600;color:var(--ink);margin-top:2px;overflow-wrap:anywhere}
+@media (max-width:560px){.facts4{grid-template-columns:1fr 1fr}}
+.rf-panel{border-left-width:4px;border-color:color-mix(in srgb,var(--danger) 35%,var(--line));border-left-color:var(--danger)}
+.profile-head{border-radius:var(--r-lg)}
+.ph-tags{display:flex;flex-wrap:wrap;gap:6px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -2331,7 +2348,7 @@ function kvRowLeft(k, v){
 function filePanels(id, p){
   var f = FILES[id] || {seq:"None active", tasks:[]};
   var tasks = f.tasks.length ? f.tasks.map(function(t, i){
-    return '<div class="task-row clickable" data-task-detail="'+i+'" role="button" tabindex="0" title="Open task detail"><div class="task-body"><div class="task-title">'+(rfTaskFlag(t.metadata) && t.st === "Open" ? RF_TAG+' ' : '')+taskExtraBadges(t)+escHtml(t.t)+' <span class="prio '+t.p+'">'+escHtml(t.prioLabel || humanize(t.p))+'</span></div><div class="task-meta">'+escHtml(t.typeLabel || typeLabel(t.type))+' · '+t.st+(t.due ? ' · '+t.due : '')+'</div></div></div>';
+    return '<div class="task-row trow-lite clickable'+taskSevClass(t)+'" data-task-detail="'+i+'" role="button" tabindex="0" title="Open task detail"><div class="task-body"><div class="task-title">'+(rfTaskFlag(t.metadata) && t.st === "Open" ? RF_TAG+' ' : '')+taskExtraBadges(t)+escHtml(t.t)+' <span class="prio '+t.p+'">'+escHtml(t.prioLabel || humanize(t.p))+'</span></div><div class="task-meta">'+escHtml(t.typeLabel || typeLabel(t.type))+' · '+t.st+(t.due ? ' · '+t.due : '')+'</div></div></div>';
   }).join("") : '<div class="empty-note">No tasks on file.</div>';
   return '<div class="grid-2eq" style="margin-top:14px">'
     + '<div class="panel"><h3>Tasks</h3>'+tasks+'</div>'
@@ -2355,20 +2372,38 @@ var PATIENT_TASK_DETAIL_PID = null;
    The patient-file entries carry the outcome in t.outcome; My Tasks
    items carry it in savedOutcome (their outcome field is the dropdown
    state), and their title in t (patient-file entries) or title. */
-function taskDetailRows(t, patientName){
-  var rows = "";
-  rows += kvRowLeft("Title", escHtml(t.t || t.title || ""));
-  rows += kvRowLeft("Type", escHtml(t.typeLabel || t.type));
-  if (rfTaskFlag(t.metadata)) rows += kvRowLeft("Red flag", "Yes \u2014 sent to Stuart");
-  rows += kvRowLeft("Status", escHtml(t.st));
+/* V2 safety banner (red flag / do not call / correction / paused). */
+function safetyBannerHTML(kind, title, text){
+  return '<div class="safety-banner sb-' + kind + '" role="note">' + badgeHTML(kind, title) + (text ? '<div class="sb-text">' + escHtml(text) + '</div>' : '') + '</div>';
+}
+/* V2 task detail top: safety banners first, then one strip of the 4
+   facts staff act on (Due, Priority, With, Opened). Same task fields. */
+function taskDetailTopHTML(t){
+  var out = "";
+  var open = taskIsOpen(t);
+  if (rfTaskFlag(t.metadata)) out += safetyBannerHTML("flag", "Red flag", "Sent to Stuart" + (open ? " \u2014 deal with this first." : "."));
+  if (taskIsDNC(t)) out += safetyBannerHTML("dnc", "Do not call", "This patient must not be phoned about this task.");
+  if (taskIsCorrection(t)) out += safetyBannerHTML("correction", "Correction", "This task corrects an earlier record.");
+  var prio = t.prioLabel || humanize(t.p || "");
+  var prioHTML = (prio === "High" || t.priority === "urgent") ? badgeHTML("urgent", prio === "High" ? "High" : "Urgent") : escHtml(prio === "Medium" ? "Normal" : (prio || "Normal"));
+  var due = t.slaLabel ? (t.slaLabel + (t.due && t.due !== t.slaLabel ? " (due " + t.due + ")" : "")) : (t.due || "\u2014");
+  var dueHTML = escHtml(due) + (open && taskOverdue(t) ? ' ' + badgeHTML("overdue") : '');
   var withText = taskWithText(t);
-  if (withText) rows += kvRowLeft("Currently with", escHtml(withText));
-  rows += kvRowLeft("Opened", escHtml(t.createdLabel || "—"));
-  rows += kvRowLeft("Priority", escHtml(t.prioLabel || t.p));
-  rows += kvRowLeft("Reason", escHtml(t.reason || "—"));
-  rows += kvRowLeft("Department", escHtml(t.department || "—"));
-  rows += kvRowLeft("Due", escHtml(t.due || "—"));
-  if (t.slaLabel) rows += kvRowLeft("SLA due", escHtml(t.slaLabel));
+  out += '<div class="facts4">'
+    + '<div class="fact"><div class="fact-k">' + (t.slaLabel ? 'Due (SLA)' : 'Due') + '</div><div class="fact-v">' + dueHTML + '</div></div>'
+    + '<div class="fact"><div class="fact-k">Priority</div><div class="fact-v">' + prioHTML + '</div></div>'
+    + '<div class="fact"><div class="fact-k">With</div><div class="fact-v">' + escHtml(withText || "\u2014") + '</div></div>'
+    + '<div class="fact"><div class="fact-k">Opened</div><div class="fact-v">' + escHtml(t.createdLabel || "\u2014") + '</div></div>'
+    + '</div>';
+  return out;
+}
+function taskDetailRows(t, patientName){
+  var rows = taskDetailTopHTML(t);
+  rows += kvRowLeft("Title", escHtml(t.t || t.title || ""));
+  rows += kvRowLeft("Type", escHtml(t.typeLabel || typeLabel(t.type)));
+  rows += kvRowLeft("Status", escHtml(t.st));
+  if (t.reason) rows += kvRowLeft("Reason", escHtml(t.reason));
+  if (t.department) rows += kvRowLeft("Department", escHtml(t.department));
   if (t.completedLabel) rows += kvRowLeft("Completed", escHtml(t.completedLabel));
   var lateText = taskLateText(t);
   if (lateText) rows += kvRowLeft("Lateness", escHtml(lateText));
@@ -2870,7 +2905,7 @@ function openPatient(id){
   rememberScroll();
   var tags = "";
   if(p.redFlag) tags += RF_TAG;
-  if(p.dnc) tags += '<span class="tag dnc">Do Not Call</span>';
+  if(p.dnc) tags += badgeHTML("dnc");
   if(p.takeover) tags += '<span class="tag amber">Human takeover</span>';
   if(!p.dnc && !p.takeover) tags += '<span class="tag blue">Active</span>';
   var tl = p.history.map(function(h){
@@ -2902,10 +2937,11 @@ function openPatient(id){
     + '<div class="ph-stat"><div class="v num">'+p.interactions+'</div><div class="l">Calls / chats</div></div>'
     + '<div class="ph-stat"><div class="v num">'+p.openTasks+'</div><div class="l">Open tasks</div></div></div></div>'
     + rfPanelHTML(id, p)
+    + (p.dnc ? safetyBannerHTML("dnc", "Do not call", "This patient has asked not to be phoned.") : '')
+    + filePanels(id, p)
     + '<div class="panel"><h3>History</h3><div class="timeline">'+tl+'</div></div>'
     + patientCommsSectionsHTML(id)
-    + '<div id="inlineChat" style="margin-top:14px"></div>'
-    + filePanels(id, p);
+    + '<div id="inlineChat" style="margin-top:14px"></div>';
   document.querySelectorAll("#profileWrap .tl-item").forEach(function(item){
     var head = item.querySelector(".tl-head");
     if(head) head.addEventListener("click", function(){
@@ -8689,9 +8725,10 @@ function renderMyPatientFile(cid, p, histRows){
     + '<p class="foot-note" style="text-align:left">Package info isn\u2019t available to physios yet — the package records need a backend change (read access for physios + a patient link in the physio\u2019s own data).</p></div>';
   body.innerHTML = head
     + rfPanelHTML(cid, p)
+    + (p.dnc ? safetyBannerHTML("dnc", "Do not call", "This patient has asked not to be phoned.") : '')
+    + '<div class="grid-2eq" style="margin-bottom:14px"><div class="panel"><h3>Tasks</h3>' + taskRows + '</div>' + onFile + '</div>'
     + '<div class="panel"><h3>History</h3><div class="timeline">' + (tl || '<div class="empty-note">No history on file.</div>') + '</div></div>'
-    + patientCommsSectionsHTML(cid)
-    + '<div class="grid-2eq" style="margin-top:14px"><div class="panel"><h3>Tasks</h3>' + taskRows + '</div>' + onFile + '</div>';
+    + patientCommsSectionsHTML(cid);
   body.querySelectorAll(".tl-item").forEach(function(item){
     var hd = item.querySelector(".tl-head");
     if (hd) hd.addEventListener("click", function(){
