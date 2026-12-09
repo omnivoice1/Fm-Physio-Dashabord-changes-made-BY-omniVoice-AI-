@@ -914,6 +914,53 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
 .prio.urgent,.prio.high{background:var(--danger-bg);color:var(--danger-ink);border-color:color-mix(in srgb,var(--danger) 25%,transparent)}
 .prio.low{background:var(--surface-2);color:var(--ink-2);border-color:var(--line)}
 .prio.normal,.prio.med{display:none}
+/* ===================== V2 REDESIGN — Stage 3: task rows & board ===================== */
+.action-head{display:none}
+.action-row.trow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center;padding:14px 16px;margin:0 0 8px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:var(--r-md);box-shadow:var(--sh-1);transition:box-shadow .15s,border-color .15s,background-color .15s}
+.action-row.trow:last-child{border-bottom:1px solid var(--line);margin-bottom:0}
+.action-row.trow:hover,.action-row.trow.clickable:hover{background:var(--surface);box-shadow:var(--sh-2)}
+.trow.sev-red{border-left-color:var(--danger)}
+.trow.sev-amber{border-left-color:var(--warn)}
+.trow.sev-dnc{border-left-color:var(--dnc-bg)}
+.action-row.trow.is-done{opacity:1;border-left-color:var(--success)}
+.action-row.trow.is-done .a-action{text-decoration:none}
+.trow .t-main{min-width:0}
+.trow .t-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.trow .t-badges:empty{display:none}
+.trow .t-title{font-size:16px;font-weight:600;color:var(--ink);line-height:1.35;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 2px}
+.trow .t-title .a-patient{font-weight:700;font-size:16px}
+.trow .t-title .a-patient.link-btn{min-height:0;padding:0;color:var(--brand-ink)}
+.trow .t-title .a-action{font-weight:600;font-size:16px}
+.trow .t-title .sep{color:var(--muted);font-weight:400;margin:0 6px}
+.trow .t-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted);margin-top:4px;align-items:center}
+.trow .t-meta .a-why,.trow .t-meta .a-due{font-size:14px;color:var(--ink-2)}
+.trow .t-meta .a-due{color:var(--muted);white-space:nowrap}
+.trow .t-side{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.trow .t-side .a-due{font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.trow .a-outcome{flex-direction:row;gap:8px;width:auto}
+.trow .a-outcome select,.trow .a-outcome input{min-height:40px;width:170px;border-radius:var(--r-sm);font-size:14px}
+.trow .task-done{min-width:116px}
+.task-row{border-radius:var(--r-sm)}
+.task-row.trow-lite{border-left:4px solid transparent;padding-left:12px}
+.task-row.sev-red{border-left-color:var(--danger)}
+.task-row.sev-amber{border-left-color:var(--warn)}
+.task-row.sev-dnc{border-left-color:var(--dnc-bg)}
+.task-title{font-size:16px;font-weight:600}
+.task-meta{font-size:14px;color:var(--muted)}
+.task-title .badge,.task-title .tag{margin-right:4px}
+@media (max-width:1100px){
+  .trow .a-outcome input{display:none}
+  .trow .a-outcome select{width:150px}
+}
+@media (max-width:860px){
+  .action-row.trow{grid-template-columns:minmax(0,1fr);padding:14px}
+  .action-row.trow > *{grid-column:auto}
+  .trow .t-side{flex-wrap:wrap;justify-content:flex-start;border-top:1px solid var(--line);padding-top:10px}
+  .trow .a-outcome{flex:1 1 100%;flex-direction:column}
+  .trow .a-outcome select,.trow .a-outcome input{width:100%;min-height:44px;font-size:16px}
+  .trow .a-outcome input{display:block}
+  .trow .task-done{flex:1 1 100%;min-height:44px}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -3458,17 +3505,22 @@ function actionRowHTML(a, kind, idx){
      click; My Tasks rows (kind my) already have their own binder, so
      they get no data-admin-task here. */
   var detailAttr = (kind === "admin" || kind === "extra") && a.id != null ? ' data-admin-task="' + a.id + '"' : "";
-  return '<div class="action-row'+(a.done?" is-done":"")+'" data-action-kind="'+kind+'" data-action-idx="'+idx+'"'+detailAttr+'>'
-    + (a.done
-      ? '<button class="btn small task-done done-state" type="button" disabled>Done ✓</button>'
-      : '<button class="btn small task-done" type="button">Mark done</button>')
-    + '<div>'+badge+'</div>'
-    + '<div>'+name+'</div>'
-    + '<div class="a-action">'+escHtml(a.action)+'</div>'
-    + '<div class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+'</div>'
+  /* V2 card row: badges, "Patient · Action" title, one meta line, then
+     due + outcome + Mark done on the right. Same classes and hooks. */
+  return '<div class="action-row trow'+(a.done?" is-done":"")+taskSevClass(a)+'" data-action-kind="'+kind+'" data-action-idx="'+idx+'"'+detailAttr+'>'
+    + '<div class="t-main">'
+    + '<div class="t-badges">'+badge+'</div>'
+    + '<div class="t-title">'+name+'<span class="sep" aria-hidden="true">·</span><span class="a-action">'+escHtml(a.action)+'</span></div>'
+    + '<div class="t-meta"><span class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+'</span></div>'
+    + '</div>'
+    + '<div class="t-side">'
     + '<div class="a-due">'+a.dueLabel+'</div>'
     + '<div class="a-outcome"><select class="act-outcome" aria-label="Outcome">'+opts+'</select>'
     + '<input type="text" class="act-custom" placeholder="Or type an outcome…" value="'+a.custom.replace(/"/g,"&quot;")+'" aria-label="Type your own outcome" /></div>'
+    + (a.done
+      ? '<button class="btn small task-done done-state" type="button" disabled>Done ✓</button>'
+      : '<button class="btn small primary task-done" type="button">Mark done</button>')
+    + '</div>'
     + '</div>';
 }
 function bindActionRows(container){
@@ -3765,6 +3817,16 @@ function taskIsDNC(a){
 function taskIsCorrection(a){
   var md = a && a.metadata;
   return !!(md && md.correction && md.correction !== "false");
+}
+/* Row severity edge (V2): red = red flag or urgent, black = do not call,
+   amber = overdue. Same signals the badges use; presentation only. */
+function taskSevClass(a){
+  if (!a || !taskIsOpen(a)) return "";
+  if (rfTaskFlag(a.metadata)) return " sev-red";
+  if (taskIsDNC(a)) return " sev-dnc";
+  if (a.priority === "urgent") return " sev-red";
+  if (taskOverdue(a)) return " sev-amber";
+  return "";
 }
 /* Extra safety badges shown first on a task row (DNC, Correction). */
 function taskExtraBadges(a){
@@ -4672,7 +4734,7 @@ function adminBottomRowHTML(a){
     ? '<button class="btn small done-state" disabled>Done \u2713</button>'
     : '<button class="btn small task-done" data-admin-idx="' + ADMIN_ACTIONS.indexOf(a) + '">Mark done</button>';
   var detailAttr = a.id != null ? ' data-admin-task="' + a.id + '"' : "";
-  return '<div class="task-row"'+detailAttr+'><div class="task-body"><div class="task-title' + (a.done ? " is-done" : "") + '">' + (rfTaskFlag(a.metadata) && taskIsOpen(a) ? RF_TAG + ' ' : '') + taskExtraBadges(a) + escHtml(a.action) + " \u2014 " + escHtml(a.why) + " " + prio + '</div><div class="task-meta">Type: ' + escHtml(typeLabel(a.type) || a.action) + " \u00b7 " + a.dueLabel + link + (rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a)) + '</div></div>' + btn + '</div>';
+  return '<div class="task-row trow-lite' + taskSevClass(a) + '"'+detailAttr+'><div class="task-body"><div class="task-title' + (a.done ? " is-done" : "") + '">' + (rfTaskFlag(a.metadata) && taskIsOpen(a) ? RF_TAG + ' ' : '') + taskExtraBadges(a) + escHtml(a.action) + " \u2014 " + escHtml(a.why) + " " + prio + '</div><div class="task-meta">Type: ' + escHtml(typeLabel(a.type) || a.action) + " \u00b7 " + a.dueLabel + link + (rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a)) + '</div></div>' + btn + '</div>';
 }
 /* Read-only row for completed / cancelled tasks in the filtered
    All admin tasks list — no Mark done button, just the outcome tag. */
@@ -8703,17 +8765,23 @@ function myTaskRowHTML(a, idx, kind){
   badge = taskExtraBadges(a) + badge;
   if (rfTaskFlag(a.metadata)) badge = RF_TAG + ' ' + badge;
   var opts = '<option value="">Choose outcome</option>' + outcomeOptions().map(function(o){ return '<option'+(a.outcome===o?" selected":"")+'>'+o+'</option>'; }).join("");
-  return '<div class="action-row" data-action-kind="'+k+'" data-action-idx="'+idx+'">'
-    + (a.done
-      ? '<button class="btn small task-done done-state" type="button" disabled>Done ✓</button>'
-      : '<button class="btn small task-done" type="button">Mark done</button>')
-    + '<div>'+badge+'</div>'
-    + '<div><span class="a-patient">'+escHtml(a.patient)+'</span></div>'
-    + '<div class="a-action">'+escHtml(a.action)+'</div>'
-    + '<div class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+'</div>' /* "Currently with" flag — same placement as the Admin Today rows (actionRowHTML). withFlagHTML returns "" for done tasks, and this builder only renders open rows, so no extra guard. */
-    + '<div class="a-due">'+escHtml(a.openedLabel)+'</div>'
+  /* V2 card row (9 Dec 2026): badges first, "Patient · Action" title,
+     one meta line (why · with · opened), then outcome + Mark done on the
+     right. Same classes, data-action-* hooks and delegated save. */
+  return '<div class="action-row trow'+taskSevClass(a)+'" data-action-kind="'+k+'" data-action-idx="'+idx+'">'
+    + '<div class="t-main">'
+    + '<div class="t-badges">'+badge+'</div>'
+    + '<div class="t-title"><span class="a-patient">'+escHtml(a.patient)+'</span><span class="sep" aria-hidden="true">·</span><span class="a-action">'+escHtml(a.action)+'</span></div>'
+    + '<div class="t-meta"><span class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+'</span>' /* "Currently with" flag — same placement as the Admin Today rows (actionRowHTML). withFlagHTML returns "" for done tasks, and this builder only renders open rows, so no extra guard. */
+    + '<span class="a-due">Opened '+escHtml(a.openedLabel)+'</span></div>'
+    + '</div>'
+    + '<div class="t-side">'
     + '<div class="a-outcome"><select class="act-outcome" aria-label="Outcome">'+opts+'</select>'
     + '<input type="text" class="act-custom" placeholder="Or type an outcome…" value="'+a.custom.replace(/"/g,"&quot;")+'" aria-label="Type your own outcome" /></div>'
+    + (a.done
+      ? '<button class="btn small task-done done-state" type="button" disabled>Done ✓</button>'
+      : '<button class="btn small primary task-done" type="button">Mark done</button>')
+    + '</div>'
     + '</div>';
 }
 /* Clicking a My Tasks row (anywhere except its own controls) opens the
