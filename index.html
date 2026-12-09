@@ -1416,7 +1416,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">Cancel no rebook</div><div class="k-value num" id="ooCancelNoRebook">—</div><div class="k-sub" id="ooCancelNoRebookSub">—</div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">DNAs</div><div class="k-value num" id="ooDna">—</div><div class="k-sub" id="ooDnaSub">All time</div></button>
           <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Average spend per appointment</div><div class="k-value nodata">No data yet</div><div class="k-sub">No payment data yet</div></button>
-          <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Late cancellation fees</div><div class="k-value nodata">No data yet</div><div class="k-sub">No payment data yet</div></button>
+          <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Late cancellation fees</div><div class="k-value nodata" id="ooLateFees">No data yet</div><div class="k-sub">No payment data yet</div></button>
           <button class="kpi kpi-link" data-goto="enquiries"><div class="k-label">Lost leads</div><div class="k-value num" id="ooLost">—</div><div class="k-sub">Enquiries not booked</div></button>
           <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Payment issues</div><div class="k-value nodata">No data yet</div><div class="k-sub">No payment data yet</div></button>
           <button class="kpi kpi-link" data-goto="complaints"><div class="k-label">Refunds</div><div class="k-value num" id="ooCompRef2">—</div><div class="k-sub">All time</div></button>
@@ -2516,6 +2516,8 @@ function taskDetailRows(t, patientName){
   /* History — task_events as recorded in Supabase, newest first.
      Created / Updated / Note only: no handoff event type exists in the
      data, so nothing here claims a journey or a current holder. */
+  /* Fee / refund decision buttons (9 Dec 2026) — see fmDecisionBlock at the end of the file. */
+  if (typeof window.fmDecisionBlock === "function") { try { rows += window.fmDecisionBlock(t); } catch(_e) {} }
   var evs = (typeof TASK_EVENTS_BY_ID !== "undefined" && TASK_EVENTS_BY_ID[String(t.id)]) ? TASK_EVENTS_BY_ID[String(t.id)] : [];
   rows += '<div style="margin-top:14px"><div style="font-weight:800;font-size:13px;margin-bottom:6px">History</div>';
   if (!evs.length){
@@ -11849,5 +11851,61 @@ window.applyLiveData = applyLiveData;
 })();
 </script>
 
+<!-- ===== Late-cancel fee and refund decisions (9 Dec 2026) ===== -->
+<style>
+.fm-dec{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.fm-dec h4{margin:0 0 4px;font-size:13px}
+.fm-dec .fm-dec-now{font-size:13px;margin:4px 0 8px}
+.fm-dec .fm-dec-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.fm-dec input{width:100%;margin-top:8px}
+.fm-dec .fm-dec-msg{font-size:12.5px;margin-top:6px}
+</style>
+<script>
+(function(){
+  "use strict";
+  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function role(){ try { return (window.ACCESS && ACCESS.role) || ""; } catch(_) { return ""; } }
+  var CFG = {
+    late_cancellation_review: { title:"Late cancellation fee", field:"fee_decision", who:["owner","admin"],
+      opts:[["fee_valid","Valid for fee","primary"],["fee_not_valid","Not valid for fee",""]],
+      label:{ fee_valid:"Valid for fee", fee_not_valid:"Not valid for fee" } },
+    refund: { title:"Refund decision", field:"refund_decision", who:["owner"],
+      opts:[["refund_approved","Approve refund","primary"],["refund_declined","Decline refund",""]],
+      label:{ refund_approved:"Refund approved", refund_declined:"Refund declined" },
+      hint:"Records Stuart's decision only. The refund itself is still made in GHL / PracticeHub." }
+  };
+  window.fmDecisionBlock = function(t){
+    var c = CFG[t && t.type]; if (!c) return "";
+    var md = (t && t.metadata) || {}, cur = md[c.field];
+    var now = cur ? '<div class="fm-dec-now"><b>' + e(c.label[cur] || cur) + '</b>' + (md.decision_by ? ' · ' + e(md.decision_by) : '') + (md.decision_note ? ' · “' + e(md.decision_note) + '”' : '') + '</div>' : '<div class="fm-dec-now" style="color:var(--muted)">No decision yet</div>';
+    var can = c.who.indexOf(role()) >= 0;
+    var btns = can ? '<input class="fm-dec-note" type="text" maxlength="300" placeholder="Note (optional)"><div class="fm-dec-row">' + c.opts.map(function(o){ return '<button class="btn small ' + o[2] + '" type="button" data-fm-decide="' + o[0] + '" data-fm-task="' + e(t.id) + '">' + e(o[1]) + '</button>'; }).join("") + '</div>' : '<div class="fm-dec-now" style="color:var(--muted)">Only ' + (c.who.length > 1 ? "the owner or admin" : "Stuart") + ' can decide this.</div>';
+    return '<div class="fm-dec"><h4>' + e(c.title) + '</h4>' + now + (c.hint ? '<div style="font-size:12px;color:var(--muted)">' + e(c.hint) + '</div>' : '') + btns + '<div class="fm-dec-msg" role="status"></div></div>';
+  };
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-fm-decide]") : null; if (!b) return;
+    var box = b.closest(".fm-dec"), msg = box.querySelector(".fm-dec-msg"), note = box.querySelector(".fm-dec-note");
+    var sb = window.__fmSb; if (!sb) { msg.textContent = "Not connected. Refresh and try again."; return; }
+    box.querySelectorAll("[data-fm-decide]").forEach(function(x){ x.disabled = true; });
+    msg.textContent = "Saving…";
+    sb.rpc("fn_task_decision", { p_task_id: Number(b.getAttribute("data-fm-task")), p_decision: b.getAttribute("data-fm-decide"), p_note: note ? note.value : "" }).then(function(r){
+      if (r.error) { msg.textContent = "Not saved: " + (r.error.message || "error"); box.querySelectorAll("[data-fm-decide]").forEach(function(x){ x.disabled = false; }); return; }
+      var lbl = b.textContent; msg.innerHTML = "<b>Saved:</b> " + e(lbl) + ". Mark the task done when finished.";
+      var nowEl = box.querySelector(".fm-dec-now"); if (nowEl) nowEl.innerHTML = "<b>" + e(lbl) + "</b>";
+      try { loadFees(); } catch(_) {}
+    });
+  });
+  /* Owner Overview: Late cancellation fees = late-cancel tasks marked valid for a fee */
+  function loadFees(){
+    var sb = window.__fmSb, el = document.getElementById("ooLateFees"); if (!sb || !el) return;
+    sb.from("tasks").select("id", { count:"exact", head:true }).eq("task_type", "late_cancellation_review").eq("metadata->>fee_decision", "fee_valid").then(function(r){
+      if (r.error || r.count == null) return;
+      el.textContent = String(r.count); el.classList.remove("nodata"); el.classList.add("num");
+      var sub = el.parentNode && el.parentNode.querySelector(".k-sub"); if (sub) sub.textContent = "Late cancellations marked valid for a fee";
+    });
+  }
+  var n = 0, t = setInterval(function(){ n++; if (window.__fmSb && window.ACCESS && ACCESS.loaded) { clearInterval(t); loadFees(); } else if (n > 120) clearInterval(t); }, 1000);
+})();
+</script>
 </body>
 </html>
