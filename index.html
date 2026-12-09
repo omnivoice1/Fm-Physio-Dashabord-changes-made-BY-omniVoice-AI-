@@ -7447,6 +7447,7 @@ var SB_URL = "https://qyvkseltcebgkojmmuno.supabase.co";
 var SB_KEY = "sb_publishable_cKCSzxwdh01c7PlPJOQ5Iw_kaRWKTXb";
 var sb = null;
 try { if (window.supabase && window.supabase.createClient) sb = window.supabase.createClient(SB_URL, SB_KEY); } catch(e){ sb = null; }
+window.__fmSb = sb; /* read-only use by the metrics panels below */
 
 var gate = document.getElementById("authGate");
 var views = {
@@ -11678,5 +11679,175 @@ window.applyLiveData = applyLiveData;
   }
 })();
 </script>
+<!-- ===== Supabase metrics coverage (9 Dec 2026): shows every reporting view on its page, read-only ===== -->
+<style>
+.mx-wrap{margin-top:22px}
+.mx-tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.mx-t{width:100%;border-collapse:collapse;font-size:13px}
+.mx-t th{text-align:left;font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mx-t td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.mx-t tr:last-child td{border-bottom:0}
+.mx-note{font-size:12.5px;color:var(--muted);padding:6px 2px}
+.mx-more{margin-top:10px}
+</style>
+<script>
+(function(){
+  "use strict";
+  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function client(){ return window.__fmSb || null; }
+  function role(){ try { return (window.ACCESS && ACCESS.role) || ""; } catch(_) { return ""; } }
+  function isMgr(){ var r = role(); return r === "owner" || r === "admin"; }
+  function label(k){ return String(k).replace(/_/g," ").replace(/\bgbp\b/i,"(£)").replace(/^./, function(c){ return c.toUpperCase(); }); }
+  function fmt(k, v){
+    if (v == null || v === "") return "—";
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    if (Array.isArray(v)) return e(v.join(", "));
+    if (typeof v === "object") { try { return e(JSON.stringify(v).slice(0, 160)); } catch(_) { return "…"; } }
+    if (/(_at|_date|^since|^received_at|_on)$/.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v))) {
+      var d = new Date(v); if (!isNaN(d)) return e(d.toLocaleString("en-GB", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" }));
+    }
+    if (/(price|balance|value|owed|gbp)/.test(k) && !isNaN(Number(v))) return "£" + Number(v).toLocaleString("en-GB", { maximumFractionDigits:2 });
+    if (/cost_minor_units/.test(k) && !isNaN(Number(v))) return "£" + (Number(v)/100).toFixed(2);
+    if (/seconds$/.test(k) && !isNaN(Number(v))) { var s = Math.round(Number(v)); return Math.floor(s/60) + "m " + (s%60) + "s"; }
+    return e(String(v).slice(0, 200));
+  }
+  function table(rows, cols){
+    if (!rows.length) return '<div class="mx-note">No data yet.</div>';
+    var h = '<div class="mx-tw"><table class="mx-t"><thead><tr>' + cols.map(function(c){ return '<th>' + e(label(c)) + '</th>'; }).join("") + '</tr></thead><tbody>';
+    rows.forEach(function(r){ h += '<tr>' + cols.map(function(c){ return '<td>' + fmt(c, r[c]) + '</td>'; }).join("") + '</tr>'; });
+    return h + '</tbody></table></div>';
+  }
+  function kpis(row, cols){
+    if (!row) return '<div class="mx-note">No data yet.</div>';
+    return '<div class="kpis">' + cols.map(function(c){ return '<div class="kpi"><div class="k-label">' + e(label(c)) + '</div><div class="k-value num">' + fmt(c, row[c]) + '</div></div>'; }).join("") + '</div>';
+  }
+  function panel(id, title, sub, inner){
+    return '<div class="panel" id="' + id + '" style="margin-bottom:22px"><div class="panel-head"><h3>' + e(title) + '</h3><span class="cell-sub">' + e(sub || "") + '</span></div>' + inner + '</div>';
+  }
+
+  /* Per-person task performance, worked out from the task board view. */
+  function staffPerf(rows){
+    var by = {};
+    rows.forEach(function(r){
+      var k = r.assigned_to_name || "Unassigned";
+      var p = by[k] || (by[k] = { person:k, role:r.assigned_clinic_role || "", given:0, done:0, open:0, overdue:0, done_on_time:0, done_late:0 });
+      p.given++;
+      if (r.status === "completed") {
+        p.done++;
+        if (r.sla_due_at && r.completed_at) { if (new Date(r.completed_at) <= new Date(r.sla_due_at)) p.done_on_time++; else p.done_late++; }
+      } else if (r.status !== "cancelled") { p.open++; if (r.is_overdue) p.overdue++; }
+    });
+    return Object.keys(by).map(function(k){ var p = by[k]; var t = p.done_on_time + p.done_late; p.on_time_rate = t ? Math.round(p.done_on_time / t * 100) + "%" : "—"; return p; })
+      .sort(function(a, b){ return b.overdue - a.overdue || b.given - a.given; });
+  }
+  function byChannel(rows){
+    var by = {};
+    rows.forEach(function(r){
+      var k = (r.channel || "other") + " / " + (r.provider || "");
+      var p = by[k] || (by[k] = { channel:k, conversations:0, booked:0, handed_to_staff:0, failed:0, total_seconds:0, cost_minor_units:0 });
+      p.conversations++;
+      var o = String((r.ai_outcome_tag || "") + " " + (r.outcome || "")).toLowerCase();
+      if (/book/.test(o)) p.booked++;
+      if (/handover|transfer|callback|task|staff/.test(o)) p.handed_to_staff++;
+      if (/fail|error/.test(o) || /fail|error/.test(String(r.status || "").toLowerCase())) p.failed++;
+      p.total_seconds += Number(r.duration_seconds || 0); p.cost_minor_units += Number(r.cost_minor_units || 0);
+    });
+    return Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.conversations - a.conversations; });
+  }
+
+  /* page -> list of sections. mgr:true = owner/admin only (the database also enforces this). */
+  var CFG = {
+    "owner-overview": [
+      { id:"mxTaskMetrics", title:"Task totals", sub:"all tasks", view:"dashboard_task_metrics", kind:"kpi", cols:["open_tasks","overdue_tasks","unassigned_tasks","urgent_open_tasks","completed_tasks","avg_completion_seconds"] },
+      { id:"mxNotDone", title:"Past escalation time", sub:"not completed after the escalation deadline", view:"dashboard_not_completed", cols:["summary","task_type","assigned_person","priority","created_at","hours_past_escalation"], limit:50 },
+      { id:"mxProf", title:"Professional enquiries", sub:"owner only", view:"dashboard_professional_inquiries", cols:["received_at","inquiry_details","about_patient","channel","status","assigned_to","completed_at"], limit:50, mgr:true },
+      { id:"mxAlerts", title:"Open alerts", sub:"operational alerts", view:"dashboard_alert_feed", cols:["occurred_at","severity","title","summary","status","linked_task_title"], order:"occurred_at", limit:30, mgr:true }
+    ],
+    "performance": [
+      { id:"mxStaffPerf", title:"Tasks by person", sub:"given, done, open, overdue, on time", view:"dashboard_task_board", select:"assigned_to_name,assigned_clinic_role,status,is_overdue,sla_due_at,completed_at", limit:5000, transform:staffPerf, cols:["person","role","given","done","open","overdue","done_on_time","done_late","on_time_rate"], mgr:true },
+      { id:"mxHandovers", title:"Tasks passed on", sub:"who passed which task to whom, and why", view:"task_events", select:"task_id,occurred_at,details", filter:["event_type","reassigned"], order:"occurred_at", limit:100, transform:function(rows){ return rows.map(function(r){ var d = r.details || {}; return { occurred_at:r.occurred_at, task_id:r.task_id, from:d.from_name || "Unassigned", to:d.to_name || "", by:d.by_name || "System", reason:d.reason || "" }; }); }, cols:["occurred_at","task_id","from","to","by","reason"] }
+    ],
+    "team-tasks": [
+      { id:"mxSla", title:"Deadlines", sub:"open tasks against their reply and escalation times", view:"vw_task_sla", select:"task_id,task_type,priority,status,owner_label,created_at,sla_due_at,escalation_due_at,is_overdue,is_escalation_overdue", inList:["status",["open","in_progress","snoozed"]], order:"sla_due_at", asc:true, limit:100, cols:["task_id","task_type","priority","owner_label","created_at","sla_due_at","escalation_due_at","is_overdue","is_escalation_overdue"] }
+    ],
+    "patients": [
+      { id:"mxActivity", title:"Patient activity", sub:"visits, no-shows, cancels, deposits, AI contact", view:"vw_patient_activity", select:"first_name,last_name,attended,no_show,cancellations,late_cancellations,reschedules,rebooks,ai_interactions,active_sequences,open_tasks,deposits_paid,deposits_pending,latest_deposit_status,dnc,last_journey_at", order:"last_journey_at", limit:100, cols:["first_name","last_name","attended","no_show","cancellations","late_cancellations","reschedules","rebooks","ai_interactions","active_sequences","open_tasks","deposits_paid","deposits_pending","latest_deposit_status","dnc","last_journey_at"] },
+      { id:"mxHolds", title:"Follow-ups paused", sub:"active holds per patient", view:"vw_contact_active_holds", cols:["contact_id","label","hold_type","since","reason","source","owner_only"], order:"since", limit:100 },
+      { id:"mxRefCounts", title:"Referrals by status", view:"dashboard_referral_counts", cols:["status","number_of_referrals"], mgr:true }
+    ],
+    "enquiries": [
+      { id:"mxChannels", title:"Conversations by channel", sub:"last 500 conversations", view:"dashboard_interaction_feed", select:"channel,provider,status,outcome,ai_outcome_tag,duration_seconds,cost_minor_units", order:"started_at", limit:500, transform:byChannel, cols:["channel","conversations","booked","handed_to_staff","failed","total_seconds","cost_minor_units"], mgr:true },
+      { id:"mxJourney", title:"Patient journey counts", sub:"all time, last 30 days, previous 30 days", view:"dashboard_journey_metrics", cols:["label","category","all_time_count","current_30d_count","previous_30d_count","last_event_at"], order:"ordinal", asc:true, limit:100, mgr:true }
+    ],
+    "cancellations": [
+      { id:"mxRecovery", title:"Recovery follow-ups by type", view:"vw_recovery_by_category", cols:["display_name","total_patients","still_active","completed","suppressed","cancelled","replied_with_reason"], mgr:true },
+      { id:"mxTouch", title:"Follow-up progress per patient", view:"vw_patient_touchpoints", cols:["first_name","last_name","sequence_name","status","current_stage","touchpoints_sent","touchpoints","reply_reason","updated_at"], order:"updated_at", limit:100 }
+    ],
+    "progress": [
+      { id:"mxPkgHealth", title:"Package data check", view:"vw_package_pipeline_health", kind:"kpi", cols:["last_inventory","inventory_stale","uncaptured_sales","blank_sellers","any_problem"], mgr:true },
+      { id:"mxPackages", title:"Packages and visits left", view:"dashboard_packages", cols:["patient_name","package_name","price","visits","visits_left","balance","start_date","stop_date","derived_physio_name"], limit:400, mgr:true },
+      { id:"mxCoverage", title:"Package or pay-as-you-go", view:"dashboard_patient_coverage", cols:["patient_name","coverage_status","active_package_count","total_visits_left","total_balance_owed"], limit:400, mgr:true },
+      { id:"mxPkgSales", title:"Package sales", view:"dashboard_package_sales", cols:["sale_date","patient_name","package_name","price","visits","selling_physio","attribution_status"], order:"sale_date", limit:200, mgr:true }
+    ],
+    "payments": [
+      { id:"mxDepPending", title:"Patients with deposits pending", view:"vw_patient_activity", select:"first_name,last_name,deposits_pending,deposits_paid,latest_deposit_status,last_journey_at", gt:["deposits_pending",0], order:"last_journey_at", limit:100, cols:["first_name","last_name","deposits_pending","deposits_paid","latest_deposit_status","last_journey_at"], mgr:true }
+    ],
+    "ai": [
+      { id:"mxAutomation", title:"Automations, last 30 days", view:"dashboard_automation_readiness", cols:["display_name","channel","enabled","runs_30d","blocked_30d","failed_30d","avg_speed_to_lead_seconds","last_run_at","configuration_status"], mgr:true },
+      { id:"mxFeed", title:"Latest AI conversations", view:"dashboard_interaction_feed", select:"started_at,patient_name,channel,provider,intent,outcome,ai_outcome_tag,duration_seconds,cost_minor_units,summary", order:"started_at", limit:50, cols:["started_at","patient_name","channel","provider","intent","outcome","ai_outcome_tag","duration_seconds","cost_minor_units","summary"], mgr:true },
+      { id:"mxMessages", title:"Texts sent", view:"messages", select:"sent_at,channel,direction,status,template_key,body_redacted", order:"created_at", limit:50, cols:["sent_at","channel","direction","status","template_key","body_redacted"], mgr:true },
+      { id:"mxHealth", title:"Integration health", view:"dashboard_integration_health", cols:["integration","last_attempt_at","last_success_at","failures_24h","latest_error_code"], mgr:true },
+      { id:"mxDead", title:"Failed jobs waiting", view:"dead_letters", select:"created_at,source_workflow,operation,classification,status,attempts,error_code", isnull:"resolved_at", order:"created_at", limit:50, cols:["created_at","source_workflow","operation","classification","status","attempts","error_code"], mgr:true }
+    ]
+  };
+
+  var loaded = {};
+  function load(page){
+    var list = CFG[page], sb = client();
+    if (!list || !sb) return;
+    var sec = document.getElementById("page-" + page);
+    if (!sec) return;
+    var wrap = document.getElementById("mx-" + page);
+    if (!wrap) { wrap = document.createElement("div"); wrap.className = "mx-wrap"; wrap.id = "mx-" + page; sec.appendChild(wrap); }
+    if (loaded[page] && (Date.now() - loaded[page]) < 60000) return;
+    loaded[page] = Date.now();
+    var items = list.filter(function(c){ return !c.mgr || isMgr(); });
+    wrap.innerHTML = items.map(function(c){ return panel(c.id, c.title, c.sub, '<div class="mx-note">Loading…</div>'); }).join("");
+    items.forEach(function(c){
+      var q = sb.from(c.view).select(c.select || "*");
+      if (c.filter) q = q.eq(c.filter[0], c.filter[1]);
+      if (c.gt) q = q.gt(c.gt[0], c.gt[1]);
+      if (c.inList) q = q.in(c.inList[0], c.inList[1]);
+      if (c.isnull) q = q.is(c.isnull, null);
+      if (c.order) q = q.order(c.order, { ascending: !!c.asc, nullsFirst: false });
+      q = q.limit(c.limit || 200);
+      q.then(function(res){
+        var el = document.getElementById(c.id); if (!el) return;
+        var body;
+        if (res.error) body = '<div class="mx-note">Not available for your login.</div>';
+        else {
+          var rows = res.data || [];
+          if (c.transform) rows = c.transform(rows);
+          body = c.kind === "kpi" ? kpis(rows[0], c.cols) : table(rows, c.cols);
+          if (!c.transform && rows.length >= (c.limit || 200)) body += '<div class="mx-note mx-more">Showing the latest ' + rows.length + '.</div>';
+        }
+        el.innerHTML = '<div class="panel-head"><h3>' + e(c.title) + '</h3><span class="cell-sub">' + e(c.sub || "") + '</span></div>' + body;
+      });
+    });
+  }
+  var orig = window.showPage;
+  if (typeof orig === "function") {
+    window.showPage = function(id, y){ var r = orig.apply(this, arguments); try { load(window.activePage || id); } catch(_) {} return r; };
+  }
+  window.fmLoadMetrics = load;
+  var tries = 0, t = setInterval(function(){
+    tries++;
+    var ready = client() && window.ACCESS && ACCESS.loaded;
+    if (ready) { clearInterval(t); try { load(window.activePage || "overview"); } catch(_) {} }
+    else if (tries > 120) clearInterval(t);
+  }, 1000);
+})();
+</script>
+
 </body>
 </html>
