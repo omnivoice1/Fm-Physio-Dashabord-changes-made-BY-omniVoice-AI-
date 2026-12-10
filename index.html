@@ -820,6 +820,31 @@ body.locked .app,body.locked .assist-fab,body.locked .assist-panel,body.locked .
 .prio.normal,.prio.med{display:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+/* Buttons + badge icons kept from the redesign, in the ORIGINAL palette, no gradients (10 Dec 2026) */
+:root{--danger:var(--red);--danger-bg:var(--red-bg);--danger-ink:var(--red);--on-danger:#fff;
+  --warn:var(--amber);--warn-bg:var(--amber-bg);--warn-ink:var(--amber);
+  --info:var(--blue);--info-bg:var(--blue-bg);--info-ink:var(--blue);
+  --violet-ink:var(--violet);--success:var(--green);--success-bg:var(--green-bg);--success-ink:var(--green);
+  --dnc-bg:var(--ink);--dnc-ink:var(--surface);--r-pill:99px;--r-md:var(--radius-s);--font-body:inherit}
+button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.theme-btn,.link-btn,.nav-item{min-height:44px}
+.btn,.select{border-radius:var(--radius-s)}
+.pill,.theme-btn{border-radius:99px}
+.btn{font-weight:700;box-shadow:0 1px 2px rgba(43,38,30,.06);justify-content:center}
+.btn:hover{background:var(--surface-2);border-color:var(--line-strong);color:var(--ink)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary:hover{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.btn.danger{background:var(--red-bg);color:var(--red)}
+.btn.danger.confirm{background:var(--red);border-color:var(--red);color:#fff}
+.btn.done-state{background:var(--green-bg);color:var(--green)}
+.link-btn{display:inline-flex;align-items:center}
+@media (pointer:fine){.btn.small{min-height:36px}}
+@media (pointer:coarse){.btn.small{min-height:44px}}
+.kpi-link{transition:border-color .15s,box-shadow .15s,transform .15s}
+.kpi-link:hover{border-color:var(--line-strong);box-shadow:var(--shadow);transform:translateY(-1px)}
+.needs-strip .ns-item{min-height:44px;border-radius:99px}
+@media (prefers-reduced-motion:reduce){.kpi-link:hover{transform:none}}
+</style>
 </head>
 <body class="locked">
 <div id="saveToast" class="save-toast" role="status" aria-live="polite"></div>
@@ -3367,7 +3392,7 @@ function actionRowHTML(a, kind, idx){
   return '<div class="action-row'+(a.done?" is-done":"")+'" data-action-kind="'+kind+'" data-action-idx="'+idx+'"'+detailAttr+'>'
     + (a.done
       ? '<button class="btn small task-done done-state" type="button" disabled>Done ✓</button>'
-      : '<button class="btn small task-done" type="button">Mark done</button>')
+      : '<button class="btn small primary task-done" type="button">Mark done</button>')
     + '<div>'+badge+'</div>'
     + '<div>'+name+'</div>'
     + '<div class="a-action">'+escHtml(a.action)+'</div>'
@@ -8613,7 +8638,7 @@ function myTaskRowHTML(a, idx, kind){
   return '<div class="action-row" data-action-kind="'+k+'" data-action-idx="'+idx+'">'
     + (a.done
       ? '<button class="btn small task-done done-state" type="button" disabled>Done ✓</button>'
-      : '<button class="btn small task-done" type="button">Mark done</button>')
+      : '<button class="btn small primary task-done" type="button">Mark done</button>')
     + '<div>'+badge+'</div>'
     + '<div><span class="a-patient">'+escHtml(a.patient)+'</span></div>'
     + '<div class="a-action">'+escHtml(a.action)+'</div>'
