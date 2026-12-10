@@ -797,6 +797,27 @@ body.locked .app,body.locked .assist-fab,body.locked .assist-panel,body.locked .
 .page-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .page-tools .pt-label{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-right:2px}
 
+/* ===================== V2 REDESIGN — Stage 2: badges, tags, priority ===================== */
+.badge,.tag{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 9px;border-radius:var(--r-pill);font:600 13px/1 var(--font-body);letter-spacing:0;text-transform:none;white-space:nowrap;border:1px solid transparent;vertical-align:middle}
+.badge .b-ico{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.b-flag{background:var(--danger);color:var(--on-danger)}
+.b-urg{background:var(--danger-bg);color:var(--danger-ink);border-color:color-mix(in srgb,var(--danger) 25%,transparent)}
+.b-over{background:var(--warn-bg);color:var(--warn-ink);border-color:color-mix(in srgb,var(--warn) 25%,transparent)}
+.b-dnc{background:var(--dnc-bg);color:var(--dnc-ink)}
+.b-pause{background:var(--violet-bg);color:var(--violet-ink);border-color:color-mix(in srgb,var(--violet) 25%,transparent)}
+.b-corr{background:var(--info-bg);color:var(--info-ink);border-color:color-mix(in srgb,var(--info) 25%,transparent)}
+.b-done{background:var(--success-bg);color:var(--success-ink);border-color:color-mix(in srgb,var(--success) 25%,transparent)}
+.tag.green{background:var(--success-bg);color:var(--success-ink)}
+.tag.amber{background:var(--warn-bg);color:var(--warn-ink)}
+.tag.red{background:var(--danger-bg);color:var(--danger-ink)}
+.tag.blue{background:var(--info-bg);color:var(--info-ink)}
+.tag.violet{background:var(--violet-bg);color:var(--violet-ink)}
+.tag.grey{background:var(--surface-2);color:var(--ink-2);border-color:var(--line)}
+.tag.dnc{background:var(--dnc-bg);color:var(--dnc-ink)}
+.prio{display:inline-flex;align-items:center;min-height:22px;font:600 12px/1 var(--font-body);letter-spacing:0;text-transform:none;border-radius:var(--r-pill);padding:0 8px;vertical-align:middle;border:1px solid transparent}
+.prio.urgent,.prio.high{background:var(--danger-bg);color:var(--danger-ink);border-color:color-mix(in srgb,var(--danger) 25%,transparent)}
+.prio.low{background:var(--surface-2);color:var(--ink-2);border-color:var(--line)}
+.prio.normal,.prio.med{display:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -2167,7 +2188,7 @@ function kvRowLeft(k, v){
 function filePanels(id, p){
   var f = FILES[id] || {seq:"None active", tasks:[]};
   var tasks = f.tasks.length ? f.tasks.map(function(t, i){
-    return '<div class="task-row clickable" data-task-detail="'+i+'" role="button" tabindex="0" title="Open task detail"><div class="task-body"><div class="task-title">'+escHtml(t.t)+' <span class="prio '+t.p+'">'+t.p.toUpperCase()+'</span></div><div class="task-meta">'+escHtml(t.type)+' · '+t.st+(t.due ? ' · '+t.due : '')+'</div></div></div>';
+    return '<div class="task-row clickable" data-task-detail="'+i+'" role="button" tabindex="0" title="Open task detail"><div class="task-body"><div class="task-title">'+(rfTaskFlag(t.metadata) && t.st === "Open" ? RF_TAG+' ' : '')+taskExtraBadges(t)+escHtml(t.t)+' <span class="prio '+t.p+'">'+escHtml(t.prioLabel || humanize(t.p))+'</span></div><div class="task-meta">'+escHtml(t.typeLabel || typeLabel(t.type))+' · '+t.st+(t.due ? ' · '+t.due : '')+'</div></div></div>';
   }).join("") : '<div class="empty-note">No tasks on file.</div>';
   return '<div class="grid-2eq" style="margin-top:14px">'
     + '<div class="panel"><h3>Tasks</h3>'+tasks+'</div>'
@@ -2866,7 +2887,7 @@ function renderPatients(filter, query){
   });
   matched.slice(0, patShowN).forEach(function(id){
     var p = PATIENTS[id];
-    var flag = (p.redFlag ? ' ' + RF_TAG : '') + (p.dnc ? ' <span class="tag dnc">DNC</span>' : (p.takeover ? ' <span class="tag amber">Human takeover</span>' : ''));
+    var flag = (p.redFlag ? ' ' + RF_TAG : '') + (p.dnc ? ' ' + badgeHTML("dnc") : (p.takeover ? ' <span class="tag amber">Human takeover</span>' : ''));
     var cx = patCxCounts[id] || { cancelled: 0, missed: 0, resched: 0 };
     var pkg = patPackage(p);
     var pkgCell = pkg.state === "package"
@@ -3332,7 +3353,8 @@ function actionRowHTML(a, kind, idx){
   /* Overdue pill comes from the SLA view via taskOverdue (due-date
      fallback for tasks with no SLA rule). The due-date label itself
      is unchanged. */
-  var badge = a.done ? '<span class="tag green">Done</span>' : (taskOverdue(a) ? '<span class="tag red">Overdue</span>' : '<span class="tag amber">Today</span>');
+  var badge = a.done ? badgeHTML("done") : (taskOverdue(a) ? badgeHTML("overdue") : '<span class="tag amber">Today</span>');
+  if (!a.done) badge = (rfTaskFlag(a.metadata) && taskIsOpen(a) ? RF_TAG + ' ' : '') + taskExtraBadges(a) + badge;
   var name;
   if(a.pid) name = '<button class="link-btn a-patient" style="padding:0;min-height:0;text-align:left" data-patient-link="'+a.pid+'">'+escHtml(a.patient)+'</button>';
   else if(a.physio) name = '<button class="link-btn a-patient" style="padding:0;min-height:0;text-align:left" data-physio="'+escHtml(a.physio)+'" title="See '+escHtml(a.physio)+'&rsquo;s tasks">'+escHtml(a.patient)+'</button>';
@@ -3349,7 +3371,7 @@ function actionRowHTML(a, kind, idx){
     + '<div>'+badge+'</div>'
     + '<div>'+name+'</div>'
     + '<div class="a-action">'+escHtml(a.action)+'</div>'
-    + '<div class="a-why">'+escHtml(a.why)+withFlagHTML(a)+'</div>'
+    + '<div class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+'</div>'
     + '<div class="a-due">'+a.dueLabel+'</div>'
     + '<div class="a-outcome"><select class="act-outcome" aria-label="Outcome">'+opts+'</select>'
     + '<input type="text" class="act-custom" placeholder="Or type an outcome…" value="'+a.custom.replace(/"/g,"&quot;")+'" aria-label="Type your own outcome" /></div>'
@@ -3612,7 +3634,49 @@ function taskWithText(t){
    through fn_clear_red_flag. Nothing here decides what is a red flag. */
 function rfActive(st){ return !!(st && (st.active === true || st.active === "true")); }
 function rfTaskFlag(md){ return !!(md && (md.red_flag === true || md.red_flag === "true")); }
-var RF_TAG = '<span class="tag red">Red flag</span>';
+/* ================= V2 badges & human labels (redesign, 9 Dec 2026) =================
+   Presentation only: these read the same task fields the rows already
+   use (metadata.red_flag, metadata.correction, title, priority, status)
+   and return badge markup. Nothing here changes which tasks show. */
+var TASK_TYPE_LABELS = {
+  callback_request: "Callback request", clinical_concern: "Clinical concern", physio_request: "Physio request",
+  pain_with_exercises: "Pain with exercises", care_plan_break: "Care plan break", running_late: "Running late",
+  urgent_clinical: "Urgent clinical", professional_enquiry: "Professional enquiry",
+  unpaid_deposit_slot_release: "Unpaid deposit slot release", deposit_pending: "Deposit pending", deposit_paid: "Deposit paid",
+  appointment_booked: "Appointment booked", slot_released: "Slot released", no_answer: "No answer", not_paid: "Not paid"
+};
+function typeLabel(code){
+  var c = String(code || "").trim();
+  if (!c) return "";
+  return TASK_TYPE_LABELS[c] || TASK_TYPE_LABELS[c.toLowerCase().replace(/[\s-]+/g, "_")] || humanize(c);
+}
+var BADGE_DEF = {
+  flag:   ["b-flag",  "Red flag",          '<path d="M5 21V4h11l-1.5 4L16 12H5"/>'],
+  urgent: ["b-urg",   "Urgent",            '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'],
+  overdue:["b-over",  "Overdue",           '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+  dnc:    ["b-dnc",   "Do not call",       '<path d="M10.7 13.3a16 16 0 0 0 3 2.3l1.3-1.3a1 1 0 0 1 1-.3c1 .4 2.2.6 3.4.6a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1A17 17 0 0 1 4 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.2.2 2.3.6 3.4a1 1 0 0 1-.3 1L8.6 9.6"/><path d="M22 2 2 22"/>'],
+  paused: ["b-pause", "Follow-ups paused", '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'],
+  correction:["b-corr","Correction",       '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'],
+  done:   ["b-done",  "Done",              '<path d="M20 6 9 17l-5-5"/>']
+};
+function badgeHTML(kind, text){
+  var d = BADGE_DEF[kind]; if (!d) return "";
+  return '<span class="badge ' + d[0] + '"><svg class="b-ico" viewBox="0 0 24 24" aria-hidden="true">' + d[2] + '</svg>' + (text != null ? text : d[1]) + '</span>';
+}
+/* "Do not call" tasks are the ones whose title starts "Do not call:". */
+function taskIsDNC(a){
+  var t = String((a && (a.t || a.title || a.why)) || "").replace(/^\s+/, "");
+  return /^do not call:/i.test(t);
+}
+function taskIsCorrection(a){
+  var md = a && a.metadata;
+  return !!(md && md.correction && md.correction !== "false");
+}
+/* Extra safety badges shown first on a task row (DNC, Correction). */
+function taskExtraBadges(a){
+  return (taskIsDNC(a) ? badgeHTML("dnc") + ' ' : '') + (taskIsCorrection(a) ? badgeHTML("correction") + ' ' : '');
+}
+var RF_TAG = badgeHTML("flag");
 function rfWhen(ts){
   if (!ts) return "";
   try { return new Date(ts).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
@@ -4222,7 +4286,7 @@ function ooDecisionRows(tasks){
   if (!tasks || !tasks.length) return '<div class="empty-note">Nothing needs your decision.</div>';
   return tasks.map(function(a){
     return '<div class="list-row clickable" data-oo-task="' + a.id + '" style="grid-template-columns:1.5fr 1fr .9fr">'
-      + '<div><div class="cell-main">' + escHtml(a.t || a.action || "") + '</div><div class="cell-sub">' + escHtml(a.typeLabel || a.type || "") + ' · ' + escHtml(ownerDecisionReason(a)) + '</div></div>'
+      + '<div><div class="cell-main">' + escHtml(a.t || a.action || "") + '</div><div class="cell-sub">' + escHtml(a.typeLabel || typeLabel(a.type)) + ' · ' + escHtml(ownerDecisionReason(a)) + '</div></div>'
       + '<div>' + escHtml(a.patient || "No contact linked") + '</div>'
       + '<div style="text-align:right"><div class="cell-sub">' + escHtml(a.createdLabel || "") + '</div></div></div>';
   }).join("");
@@ -4240,7 +4304,7 @@ function ooDrillRows(tasks){
   if (!tasks || !tasks.length) return '<div class="empty-note">No pending tasks for this group.</div>';
   return tasks.map(function(a){
     return '<div class="list-row clickable" data-oo-task="' + a.id + '" style="grid-template-columns:1.5fr 1fr .8fr">'
-      + '<div><div class="cell-main">' + escHtml(a.t || a.action || "") + '</div><div class="cell-sub">' + escHtml(a.typeLabel || a.type || "") + '</div></div>'
+      + '<div><div class="cell-main">' + escHtml(a.t || a.action || "") + '</div><div class="cell-sub">' + escHtml(a.typeLabel || typeLabel(a.type)) + '</div></div>'
       + '<div>' + escHtml(a.patient || "No contact linked") + '</div>'
       + '<div style="text-align:right"><div class="cell-sub">' + escHtml(a.createdLabel || "") + '</div>' + (taskOverdue(a) ? ' <span class="tag red">Overdue</span>' : '') + '</div></div>';
   }).join("");
@@ -4508,18 +4572,18 @@ document.addEventListener("keydown", function(e){
    elsewhere) — carries its ADMIN_ACTIONS index so Mark done hits the
    same task object the other lists use. */
 function adminBottomRowHTML(a){
-  var prio = a.priority === "urgent" ? '<span class="prio high">URGENT</span>' : "";
+  var prio = a.priority === "urgent" ? badgeHTML("urgent") : "";
   var link = a.pid ? ' \u00b7 <button class="link-btn" style="padding:0;min-height:0" data-patient-link="' + a.pid + '">Patient file</button>' : " \u00b7 No contact linked";
   var btn = a.done
     ? '<button class="btn small done-state" disabled>Done \u2713</button>'
     : '<button class="btn small task-done" data-admin-idx="' + ADMIN_ACTIONS.indexOf(a) + '">Mark done</button>';
   var detailAttr = a.id != null ? ' data-admin-task="' + a.id + '"' : "";
-  return '<div class="task-row"'+detailAttr+'><div class="task-body"><div class="task-title' + (a.done ? " is-done" : "") + '">' + escHtml(a.action) + " \u2014 " + escHtml(a.why) + " " + prio + '</div><div class="task-meta">Type: ' + escHtml(a.action.toLowerCase().replace(/ /g, "_")) + " \u00b7 " + a.dueLabel + link + withFlagHTML(a) + '</div></div>' + btn + '</div>';
+  return '<div class="task-row"'+detailAttr+'><div class="task-body"><div class="task-title' + (a.done ? " is-done" : "") + '">' + (rfTaskFlag(a.metadata) && taskIsOpen(a) ? RF_TAG + ' ' : '') + taskExtraBadges(a) + escHtml(a.action) + " \u2014 " + escHtml(a.why) + " " + prio + '</div><div class="task-meta">Type: ' + escHtml(typeLabel(a.type) || a.action) + " \u00b7 " + a.dueLabel + link + (rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a)) + '</div></div>' + btn + '</div>';
 }
 /* Read-only row for completed / cancelled tasks in the filtered
    All admin tasks list — no Mark done button, just the outcome tag. */
 function adminDoneRowHTML(a, kind){
-  var tag = kind === "completed" ? '<span class="tag green">Done</span>' : '<span class="tag red">Cancelled</span>';
+  var tag = kind === "completed" ? badgeHTML("done") : '<span class="tag grey">Cancelled</span>';
   var link = a.pid ? ' \u00b7 <button class="link-btn" style="padding:0;min-height:0" data-patient-link="' + a.pid + '">Patient file</button>' : " \u00b7 No contact linked";
   /* Clickable like the open rows (opens the same detail, which shows the
      completion history). No "Currently with" flag here — a completed or
@@ -4528,7 +4592,7 @@ function adminDoneRowHTML(a, kind){
      not — there is no completion to report. */
   var detailAttr = a.id != null ? ' data-admin-task="' + a.id + '"' : "";
   var hist = kind === "completed" ? taskHistoryText(a) : "";
-  return '<div class="task-row"'+detailAttr+'><div class="task-body"><div class="task-title">' + escHtml(a.action) + " \u2014 " + escHtml(a.why) + '</div><div class="task-meta">Type: ' + escHtml(a.type || "") + " \u00b7 " + a.dueLabel + link + '</div>' + (hist ? '<div class="cell-sub">' + escHtml(hist) + '</div>' : '') + '</div>' + tag + '</div>';
+  return '<div class="task-row"'+detailAttr+'><div class="task-body"><div class="task-title">' + escHtml(a.action) + " \u2014 " + escHtml(a.why) + '</div><div class="task-meta">Type: ' + escHtml(typeLabel(a.type)) + " \u00b7 " + a.dueLabel + link + '</div>' + (hist ? '<div class="cell-sub">' + escHtml(hist) + '</div>' : '') + '</div>' + tag + '</div>';
 }
 
 /* ================= ENQUIRIES & LEADS (3-level drill-down) ================= */
@@ -8324,7 +8388,7 @@ function renderMyPatients(){
   if (empty) empty.classList.add("hidden-row");
   var patShown = Math.min(myPatShowN, patInR.length);
   rows.innerHTML = patInR.slice(0, myPatShowN).map(function(p){
-    var dnc = (p.redFlag ? ' ' + RF_TAG : '') + (p.dnc ? ' <span class="tag dnc">Do Not Call</span>' : "");
+    var dnc = (p.redFlag ? ' ' + RF_TAG : '') + (p.dnc ? ' ' + badgeHTML("dnc") : "");
     return '<div class="list-row" style="grid-template-columns:1.5fr 1fr .8fr"><div class="cell-main">' + escHtml(p.name) + dnc + '</div><div class="cell-sub">' + escHtml(p.lastSeen) + '</div><div style="text-align:right"><button class="btn small primary" type="button" data-my-patient="' + p.id + '">View history</button></div></div>';
   }).join("") + (patInR.length > myPatShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + patShown + ' of ' + patInR.length + '</span> <button class="btn" id="myPatMore">Load more · ' + (patInR.length - myPatShowN) + ' more</button></div>' : "");
   rows.querySelectorAll("[data-my-patient]").forEach(function(btn){
@@ -8454,7 +8518,7 @@ function renderMyPatientFile(cid, p, histRows){
      NOT open a task detail: openMyTaskDetail targets the My Tasks
      page, not this file. */
   var taskRows = allTasks.length ? allTasks.map(function(t){
-    return '<div class="task-row"><div class="task-body"><div class="task-title">' + escHtml(t.action || t.t || "") + ' <span class="prio ' + (t.priority || "normal") + '">' + String(t.priority || "").toUpperCase() + '</span></div><div class="task-meta">' + escHtml((t.typeLabel || t.type || "") + " · " + (t.st || "") + (t.due ? " · " + t.due : "")) + '</div></div></div>';
+    return '<div class="task-row"><div class="task-body"><div class="task-title">' + taskExtraBadges(t) + escHtml(t.action || t.t || "") + ' <span class="prio ' + (t.priority || "normal") + '">' + escHtml(humanize(t.priority || "")) + '</span></div><div class="task-meta">' + escHtml((t.typeLabel || typeLabel(t.type) || "") + " · " + (t.st || "") + (t.due ? " · " + t.due : "")) + '</div></div></div>';
   }).join("") : '<div class="empty-note">No tasks on file.</div>';
   /* On file — Package reads "—" (unknown) by design: package_sales
      has no physio branch in its RLS policy and the physio's scoped
@@ -8539,10 +8603,11 @@ if (myPatDetailClose) myPatDetailClose.addEventListener("click", function(){
    resolves into changes. */
 function myTaskRowHTML(a, idx, kind){
   var k = kind || "my";
-  var badge = a.done ? '<span class="tag green">Done</span>' : (taskOverdue(a) ? '<span class="tag red">Overdue</span>' : '<span class="tag amber">Open</span>');
+  var badge = a.done ? badgeHTML("done") : (taskOverdue(a) ? badgeHTML("overdue") : '<span class="tag grey">Open</span>');
   /* Same urgentSignals rule as Admin Today — the badge is what makes
      urgency visible in the main list below the Urgent section. */
-  if (urgentSignals(a).length) badge += ' <span class="tag red">Urgent</span>';
+  if (urgentSignals(a).length) badge += ' ' + badgeHTML("urgent");
+  badge = taskExtraBadges(a) + badge;
   if (rfTaskFlag(a.metadata)) badge = RF_TAG + ' ' + badge;
   var opts = '<option value="">Choose outcome</option>' + outcomeOptions().map(function(o){ return '<option'+(a.outcome===o?" selected":"")+'>'+o+'</option>'; }).join("");
   return '<div class="action-row" data-action-kind="'+k+'" data-action-idx="'+idx+'">'
