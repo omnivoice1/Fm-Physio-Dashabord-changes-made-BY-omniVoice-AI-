@@ -3673,6 +3673,10 @@ function taskWithText(t){
    (metadata.red_flag). Only Stuart (owner) can clear the record's flag,
    through fn_clear_red_flag. Nothing here decides what is a red flag. */
 function rfActive(st){ return !!(st && (st.active === true || st.active === "true")); }
+/* 23 Dec 2026 FX-137 (checked): the board's "Red flag" badge reads ONLY the
+   task's metadata.red_flag (set by the database rule) — no keyword matching
+   on the task text anywhere in this page. "Urgent" next to it now follows
+   priority urgent / red flag only (taskSaysUrgent, FX-138). */
 function rfTaskFlag(md){ return !!(md && (md.red_flag === true || md.red_flag === "true")); }
 /* ================= V2 badges & human labels (redesign, 9 Dec 2026) =================
    Presentation only: these read the same task fields the rows already
