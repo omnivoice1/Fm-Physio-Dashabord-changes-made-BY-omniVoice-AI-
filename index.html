@@ -261,6 +261,19 @@ h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:600;line-height:1.15;m
    panels hide and only the detail shows. */
 #page-owner-overview.detail-open > *{display:none}
 #page-owner-overview.detail-open > #ooDetail{display:block}
+/* 23 Dec 2026 FX-159: while a Team Tasks / My Tasks task detail is open, the
+   page's report panels underneath (.mx-wrap, e.g. the "Deadlines" table of
+   all open tasks) hide; "Back to …" shows them again. Admin Today and
+   Owner Overview already hide everything but the detail (rules above). */
+#page-team-tasks.detail-open > .mx-wrap,#page-my-tasks.detail-open > .mx-wrap{display:none}
+/* 23 Dec 2026 FX-159: "Conversation for this task" first, the patient's
+   other conversations behind a collapsed button. */
+.fx159-conv{margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.fx159-head{font-weight:800;font-size:13px;margin-bottom:4px}
+.fx159-conv .pcomms-subhead{margin:0 0 6px}
+.fx159-others{margin-top:12px}
+.fx159-others-btn .fx159-chev{display:inline-block;transition:transform .15s}
+.fx159-others-btn[aria-expanded="true"] .fx159-chev{transform:rotate(90deg)}
 .task-body{flex:1;min-width:0}
 .task-title{font-weight:700;font-size:14.5px}
 .task-title.is-done{color:var(--muted);text-decoration:line-through}
@@ -2369,10 +2382,119 @@ function commsRowHTML(c, hostPrefix){
   return '<div class="list-row clickable" data-comms-toggle="' + c.id + '" data-comms-host="' + hostPrefix + c.id + '" role="button" tabindex="0" title="Open transcript / recording"><div><div class="cell-main">' + escHtml(label) + dur + '</div>' + tag + sum + '</div></div>'
     + '<div id="' + hostPrefix + c.id + '" hidden></div>';
 }
-function commsSectionHTML(t){
-  /* 23 Dec 2026 FX-158: the same one list as the patient file. */
-  return patientCommsSectionHTML(t.pid, { prefix: "comms-task-", bare: true, empty: "No calls, chats or messages on file for this patient." });
+/* 23 Dec 2026 FX-159 — the task detail showed ALL the patient's
+   interactions (158 for the test patient, "Show 20 more (138 not
+   shown)"), so the owner could not tell which conversation belonged to
+   the task. Now the task detail shows "Conversation for this task"
+   FIRST: only the interaction(s) linked to THIS task, opened by default
+   (transcript + recording via the FX-157/158 renderer). The link:
+     1. a copy task (metadata.copy_of_task_id, e.g. "Copy for the
+        treating physio of task #…") uses the ORIGINAL task's link;
+     2. tasks.interaction_id = interactions.id;
+     3. tasks.correlation_id = interactions.correlation_id or
+        provider_interaction_id — tried as stored, then with trailing
+        ":suffix" parts removed (":treating-physio", ":owner",
+        ":advance:<ms>").
+   Nothing linked -> "No call or chat is linked to this task."
+   The patient's other conversations (the unchanged FX-158 list, minus
+   the linked ones) sit behind a collapsed "Other conversations with
+   this patient (N)" button. TASK_LINKS (task id -> interaction_id,
+   correlation_id, metadata) is filled by the live-data load from every
+   task list it fetched. */
+var TASK_LINKS = {};
+var FX159_SEQ = 0;
+var FX159_QUEUE = [];
+function fx159Convs(){ return (typeof CONVERSATIONS !== "undefined" && CONVERSATIONS) ? CONVERSATIONS : []; }
+function fx159Newest(a, b){ return (a.ts || "") < (b.ts || "") ? 1 : ((a.ts || "") > (b.ts || "") ? -1 : 0); }
+function fx159Resolve(iid, corr){
+  var all = fx159Convs();
+  var hasIid = iid != null && iid !== "";
+  if (hasIid){
+    var hit = all.filter(function(c){ return c && c.intId != null && String(c.intId) === String(iid); });
+    if (hit.length) return { convs: hit.sort(fx159Newest), via: "interaction" };
+  }
+  var key = String(corr == null ? "" : corr).trim(), stripped = false;
+  while (key.length >= 8){
+    var k = key;
+    var m = all.filter(function(c){ return c && ((c.corr && c.corr === k) || (c.callId && c.callId === k)); });
+    if (m.length) return { convs: m.sort(fx159Newest), via: stripped ? "correlation-suffix" : "correlation" };
+    var cut = key.lastIndexOf(":");
+    if (cut < 0) break;
+    key = key.slice(0, cut); stripped = true;
+  }
+  return { convs: [], via: "", missingIid: hasIid ? iid : null };
 }
+function fx159TaskLink(t){
+  if (!t) return { convs: [], via: "" };
+  var own = TASK_LINKS[String(t.id)] || {};
+  var md = t.metadata || own.md || {};
+  var copyOf = (md.copy_of_task_id != null && md.copy_of_task_id !== "") ? md.copy_of_task_id : null;
+  if (copyOf != null){
+    var o = TASK_LINKS[String(copyOf)];
+    if (o){
+      var r = fx159Resolve(o.iid, o.corr);
+      if (r.convs.length){ r.via = "copy"; r.copyOf = copyOf; return r; }
+    }
+  }
+  var r2 = fx159Resolve(own.iid != null ? own.iid : t.interactionId, own.corr != null ? own.corr : (t.correlationId || ""));
+  if (copyOf != null) r2.copyOf = copyOf;
+  return r2;
+}
+function fx159Flush(){
+  var q = FX159_QUEUE; FX159_QUEUE = [];
+  q.forEach(function(x){
+    if (!document.getElementById(x.hostId)) return;
+    loadCommsInto(x.hostId, x.c);
+    var row = document.querySelector('[data-comms-host="' + x.hostId + '"]');
+    if (row) row.setAttribute("aria-expanded", "true");
+  });
+}
+function commsSectionHTML(t){
+  var seq = ++FX159_SEQ;
+  var link = fx159TaskLink(t);
+  var hostPrefix = "comms-tl" + seq + "-";
+  var html = '<div class="fx159-conv" data-fx159-task="' + escHtml(t && t.id) + '"><div class="fx159-head">Conversation for this task</div>';
+  if (link.convs.length){
+    var note = link.via === "copy"
+      ? "This task is a copy of task #" + link.copyOf + " \u2014 this is the call or chat that task came from (UK time)."
+      : "The call or chat this task came from (UK time). Its transcript and recording are open below.";
+    html += '<div class="pcomms-subhead">' + escHtml(note) + '</div>';
+    html += link.convs.map(function(c){
+      FX159_QUEUE.push({ hostId: hostPrefix + c.id, c: c });
+      return pcommsRowHTML(c, hostPrefix);
+    }).join("");
+    setTimeout(fx159Flush, 0);
+  } else if (link.missingIid != null){
+    html += '<div class="empty-note">A conversation is linked to this task (interaction #' + escHtml(link.missingIid) + '), but it is not available for your login.</div>';
+  } else {
+    html += '<div class="empty-note">No call or chat is linked to this task.</div>';
+  }
+  html += '</div>';
+  if (t && t.pid != null && t.pid !== ""){
+    var prefix = "comms-task" + seq + "-";
+    var exclude = link.convs.map(function(c){ return c.id; });
+    var others = patientCommsSectionHTML(t.pid, { prefix: prefix, bare: true, exclude: exclude, empty: "No other calls, chats or messages with this patient." });
+    var n = pcommsStateList(PCOMMS_STATE["pcomms-" + prefix.replace(/[^a-z0-9-]/gi, "")]).length;
+    var bodyId = "fx159-others-" + seq;
+    html += '<div class="fx159-others">'
+      + (n
+        ? '<button type="button" class="btn small fx159-others-btn" data-fx159-others="' + bodyId + '" aria-expanded="false" aria-controls="' + bodyId + '">Other conversations with this patient (' + n + ') <span class="fx159-chev" aria-hidden="true">\u25B8</span></button>'
+          + '<div id="' + bodyId + '" hidden>' + others + '</div>'
+        : '<div class="empty-note">No other conversations with this patient.</div>')
+      + '</div>';
+  }
+  return html;
+}
+document.addEventListener("click", function(e){
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var b = t.closest("[data-fx159-others]");
+  if (!b) return;
+  var body = document.getElementById(b.getAttribute("data-fx159-others"));
+  if (!body) return;
+  body.hidden = !body.hidden;
+  b.setAttribute("aria-expanded", body.hidden ? "false" : "true");
+});
 /* 23 Dec 2026 FX-157 — transcripts + recordings were never shown: the
    ai-costs function has no "call_detail" action ("Unknown action", 400),
    and nothing was stored on the interaction. Now n8n WF-FX157-001 stores,
@@ -2618,10 +2740,22 @@ function pcommsRowHTML(c, hostPrefix){
     + '<div class="pcomms-detail" id="' + escHtml(hostId) + '" hidden></div>'
     + '</div>';
 }
+/* 23 Dec 2026 FX-159: st.exclude = interaction ids already shown as the
+   task's own conversation (left out of "Other conversations"). */
+function pcommsStateList(st){
+  if (!st) return [];
+  var all = patientCommsList(st.pid);
+  if (st.exclude && st.exclude.length){
+    var ex = {};
+    st.exclude.forEach(function(id){ ex[id] = 1; });
+    all = all.filter(function(c){ return !ex[c.id]; });
+  }
+  return all;
+}
 function pcommsListHTML(key){
   var st = PCOMMS_STATE[key];
   if (!st) return "";
-  var all = patientCommsList(st.pid);
+  var all = pcommsStateList(st);
   var counts = { all: all.length, call: 0, chat: 0, text: 0 };
   all.forEach(function(c){ counts[commsMedium(c).key]++; });
   if (!all.length) return '<div class="empty-note">' + escHtml(st.empty || "No calls, chats or messages on file for this patient.") + '</div>';
@@ -2647,8 +2781,8 @@ function patientCommsSectionHTML(pid, opts){
   opts = opts || {};
   var prefix = opts.prefix || "comms-pf-";
   var key = "pcomms-" + prefix.replace(/[^a-z0-9-]/gi, "");
-  PCOMMS_STATE[key] = { pid: pid, prefix: prefix, filter: "all", shown: PCOMMS_PAGE, empty: opts.empty || "" };
-  var n = patientCommsList(pid).length;
+  PCOMMS_STATE[key] = { pid: pid, prefix: prefix, filter: "all", shown: PCOMMS_PAGE, empty: opts.empty || "", exclude: opts.exclude || null }; /* 23 Dec 2026 FX-159: exclude */
+  var n = pcommsStateList(PCOMMS_STATE[key]).length;
   var title = opts.title || "Calls, chats &amp; messages";
   var head = opts.bare
     ? '<div style="font-weight:800;font-size:13px;margin-bottom:4px">' + title + (n ? ' <span class="pcomms-count">' + n + '</span>' : '') + '</div>'
@@ -2931,6 +3065,8 @@ function openMyTaskDetail(taskId){
   if (donePanel) donePanel.hidden = true;
   if (cancPanel) cancPanel.hidden = true;
   myTaskDetailOpen = true;
+  /* 23 Dec 2026 FX-159: hide the page's report panels while the detail is open. */
+  var mySec = document.getElementById("page-my-tasks"); if (mySec) mySec.classList.add("detail-open");
   /* An open task also gets the outcome picker + Mark done (the
      Owner-detail pattern): the button carries data-my-idx into
      MY_TASKS, so the ONE delegated handler guards it and writes
@@ -2948,6 +3084,7 @@ function openMyTaskDetail(taskId){
 function closeMyTaskDetail(){
   var det = document.getElementById("myTaskDetail"); if (det){ det.hidden = true; det.innerHTML = ""; }
   myTaskDetailOpen = false;
+  var mySec = document.getElementById("page-my-tasks"); if (mySec) mySec.classList.remove("detail-open"); /* 23 Dec 2026 FX-159 */
   /* Re-derive panel visibility from the filter instead of unhiding all
      unconditionally (29 Nov 2026): with the Completed filter active the
      Open panel must stay hidden, and vice versa. renderMyTasks
@@ -2977,6 +3114,8 @@ function openTeamTaskDetail(taskId){
   if (donePanel) donePanel.hidden = true;
   if (cancPanel) cancPanel.hidden = true;
   teamTaskDetailOpen = true;
+  /* 23 Dec 2026 FX-159: hide the page's report panels (the "Deadlines" table) while the detail is open. */
+  var ttSec = document.getElementById("page-team-tasks"); if (ttSec) ttSec.classList.add("detail-open");
   var teamIdx = TT_TASKS.indexOf(a);
   var panel = (teamIdx >= 0 && !a.done) ? detailOutcomePanelHTML(a, 'data-team-idx="' + teamIdx + '"') : "";
   det.innerHTML = '<button class="btn" id="teamTaskDetailBack" style="margin-bottom:16px">← Back to Team Tasks</button><div class="panel"><h3>Task detail</h3>' + taskDetailRows(a, a.patient) + '</div>' + panel;
@@ -2989,6 +3128,7 @@ function openTeamTaskDetail(taskId){
 function closeTeamTaskDetail(){
   var det = document.getElementById("teamTaskDetail"); if (det){ det.hidden = true; det.innerHTML = ""; }
   teamTaskDetailOpen = false;
+  var ttSec = document.getElementById("page-team-tasks"); if (ttSec) ttSec.classList.remove("detail-open"); /* 23 Dec 2026 FX-159 */
   /* Re-derive panel visibility from the filter, like
      closeMyTaskDetail — renderTeamTasks is published on window by the
      live-data script; the guard keeps this safe before it loads. */
@@ -8569,7 +8709,7 @@ function fetchAll(){
   C("interactions","interactions"); C("sequences","sequence_instances");
 
   var lists = {};
-  var TASK_COLS = "id,contact_id,task_type,title,status,priority,created_at,due_at,completed_at,metadata,reason,department";
+  var TASK_COLS = "id,contact_id,task_type,title,status,priority,created_at,due_at,completed_at,metadata,reason,department,interaction_id,correlation_id"; /* 23 Dec 2026 FX-159: + interaction_id, correlation_id (task -> its conversation) */
   var APPT_COLS = "id,contact_id,practitioner_id,appointment_type_id,practicehub_appointment_id,status,starts_at,ends_at,source_channel,cancel_reason,cancel_date,cancel_reason_category,cancellation_class,deposit_status,charge_outcome,practicehub_patient_id";
   /* Per-page data gating — a list is only fetched when at least one
      page that uses it is allowed for the signed-in user. A hidden
@@ -8676,7 +8816,7 @@ function fetchAll(){
        packs/DASH-appointments/RESCHED_1_CHANGE.sql (has an id column). Missing table / refused read -> null -> box reads "Recording from 23 Dec". */
     gated(["appointments"], function(){ return listAll("appointment_reschedules","id,appointment_id,practicehub_appointment_id,from_start,to_start,recorded_at","recorded_at",true).then(function(d){ lists.apptResched = d; }).catch(function(){ lists.apptResched = null; }); }, function(d){ lists.apptResched = null; }),
     gated(["appointments","unprocessed"], function(){ return listAll("ph_patient_names","practicehub_patient_id,full_name",null,true).then(function(d){ lists.phNames = d; }).catch(function(){ lists.phNames = []; }); }, function(d){ lists.phNames = d; }),
-    gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id","created_at",false).then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
+    gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id,correlation_id","created_at",false) /* 23 Dec 2026 FX-159: + correlation_id; + Team Tasks / Complaints (their task detail shows the task's conversation) */.then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
     /* Meta speed-to-lead leads (3 Dec 2026) — one row per lead from the
        Supabase function fn_meta_stl_leads (it reads the view
        dashboard_meta_stl_leads and answers owner + admin logins only).
@@ -8701,7 +8841,7 @@ function fetchAll(){
     /* Supabase call records (durations) for the one aggregate line on the
        AI Agents page. Cost is NULL on all rows, so this line is minutes
        only and never a second cost source. */
-    gated(["ai","enquiries","overview","patients","admin-today","my-tasks","owner-overview"], function(){ return listAll("calls","id,duration_seconds,interaction_id,provider_call_id","created_at",false).then(function(d){ lists.calls = d; }).catch(function(){ lists.calls = []; }); }, function(d){ lists.calls = d; }),
+    gated(["ai","enquiries","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("calls","id,duration_seconds,interaction_id,provider_call_id","created_at",false).then(function(d){ lists.calls = d; }).catch(function(){ lists.calls = []; }); }, function(d){ lists.calls = d; }),
     gated(["patients","enquiries","overview","owner-overview"], function(){ return listAll("referrals","id,contact_id,referred_by,detail,status,created_at","created_at",false).then(function(d){ lists.referrals = d; }); }, function(d){ lists.referrals = d; }),
     gated(["performance","progress","overview","owner-overview"], function(){ return listQ("dashboard_monthly_performance","report_month,attended,no_shows,cancellations","report_month",true,12).then(function(d){ lists.monthly = d; }); }, function(d){ lists.monthly = d; }),
     gated(["patients","discharged","cancellations"], function(){ return listAll("sequence_instances","id,contact_id,sequence_key,status,current_stage,started_at,created_at","created_at",false).then(function(d){ lists.sequences = d; }); }, function(d){ lists.sequences = d; }),
@@ -9825,8 +9965,19 @@ function applyLiveData(data){
       kind: x.channel === "voice" ? "voice" : "web", when: fmtWhen(x.created_at), ts: x.created_at || "",
       channel: stripMarkup(x.channel || ""), dir: stripMarkup(x.direction || ""), /* 23 Dec 2026 FX-158 */
       callId: stripMarkup(x.provider_interaction_id || ""),
+      corr: stripMarkup(x.correlation_id || ""), /* 23 Dec 2026 FX-159: task -> conversation link */
       tag: tagHtml(x.outcome), tagCls: outcomeTag(x.outcome), tagLabel: stripMarkup(humanize(x.outcome || "")), tagText: stripMarkup(x.outcome || ""), duration: callDurByInt[x.id] || 0,
       summary: stripMarkup(x.summary || ""), reason: "Not recorded", rec: "", tr: "", turns: [] };
+  });
+  /* 23 Dec 2026 FX-159: task id -> its interaction_id / correlation_id /
+     metadata, from every task list loaded, so a task detail can show
+     the task's own conversation (and a copy task its original's). */
+  TASK_LINKS = {};
+  [lists.tasks, lists.myTasks, lists.myNamedTasks, lists.crComplaint, lists.crRefund].forEach(function(arr){
+    (Array.isArray(arr) ? arr : []).forEach(function(t){
+      if (!t || t.id == null) return;
+      TASK_LINKS[String(t.id)] = { iid: t.interaction_id != null ? t.interaction_id : null, corr: t.correlation_id || "", md: t.metadata || {} };
+    });
   });
   CONV_DATE = {};
   (lists.interactions || []).forEach(function(x){ CONV_DATE["int-" + x.id] = (x.created_at || "").slice(0,10); });
