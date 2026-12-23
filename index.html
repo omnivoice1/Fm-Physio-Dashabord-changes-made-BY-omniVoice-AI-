@@ -14999,5 +14999,236 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
   }, 1000);
 })();
 </script>
+<!-- ===== 23 Dec 2026 FX-180: all-pages pass - shared click / hover / focus effects, skeletons while loading, date bar
+     state per page, KPI hover definitions, Overview / Unprocessed helpers. Display only: no new Supabase reads. ===== -->
+<style id="fx180-css">
+/* click / hover feedback (consistent with the site's teal accents; no layout shift - transforms only) */
+.btn,.pill,.kpi-link,.ns-item,.link-btn,.chip,.nav-item,.row-item,.list-row.clickable,.select,.agent-card{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .18s ease,transform .12s ease}
+.btn:active:not(:disabled),.pill:active,.ns-item:active,.chip:active,.nav-item:active{transform:scale(.97)}
+.kpi-link:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(40,30,20,.10)}
+.kpi-link:active{transform:translateY(0) scale(.99);box-shadow:var(--shadow)}
+.row-item:active,.list-row.clickable:active{background:var(--surface-2)}
+.btn:focus-visible,.pill:focus-visible,.kpi-link:focus-visible,.nav-item:focus-visible,.ns-item:focus-visible,.link-btn:focus-visible,.chip:focus-visible,.select:focus-visible,.row-item:focus-visible,.list-row.clickable:focus-visible,[role="button"]:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.kpi:not(.kpi-link)[title]{cursor:help}
+.list-head span[title],th.fx180-hint{cursor:help;text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--line-strong)}
+.btn:disabled{opacity:.6;cursor:progress}
+/* skeleton for a box value that has not loaded yet (same shimmer as FX-179) */
+.k-value.fx180-sk{color:transparent!important;width:52%;max-width:130px;min-height:30px;border-radius:8px;background:linear-gradient(90deg,var(--surface-2) 0%,var(--surface-3) 50%,var(--surface-2) 100%);background-size:200% 100%;animation:fx179Shim 1.3s ease-in-out infinite}
+.t.num.fx180-sk,.ai-num.fx180-sk{color:transparent!important;border-radius:6px;background:linear-gradient(90deg,var(--surface-2) 0%,var(--surface-3) 50%,var(--surface-2) 100%);background-size:200% 100%;animation:fx179Shim 1.3s ease-in-out infinite}
+/* while Refresh is loading: values pulse softly, the button shows a small spinner */
+html.fx180-busy .kpi .k-value,html.fx180-busy .row-side .t{animation:fx180Pulse 1.1s ease-in-out infinite}
+html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;margin-right:6px;vertical-align:-1px;animation:bootSpin .8s linear infinite}
+@keyframes fx180Pulse{50%{opacity:.45}}
+/* date bar on pages that do not use it */
+#dateBar.fx180-off #datePills,#dateBar.fx180-off .range-wrap{opacity:.38;pointer-events:none;filter:grayscale(1)}
+#dateBar.fx180-noted .db-range{display:none}
+.fx180-datenote{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--muted);background:var(--surface-2);border:1px dashed var(--line-strong);border-radius:99px;padding:4px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%;cursor:help}
+@media (max-width:860px){.fx180-datenote{margin-left:0;max-width:100%;white-space:normal}}
+.fx180-datenote[hidden]{display:none}
+/* Overview: KPI row fills the width whatever number of boxes a login sees (was 4 + 1 orphan) */
+@media (min-width:1081px){#ovKpiRow{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
+.fx180-early .ov-stack{opacity:.55}
+.fx180-trend-tag{margin-top:5px}
+.fx180-upcoming{font-size:13.5px;color:var(--ink-2);margin:10px 0 2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fx180-n{opacity:.8;font-weight:600}
+.fx180-filters{flex-wrap:wrap;gap:10px}
+.fx180-filters input[type=search]{min-width:200px}
+.row-side .fx180-sub{font-size:11.5px;color:var(--muted);font-weight:600}
+@media (max-width:860px){#perfList .list-row{grid-template-columns:1fr 1fr !important;gap:8px 14px}#perfList .list-row > div:first-child{grid-column:1 / -1}#perfList .list-row > div[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:1px}}
+@media (prefers-reduced-motion:reduce){.kpi-link:hover,.btn:active,.pill:active,.kpi-link:active{transform:none}.k-value.fx180-sk,.t.num.fx180-sk,html.fx180-busy .kpi .k-value,html.fx180-busy .row-side .t{animation:none}}
+</style>
+<script>
+/* 23 Dec 2026 FX-180 (see the comment above). */
+(function(){
+  "use strict";
+  function $(id){ return document.getElementById(id); }
+  function txt(el){ return el ? String(el.textContent || "").replace(/\s+/g, " ").trim() : ""; }
+
+  /* ---- 1. Date bar: which pages ignore it (verified in the renderers: none of these read inRange / rangeBounds) ---- */
+  var FX180_DATE_OFF = {
+    "progress": ["Not used on this page – use the month buttons", "The date filter does not change this page – pick a month with the month buttons."],
+    "performance": ["Not used on this page – use the month buttons", "The date filter does not change this page – pick a month with the month buttons."],
+    "waiting-list": ["Not used on this page – use “Added” below", "The date filter does not change this page – use “Added” in the filters below."],
+    "unprocessed": ["Not used on this page – use the buttons below", "The date filter does not change this page – it lists the pending appointments chosen with the buttons below."],
+    "dnc": ["Not used on this page – everyone is listed", "The date filter does not change this page – everyone on the Do Not Call list is shown."]
+  };
+  var FX180_DATE_PARTIAL = {
+    "payments": ["Only for the list opened from a box", "The three boxes are all time; the date filter applies to the list you open from a box."]
+  };
+  function fx180DateBar(pg){
+    var bar = $("dateBar"); if (!bar) return;
+    var note = $("fx180DateNote");
+    if (!note){ note = document.createElement("span"); note.id = "fx180DateNote"; note.className = "fx180-datenote"; note.setAttribute("role", "note"); note.hidden = true; bar.appendChild(note); }
+    var off = FX180_DATE_OFF[pg], part = FX180_DATE_PARTIAL[pg];
+    bar.classList.toggle("fx180-off", !!off);
+    bar.setAttribute("aria-disabled", off ? "true" : "false");
+    bar.querySelectorAll("#datePills .pill, #rangeBtn").forEach(function(b){ if (off) b.setAttribute("tabindex", "-1"); else b.removeAttribute("tabindex"); });
+    var m = off || part;
+    note.textContent = m ? m[0] : ""; if (m) note.title = m[1]; else note.removeAttribute("title");
+    note.hidden = !m; bar.classList.toggle("fx180-noted", !!m);
+  }
+  window.fx180DateBar = fx180DateBar;
+
+  /* ---- 2. Hover definitions on KPI boxes that had none (label -> what it counts). Page-specific first. ---- */
+  var D = {
+    "overview|total appointments": "Every appointment on record (synced from PracticeHub since 13 Dec 2026, plus AI bookings) – all statuses, all dates",
+    "overview|patients": "Contacts in the AI system (people who called, chatted or were contacted) – not every PracticeHub patient",
+    "overview|open tasks": "Tasks still open for you",
+    "overview|ai interactions": "Every AI call and chat recorded (all agents, all time)",
+    "overview|cancellations": "Cancelled appointments, all time (the sub-line gives this month)",
+    "overview|dnas": "Appointments marked did-not-attend, all time",
+    "deposits paid": "Deposit paid events from the GHL payment workflow, all time",
+    "deposits pending": "Deposit requests sent and not yet confirmed as paid, all time",
+    "slots released": "Held slots released because the deposit was not paid, all time",
+    "overdue from yesterday": "Open tasks that were due before today",
+    "actions due today": "Open admin tasks due today",
+    "waiting on physios": "Open tasks linked to a physio's patient or appointment",
+    "unprocessed appointments": "Appointments still marked pending in PracticeHub (includes future bookings – see the sub-line)",
+    "owner-overview|complaints": "Complaint tasks, all time",
+    "referrals to check": "Referrals the AI agents flagged and nobody has checked yet",
+    "package revenue": "Value of packages sold (PracticeHub package sales) – not total clinic revenue",
+    "owner-overview|new patients": "New contacts in the AI system in the period",
+    "packages sold": "Number of packages sold (PracticeHub package sales)",
+    "new patient to package conversion": "New patients (first appointment in the last 90 days) who bought a package after it",
+    "attended appointments": "Appointments processed as attended in PracticeHub",
+    "rebook rate": "Share of cancellations linked to a patient that have a later appointment booked",
+    "cancel no rebook": "Cancellations linked to a patient with no later appointment booked",
+    "owner-overview|dnas": "Appointments marked did-not-attend",
+    "late cancellation fees": "Late-cancellation reviews where a fee was marked valid",
+    "lost leads": "New enquiries marked lost (not counting people who left no details)",
+    "payment issues": "Patients whose latest deposit is still pending or whose slot was released unpaid",
+    "refunds": "Refund tasks, all time",
+    "appointments|today": "Appointments booked for today (UK time), not cancelled",
+    "appointments|next 7 days": "Appointments in the next 7 days, not cancelled",
+    "appointments|upcoming": "Every future appointment, not cancelled",
+    "appointments|attended": "Appointments processed as attended",
+    "appointments|rescheduled": "Appointments moved to another time (recorded from 23 Dec 2026)",
+    "appointments|rebooked": "Cancelled / missed appointments whose patient has a later appointment",
+    "processed": "Appointments processed in PracticeHub (attended)",
+    "appointments|cancelled": "Cancelled appointments",
+    "pending": "Appointments not processed yet (future bookings and past ones waiting to be processed)",
+    "no-shows (dna)": "Appointments marked did-not-attend",
+    "paid": "Deposit paid events, all time",
+    "slot released": "Held slots released because the deposit was not paid, all time",
+    "not paid": "Deposit requests not confirmed as paid, all time",
+    "estimated lost revenue": "Cancellations + no-shows × £75 (initial-assessment price) – an upper estimate",
+    "cancellations|cancellations": "Cancelled appointments in the date range",
+    "dnas (no-shows)": "No-shows in the date range",
+    "cancellations|rebooked": "Of the cancellations and no-shows in the date range, how many patients have a later appointment",
+    "complaint tasks": "Complaint tasks, all time",
+    "refund tasks": "Refund tasks, all time",
+    "open · listed": "Complaint and refund tasks in the list below that are still open",
+    "completed · listed": "Complaint and refund tasks in the list below that are done",
+    "dnc|do not call": "Contacts marked Do Not Call (dnc = true)",
+    "new this week": "Contacts marked Do Not Call in the last 7 days",
+    "booked again after discharge": "Discharged patients with a later appointment",
+    "with open tasks": "Discharged patients with at least one open task",
+    "discharge sequence": "State of the automatic discharge follow-up",
+    "total interactions": "Every AI call and chat recorded",
+    "total cost": "AI provider cost for the date range (from the Retell / Vapi billing APIs)",
+    "minutes used": "AI call minutes for the date range (from the provider APIs)",
+    "people with a login": "Everyone who can sign in to the dashboard",
+    "users|active": "Logins that are switched on",
+    "admins": "Owner and admin logins (they see every patient)",
+    "linked to a physio": "Logins linked to a PracticeHub physio (they see their own appointments, patients and tasks)",
+    "carried over": "Yesterday's tasks that are still open",
+    "due today": "Admin tasks due today",
+    "outcome chosen": "Tasks where an outcome was picked but not yet marked done",
+    "admin-today|completed": "Admin tasks marked done in the date range",
+    "admin-today|cancelled": "Tasks cancelled by the system (appointment ended, duplicate) – no action needed"
+  };
+  function fx180Hints(root){
+    (root || document).querySelectorAll(".page .kpi").forEach(function(k){
+      if (k.getAttribute("title") || k.classList.contains("fx179-skel-kpi")) return;
+      var lab = txt(k.querySelector(".k-label")).toLowerCase(); if (!lab) return;
+      var sec = k.closest ? k.closest(".page") : null, pg = sec ? String(sec.id || "").replace(/^page-/, "") : "";
+      var d = D[pg + "|" + lab] || D[lab];
+      if (d) k.setAttribute("title", d);
+    });
+  }
+  window.fx180Hints = fx180Hints;
+
+  /* ---- 3. Skeletons: box values still "—" before the first data load shimmer instead ---- */
+  var firstDone = false;
+  function markSkeletons(){
+    if (firstDone) return;
+    document.querySelectorAll(".page .k-value, #page-overview .row-side .t.num, #page-overview .ai-num").forEach(function(v){ if (txt(v) === "—") v.classList.add("fx180-sk"); });
+  }
+  function clearSkeletons(){ document.querySelectorAll(".fx180-sk").forEach(function(v){ v.classList.remove("fx180-sk"); }); }
+  /* A list placeholder that no renderer replaced (e.g. a page this login cannot load) becomes an honest note. */
+  var SETTLE = { unprocRows: "Nothing to show yet – pending appointments appear here once PracticeHub appointments are synced.", adminTypeList: "No open tasks yet.", adminAllTasks: "No tasks yet.", passedToAdminList: "Nothing passed to the admin yet.", myApptRows: "No appointments yet – they appear once your PracticeHub appointments are synced.", myPatRows: "No patients yet – patients appear once you have an appointment with them.", perfList: "No data yet – each physio's month appears once appointments are synced." };
+  function settle(){
+    Object.keys(SETTLE).forEach(function(id){ var el = $(id); if (el && el.querySelector(".fx180-ph") && el.children.length === 1) el.innerHTML = '<div class="empty-note">' + SETTLE[id] + "</div>"; });
+    var dnc = document.querySelector("#page-dnc .list-card .fx180-ph"); if (dnc) dnc.outerHTML = '<div class="empty-note">Nobody is on the Do Not Call list yet.</div>';
+    var pb = $("payBody"); if (pb && pb.querySelector(".fx180-ph")) pb.innerHTML = '<div class="empty-state"><div class="big">No data yet</div><p>Deposit numbers appear once the payment workflow records deposits.</p></div>';
+  }
+
+  /* ---- 4. Overview helpers from data already loaded (no new reads) ---- */
+  var lastData = null;
+  function overviewExtras(){
+    var L = (lastData && lastData.lists) || (window.LIVE && LIVE.lists) || null;
+    /* Unprocessed: how many of the pending appointments are already past their time */
+    if (L && L.appts && L.appts.length){
+      var now = new Date().toISOString(), past = 0, fut = 0;
+      L.appts.forEach(function(a){ if (a.status !== "pending") return; if (a.starts_at && new Date(a.starts_at).toISOString() <= now) past++; else fut++; });
+      var line = fmtNum(past) + " time passed · " + fmtNum(fut) + " upcoming";
+      var r = $("ovUnprocRow"); if (r){ var sub = r.querySelector(".row-sub"); if (sub) sub.textContent = "Pending · " + line; }
+      var o = $("ooUnproc"); if (o && o.parentNode){ var s2 = o.parentNode.querySelector(".k-sub"); if (s2) s2.textContent = "Pending · " + line; }
+    }
+    /* Reactivated patients: the row had no number - same count as Discharged Patients "Booked again" */
+    var rr = $("ovReactivatedRow");
+    if (rr && typeof canAccessPage === "function" && canAccessPage("discharged")){
+      var n = null, of = null;
+      try {
+        if (typeof DX_ROWS !== "undefined" && DX_ROWS && DX_ROWS.length){ of = DX_ROWS.length; n = DX_ROWS.filter(function(x){ return /booked again/i.test(String(x.status || "")); }).length; }
+        else if (typeof DC_ROWS !== "undefined" && DC_ROWS && DC_ROWS.length){ of = DC_ROWS.length; n = DC_ROWS.filter(function(x){ return x.rebooked; }).length; }
+      } catch(_) {}
+      var side = rr.querySelector(".row-side");
+      if (!side){ side = document.createElement("div"); side.className = "row-side"; side.innerHTML = '<div class="t num" id="ovReactivated"></div>'; rr.appendChild(side); }
+      $("ovReactivated").textContent = n == null ? "0" : fmtNum(n);
+      var rs = rr.querySelector(".row-sub"); if (rs) rs.textContent = n == null ? "Booked again after discharge · no discharged patients yet" : "Booked again after discharge · " + fmtNum(n) + " of " + fmtNum(of) + " discharged";
+    }
+  }
+
+  /* ---- 5. Unprocessed filters ---- */
+  function unprocRerender(){ if (typeof window.fx180UnprocRerender === "function") window.fx180UnprocRerender(); }
+  var up = $("unprocPills");
+  if (up) up.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-unproc]") : null; if (!b) return;
+    window.FX180_UNPROC_SCOPE = b.getAttribute("data-unproc");
+    up.querySelectorAll("[data-unproc]").forEach(function(x){ var on = x === b; x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+    unprocRerender();
+  });
+  var ups = $("unprocPhysio"); if (ups) ups.addEventListener("change", unprocRerender);
+  var uq = $("unprocSearch"), uqT = null; if (uq) uq.addEventListener("input", function(){ clearTimeout(uqT); uqT = setTimeout(unprocRerender, 150); });
+
+  /* ---- 6. Hooks: after each data load, on every page change, while Refresh is loading ---- */
+  function after(){
+    firstDone = true; clearSkeletons();
+    try { overviewExtras(); } catch(_) {}
+    try { fx180Hints(); } catch(_) {}
+    setTimeout(settle, 1500);
+  }
+  /* called at the end of applyLiveData (inside the live-data script, so it fires for every load and refresh) */
+  window.fx180AfterData = function(data){ lastData = data || lastData; window.__fx180LastData = lastData; after(); };
+  var origShow = window.showPage;
+  if (typeof origShow === "function"){
+    window.showPage = function(id){ var r = origShow.apply(this, arguments); try { fx180DateBar(window.activePage || id); fx180Hints($("page-" + (window.activePage || id))); } catch(_) {} return r; };
+  }
+  var ls = $("liveStatus");
+  if (ls && typeof MutationObserver === "function"){
+    var busy = function(){ document.documentElement.classList.toggle("fx180-busy", /loading/i.test(txt(ls))); };
+    new MutationObserver(busy).observe(ls, { childList: true, characterData: true, subtree: true });
+  }
+  /* KPI boxes rebuilt by a renderer (Admin Today, Payments, Discharged cards …) get their definitions back. */
+  var content = document.querySelector(".content"), hT = null;
+  if (content && typeof MutationObserver === "function"){
+    new MutationObserver(function(){ if (hT) return; hT = setTimeout(function(){ hT = null; try { fx180Hints(); } catch(_) {} }, 120); }).observe(content, { childList: true, subtree: true });
+  }
+  markSkeletons();
+  try { fx180DateBar(window.activePage || "overview"); fx180Hints(); } catch(_) {}
+  if (typeof FX180_LOADED !== "undefined" && FX180_LOADED) after();
+})();
+</script>
 </body>
 </html>
