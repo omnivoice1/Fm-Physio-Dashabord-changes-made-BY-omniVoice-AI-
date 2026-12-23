@@ -2325,7 +2325,10 @@ function taskDetailRows(t, patientName){
      the fresh recording URL. Chat rows render the full message list.
    - When the provider no longer holds the record (Vapi keeps 14 days),
      the row says so honestly and keeps the stored summary — nothing
-     is invented. */
+     is invented.
+   - 23 Dec 2026 FX-157: the transcript + recording link stored on the
+     interaction row (n8n WF-FX157-001) are read FIRST; call_detail is
+     only the fallback (see fetchCallDetail). */
 var COMMS_DETAIL_CACHE = {};
 function commsForContact(pid){
   if (pid == null || pid === "") return [];
@@ -2346,16 +2349,91 @@ function commsSectionHTML(t){
   html += list.map(function(c){ return commsRowHTML(c, "comms-task-"); }).join("");
   return html + '</div>';
 }
-function fetchCallDetail(c){
-  if (!c || !c.callId) return Promise.resolve({ ok: false, error: "no_id", message: "No provider reference for this conversation." });
-  var body = c.kind === "voice"
-    ? { action: "call_detail", provider: String(c.provider || "").toLowerCase(), provider_call_id: c.callId }
+/* 23 Dec 2026 FX-157 — transcripts + recordings were never shown: the
+   ai-costs function has no "call_detail" action ("Unknown action", 400),
+   and nothing was stored on the interaction. Now n8n WF-FX157-001 stores,
+   about 10 minutes after a Retell/Vapi call or chat ends, on the
+   interaction row itself: metadata.transcript_turns ([{role:'agent'|
+   'caller', text}]), metadata.transcript_text (only when there are no
+   turns), metadata.recording_url + recording_url_expires_at (Retell links
+   are signed for 24 h; n8n renews them for 14 days) and fx157_state
+   (stored / empty / unavailable / retry). fetchCallDetail reads that ONE
+   row FIRST (RLS-scoped through the signed-in session, so a physio only
+   ever reads their own patients' rows) and only falls back to the
+   call_detail service when nothing is stored yet, or to renew an expired
+   recording link. The service fallback stays in place for when the
+   developer deploys call_detail (ai-costs-function/ in this repo). */
+var FX157_ROW_COLS = "id,provider,channel,provider_interaction_id,transcript_turns:metadata->transcript_turns,transcript_text:metadata->>transcript_text,recording_url:metadata->>recording_url,recording_url_expires_at:metadata->>recording_url_expires_at,fx157_state:metadata->>fx157_state,fx157_source:metadata->>fx157_source";
+function fetchStoredCallDetail(c){
+  if (!c || c.intId == null || typeof aiSb === "undefined" || !aiSb) return Promise.resolve(null);
+  try {
+    return aiSb.from("interactions").select(FX157_ROW_COLS).eq("id", c.intId).maybeSingle()
+      .then(function(res){ return (res && !res.error && res.data) ? res.data : null; }, function(){ return null; });
+  } catch(_e){ return Promise.resolve(null); }
+}
+function storedCallDetail(c, row){
+  var turns = Array.isArray(row.transcript_turns) ? row.transcript_turns.filter(function(t){ return t && typeof t.text === "string" && t.text; }) : [];
+  var msgs = turns.map(function(t){ return { role: t.role === "agent" ? "agent" : "user", content: t.text }; });
+  var src = String(row.fx157_source || "");
+  var isChat = /_chat$/.test(src) || /^chat_/.test(String(row.provider_interaction_id || "")) || (!src && c && c.kind !== "voice");
+  var rec = (typeof row.recording_url === "string" && /^https:\/\//.test(row.recording_url)) ? row.recording_url : "";
+  var exp = row.recording_url_expires_at ? Date.parse(row.recording_url_expires_at) : NaN;
+  var recLive = !!rec && (isNaN(exp) || exp - Date.now() > 60000);
+  return { ok: true, source: "stored", kind: isChat ? "chat" : "voice", messages: msgs,
+    transcript: msgs.length ? "" : String(row.transcript_text || ""),
+    recording_url: recLive ? rec : "", recording_expired: !!rec && !recLive, state: String(row.fx157_state || "") };
+}
+function callDetailService(c){
+  /* Retell chats are stored with channel "voice" and Retell "other"-channel
+     rows are chats too: send the row's real provider (the old code sent
+     every non-voice row to Vapi). The function picks call vs chat by the
+     id prefix (Retell) or by chat_id / provider_call_id (Vapi). */
+  var prov = String(c.provider || "").toLowerCase();
+  var body = (prov === "retell" || c.kind === "voice")
+    ? { action: "call_detail", provider: prov, provider_call_id: c.callId }
     : { action: "call_detail", provider: "vapi", chat_id: c.callId };
-  if (typeof aiCostsFnPost !== "function") return Promise.resolve({ ok: false, error: "unavailable", message: "Transcript service is not loaded — refresh and try again." });
+  if (typeof aiCostsFnPost !== "function") return Promise.resolve({ ok: false, error: "unavailable" });
   return aiCostsFnPost(body).then(function(res){
     if (res && res.data && typeof res.data === "object") return res.data;
-    return { ok: false, error: "bad_response", message: "Transcript service returned nothing usable — try again." };
-  }).catch(function(){ return { ok: false, error: "network", message: "Could not reach the transcript service — try again." }; });
+    return { ok: false, error: "bad_response" };
+  }).catch(function(){ return { ok: false, error: "network" }; });
+}
+function noCallDetail(c, row, svc){
+  var prov = String((row && row.provider) || (c && c.provider) || "").toLowerCase();
+  var st = row ? String(row.fx157_state || "") : "";
+  var msg;
+  if (prov === "assistant") msg = "This entry records the call request made by the automation. The call itself is listed separately as a Retell call, with its transcript and recording.";
+  else if (prov === "ghl" || (row && row.channel === "sms")) msg = "Text messages have no recording or call transcript. The message text is in GHL.";
+  else if (st === "empty") msg = "The call didn't connect, or nothing was said, so there is no transcript or recording.";
+  else if (st === "unavailable") msg = "The provider has no record of this conversation (a test or replay entry, or it has been deleted), so there is no transcript or recording.";
+  else if (!c || !c.callId) msg = "No provider reference for this conversation, so there is no transcript or recording.";
+  else msg = "No transcript or recording has been saved for this conversation yet. Calls and chats are saved automatically about 10 minutes after they end.";
+  return { ok: false, error: (svc && svc.error) || st || "none", message: msg };
+}
+function fetchCallDetail(c){
+  if (!c) return Promise.resolve(noCallDetail(c, null, null));
+  return fetchStoredCallDetail(c).then(function(row){
+    var st = row ? storedCallDetail(c, row) : null;
+    var hasStored = !!(st && (st.messages.length || st.transcript || st.recording_url || st.recording_expired));
+    var prov = String((row && row.provider) || c.provider || "").toLowerCase();
+    var canAsk = !!c.callId && (prov === "retell" || prov === "vapi") && !(st && (st.state === "empty" || st.state === "unavailable"));
+    /* Everything needed is on the row (or there is nothing to ask for). */
+    if (hasStored && !st.recording_expired) return st;
+    if (!canAsk) return hasStored ? st : noCallDetail(c, row, null);
+    /* Nothing stored yet, or the stored recording link has expired:
+       ask the call_detail service (works once the developer deploys it). */
+    return callDetailService(c).then(function(d){
+      if (!hasStored) return (d && d.ok) ? d : noCallDetail(c, row, d);
+      if (d && d.ok && d.recording_url){ st.recording_url = d.recording_url; st.recording_expired = false; }
+      return st;
+    });
+  });
+}
+function commsTurnsHTML(msgs){
+  return '<div style="font-size:13px;line-height:1.5;margin:6px 0">' + msgs.map(function(m){
+    var agent = m.role === "agent" || m.role === "assistant";
+    return '<div style="padding:4px 0;border-bottom:1px solid var(--line)"><b style="color:' + (agent ? "var(--teal-ink)" : "var(--ink-2)") + '">' + (agent ? "Agent" : "Caller") + ':</b> ' + escHtml(m.content) + '</div>';
+  }).join("") + '</div>';
 }
 function commsDetailHTML(c, d){
   if (!d || !d.ok){
@@ -2364,14 +2442,17 @@ function commsDetailHTML(c, d){
     return '<div class="empty-note">' + escHtml(msg + extra) + (c && c.summary ? " Summary: " + escHtml(c.summary) : "") + '</div>';
   }
   var html = "";
+  var msgs = (d.messages && d.messages.length) ? d.messages.filter(function(m){ return m && typeof m.content === "string" && m.content; }) : [];
   if (d.kind === "voice"){
     if (d.recording_url) html += '<audio controls preload="metadata" src="' + escHtml(d.recording_url) + '" style="width:100%;margin:8px 0"></audio>';
+    else if (d.recording_expired) html += '<div class="empty-note">The recording link has expired (Retell links last 24 hours and are renewed automatically for 14 days after the call). The transcript is below.</div>';
     else html += '<div class="empty-note">No recording available.</div>';
-    if (d.transcript) html += '<div style="white-space:pre-wrap;font-size:13px">' + escHtml(d.transcript) + '</div>';
-    else if (d.messages && d.messages.length) html += '<div style="white-space:pre-wrap;font-size:13px">' + escHtml(d.messages.map(function(m){ return (m.role === "agent" || m.role === "assistant" ? "Agent" : "Caller") + ": " + m.content; }).join("\n")) + '</div>';
+    if (msgs.length) html += commsTurnsHTML(msgs);
+    else if (d.transcript) html += '<div style="white-space:pre-wrap;font-size:13px">' + escHtml(d.transcript) + '</div>';
     else html += '<div class="empty-note">No transcript available.</div>';
   } else {
-    if (d.messages && d.messages.length) html += '<div class="chat-body">' + d.messages.map(function(m){ return '<div class="bubble ' + (m.role === "assistant" || m.role === "agent" ? "ai" : "pt") + '"><div class="b-who">' + escHtml(m.role === "assistant" || m.role === "agent" ? "Assistant" : "Patient") + '</div>' + escHtml(m.content) + '</div>'; }).join("") + '</div>';
+    if (msgs.length) html += '<div class="chat-body">' + msgs.map(function(m){ return '<div class="bubble ' + (m.role === "assistant" || m.role === "agent" ? "ai" : "pt") + '"><div class="b-who">' + escHtml(m.role === "assistant" || m.role === "agent" ? "Assistant" : "Patient") + '</div>' + escHtml(m.content) + '</div>'; }).join("") + '</div>';
+    else if (d.transcript) html += '<div style="white-space:pre-wrap;font-size:13px">' + escHtml(d.transcript) + '</div>';
     else html += '<div class="empty-note">No chat transcript available.</div>';
   }
   return html;
@@ -3419,7 +3500,8 @@ searchBox.addEventListener("input", function(e){
 
 /* ================= CONVERSATIONS (chat view) ================= */
 /* Conversations come from the full interactions fetch: summary and outcome are the real stored fields.
-   No transcript text is stored, so no chat turns are shown. */
+   Transcript turns are loaded per row on demand (23 Dec 2026 FX-157:
+   from the interaction row first, see fetchCallDetail). */
 var CONVERSATIONS = [];
 
 /* Inline conversation — opens inside the patient file (no separate page).
