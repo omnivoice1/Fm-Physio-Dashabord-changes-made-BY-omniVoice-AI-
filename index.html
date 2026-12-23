@@ -4746,8 +4746,21 @@ function enqLostReason(e){
   return null;
 }
 /* Meta lead rows carry the Supabase lead record on e.lead. */
-var ML_BUCKET = {"In AI follow-up":"ai", "Needs a human call":"human", "Do not contact":"dnc", "Spoke to lead":"lost", "Booked by AI":"ai"};
-var ML_TAG = {"In AI follow-up":"green", "Needs a human call":"red", "Do not contact":"dnc", "Spoke to lead":"amber", "Booked by AI":"green"};
+var ML_BUCKET = {"In AI follow-up":"ai", "Needs a human call":"human", "Do not contact":"dnc", "Spoke to lead":"lost", "Booked by AI":"ai", "Texts switched back on":"ai"};
+var ML_TAG = {"In AI follow-up":"green", "Needs a human call":"red", "Do not contact":"dnc", "Spoke to lead":"amber", "Booked by AI":"green", "Texts switched back on":"green"};
+/* 23 Dec 2026 FX-133: a START text is an opt-in keyword, not a request for a
+   call. When Supabase's only reason for "Needs a human call" is the START
+   ("…Texts switched back on (START)…"), the lead shows as "Texts switched
+   back on" with no call request. Any other reason is left exactly as written. */
+function mlStartFix(l){
+  if (!l || l.status !== "Needs a human call") return l;
+  var w = String(l.whats_happening || "");
+  if (!/switched back on\s*\(START\)/i.test(w)) return l;
+  var c = {}; Object.keys(l).forEach(function(k){ c[k] = l[k]; });
+  c.status = "Texts switched back on";
+  c.whats_happening = "Texts switched back on (START) – no call needed";
+  return c;
+}
 function enqName(e){ return e.lead ? (e.lead.patient_name || "Name not given") : enqPatient(e.pid).name; }
 function enqBucket(e){
   if (e.lead) return ML_BUCKET[e.lead.status] || "human";
@@ -9398,7 +9411,8 @@ function applyLiveData(data){
       return o.weekday + " " + o.day + " " + o.month + ", " + o.hour + ":" + o.minute;
     } catch(e){ return fmtWhen(ts); }
   }
-  if (metaLeads) metaLeads.forEach(function(l){
+  if (metaLeads) metaLeads.forEach(function(l0){
+    var l = mlStartFix(l0); /* 23 Dec 2026 FX-133 */
     var lpid = pidOf(l.contact_id), lts = l.latest_enquiry_at || "", ldate = lts.slice(0,10);
     ENQUIRIES.push({ id: "ml-" + l.ghl_contact_id, pid: lpid, src: "mastl", date: ldate,
       when: ukWhen(lts), ts: lts,
