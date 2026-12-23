@@ -695,6 +695,17 @@ body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
 /* 23 Dec 2026 APPT-BOXES: the selected Appointments box */
 #apptBoxes .kpi-link.box-on{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
 #apptBoxes .k-value.nodata{font-size:15px;line-height:1.3;white-space:normal}
+/* 23 Dec 2026 FX-163: "Booked via" boxes (booking platform) under the Appointments boxes */
+.appt-src-head{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:-8px 0 8px}
+#apptSrcBoxes{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-bottom:22px}
+#apptSrcBoxes .kpi{padding:10px 12px}
+#apptSrcBoxes .kpi .k-label{font-size:10.5px;letter-spacing:.5px}
+#apptSrcBoxes .kpi .k-value{font-size:22px;margin-top:4px}
+#apptSrcBoxes .kpi-link.box-on{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+#apptSrcBoxes [hidden]{display:none}
+@media (max-width:1080px){#apptSrcBoxes{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:560px){#apptSrcBoxes{grid-template-columns:1fr 1fr}}
+.enq-src.enq-sub .cell-main{font-weight:600;font-size:13.5px;padding-left:18px;color:var(--ink-2)}
 .kpi .k-value.nodata{font-size:24px;margin-top:12px;color:var(--muted);white-space:nowrap}
 .needs-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--red-bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:22px}
 .needs-strip .ns-label{font-weight:800;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:var(--red);margin-right:4px}
@@ -1204,7 +1215,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <div class="ai-cols-head" aria-hidden="true"><span></span><span>Booked</span><span>Calls</span><span>Minutes</span><span>Cost</span></div>
             <div class="row-item ai-row" data-goto="ai"><div class="row-main"><div class="row-title">Inbound Calling</div><div class="row-sub">After-hours calls</div></div><div class="ai-num num" id="ovAiInBooked">—</div><div class="ai-num num" id="ovAiInCalls">—</div><div class="ai-num num" id="ovAiInMins">—</div><div class="ai-num num" id="ovAiInCost">—</div></div>
             <div class="row-item ai-row" data-goto="ai"><div class="row-main"><div class="row-title">Outbound Calling</div><div class="row-sub">Reactivation &amp; follow-up calls</div></div><div class="ai-num num" id="ovAiOutBooked">—</div><div class="ai-num num" id="ovAiOutCalls">—</div><div class="ai-num num" id="ovAiOutMins">—</div><div class="ai-num num" id="ovAiOutCost">—</div></div>
-            <div class="row-item ai-row" data-goto="ai"><div class="row-main"><div class="row-title">Inbound Chat</div><div class="row-sub">Website chat</div></div><div class="ai-num num" id="ovAiChatBooked">—</div><div class="ai-num num" id="ovAiChatCalls">—</div><div class="ai-num num" id="ovAiChatMins">—</div><div class="ai-num num" id="ovAiChatCost">—</div></div>
+            <div class="row-item ai-row" data-goto="ai"><div class="row-main"><div class="row-title">Inbound Chat</div><div class="row-sub">Website, Instagram, SMS &amp; WhatsApp<!-- 23 Dec 2026 FX-163 --></div></div><div class="ai-num num" id="ovAiChatBooked">—</div><div class="ai-num num" id="ovAiChatCalls">—</div><div class="ai-num num" id="ovAiChatMins">—</div><div class="ai-num num" id="ovAiChatCost">—</div></div>
           </div>
         </div>
         <div class="panel" id="ovStaffEmpty" style="display:none">
@@ -1269,6 +1280,19 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" type="button" data-appt-box="rescheduled" aria-pressed="false"><div class="k-label">Rescheduled</div><div class="k-value num" id="apBoxResched">—</div><div class="k-sub" id="apBoxReschedSub">Moved to a new time</div></button>
           <button class="kpi kpi-link" type="button" data-appt-box="rebooked" aria-pressed="false"><div class="k-label">Rebooked</div><div class="k-value num" id="apBoxRebooked">—</div><div class="k-sub" id="apBoxRebookedSub">Booked after a cancellation / no-show</div></button>
         </div>
+        <!-- 23 Dec 2026 FX-163: where each booking came from (public.vw_appointment_source). Click = filter the list (click again or the chip to clear). -->
+        <div class="appt-src-head" id="apptSrcHead">Booked via</div>
+        <div id="apptSrcBoxes" aria-label="Booked via">
+          <button class="kpi kpi-link" type="button" data-appt-src="phone_inbound" aria-pressed="false"><div class="k-label">Phone incoming</div><div class="k-value num">—</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-src="phone_meta" aria-pressed="false"><div class="k-label">Meta (Mona)</div><div class="k-value num">—</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-src="phone_discharge" aria-pressed="false"><div class="k-label">Discharge</div><div class="k-value num">—</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-src="web" aria-pressed="false"><div class="k-label">Website chat</div><div class="k-value num">—</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-src="instagram" aria-pressed="false"><div class="k-label">Instagram</div><div class="k-value num">—</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-src="sms" aria-pressed="false"><div class="k-label">SMS</div><div class="k-value num">—</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-src="whatsapp" aria-pressed="false"><div class="k-label">WhatsApp</div><div class="k-value num">—</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-src="practicehub" aria-pressed="false"><div class="k-label">PracticeHub</div><div class="k-value num">—</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-src="chat_unknown" aria-pressed="false" hidden><div class="k-label">Chat (platform unknown)</div><div class="k-value num">—</div></button>
+        </div>
         <div class="kpis"><!-- 23 Dec 2026 APPT-BOXES: the old "Today" card moved into the boxes above -->
           <button class="kpi kpi-link" data-appt-card="processed"><div class="k-label">Processed</div><div class="k-value num" id="apProcessed">—</div></button>
           <button class="kpi kpi-link" data-appt-card="cancelled"><div class="k-label">Cancelled</div><div class="k-value num" id="apCancelled">—</div></button>
@@ -1290,6 +1314,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           </div>
           <div class="pills" id="apptExtraPills"><button class="pill" type="button" data-appt-xbox="rescheduled">Rescheduled</button><button class="pill" type="button" data-appt-xbox="rebooked">Rebooked</button></div><!-- 23 Dec 2026 APPT-PILLS: same filters as the Rescheduled / Rebooked boxes -->
            <button class="pill active" type="button" id="apptBoxClear" style="display:none" title="Clear the box filter">× <span id="apptBoxClearLabel"></span></button><!-- 23 Dec 2026 APPT-BOXES -->
+           <button class="pill active" type="button" id="apptSrcClear" style="display:none" title="Clear the Booked via filter">× <span id="apptSrcClearLabel"></span></button><!-- 23 Dec 2026 FX-163 -->
           <span class="spacer"></span>
           <span class="cell-sub" id="apptCount"></span>
           <select class="select" id="physioFilter" aria-label="Filter by physiotherapist">
@@ -1606,7 +1631,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           </div>
           <div class="agent-card">
             <div class="agent-top">
-              <div><h3>Inbound Chat</h3><div class="a-sub">Website chat</div></div>
+              <div><h3>Inbound Chat</h3><div class="a-sub">Website, Instagram, SMS &amp; WhatsApp<!-- 23 Dec 2026 FX-163 --></div></div>
             </div>
             <div class="agent-stats">
               <div class="as"><div class="v num" id="aiChatBooked">—</div><div class="l">Booked</div></div>
@@ -2549,7 +2574,7 @@ function noCallDetail(c, row, svc){
   var st = row ? String(row.fx157_state || "") : "";
   var msg;
   if (prov === "assistant") msg = "This entry records the call request made by the automation. The call itself is listed separately as a Retell call, with its transcript and recording.";
-  else if (prov === "ghl" || (row && row.channel === "sms")) msg = "Text messages have no recording or call transcript. The message text is in GHL.";
+  else if (prov === "ghl" || (row && row.channel === "sms" && prov !== "vapi")) msg = "Text messages have no recording or call transcript. The message text is in GHL."; /* 23 Dec 2026 FX-163: not for an AI SMS conversation (Vapi) - it has a transcript */
   else if (st === "empty") msg = "The call didn't connect, or nothing was said, so there is no transcript or recording.";
   else if (st === "unavailable") msg = "The provider has no record of this conversation (a test or replay entry, or it has been deleted), so there is no transcript or recording.";
   else if (!c || !c.callId) msg = "No provider reference for this conversation, so there is no transcript or recording.";
@@ -2687,6 +2712,12 @@ function commsMedium(c){
   var ref = String((c && c.callId) || "");
   var ch = String((c && c.channel) || "").toLowerCase();
   if (prov === "assistant") return { key: "call", label: "Call request" };
+  /* 23 Dec 2026 FX-163: a Vapi conversation is labelled by its platform (the same AI chat assistant answers the
+     website, Instagram, SMS and WhatsApp); it stays a "chat" (transcript, Chats filter). Was "Chat" / "Text message". */
+  if (prov === "vapi"){
+    var vp = (c && c.plat) || ((ch === "instagram" || ch === "sms" || ch === "whatsapp") ? ch : (ch === "web" ? "web" : "chat_unknown"));
+    return { key: "chat", label: ({ web: "Website chat", instagram: "Instagram", sms: "SMS", whatsapp: "WhatsApp" })[vp] || "Chat" };
+  }
   if (ch === "whatsapp") return { key: "text", label: "WhatsApp" };
   if (prov === "ghl" || ch === "sms") return { key: "text", label: "Text message" };
   if (/^chat_/.test(ref) || prov === "vapi" || ch === "web" || ch === "chat") return { key: "chat", label: "Chat" };
@@ -2860,7 +2891,7 @@ function openMyApptDetail(apptId){
   rows += kvRow("Status", escHtml(humanize(a.status)));
   rows += kvRow("Practitioner", escHtml(a.practitioner));
   rows += kvRow("Type", escHtml(a.typeName));
-  rows += kvRow("Source", escHtml(a.source || "—"));
+  rows += kvRow("Booked via", bookPlatDetailHTML(a)); /* 23 Dec 2026 FX-163: was "Source" (the raw source_channel code) */
   if (a.ref) rows += kvRow("Reference", escHtml(a.ref));
   if (a.status === "cancelled"){
     rows += kvRow("Cancellation reason", escHtml(a.cancelReason || "—"));
@@ -2953,7 +2984,7 @@ function openApptDetail(apptId){
   rows += kvRow("Status", escHtml(humanize(a.status)));
   rows += kvRow("Practitioner", escHtml(a.physio));
   rows += kvRow("Type", escHtml(a.typeName));
-  rows += kvRow("Source", escHtml(a.source || "—"));
+  rows += kvRow("Booked via", bookPlatDetailHTML(a)); /* 23 Dec 2026 FX-163: was "Source" (the raw source_channel code) */
   if (a.ref) rows += kvRow("Reference", escHtml(a.ref));
   if (a.status === "cancelled"){
     rows += kvRow("Cancellation reason", escHtml(a.cancelReason || "—"));
@@ -2988,7 +3019,7 @@ var AI_BOOKED_AGENTS = {
   "in": { name: "Inbound Calling", sub: "After-hours calls" },
   "out-discharge": { name: "Outbound Calling — Discharge", sub: "Discharge reactivation calls" },
   "out-meta": { name: "Outbound Calling — Meta", sub: "Meta speed-to-lead calls" },
-  chat: { name: "Inbound Chat", sub: "Website chat" }
+  chat: { name: "Inbound Chat", sub: "Website, Instagram, SMS & WhatsApp" } /* 23 Dec 2026 FX-163 */
 };
 var AI_BOOKED_SHOW_N = 20;
 function renderAiBookedDetail(key){
@@ -3544,6 +3575,100 @@ function setApptBox(key, force){
   }
 }
 /* ===== end 23 Dec 2026 APPT-BOXES helpers ===== */
+/* ===== 23 Dec 2026 FX-163: booking platform ("Booked via") =====
+   Owner: show which PLATFORM each booking came from. source_channel only
+   says ai_chat for every AI chat booking (website, Instagram, SMS and
+   WhatsApp all run on the same Vapi assistant). Supabase view
+   public.vw_appointment_source (packs/FX163-booking-platform) follows the
+   booking record (integration_events booking_source, correlation_id = the
+   root chat id) to the saved conversation (interactions, one row per
+   conversation, WF-FX160-001) and reads its channel. Keys:
+     phone_inbound / phone_meta / phone_discharge  (AI phone agents)
+     web / instagram / sms / whatsapp               (AI chat, by platform)
+     chat_unknown                                   (AI chat, conversation not saved yet)
+     practicehub                                    (booked by staff in PracticeHub)
+   Graceful: when the view is missing or refused (APPT_PLAT_VIEW null) the
+   key comes from source_channel and, for chat bookings, from the optional
+   stamp on the appointment (metadata.fx163_booking_channel, FX163_2), else
+   "Chat (platform unknown)". Nothing is guessed from text. */
+var BOOK_PLATS = [
+  { key: "phone_inbound",   label: "Phone \u2013 incoming",    box: "Phone incoming" },
+  { key: "phone_meta",      label: "Phone \u2013 Meta (Mona)", box: "Meta (Mona)" },
+  { key: "phone_discharge", label: "Phone \u2013 discharge",   box: "Discharge" },
+  { key: "web",             label: "Website chat",             box: "Website chat" },
+  { key: "instagram",       label: "Instagram",                box: "Instagram" },
+  { key: "sms",             label: "SMS",                      box: "SMS" },
+  { key: "whatsapp",        label: "WhatsApp",                 box: "WhatsApp" },
+  { key: "chat_unknown",    label: "Chat (platform unknown)",  box: "Chat (platform unknown)" },
+  { key: "practicehub",     label: "Booked in PracticeHub",    box: "PracticeHub" }
+];
+var APPT_SRC = null;        /* selected "Booked via" box (a BOOK_PLATS key) or null */
+var APPT_PLAT_VIEW = null;  /* appointment id -> vw_appointment_source row; null = view missing / refused */
+function bookPlatDef(k){ for (var i = 0; i < BOOK_PLATS.length; i++) if (BOOK_PLATS[i].key === k) return BOOK_PLATS[i]; return null; }
+function bookPlatLabel(k){ var d = bookPlatDef(k); return d ? d.label : "Chat (platform unknown)"; }
+var CHAT_PLAT_LABEL = { web: "Website chat", instagram: "Instagram", sms: "SMS", whatsapp: "WhatsApp", chat_unknown: "Chat (platform unknown)" };
+/* Platform of a saved Vapi conversation (same rule as the view): its channel;
+   a "web" row is the website when WF-FX160-001 wrote it (fx160 set) or when it
+   is older than 23 Dec (the other platforms were connected on 23 Dec). */
+function chatPlatOfInteraction(channel, fx160, createdAt){
+  var ch = String(channel || "").toLowerCase();
+  if (ch === "instagram" || ch === "sms" || ch === "whatsapp") return ch;
+  if (ch === "web" && (fx160 || String(createdAt || "") < "2026-12-23")) return "web";
+  return "chat_unknown";
+}
+/* a = appointments row (raw Supabase columns), v = its view row or undefined. */
+function bookPlatOf(a, v){
+  var stamp = String((a && a.fx163_ch) || "").toLowerCase();
+  if (!(stamp === "web" || stamp === "instagram" || stamp === "sms" || stamp === "whatsapp")) stamp = "";
+  if (v && v.booking_platform_key && bookPlatDef(v.booking_platform_key)){
+    return (v.booking_platform_key === "chat_unknown" && stamp) ? stamp : v.booking_platform_key;
+  }
+  var sc = String((a && a.source_channel) || "");
+  if (!sc || sc === "practicehub_poll") return "practicehub";
+  if (sc === "ai_inbound_call" || sc === "ai_phone_call") return "phone_inbound";
+  if (sc === "ai_meta_call") return "phone_meta";
+  if (sc === "ai_discharge_call") return "phone_discharge";
+  return stamp || "chat_unknown";
+}
+/* Fields added to an APPOINTMENTS / MY_APPTS item. */
+function bookPlatFields(a){
+  var v = APPT_PLAT_VIEW ? APPT_PLAT_VIEW[String(a.id)] : undefined;
+  var k = bookPlatOf(a, v);
+  var iid = (v && v.interaction_id != null) ? v.interaction_id : ((a && a.fx163_int && /^\d+$/.test(String(a.fx163_int))) ? Number(a.fx163_int) : null);
+  return { plat: k, platLabel: bookPlatLabel(k), platIntId: iid };
+}
+/* "Booked via" value for the appointment detail. */
+function bookPlatDetailHTML(a){
+  var html = escHtml(a.platLabel || bookPlatLabel(a.plat));
+  if (a.platIntId != null) html += ' <span class="cell-sub">\u00b7 conversation #' + escHtml(String(a.platIntId)) + '</span>';
+  return html;
+}
+function renderApptSrcBoxes(ph, nowMs){
+  var n = {}; BOOK_PLATS.forEach(function(p){ n[p.key] = 0; });
+  APPOINTMENTS.forEach(function(a){
+    if (!apptDateOk(a, APPT_BOX) || !apptInBox(a, APPT_BOX, nowMs)) return;
+    if (ph !== "all" && a.physio !== ph) return;
+    if (n[a.plat] != null) n[a.plat]++;
+  });
+  var live = APPOINTMENTS.length > 0;
+  document.querySelectorAll("#apptSrcBoxes [data-appt-src]").forEach(function(b){
+    var k = b.getAttribute("data-appt-src"), on = k === APPT_SRC;
+    var v = b.querySelector(".k-value"); if (v) v.textContent = live ? fmtCount(n[k] || 0) : "\u2014";
+    if (k === "chat_unknown") b.hidden = !(n[k] > 0 || on);
+    b.classList.toggle("box-on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.title = (bookPlatLabel(k)) + (APPT_BOX ? " \u00b7 inside the " + APPT_BOX_LABEL[APPT_BOX] + " box" : " \u00b7 " + rangeText());
+  });
+  var hd = document.getElementById("apptSrcHead");
+  if (hd) hd.textContent = "Booked via" + (APPT_PLAT_VIEW ? "" : " \u00b7 chat platform not available yet (Supabase view not installed)");
+  var cb = document.getElementById("apptSrcClear"), cl = document.getElementById("apptSrcClearLabel");
+  if (cb){ cb.style.display = APPT_SRC ? "" : "none"; if (cl) cl.textContent = APPT_SRC ? "Booked via " + bookPlatLabel(APPT_SRC) : ""; }
+}
+function setApptSrc(key){
+  APPT_SRC = (APPT_SRC === key || !bookPlatDef(key)) ? null : key;
+  renderAppts();
+  if (APPT_SRC){ var list = document.getElementById("apptList"); if (list && list.scrollIntoView) list.scrollIntoView({behavior:"smooth", block:"start"}); }
+}
+/* ===== end 23 Dec 2026 FX-163 helpers ===== */
 function renderAppts(more){
   if(!more) apptShowN = 120;
   var st = document.querySelector("#apptPills .pill.active").getAttribute("data-appt");
@@ -3556,9 +3681,11 @@ function renderAppts(more){
   var nowMs = Date.now();
   apptBuildRebook();
   renderApptBoxes(ph, nowMs);
+  renderApptSrcBoxes(ph, nowMs); /* 23 Dec 2026 FX-163 */
   APPOINTMENTS.forEach(function(a){
     if(!apptDateOk(a, APPT_BOX)) return;
     if(!apptInBox(a, APPT_BOX, nowMs)) return;
+    if(APPT_SRC && a.plat !== APPT_SRC) return; /* 23 Dec 2026 FX-163 */
     if(ph!=="all" && a.physio!==ph) return;
     apCounts.all++;
     if(apCounts[a.status] != null) apCounts[a.status]++;
@@ -3571,6 +3698,7 @@ function renderAppts(more){
   var matches = APPOINTMENTS.filter(function(a){
     if(!apptDateOk(a, APPT_BOX)) return false; /* 23 Dec 2026 APPT-BOXES */
     if(!apptInBox(a, APPT_BOX, nowMs)) return false;
+    if(APPT_SRC && a.plat !== APPT_SRC) return false; /* 23 Dec 2026 FX-163 */
     if(st!=="all" && a.status!==st) return false;
     if(ph!=="all" && a.physio!==ph) return false;
     return true;
@@ -3596,6 +3724,7 @@ function renderAppts(more){
     if (rsh && rsh.length) extra += '<br><span class="tag amber">Moved from '+escHtml(apptUkWhen(rsh[rsh.length-1].from_start))+'</span>';
     var rbk = APPT_REBOOK[String(a.id)];
     if (rbk) extra += '<br><span class="tag green">Rebooked after '+(rbk.status === "missed" ? "no-show" : "cancellation")+' · '+escHtml(apptUkWhen(rbk.startsAt))+'</span>';
+    if (a.plat && a.plat !== "practicehub") extra += '<br><span class="tag blue">Booked via '+escHtml(a.platLabel || bookPlatLabel(a.plat))+'</span>'; /* 23 Dec 2026 FX-163 */
     html += '<div class="list-row'+attrs+' style="grid-template-columns:1.4fr 1fr 1.1fr 1.2fr .7fr">'
       + '<div class="cell-main">'+nm+'</div><div class="cell-sub">'+a.label+'<br>'+a.type+' · '+a.loc+extra+'</div>'
       + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div class="cell-sub">'+reasonCell+'</div><div style="text-align:right">'+statusTag[a.status]+'</div></div>';
@@ -3612,7 +3741,7 @@ function renderAppts(more){
   }
   var ac = document.getElementById("apptCount");
   var rt = (APPT_BOX && APPT_BOX_ALLDATES[APPT_BOX]) ? "box sets its own dates" : rangeText(); /* 23 Dec 2026 APPT-BOXES */
-  if(ac) ac.textContent = (shown ? ("Showing 1\u2013"+visible+" of "+shown+" \u00b7 "+rt) : ("0 shown \u00b7 "+rt)) + (APPT_BOX ? " \u00b7 Box: " + APPT_BOX_LABEL[APPT_BOX] : "");
+  if(ac) ac.textContent = (shown ? ("Showing 1\u2013"+visible+" of "+shown+" \u00b7 "+rt) : ("0 shown \u00b7 "+rt)) + (APPT_BOX ? " \u00b7 Box: " + APPT_BOX_LABEL[APPT_BOX] : "") + (APPT_SRC ? " \u00b7 Booked via: " + bookPlatLabel(APPT_SRC) : ""); /* 23 Dec 2026 FX-163: + Booked via */
   var em = document.getElementById("apptEmpty");
   if (em) em.textContent = (APPT_BOX === "rescheduled" && !APPT_RESCHED) ? "No reschedules recorded yet \u2014 recording starts once the reschedule log is switched on (23 Dec)." : (APPT_BOX === "rescheduled" ? "No reschedules recorded yet (recording from 23 Dec)." : "No appointments match.");
   bindApptDetailClicks(wrap);
@@ -3627,7 +3756,7 @@ document.getElementById("apptMoreBtn").addEventListener("click", function(){ app
 document.querySelectorAll("#apptPills .pill").forEach(function(b){
   b.addEventListener("click", function(){
     document.querySelectorAll("#apptPills .pill").forEach(function(x){ x.classList.remove("active"); });
-    if (b.getAttribute("data-appt") === "all") APPT_BOX = null; /* 23 Dec 2026 APPT-BOXES: "All" clears the box */
+    if (b.getAttribute("data-appt") === "all"){ APPT_BOX = null; APPT_SRC = null; } /* 23 Dec 2026 APPT-BOXES: "All" clears the box (FX-163: and the Booked via box) */
     b.classList.add("active"); renderAppts();
   });
 });
@@ -3655,6 +3784,11 @@ document.querySelectorAll("#apptBoxes [data-appt-box]").forEach(function(b){
   b.addEventListener("click", function(){ setApptBox(b.getAttribute("data-appt-box")); });
 });
 (function(){ var cb = document.getElementById("apptBoxClear"); if (cb) cb.addEventListener("click", function(){ APPT_BOX = null; renderAppts(); }); })();
+/* 23 Dec 2026 FX-163: Booked via box clicks + its Clear chip */
+document.querySelectorAll("#apptSrcBoxes [data-appt-src]").forEach(function(b){
+  b.addEventListener("click", function(){ setApptSrc(b.getAttribute("data-appt-src")); });
+});
+(function(){ var cb = document.getElementById("apptSrcClear"); if (cb) cb.addEventListener("click", function(){ APPT_SRC = null; renderAppts(); }); })();
 renderAppts();
 
 /* Appointments KPI cards are filters, not decoration (29 Nov 2026):
@@ -3668,6 +3802,7 @@ renderAppts();
    pills and the date filter do the work, exactly as their own clicks. */
 function applyApptCardFilter(kind){
   APPT_BOX = null; /* 23 Dec 2026 APPT-BOXES: the status cards show all appointments with that status */
+  APPT_SRC = null; /* 23 Dec 2026 FX-163 */
   if (kind === "today"){
     document.querySelectorAll("#apptPills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-appt") === "all"); });
     document.querySelectorAll("#datePills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-range") === "today"); });
@@ -4581,6 +4716,7 @@ function resetStatusFilters(){
     if (typeof myTaskKindFilter !== "undefined") myTaskKindFilter = "all";
     if (typeof myApptFilter !== "undefined") myApptFilter = "all";
     if (typeof APPT_BOX !== "undefined") APPT_BOX = null; /* 23 Dec 2026 APPT-BOXES */
+    if (typeof APPT_SRC !== "undefined") APPT_SRC = null; /* 23 Dec 2026 FX-163 */
     if (typeof teamTaskFilter !== "undefined") teamTaskFilter = "open";
     if (typeof teamTaskPhysio !== "undefined") teamTaskPhysio = "all";
     if (typeof patientFilter !== "undefined") patientFilter = "all";
@@ -5259,7 +5395,7 @@ function adminDoneRowHTML(a, kind){
    the old interaction-based rows are used. */
 var ENQ_SOURCES = [
   {key:"afterhours", name:"AI after-hours calls", role:"Inbound Voice Agent", via:"Retell · voice, inbound", sub:"Inbound Voice Agent · Retell"},
-  {key:"chat", name:"AI chat assistant", role:"Inbound Chat Agent", via:"Vapi · web", sub:"Inbound Chat Agent · Vapi"},
+  {key:"chat", name:"AI chat assistant", role:"Inbound Chat Agent", via:"Vapi · website, Instagram, SMS, WhatsApp", sub:"Inbound Chat Agent · Vapi"}, /* 23 Dec 2026 FX-163: was "Vapi · web" */
   {key:"reactivation", name:"Reactivation assistant", role:"Outbound Voice Agent", via:"Retell · voice, outbound", sub:"Outbound Voice Agent · Retell"},
   {key:"mastl", name:"Meta speed-to-lead", role:"Outbound Voice Agent", via:"Assistant · voice", sub:"Outbound Voice Agent · Assistant voice"}
 ];
@@ -5302,7 +5438,15 @@ function enqInTab(e){ return enqTab==="new" ? e.isNew : !e.isNew; }
    they never hide inside Other. __other__ = a not-booked outcome
    outside the current top 5. */
 var enqOutcomeTop = [];
-function enqSourceMatch(e){ return enqSourceFilter === "all" || e.src === enqSourceFilter; }
+/* 23 Dec 2026 FX-163: a source key may be "chat:<platform>" (web / instagram / sms / whatsapp / chat_unknown) = AI chat rows of that platform. */
+var ENQ_CHAT_PLATS = ["web", "instagram", "sms", "whatsapp", "chat_unknown"];
+function enqSrcIs(e, key){
+  if (!key) return true;
+  if (String(key).indexOf("chat:") === 0) return e.src === "chat" && (e.plat || "chat_unknown") === key.slice(5);
+  return e.src === key;
+}
+function enqPlatLabel(e){ return e && e.src === "chat" ? (CHAT_PLAT_LABEL[e.plat || "chat_unknown"] || "Chat (platform unknown)") : ""; }
+function enqSourceMatch(e){ return enqSourceFilter === "all" || enqSrcIs(e, enqSourceFilter); }
 function enqOutcomeMatch(e){
   if (enqOutcomeFilter === "all") return true;
   if (enqOutcomeFilter === "__booked__") return !!e.booked;
@@ -5310,7 +5454,7 @@ function enqOutcomeMatch(e){
   return (e.outcome || "—") === enqOutcomeFilter;
 }
 function enqFiltered(srcKey){
-  return ENQUIRIES.filter(function(e){ return inRange(e.date) && enqInTab(e) && (!srcKey || e.src===srcKey) && enqOutcomeMatch(e); });
+  return ENQUIRIES.filter(function(e){ return inRange(e.date) && enqInTab(e) && (!srcKey || enqSrcIs(e, srcKey)) && enqOutcomeMatch(e); }); /* 23 Dec 2026 FX-163: enqSrcIs (chat:<platform>) */
 }
 function enqPct(b, t){ return t ? Math.round(b/t*100)+"%" : "—"; }
 function enqSourceDef(key){
@@ -5444,7 +5588,7 @@ function renderNotBooked(tabbed){
         var s = enqSourceDef(e.src);
         return '<div class="list-row nb-t-grid'+(e.lead ? ' ml-click" data-ml-open="'+escHtml(e.id)+'" role="button" tabindex="0" title="Open full activity' : '')+'">'
           + '<div>'+(e.lead && !e.pid ? '<span class="cell-main">'+escHtml(enqName(e))+'</span>' : '<button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(e.lead ? enqName(e) : p.name)+'</button>')+(e.lead && e.lead.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+fmtISO(e.date)+'</div></div>'
-          + '<div style="font-weight:600;font-size:13.5px">'+(s ? s.name : escHtml(e.src))+'</div>'
+          + '<div style="font-weight:600;font-size:13.5px">'+(s ? s.name : escHtml(e.src))+(e.src === "chat" ? '<div class="cell-sub">'+escHtml(enqPlatLabel(e))+'</div>' : '')+'</div>' /* 23 Dec 2026 FX-163: platform */
           + '<div style="font-size:13.5px">'+escHtml(enqTopic(e))+'</div>'
           + '<div class="num" style="font-weight:700">'+enqAttempts(e)+'</div>'
           + '<div style="font-size:13.5px">'+enqLastContact(e)+'</div>'
@@ -5488,6 +5632,28 @@ var nbShowN = 60;
    (29 Nov 2026). */
 var enqL2NbShowN = 60;
 var enqL2BkShowN = 60;
+/* 23 Dec 2026 FX-163: the AI chat assistant answers the website, Instagram,
+   SMS and WhatsApp - one sub-row per platform under "AI chat assistant"
+   (counts in the current tab / range / outcome). A row click filters the
+   page to that platform (click again to clear), like the source rows.
+   "Chat (platform unknown)" only shows when it has rows. */
+function enqChatPlatRowsHTML(){
+  return ENQ_CHAT_PLATS.map(function(pk){
+    var key = "chat:" + pk, rows = enqFiltered(key);
+    if (pk === "chat_unknown" && !rows.length && enqSourceFilter !== key) return "";
+    if (String(enqSourceFilter).indexOf("chat:") === 0 && enqSourceFilter !== key) return "";
+    var bk = rows.filter(function(e){ return e.booked; }).length;
+    var conv = rows.length ? Math.round(bk/rows.length*100) : null;
+    var sel = (key === enqSourceFilter) ? " sel" : "";
+    return '<div class="list-row clickable enq-src enq-sub' + sel + '" data-src="' + key + '" title="Filter by ' + escHtml(CHAT_PLAT_LABEL[pk]) + '" style="grid-template-columns:1.6fr .6fr .6fr .6fr .8fr 24px">'
+      + '<div><div class="cell-main">\u21b3 ' + escHtml(CHAT_PLAT_LABEL[pk]) + '</div></div>'
+      + '<div class="num" style="font-weight:700">' + rows.length + '</div>'
+      + '<div class="num">' + bk + '</div>'
+      + '<div class="num">' + (rows.length - bk) + '</div>'
+      + '<div class="num" style="text-align:right">' + (conv === null ? "\u2014" : conv + "%") + '</div>'
+      + '<span></span></div>';
+  }).join("");
+}
 function renderEnquiries(){
   var kpiEl = document.getElementById("enqKpis"); if(!kpiEl) return;
   /* Page-level filters — source + outcome — narrow the WHOLE level-1
@@ -5541,7 +5707,7 @@ function renderEnquiries(){
   document.querySelector('#enqTabs [data-enqtab="existing"]').textContent = "Existing patients · " + exC;
   document.getElementById("enqRangeNote").textContent = rangeText();
   document.getElementById("enqTableNote").textContent = enqTab==="new" ? "New patients" : "Existing patients";
-  var html = ENQ_SOURCES.filter(function(s){ return enqSourceFilter === "all" || s.key === enqSourceFilter; }).map(function(s){
+  var html = ENQ_SOURCES.filter(function(s){ return enqSourceFilter === "all" || s.key === enqSourceFilter || (s.key === "chat" && String(enqSourceFilter).indexOf("chat:") === 0); }).map(function(s){
     var rows = enqFiltered(s.key);
     var bk = rows.filter(function(e){ return e.booked; }).length;
     var conv = rows.length ? Math.round(bk/rows.length*100) : null;
@@ -5557,7 +5723,8 @@ function renderEnquiries(){
       + '<div class="num">'+bk+'</div>'
       + '<div class="num">'+(rows.length-bk)+'</div>'
       + '<div class="num'+(conv!==null && conv<25 ? " pct-low" : "")+'" style="text-align:right;font-weight:800">'+(conv===null ? "—" : conv+"%")+'</div>'
-      + CHEV + '</div>';
+      + CHEV + '</div>'
+      + (s.key === "chat" ? enqChatPlatRowsHTML() : ""); /* 23 Dec 2026 FX-163 */
   }).join("");
   if (enqSourceFilter === "all") {
   html += ENQ_NODATA.map(function(s){
@@ -5692,6 +5859,11 @@ function renderEnqLevel2(){
   ];
   var head = '<div class="page-head"><div><h2 style="font-size:24px">'+s.name+'</h2><p>'+s.role+' · '+s.via+' — '+tabLabel.toLowerCase()+' · '+rangeText()+'</p></div></div>'
     + '<div class="kpis">' + kpis.map(function(k){ return '<div class="kpi"><div class="k-label">'+k.l+'</div><div class="k-value num">'+k.v+'</div></div>'; }).join("") + '</div>';
+  /* 23 Dec 2026 FX-163: the chat assistant's enquiries split by platform */
+  if (enqSrc === "chat") head += '<p class="nb-note" id="enqChatPlatSplit" style="margin:-8px 0 16px">By platform: ' + ENQ_CHAT_PLATS.map(function(pk){
+      var r = rows.filter(function(e){ return (e.plat || "chat_unknown") === pk; }), b2 = r.filter(function(e){ return e.booked; }).length;
+      return (pk === "chat_unknown" && !r.length) ? "" : escHtml(CHAT_PLAT_LABEL[pk]) + " " + r.length + " (" + b2 + " booked)";
+    }).filter(Boolean).join(" \u00b7 ") + '</p>';
   var nbHtml;
   if(!rows.length){
     nbHtml = '<div class="empty-note">No enquiries from this source in this date range.</div>';
@@ -5704,7 +5876,7 @@ function renderEnqLevel2(){
         return '<div class="list-row enq-nb-grid">'
           + '<div><button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(p.name)+'</button><div class="cell-sub">'+fmtISO(e.date)+' · '+(e.isNew ? "New patient" : "Existing patient")+'</div></div>'
           + '<div><span class="tag '+e.tag+'">'+escHtml(e.outcome)+'</span><div class="cell-sub" style="margin-top:4px">'+escHtml(e.reason)+'</div></div>'
-          + '<div><span class="tag blue">'+s.role+'</span><div class="cell-sub" style="margin-top:4px">'+s.via+'</div></div>'
+          + '<div><span class="tag blue">'+s.role+'</span><div class="cell-sub" style="margin-top:4px">'+(e.src === "chat" ? "Vapi \u00b7 " + escHtml(enqPlatLabel(e)) : s.via)+'</div></div>' /* 23 Dec 2026 FX-163: platform per row */
           + '<div style="text-align:right"><button class="btn small primary" data-book-enq="'+e.id+'">Booked via admin task</button></div></div>';
       }).join("")
       + (nbRows.length > enqL2NbShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + Math.min(enqL2NbShowN, nbRows.length) + ' of ' + nbRows.length + '</span> <button class="btn" id="enqL2NbMore">Load more · ' + (nbRows.length - enqL2NbShowN) + ' more</button></div>' : "");
@@ -5712,7 +5884,7 @@ function renderEnqLevel2(){
   var bkHtml = bookedRows.length ? bookedRows.slice(0, enqL2BkShowN).map(function(e){
       var p = enqPatient(e.pid);
       return '<div class="list-row enq-bk-grid">'
-        + '<div><button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(p.name)+'</button><div class="cell-sub">'+fmtISO(e.date)+'</div></div>'
+        + '<div><button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(p.name)+'</button><div class="cell-sub">'+fmtISO(e.date)+(e.src === "chat" ? ' \u00b7 '+escHtml(enqPlatLabel(e)) : '')+'</div></div>' /* 23 Dec 2026 FX-163 */
         + '<div class="cell-sub">'+escHtml(e.reason)+'</div>'
         + '<div style="text-align:right">'+(e.admin ? '<span class="tag green">Booked via admin task</span>' : '<span class="tag green">Booked</span>')+'</div></div>';
     }).join("") + (bookedRows.length > enqL2BkShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + Math.min(enqL2BkShowN, bookedRows.length) + ' of ' + bookedRows.length + '</span> <button class="btn" id="enqL2BkMore">Load more · ' + (bookedRows.length - enqL2BkShowN) + ' more</button></div>' : "") : '<div class="empty-note">No bookings from this source in this date range.</div>';
@@ -8710,7 +8882,7 @@ function fetchAll(){
 
   var lists = {};
   var TASK_COLS = "id,contact_id,task_type,title,status,priority,created_at,due_at,completed_at,metadata,reason,department,interaction_id,correlation_id"; /* 23 Dec 2026 FX-159: + interaction_id, correlation_id (task -> its conversation) */
-  var APPT_COLS = "id,contact_id,practitioner_id,appointment_type_id,practicehub_appointment_id,status,starts_at,ends_at,source_channel,cancel_reason,cancel_date,cancel_reason_category,cancellation_class,deposit_status,charge_outcome,practicehub_patient_id";
+  var APPT_COLS = "id,contact_id,practitioner_id,appointment_type_id,practicehub_appointment_id,status,starts_at,ends_at,source_channel,cancel_reason,cancel_date,cancel_reason_category,cancellation_class,deposit_status,charge_outcome,practicehub_patient_id,fx163_ch:metadata->>fx163_booking_channel,fx163_int:metadata->>fx163_interaction_id"; /* 23 Dec 2026 FX-163: + the optional booking-platform stamp (FX163_2; null when not installed) */
   /* Per-page data gating — a list is only fetched when at least one
      page that uses it is allowed for the signed-in user. A hidden
      page's data is never requested at all. The gate is canAccessPage,
@@ -8815,8 +8987,11 @@ function fetchAll(){
     /* 23 Dec 2026 APPT-BOXES: reschedule log for the Appointments "Rescheduled" box. Table created by
        packs/DASH-appointments/RESCHED_1_CHANGE.sql (has an id column). Missing table / refused read -> null -> box reads "Recording from 23 Dec". */
     gated(["appointments"], function(){ return listAll("appointment_reschedules","id,appointment_id,practicehub_appointment_id,from_start,to_start,recorded_at","recorded_at",true).then(function(d){ lists.apptResched = d; }).catch(function(){ lists.apptResched = null; }); }, function(d){ lists.apptResched = null; }),
+    /* 23 Dec 2026 FX-163: booking platform per appointment (view public.vw_appointment_source, packs/FX163-booking-platform).
+       Missing view / refused read -> null -> the platform comes from source_channel (+ the optional stamp); chat bookings then read "Chat (platform unknown)". */
+    gated(["appointments","my-appointments"], function(){ return fetchViewRows("vw_appointment_source","appointment_id,booking_platform_key,booking_platform,interaction_id,interaction_channel","appointment_id").then(function(d){ lists.apptSource = d; }).catch(function(){ lists.apptSource = null; }); }, function(d){ lists.apptSource = null; }),
     gated(["appointments","unprocessed"], function(){ return listAll("ph_patient_names","practicehub_patient_id,full_name",null,true).then(function(d){ lists.phNames = d; }).catch(function(){ lists.phNames = []; }); }, function(d){ lists.phNames = d; }),
-    gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id,correlation_id","created_at",false) /* 23 Dec 2026 FX-159: + correlation_id; + Team Tasks / Complaints (their task detail shows the task's conversation) */.then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
+    gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id,correlation_id,fx160:metadata->>fx160_source","created_at",false) /* 23 Dec 2026 FX-159: + correlation_id; + Team Tasks / Complaints (their task detail shows the task's conversation). 23 Dec 2026 FX-163: + fx160 (saved by WF-FX160-001 -> its channel is the conversation's platform) */.then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
     /* Meta speed-to-lead leads (3 Dec 2026) — one row per lead from the
        Supabase function fn_meta_stl_leads (it reads the view
        dashboard_meta_stl_leads and answers owner + admin logins only).
@@ -9763,6 +9938,12 @@ function applyLiveData(data){
      their scoped lists; an unmapped non-owner sees nothing
      (myUnmapped). */
   var ownerMode = ACCESS.isOwner;
+  /* 23 Dec 2026 FX-163: booking platform rows by appointment id (null = view missing / refused); built before MY_APPTS and APPOINTMENTS */
+  APPT_PLAT_VIEW = null;
+  if (Array.isArray(lists.apptSource)){
+    APPT_PLAT_VIEW = {};
+    lists.apptSource.forEach(function(r){ if (r && r.appointment_id != null) APPT_PLAT_VIEW[String(r.appointment_id)] = r; });
+  }
   var srcAppts = myPid != null ? (lists.myAppts || []) : (ownerMode ? (lists.appts || []) : []);
   var srcContacts = myPid != null ? (lists.myContacts || []) : (ownerMode ? (lists.contacts || []) : []);
   /* Follow the name (3 Dec 2026): a physio's My Tasks is the list of
@@ -9775,7 +9956,8 @@ function applyLiveData(data){
     var myContactIds = {};
     (lists.myPatientIds || []).forEach(function(id){ myContactIds[String(id)] = true; });
     MY_APPTS = srcAppts.map(function(a){
-      return { id: a.id, pid: pidOf(a.contact_id), patient: nameOf(a.contact_id),
+      var bp = (typeof bookPlatFields === "function") ? bookPlatFields(a) : { plat: "", platLabel: "", platIntId: null }; /* 23 Dec 2026 FX-163 */
+      return { plat: bp.plat, platLabel: bp.platLabel, platIntId: bp.platIntId, id: a.id, pid: pidOf(a.contact_id), patient: nameOf(a.contact_id),
         dateISO: (a.starts_at || "").slice(0,10), label: fmtWhen(a.starts_at), status: a.status || "pending",
         practitioner: pracName[a.practitioner_id] || "—",
         typeName: (a.appointment_type_id != null && apptTypeName[a.appointment_type_id]) ? apptTypeName[a.appointment_type_id] : "—",
@@ -9917,7 +10099,8 @@ function applyLiveData(data){
   (lists.phNames || []).forEach(function(n){ if (n && n.full_name) PH_NAMES[String(n.practicehub_patient_id)] = n.full_name; });
   APPOINTMENTS = (lists.appts || []).map(function(a){
     /* 23 Dec 2026 APPT-BOXES: dates + start label in UK clinic time (Europe/London); raw start + contact for the boxes */
-    return { id: a.id, pid: pidOf(a.contact_id), patient: (a.contact_id == null && phNameOf(a)) ? phNameOf(a) : nameOf(a.contact_id), dateISO: apptUkISO(a.starts_at), ukISO: apptUkISO(a.starts_at), label: apptUkWhen(a.starts_at),
+    var bp = bookPlatFields(a); /* 23 Dec 2026 FX-163 */
+    return { plat: bp.plat, platLabel: bp.platLabel, platIntId: bp.platIntId, id: a.id, pid: pidOf(a.contact_id), patient: (a.contact_id == null && phNameOf(a)) ? phNameOf(a) : nameOf(a.contact_id), dateISO: apptUkISO(a.starts_at), ukISO: apptUkISO(a.starts_at), label: apptUkWhen(a.starts_at),
       startsAt: a.starts_at || "", contactId: a.contact_id,
       physio: pracName[a.practitioner_id] || "\u2014", status: a.status || "pending", type: "Appointment", loc: "Liverpool clinic",
       /* Same detail fields as MY_APPTS (29 Nov 2026) so the Appointments
@@ -9964,6 +10147,7 @@ function applyLiveData(data){
     return { id: "int-" + x.id, intId: x.id, pid: pidOf(x.contact_id), agent: stripMarkup(agent), provider: stripMarkup(humanize(x.provider || "")),
       kind: x.channel === "voice" ? "voice" : "web", when: fmtWhen(x.created_at), ts: x.created_at || "",
       channel: stripMarkup(x.channel || ""), dir: stripMarkup(x.direction || ""), /* 23 Dec 2026 FX-158 */
+      plat: prov === "vapi" ? chatPlatOfInteraction(x.channel, x.fx160, x.created_at) : "", /* 23 Dec 2026 FX-163: Vapi conversation platform (web / instagram / sms / whatsapp / chat_unknown) */
       callId: stripMarkup(x.provider_interaction_id || ""),
       corr: stripMarkup(x.correlation_id || ""), /* 23 Dec 2026 FX-159: task -> conversation link */
       tag: tagHtml(x.outcome), tagCls: outcomeTag(x.outcome), tagLabel: stripMarkup(humanize(x.outcome || "")), tagText: stripMarkup(x.outcome || ""), duration: callDurByInt[x.id] || 0,
@@ -10023,6 +10207,7 @@ function applyLiveData(data){
     }
     var src = prov === "vapi" ? "chat" : (prov === "assistant" ? "mastl" : (x.direction === "outbound" ? "reactivation" : "afterhours"));
     ENQUIRIES.push({ id: "q" + x.id, pid: pidOf(x.contact_id), src: src, date: (x.created_at || "").slice(0,10),
+      plat: src === "chat" ? chatPlatOfInteraction(x.channel, x.fx160, x.created_at) : "", /* 23 Dec 2026 FX-163: Website chat / Instagram / SMS / WhatsApp */
       when: fmtWhen(x.created_at), ts: x.created_at || "",
       booked: x.outcome === "appointment_booked", isNew: enqIsNew(src, x.summary, pidOf(x.contact_id), (x.created_at || "").slice(0,10), earliestApptByPid),
       outcome: stripMarkup(humanize(x.outcome || "")), tag: outcomeTag(x.outcome), reason: stripMarkup(x.summary || "") });
