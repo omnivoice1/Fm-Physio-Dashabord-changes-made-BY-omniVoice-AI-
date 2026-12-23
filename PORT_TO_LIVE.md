@@ -38,3 +38,4 @@ index.html as of live commit d69390a, so **diff index.html between da7ccc6 and m
 - 3d3c11a Appointments names: load ph_patient_names without ordering (listAll adds an 'id' tie-break; the table has no id)
 - f396a50 Appointments: show the PracticeHub patient name when no contact is linked
 - da7ccc6 Sync index.html with the live dashboard (openclaw903-coder/fm-physio-dashboard d69390a)
+- 72ea983 FX-168c (23 Dec): appointment type names keep & and apostrophes (only < > " stripped; shown via escHtml). Owner-approved.
