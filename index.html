@@ -1656,13 +1656,31 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       </section>
 
       <!-- ======== WAITING LIST ======== -->
-      <!-- Empty placeholder (1 Dec 2026): no data fetch, no rows — the
-           user will say later what goes on this page. -->
+      <!-- 23 Dec 2026 FX-179: the page now shows the Supabase waiting list (waiting_list_entries + the latest
+           waiting_list_offers row per entry, through the view vw_waiting_list_dashboard - owner SQL FX179_1).
+           Read-only. Until the SQL is run the owner/admin see "needs one setup step"; the page never fails. -->
       <section class="page" id="page-waiting-list">
         <div class="page-head">
-          <div><h2>Waiting List</h2></div>
+          <div><h2>Waiting List</h2><p>Patients waiting for a slot with a particular physio on a particular day. When a slot frees up, it is offered to the person who joined first.</p></div>
+          <button class="btn small" type="button" id="wlRefresh">Refresh</button>
         </div>
-        <div class="empty-state"><div class="big">No entries yet — this page is empty for now.</div></div>
+        <div id="wlSetup" hidden></div>
+        <div id="wlMain">
+          <div class="kpis fx179-kpis" id="wlKpis"><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div></div>
+          <div class="panel fx179-sec">
+            <div class="fx179-sec-head"><div><h3>Everyone on the list</h3><p class="fx179-what">What this shows: one row per waiting-list request &ndash; what the patient wants, when they joined, where it stands and what happens next. Click a row for the full detail.</p></div><span class="fx179-period">All time</span></div>
+            <div class="toolbar fx179-filters">
+              <div class="pills" id="wlStatusPills" role="group" aria-label="Filter by status"></div>
+              <span class="spacer"></span>
+              <select class="select" id="wlPhysio" aria-label="Filter by physio"><option value="all">All physios</option></select>
+              <select class="select" id="wlType" aria-label="Filter by appointment type"><option value="all">All appointment types</option></select>
+              <select class="select" id="wlAdded" aria-label="Filter by date added"><option value="all">Added: any time</option><option value="7">Added: last 7 days</option><option value="30">Added: last 30 days</option><option value="90">Added: last 90 days</option></select>
+              <input type="search" class="select" id="wlSearch" placeholder="Search a patient&hellip;" aria-label="Search a patient" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="fx179-count" id="wlCount" role="status"></div>
+            <div id="wlList"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div>
+          </div>
+        </div>
       </section>
 
       <!-- ======== AI AGENTS ======== -->
@@ -1765,35 +1783,59 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       </section>
 
       <!-- ======== PROGRESS ======== -->
+      <!-- 23 Dec 2026 FX-179: Progress re-laid out for clarity (owner: "the data is not understandable").
+           Every panel now says what it shows and which period it covers; most useful first; long / owner-only
+           tables are folded (collapsed, never removed). Element ids are unchanged, so the renderers are the same. -->
       <section class="page" id="page-progress">
         <div class="page-head">
-          <div><h2>Progress</h2></div>
+          <div><h2>Progress</h2><p>How the clinic is doing: appointments attended, cancelled and missed each month, each physio&rsquo;s month, every patient&rsquo;s attendance and package sales.</p></div>
           <button class="btn ovBackBtn" id="ovBackProgressBtn" data-back-page="progress" type="button" hidden>← Back to Overview</button>
         </div>
-        <div class="list-card" style="margin-bottom:22px">
-          <div class="list-head" style="grid-template-columns:1fr .8fr .8fr .8fr .8fr">
-            <span>Month</span><span>Attended</span><span>Cancelled</span><span>No-shows</span><span style="text-align:right">Rebooked</span>
+        <div class="fx179-note" id="progReadNote"><b>Reading this page.</b> Appointment records start on <b>13 Dec 2026</b> (first PracticeHub sync), so earlier months hold only a few test records and are marked <span class="tag grey">Records incomplete</span>. The date bar at the top does <b>not</b> change this page &ndash; pick a month with the month buttons. Hover any number or column name to see exactly what it counts.</div>
+
+        <div class="panel fx179-sec" id="progMonthPanel">
+          <div class="fx179-sec-head"><div><h3 id="progChartTitle">&mdash;</h3><p class="fx179-what">What this shows: the appointments of the month you pick &ndash; how many were booked, attended, cancelled or missed, and how many cancellations were rebooked.</p></div><span class="fx179-period" title="Changes with the month buttons below">Month picked</span></div>
+          <div class="toolbar" style="margin-bottom:12px"><span class="fx179-lbl">Month</span><div class="pills" id="progPills"></div><span class="spacer"></span><span class="cell-sub" id="progChartNote"></span></div>
+          <div class="kpis kpis-5 fx179-kpis" id="progKpis"><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div></div>
+          <div id="progChart"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div>
+        </div>
+
+        <div class="panel fx179-sec" style="margin-bottom:22px">
+          <div class="fx179-sec-head"><div><h3>Month by month</h3><p class="fx179-what">What this shows: one row per month on record. Click a row to show that month above.</p></div><span class="fx179-period" title="Every month on record">All months</span></div>
+          <div class="list-card fx179-flat" id="progMonthTable">
+            <div class="list-head" style="grid-template-columns:1.3fr .7fr .7fr .7fr .7fr .7fr">
+              <span>Month</span><span>Booked</span><span>Attended</span><span>Cancelled</span><span>No-shows</span><span style="text-align:right">Rebooked</span>
+            </div>
+            <div class="list-row" style="grid-template-columns:1.3fr .7fr .7fr .7fr .7fr .7fr"><div class="cell-main"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num" style="text-align:right"><span class="fx179-skel-line"></span></div></div>
           </div>
-          <div class="list-row" style="grid-template-columns:1fr .8fr .8fr .8fr .8fr"><div class="cell-main">—</div><div class="num" style="font-weight:800">—</div><div class="num">—</div><div class="num">—</div><div class="num" style="text-align:right">—</div></div>
         </div>
-        <div class="toolbar" style="margin-bottom:14px"><div class="pills" id="progPills"></div><span class="spacer"></span><span class="cell-sub" id="progChartNote"></span></div>
-        <div class="panel" style="margin-bottom:22px">
-          <div class="panel-head"><h3 id="progChartTitle">—</h3><span class="cell-sub">Attended · Cancelled · No-shows</span></div>
-          <div id="progChart"></div>
+
+        <div class="panel fx179-sec" style="margin-bottom:22px">
+          <div class="fx179-sec-head"><div><h3>Each physio&rsquo;s month</h3><p class="fx179-what">What this shows: each physio&rsquo;s appointments in the month picked above, counted on the appointment date. Patients = how many patients have this physio as their most recent physio (all time).</p></div><span class="fx179-period" id="progPhysioNote" title="Changes with the month buttons above">Month picked</span></div>
+          <div id="progPhysioRows"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
-        <div class="panel" id="progRevenuePanel" style="margin-bottom:22px">
-          <div class="panel-head"><h3>Revenue</h3><span class="cell-sub">Packages + deposits · all time</span></div>
-          <div id="progRevenueBody"><div class="empty-note">Loading revenue…</div></div>
+
+        <!-- Attendance (all patients) – the metrics block renders it into this slot (FX-179) -->
+        <div class="fx179-slot" id="mxslot-mxAttendProg"><div class="panel" style="margin-bottom:22px"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div></div>
+
+        <h3 class="fx179-group" data-fx179-mgr>Packages &amp; revenue</h3>
+        <div class="panel fx179-sec" id="progRevenuePanel" style="margin-bottom:14px">
+          <div class="fx179-sec-head"><div><h3>Revenue Supabase can prove</h3><p class="fx179-what">What this shows: money from package sales (PracticeHub) and deposits paid online. Session payments taken in clinic are not recorded in Supabase, so this is <b>not</b> total clinic revenue.</p></div><span class="fx179-period">All time</span></div>
+          <div id="progRevenueBody"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
-        <div class="panel" style="margin-bottom:22px">
-          <div class="panel-head"><h3>By physio</h3><span class="cell-sub" id="progPhysioNote"></span></div>
-          <div id="progPhysioRows"></div>
-        </div>
-        <div class="panel">
-          <h3>Per patient</h3>
-          <div class="toolbar" style="margin-bottom:10px"><span class="cell-sub">Physio</span><select class="select" id="progressPhysioFilter" aria-label="Filter patients by physiotherapist"><option value="all">All physios</option><option>Ethan Redmond</option><option>Aadyaa Madhu</option><option>Lucy Byott</option><option>Arek Rogozinski</option><option>Kate Bennett</option></select><span class="spacer"></span><span class="cell-sub">Grouped by most recent appointment &middot; all time</span></div>
-          <div id="progressList"></div>
-        </div>
+        <details class="fx179-fold" data-slot="mxslot-mxPkgSales" data-fx179-mgr><summary><span class="fx179-fold-t">Package sales</span><span class="fx179-fold-d">One row per package sold: date, patient, package, price, selling physio.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxPkgSales"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+        <details class="fx179-fold" data-slot="mxslot-mxPackages" data-fx179-mgr><summary><span class="fx179-fold-t">Packages and visits left</span><span class="fx179-fold-d">Every package a patient holds, with visits left and balance.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxPackages"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+        <details class="fx179-fold" data-slot="mxslot-mxCoverage" data-fx179-mgr><summary><span class="fx179-fold-t">Package or pay-as-you-go</span><span class="fx179-fold-d">Per patient: on a package, or paying per session.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxCoverage"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+        <details class="fx179-fold" data-slot="mxslot-mxPkgHealth" data-fx179-mgr><summary><span class="fx179-fold-t">Package data check</span><span class="fx179-fold-d">Is the PracticeHub package feed up to date and complete?</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxPkgHealth"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+
+        <h3 class="fx179-group">More detail</h3>
+        <details class="fx179-fold" data-slot="mxslot-mxJourney" data-fx179-mgr><summary><span class="fx179-fold-t">Patient journey counts</span><span class="fx179-fold-d">How often each tracked step happened (enquiry, deposit, booking, attendance, discharge&hellip;): all time, last 30 days and the 30 days before.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxJourney"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+        <details class="fx179-fold" id="progPerPatientFold"><summary><span class="fx179-fold-t">Patients by physio</span><span class="fx179-fold-d">Appointments and calls per patient, grouped by most recent physio (patients linked to a contact only &ndash; use Attendance above for everyone).</span><span class="fx179-fold-n" id="progPerPatientCount"></span></summary>
+          <div class="panel" style="box-shadow:none;border:0;padding:6px 4px 4px">
+            <div class="toolbar" style="margin-bottom:10px"><span class="fx179-lbl">Physio</span><select class="select" id="progressPhysioFilter" aria-label="Filter patients by physiotherapist"><option value="all">All physios</option><option>Ethan Redmond</option><option>Aadyaa Madhu</option><option>Lucy Byott</option><option>Arek Rogozinski</option><option>Kate Bennett</option></select><span class="spacer"></span><span class="fx179-period">All time</span></div>
+            <div id="progressList"></div>
+          </div>
+        </details>
       </section>
 
       <!-- ======== ADMIN TODAY ======== -->
@@ -1927,11 +1969,30 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       </section>
 
       <!-- ======== USERS & ACCESS (owner only) ======== -->
+      <!-- 23 Dec 2026 FX-179: redesigned (owner: "it looks so bad"). One clean table (name, e-mail partly hidden,
+           role badge, linked physio, active, last sign-in when the server sends it, pages), search + role + status
+           filters, edit in a side panel, invite in a side panel. Every admin-users function call and permission
+           rule is unchanged (list_users, invite, set_pages, set_active, delete_user, set_practitioner). -->
       <section class="page" id="page-users">
-        <div class="page-head"><div><h2>Users &amp; Access</h2><p>Invite users, choose exactly which pages each one can see, deactivate or delete accounts. Only the owner can use this page.</p></div></div>
-        <div class="panel" style="margin-bottom:22px">
-          <h3>Invite a user</h3>
-          <p class="nb-note">They set their own password from the email invite and see the pages you tick — every user also gets their own Overview automatically. Choose Physio or Admin first — the pages are ticked for you.</p>
+        <div class="page-head"><div><h2>Users &amp; Access</h2><p>Who can sign in to the dashboard, what they are, and which pages each one sees. Only the owner can use this page.</p></div>
+          <div class="fx179-head-actions"><button class="btn small" type="button" id="usersRefresh">Refresh</button><button class="btn primary" type="button" id="fx179InviteOpen">+ Invite a user</button></div></div>
+        <p class="users-err" id="usersErr" role="alert"></p>
+        <div class="kpis fx179-kpis" id="usersKpis"><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div></div>
+        <div class="panel fx179-sec">
+          <div class="fx179-sec-head"><div><h3>All users</h3><p class="fx179-what">Click a person to change their pages, their linked physio, or to deactivate them.</p></div></div>
+          <div class="toolbar fx179-filters">
+            <input type="search" class="select" id="usersSearch" placeholder="Search name or e-mail&hellip;" aria-label="Search users" autocomplete="off" spellcheck="false" />
+            <select class="select" id="usersRole" aria-label="Filter by role"><option value="all">All roles</option><option value="owner">Owner</option><option value="admin">Admin</option><option value="physio">Physio</option><option value="staff">Other staff</option></select>
+            <span class="spacer"></span>
+            <div class="pills" id="userStatusPills" role="group" aria-label="Filter by status"></div>
+          </div>
+          <div id="usersList"><div class="fx179-skel" aria-label="Loading users"><i></i><i></i><i></i><i></i></div></div>
+        </div>
+        <div class="fx179-drawer" id="inviteDrawer" hidden>
+          <div class="fx179-drawer-scrim" data-fx179-close></div>
+          <aside class="fx179-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="inviteDrawerTitle">
+            <div class="fx179-drawer-head"><h3 id="inviteDrawerTitle">Invite a user</h3><button class="btn small" type="button" data-fx179-close>Close</button></div>
+            <p class="nb-note">They set their own password from the e-mail invite and see the pages you tick &ndash; every user also gets their own Overview automatically. Choose Physio or Admin first &ndash; the pages are ticked for you.</p>
           <form id="inviteForm">
             <div class="field"><label>User type</label><div class="invite-type-row">
               <label class="type-opt"><input type="radio" name="invite-type" value="physio" /> Physio</label>
@@ -1939,8 +2000,8 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
               <label class="type-opt"><input type="radio" name="invite-type" value="other" checked /> Other staff</label>
             </div></div>
             <div class="invite-grid">
-              <div class="field"><label for="inviteEmail">Email</label><input type="email" id="inviteEmail" autocomplete="off" required /></div>
-              <div class="field"><label for="inviteName">Display name</label><input type="text" id="inviteName" autocomplete="off" required /></div>
+              <div class="field"><label for="inviteEmail">Email</label><input type="email" id="inviteEmail" autocomplete="off" required aria-describedby="inviteEmailHint" /><span class="fx179-field-hint" id="inviteEmailHint"></span></div>
+              <div class="field"><label for="inviteName">Display name</label><input type="text" id="inviteName" autocomplete="off" required maxlength="80" aria-describedby="inviteNameHint" /><span class="fx179-field-hint" id="inviteNameHint"></span></div>
             </div>
             <div class="field" id="invitePhysioRow" hidden><label for="invitePhysio" id="invitePhysioLabel">Which physio?</label><select id="invitePhysio" aria-label="Which physio"><option value="">— Choose a physio —</option></select><p class="uc-physio-note">Their My Work pages (My Appointments, My Patients, My Tasks) will show only this physio’s data.</p></div>
             <div class="field"><label>Pages this user can see</label><div class="page-checks" id="invitePages"></div><div class="page-tools"><span class="pt-label">Pages:</span><button class="btn small" type="button" id="invitePagesAll">Tick all</button><button class="btn small" type="button" id="invitePagesNone">Clear all</button></div></div>
@@ -1948,11 +2009,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <p class="users-ok" id="inviteOk" role="status"></p>
             <button class="btn primary" type="submit" id="inviteBtn">Send invite</button>
           </form>
-        </div>
-        <div class="panel">
-          <div class="panel-head"><h3>All users</h3><button class="btn small" type="button" id="usersRefresh">Refresh list</button></div>
-          <p class="users-err" id="usersErr" role="alert"></p>
-          <div id="usersList"><div class="empty-note">Loading users…</div></div>
+          </aside>
         </div>
       </section>
 
@@ -4185,7 +4242,8 @@ function renderProgressList(){
   if (totalRows > progShowN) html += '<div class="load-more-row"><span class="cell-sub">Showing ' + shownRows + ' of ' + totalRows + ' patients</span> <button class="btn" id="progMore">Load more · ' + (totalRows - progShowN) + ' more</button></div>';
   var el = document.getElementById("progressList");
   if (!el) return;
-  el.innerHTML = html || '<div class="empty-note">No patients yet.</div>';
+  el.innerHTML = html || '<div class="empty-note">No patients yet &ndash; patients appear here once an appointment is linked to a contact.</div>';
+  var ppc = document.getElementById("progPerPatientCount"); if (ppc) ppc.textContent = totalRows ? fmtNum(totalRows) + (totalRows === 1 ? " patient" : " patients") : "No data yet"; /* 23 Dec 2026 FX-179: fold summary count */
   bindPatientClicks(el);
   var prb = document.getElementById("progMore");
   if (prb) prb.addEventListener("click", function(){ progShowN += 60; renderProgressList(); });
@@ -4207,7 +4265,7 @@ function renderProgressRevenue(){
   var host = document.getElementById("progRevenueBody"); if (!host) return;
   var rows = (typeof PKG_SUMMARY !== "undefined" && PKG_SUMMARY) ? PKG_SUMMARY : null;
   if (!rows || !rows.length){
-    host.innerHTML = '<div class="empty-note">No data yet</div><p class="foot-note" style="text-align:left">No package data yet — session balances aren\u2019t recorded in Supabase either.</p>';
+    host.innerHTML = '<div class="empty-note">No data yet &ndash; appears once PracticeHub package sales reach Supabase (daily sync).</div><p class="foot-note" style="text-align:left">Session balances aren\u2019t recorded in Supabase either.</p>'; /* 23 Dec 2026 FX-179: says when it appears */
     return;
   }
   var totSold = 0, totVal = 0;
@@ -4227,9 +4285,9 @@ function renderProgressRevenue(){
     payDepositRows("paid").forEach(function(r){ depPaid++; depVal += Number(payMeta(r).amount_paid) || 0; });
   }
   var mks = Object.keys(byMonth).sort().reverse().slice(0, 6);
-  var html = '<div class="kpis kpis-3" style="margin-bottom:14px">'
-    + '<div class="kpi"><div class="k-label">Package revenue · all time</div><div class="k-value num">' + fmtGBP(totVal) + '</div><div class="k-sub">' + fmtNum(totSold) + ' packages sold</div></div>'
-    + '<div class="kpi"><div class="k-label">Deposits collected · all time</div><div class="k-value num">' + (depVal == null ? "—" : fmtGBP(depVal)) + '</div><div class="k-sub">' + (depPaid == null ? "No deposit data yet" : fmtNum(depPaid) + " deposits paid") + '</div></div>'
+  var html = '<div class="kpis kpis-2" style="margin-bottom:14px">' /* 23 Dec 2026 FX-179: 2 boxes (was a 3-column row with an empty third) */
+    + '<div class="kpi fx179-kpi" title="Sum of the prices of every package sold in PracticeHub (all time)"><div class="k-label fx179-def">Package revenue · all time</div><div class="k-value num">' + fmtGBP(totVal) + '</div><div class="k-sub">' + fmtNum(totSold) + ' packages sold</div></div>'
+    + '<div class="kpi fx179-kpi" title="Sum of deposits patients paid online (GHL payment records), all time"><div class="k-label fx179-def">Deposits collected · all time</div><div class="k-value num">' + (depVal == null ? "—" : fmtGBP(depVal)) + '</div><div class="k-sub">' + (depPaid == null ? "No deposit data yet" : fmtNum(depPaid) + " deposits paid") + '</div></div>'
     + '</div>'
     + '<div class="list-head" style="grid-template-columns:1.4fr .7fr .9fr"><span>Month</span><span>Packages</span><span style="text-align:right">Value</span></div>'
     + mks.map(function(mk){
@@ -9851,7 +9909,7 @@ function fetchAll(){
        only and never a second cost source. */
     gated(["ai","enquiries","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("calls","id,duration_seconds,interaction_id,provider_call_id","created_at",false).then(function(d){ lists.calls = d; }).catch(function(){ lists.calls = []; }); }, function(d){ lists.calls = d; }),
     gated(["patients","enquiries","overview","owner-overview"], function(){ return listAll("referrals","id,contact_id,referred_by,detail,status,created_at","created_at",false).then(function(d){ lists.referrals = d; }); }, function(d){ lists.referrals = d; }),
-    gated(["performance","progress","overview","owner-overview"], function(){ return listQ("dashboard_monthly_performance","report_month,attended,no_shows,cancellations","report_month",true,12).then(function(d){ lists.monthly = d; }); }, function(d){ lists.monthly = d; }),
+    gated(["performance","progress","overview","owner-overview"], function(){ return listQ("dashboard_monthly_performance","report_month,attended,no_shows,cancellations,bookings","report_month",true,12) /* 23 Dec 2026 FX-179: + bookings for Progress */.then(function(d){ lists.monthly = d; }); }, function(d){ lists.monthly = d; }),
     gated(["patients","discharged","cancellations"], function(){ return listAll("sequence_instances","id,contact_id,sequence_key,status,current_stage,started_at,created_at","created_at",false).then(function(d){ lists.sequences = d; }); }, function(d){ lists.sequences = d; }),
     /* Recovery-sequence definitions (display names + stage plans) and
        stage events (follow-up counts) — the Cancellations "Recovery
@@ -11951,33 +12009,76 @@ function updateLiveTotals(counts, lists){
 
 var PROG_MONTH = "2026-11";
 var PROG_MONTHLY = [];
+/* 23 Dec 2026 FX-179: Progress clarity helpers.
+   - PROG_MONTH_PICKED: until the user clicks a month, the page opens on the CURRENT month (was the hard-coded
+     "2026-11", which held 1 test record, and the fallback was the LAST month = a future month with bookings only).
+   - fx179MonthState: "early" = before records start (PracticeHub sync began 13 Dec 2026), "partial" = Dec 2026,
+     "current", "future" (bookings only), "past". Shown as a tag on the month rows / pills. */
+var PROG_MONTH_PICKED = false;
+var FX179_DATA_START = "2026-12";
+function fx179TodayMonth(){
+  var t = (typeof TODAY_ISO !== "undefined" && TODAY_ISO) ? String(TODAY_ISO) : (typeof todayLondon === "function" ? todayLondon() : new Date().toISOString().slice(0, 10));
+  return t.slice(0, 7);
+}
+function fx179MonthState(mk){
+  var cur = fx179TodayMonth();
+  if (mk > cur) return "future";
+  if (mk < FX179_DATA_START) return "early";
+  if (mk === cur) return "current";
+  if (mk === FX179_DATA_START) return "partial";
+  return "past";
+}
+function fx179MonthTag(mk){
+  var st = fx179MonthState(mk);
+  if (st === "early") return '<span class="tag grey" title="Appointment records start on 13 Dec 2026 (first PracticeHub sync) - this month only holds a few test records">Records incomplete</span>';
+  if (st === "future") return '<span class="tag blue" title="Month not started yet - only bookings so far">Upcoming</span>';
+  if (st === "current") return '<span class="tag green" title="The month so far">This month</span>';
+  if (st === "partial") return '<span class="tag grey" title="Appointment records start on 13 Dec 2026">From 13 Dec</span>';
+  return "";
+}
+function fx179DefaultMonth(months){
+  var keys = (months || []).map(function(m){ return String(m.report_month || "").slice(0, 7); }).filter(function(k){ return k.length === 7; });
+  if (!keys.length) return PROG_MONTH;
+  var cur = fx179TodayMonth();
+  if (keys.indexOf(cur) !== -1) return cur;
+  var past = keys.filter(function(k){ return k < cur; }).sort();
+  return past.length ? past[past.length - 1] : keys.sort()[0];
+}
+/* Rebooked per month (1 Dec 2026) - from the Cancellations derivation already computed in applyLiveData
+   (CX_ROWS: rebooked when the same contact has a later appointment). No new fetch. (FX-179: now shared.) */
+function progRebooked(mk){
+  var n = 0;
+  (typeof CX_ROWS !== "undefined" ? CX_ROWS : []).forEach(function(r){ if (r && r.mk === mk && r.rebooked === true) n++; });
+  return n;
+}
+var FX179_COLS = "grid-template-columns:1.3fr .7fr .7fr .7fr .7fr .7fr";
 function rebuildProgressMonths(monthly){
   PROG_MONTHLY = monthly || [];
-  var rows = document.querySelectorAll("#page-progress .list-card .list-row");
-  if (!rows.length) return;
-  var card = rows[0].parentElement;
+  if (!PROG_MONTH_PICKED) PROG_MONTH = fx179DefaultMonth(PROG_MONTHLY); /* 23 Dec 2026 FX-179 */
+  /* 23 Dec 2026 FX-179: the month table is found by id (the page now has more than one .list-card). */
+  var card = document.getElementById("progMonthTable");
+  if (!card){ var rows = document.querySelectorAll("#page-progress .list-card .list-row"); if (!rows.length) return; card = rows[0].parentElement; }
   var MONL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  /* Rebooked per month (1 Dec 2026) — from the Cancellations
-     derivation already computed in applyLiveData (CX_ROWS: rebooked
-     when the same contact has a later appointment). No new fetch. */
-  function progRebooked(mk){
-    var n = 0;
-    (typeof CX_ROWS !== "undefined" ? CX_ROWS : []).forEach(function(r){ if (r && r.mk === mk && r.rebooked === true) n++; });
-    return n;
-  }
-  var html = '<div class="list-head" style="grid-template-columns:1fr .8fr .8fr .8fr .8fr"><span>Month</span><span>Attended</span><span>Cancelled</span><span>No-shows</span><span style="text-align:right">Rebooked</span></div>';
+  var H = function(t, d, right){ return '<span title="' + esc(d) + '"' + (right ? ' style="text-align:right"' : '') + ' class="fx179-def">' + t + '</span>'; };
+  var html = '<div class="list-head" style="' + FX179_COLS + '">' + H("Month", "Calendar month (UK time)")
+    + H("Booked", "Appointments booked for this month, counted on the appointment date")
+    + H("Attended", "Appointments the patient came to")
+    + H("Cancelled", "Appointments cancelled, counted in the month the cancellation was recorded")
+    + H("No-shows", "Appointments the patient missed without cancelling")
+    + H("Rebooked", "Cancelled appointments of this month where the same patient already has a later appointment", true) + '</div>';
   PROG_MONTHLY.forEach(function(m){
     var p = dparts(m.report_month);
     var mk = String(m.report_month).slice(0,7);
     var lab = p ? MONL[parseInt(String(m.report_month).slice(5,7),10) - 1] + " " + String(m.report_month).slice(0,4) : m.report_month;
     var sel = (mk === PROG_MONTH);
-    html += '<div class="list-row clickable" data-progmonth="'+mk+'" role="button" tabindex="0" title="Show '+esc(lab)+'" style="grid-template-columns:1fr .8fr .8fr .8fr .8fr'+(sel?';background:var(--teal-soft)':'')+'"><div class="cell-main">' + esc(lab) + '</div><div class="num" style="font-weight:800">' + fmtNum(m.attended) + '</div><div class="num">' + fmtNum(m.cancellations) + '</div><div class="num">' + fmtNum(m.no_shows) + '</div><div class="num" style="text-align:right">' + fmtNum(progRebooked(mk)) + "</div></div>";
+    var st = fx179MonthState(mk);
+    html += '<div class="list-row clickable fx179-mrow' + (sel ? ' sel' : '') + (st === "early" ? ' fx179-dim' : '') + '" data-progmonth="'+mk+'" role="button" tabindex="0" aria-pressed="' + (sel ? 'true' : 'false') + '" title="Show '+esc(lab)+' above" style="' + FX179_COLS + '"><div class="cell-main">' + esc(lab) + ' ' + fx179MonthTag(mk) + '</div><div class="num">' + (m.bookings == null ? "—" : fmtNum(m.bookings)) + '</div><div class="num" style="font-weight:800">' + fmtNum(m.attended) + '</div><div class="num">' + fmtNum(m.cancellations) + '</div><div class="num">' + fmtNum(m.no_shows) + '</div><div class="num" style="text-align:right">' + fmtNum(progRebooked(mk)) + "</div></div>";
   });
-  if (!PROG_MONTHLY.length) html += '<div class="empty-note">No data yet</div>';
+  if (!PROG_MONTHLY.length) html += '<div class="empty-note">No data yet &ndash; a month appears here once its first appointment is recorded.</div>';
   card.innerHTML = html;
   card.querySelectorAll("[data-progmonth]").forEach(function(el){
-    el.addEventListener("click", function(){ PROG_MONTH = el.getAttribute("data-progmonth"); rebuildProgressMonths(PROG_MONTHLY); });
-    el.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); PROG_MONTH = el.getAttribute("data-progmonth"); rebuildProgressMonths(PROG_MONTHLY); } });
+    el.addEventListener("click", function(){ PROG_MONTH = el.getAttribute("data-progmonth"); PROG_MONTH_PICKED = true; rebuildProgressMonths(PROG_MONTHLY); });
+    el.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); PROG_MONTH = el.getAttribute("data-progmonth"); PROG_MONTH_PICKED = true; rebuildProgressMonths(PROG_MONTHLY); } });
   });
   renderProgressMonth();
 }
@@ -12003,14 +12104,12 @@ function renderOvTrend(){
   }).join("");
   el.innerHTML = html + '<div class="prog-legend"><span><span class="prog-dot prog-bar-attended"></span>Attended</span><span><span class="prog-dot prog-bar-cancelled"></span>Cancelled</span><span><span class="prog-dot prog-bar-noshow"></span>No-shows</span></div><p class="foot-note" style="text-align:left">Numbers beside each bar are attended \u00b7 cancelled \u00b7 no-shows.</p>';
 }
-/* Selected month's report: coloured bars for the three monthly metrics
-   (dashboard_monthly_performance — real values only) + the per-physio
-   split from PERF_MONTHS rows (Booked = processed, Cancels, No-shows
-   = missed). Months with no split show an honest note, never invented
-   numbers. */
+/* Selected month's report (23 Dec 2026 FX-179 rewrite of the 1 Dec version): five KPI boxes with a definition on
+   hover (Booked / Attended / Cancelled / No-shows / Rebooked - dashboard_monthly_performance + CX_ROWS, real values
+   only), the three bars with a labelled scale, and each physio's split from PERF_MONTHS rows (b = processed =
+   ATTENDED - the column was wrongly headed "Booked"). Months with no split show an honest note, never invented numbers. */
 function renderProgressMonth(){
-  /* Revenue panel (1 Dec 2026) — month-independent, so it renders even
-     when the monthly performance rows are empty. */
+  /* Revenue panel (1 Dec 2026) - month-independent, so it renders even when the monthly performance rows are empty. */
   if (typeof renderProgressRevenue === "function"){ try { renderProgressRevenue(); } catch(e){} }
   var pills = document.getElementById("progPills");
   var chart = document.getElementById("progChart");
@@ -12018,60 +12117,78 @@ function renderProgressMonth(){
   var note = document.getElementById("progChartNote");
   var physRows = document.getElementById("progPhysioRows");
   var physNote = document.getElementById("progPhysioNote");
+  var kpiEl = document.getElementById("progKpis");
   if (!chart) return;
   var months = PROG_MONTHLY || [];
   if (!months.length){
-    chart.innerHTML = '<div class="empty-note">No data yet</div>';
+    chart.innerHTML = '<div class="empty-note">No data yet &ndash; appears once the first appointment is recorded.</div>';
+    if (kpiEl) kpiEl.innerHTML = "";
+    if (title) title.textContent = "Month";
     if (pills) pills.innerHTML = "";
-    if (physRows) physRows.innerHTML = "";
+    if (physRows) physRows.innerHTML = '<div class="empty-note">No data yet &ndash; appears once the first appointment is recorded.</div>';
     return;
   }
   var mk = PROG_MONTH;
-  if (!months.some(function(m){ return String(m.report_month).slice(0,7) === mk; })) mk = String(months[months.length-1].report_month).slice(0,7);
+  if (!months.some(function(m){ return String(m.report_month).slice(0,7) === mk; })) mk = fx179DefaultMonth(months);
   PROG_MONTH = mk;
   var MONL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var label = MONL[parseInt(mk.slice(5,7),10)-1] + " " + mk.slice(0,4);
-  if (title) title.textContent = label;
+  var st = fx179MonthState(mk);
+  if (title) title.innerHTML = esc(label) + " " + fx179MonthTag(mk);
   if (pills){
     pills.innerHTML = months.map(function(m){
       var k = String(m.report_month).slice(0,7);
       var lab = MONL[parseInt(k.slice(5,7),10)-1].slice(0,3) + " " + k.slice(0,4);
-      return '<button class="pill' + (k === mk ? " active" : "") + '" type="button" data-progmonth="' + k + '">' + lab + "</button>";
+      var ks = fx179MonthState(k);
+      return '<button class="pill' + (k === mk ? " active" : "") + (ks === "early" ? " fx179-dim" : "") + '" type="button" data-progmonth="' + k + '" aria-pressed="' + (k === mk ? "true" : "false") + '"' + (ks === "early" ? ' title="Records incomplete before 13 Dec 2026"' : (ks === "future" ? ' title="Upcoming - bookings only"' : '')) + '>' + lab + "</button>";
     }).join("");
     pills.querySelectorAll("[data-progmonth]").forEach(function(b){
-      b.addEventListener("click", function(){ PROG_MONTH = b.getAttribute("data-progmonth"); rebuildProgressMonths(PROG_MONTHLY); });
+      b.addEventListener("click", function(){ PROG_MONTH = b.getAttribute("data-progmonth"); PROG_MONTH_PICKED = true; rebuildProgressMonths(PROG_MONTHLY); });
     });
   }
   var m = null;
   months.forEach(function(x){ if (String(x.report_month).slice(0,7) === mk) m = x; });
   if (!m){ chart.innerHTML = '<div class="empty-note">No data yet</div>'; return; }
-  var att = m.attended || 0, can = m.cancellations || 0, ns = m.no_shows || 0;
+  var att = m.attended || 0, can = m.cancellations || 0, ns = m.no_shows || 0, due = att + can + ns;
+  var rb = progRebooked(mk);
+  function pct(v){ return due ? Math.round(v / due * 100) + "%" : "—"; }
+  function kpi(lab, val, sub, def, extra){
+    return '<div class="kpi fx179-kpi' + (extra || "") + '" title="' + esc(def) + '"><div class="k-label fx179-def">' + lab + '</div><div class="k-value num">' + val + '</div><div class="k-sub">' + sub + '</div></div>';
+  }
+  if (kpiEl) kpiEl.innerHTML =
+      kpi("Booked", m.bookings == null ? "—" : fmtNum(m.bookings), st === "future" ? "booked so far for this month" : "appointments booked for this month", "Appointments booked for this month, counted on the appointment date (booking records).")
+    + kpi("Attended", fmtNum(att), st === "future" ? "month not started" : pct(att) + " of appointments that were due", "Appointments the patient came to. % = attended / (attended + cancelled + no-shows).", " good")
+    + kpi("Cancelled", fmtNum(can), pct(can) + " of appointments that were due", "Appointments cancelled - counted in the month the cancellation was recorded.")
+    + kpi("No-shows", fmtNum(ns), pct(ns) + " of appointments that were due", "Appointments the patient missed without cancelling.", ns ? " warn" : "")
+    + kpi("Rebooked", fmtNum(rb), can ? "of " + fmtNum(can) + " cancelled already rebooked" : "no cancellations", "Cancelled appointments of this month where the same patient already has a later appointment.");
   var max = Math.max(att, can, ns, 1);
   function bar(lab, val, cls){
-    return '<div class="prog-bar-row"><div class="cell-main">' + lab + '</div><div class="prog-bar-track"><div class="prog-bar-fill ' + cls + '" style="width:' + Math.round(val/max*100) + '%"></div></div><div class="num" style="font-weight:800;text-align:right">' + fmtNum(val) + "</div></div>";
+    return '<div class="prog-bar-row" title="' + esc(lab + ": " + fmtNum(val) + (due ? " (" + pct(val) + " of " + fmtNum(due) + ")" : "")) + '"><div class="cell-main">' + lab + '</div><div class="prog-bar-track"><div class="prog-bar-fill fx179-grow ' + cls + '" style="width:' + Math.round(val/max*100) + '%"></div></div><div class="num" style="font-weight:800;text-align:right">' + fmtNum(val) + "</div></div>";
   }
-  chart.innerHTML = bar("Attended", att, "prog-bar-attended") + bar("Cancelled", can, "prog-bar-cancelled") + bar("No-shows", ns, "prog-bar-noshow")
-    + '<div class="prog-legend"><span><span class="prog-dot prog-bar-attended"></span>Attended</span><span><span class="prog-dot prog-bar-cancelled"></span>Cancelled</span><span><span class="prog-dot prog-bar-noshow"></span>No-shows</span></div>';
-  if (note) note.textContent = "Total events " + fmtNum(m.total_events || (att + can + ns));
+  chart.innerHTML = (due ? '<div class="fx179-axis"><span>Appointments in ' + esc(label) + '</span><span>Number</span></div>' + bar("Attended", att, "prog-bar-attended") + bar("Cancelled", can, "prog-bar-cancelled") + bar("No-shows", ns, "prog-bar-noshow")
+    + '<div class="prog-legend"><span><span class="prog-dot prog-bar-attended"></span>Attended</span><span><span class="prog-dot prog-bar-cancelled"></span>Cancelled</span><span><span class="prog-dot prog-bar-noshow"></span>No-shows</span></div>'
+    : '<div class="empty-note">' + (st === "future" ? "This month has not started &ndash; attended, cancelled and no-show numbers appear as the days pass." : "No attended, cancelled or missed appointments recorded for this month.") + '</div>');
+  if (note) note.textContent = due ? fmtNum(due) + " appointments were due" : "";
   if (physRows){
     if (physNote) physNote.textContent = label;
     var M = (typeof PERF_MONTHS !== "undefined") ? PERF_MONTHS[mk] : null;
-    if (!M || !M.rows){ physRows.innerHTML = '<div class="empty-note">No per-physio data for this month.</div>'; return; }
+    if (st === "future"){ physRows.innerHTML = '<div class="empty-note">This month has not started &ndash; each physio&rsquo;s numbers appear as the days pass.</div>'; return; }
+    if (!M || !M.rows){ physRows.innerHTML = '<div class="empty-note">No per-physio numbers for this month yet &ndash; they appear once its appointments are in PracticeHub.</div>'; return; }
     var order = (typeof TEAM_ORDER !== "undefined" && TEAM_ORDER.length) ? TEAM_ORDER : Object.keys(M.rows);
-    /* Patients column: distinct patients per physio, ALL TIME, by most
-       recent appointment (CONTACT_PHYSIO) — the same derivation as the
-       grouped Per patient list, so the two counts always match.
-       Only contact-linked patients are covered (most appointments have
-       no contact linked); the footnote below says so. */
+    /* Patients column: distinct patients per physio, ALL TIME, by most recent appointment (CONTACT_PHYSIO) - the same
+       derivation as the grouped Patients by physio list, so the two counts always match. Contact-linked patients only. */
     var patCounts = {};
     if (typeof CONTACT_PHYSIO !== "undefined") Object.keys(CONTACT_PHYSIO).forEach(function(id){ var n = CONTACT_PHYSIO[id]; if (n) patCounts[n] = (patCounts[n] || 0) + 1; });
-    var rowsHtml = '<div class="list-head" style="grid-template-columns:1.4fr .7fr .7fr .7fr .7fr"><span>Physio</span><span>Booked</span><span>Cancelled</span><span>No-shows</span><span style="text-align:right">Patients</span></div>';
+    var PC = "grid-template-columns:1.4fr .7fr .7fr .7fr .7fr";
+    var rowsHtml = '<div class="list-head" style="' + PC + '"><span>Physio</span><span class="fx179-def" title="Appointments in this month the patient came to (PracticeHub: processed)">Attended</span><span class="fx179-def" title="Appointments due in this month that were cancelled">Cancelled</span><span class="fx179-def" title="Appointments in this month the patient missed">No-shows</span><span class="fx179-def" style="text-align:right" title="Patients whose most recent appointment is with this physio - all time, contact-linked patients only">Patients</span></div>';
+    var any = 0;
     order.forEach(function(full){
       var r = M.rows[full]; if (!r) return;
-      rowsHtml += '<div class="list-row" style="grid-template-columns:1.4fr .7fr .7fr .7fr .7fr"><div><button class="link-btn cell-main" style="padding:0;min-height:0" data-physio="'+esc(full)+'">'+esc(full)+'</button></div><div class="num" style="font-weight:800">' + fmtNum(r.b) + '</div><div class="num">' + fmtNum(r.c) + '</div><div class="num">' + fmtNum(r.d) + '</div><div class="num" style="text-align:right;font-weight:800">' + fmtNum(patCounts[full] || 0) + "</div></div>";
+      any++;
+      rowsHtml += '<div class="list-row fx179-hrow" style="' + PC + '"><div><button class="link-btn cell-main" style="padding:0;min-height:0" data-physio="'+esc(full)+'" title="Open ' + esc(full) + '">'+esc(full)+'</button></div><div class="num" style="font-weight:800">' + fmtNum(r.b) + '</div><div class="num">' + fmtNum(r.c) + '</div><div class="num">' + fmtNum(r.d) + '</div><div class="num" style="text-align:right;font-weight:800">' + fmtNum(patCounts[full] || 0) + "</div></div>";
     });
-    rowsHtml += '<p class="foot-note" style="text-align:left">Patients = distinct patients per physio, all time, by most recent appointment (contact-linked only).</p>';
-    rowsHtml += '<p class="foot-note" style="text-align:left">Counts appointments by scheduled month and status — cancellations are counted in the month the appointment was due, while the monthly totals count them in the month they were cancelled.</p>';
+    if (!any) rowsHtml += '<div class="empty-note">No physios on record yet.</div>';
+    rowsHtml += '<p class="foot-note" style="text-align:left">Each physio&rsquo;s numbers count appointments by their date and status, so a cancellation sits in the month the appointment was due. The month boxes above count a cancellation in the month it was made &ndash; the two can differ slightly.</p>';
     physRows.innerHTML = rowsHtml;
     bindPhysioClicks(physRows);
   }
@@ -12519,9 +12636,102 @@ function toggleUserCard(card){
   var uid = card.getAttribute("data-user-id");
   if (uid) USER_EXPANDED[String(uid)] = open;
 }
+/* ---------- 23 Dec 2026 FX-179: Users & Access presentation helpers (display only; no server change) ---------- */
+var FX179_USER_Q = "", FX179_USER_ROLE = "all", FX179_USER_OPEN = null;
+function fx179UserKind(u){
+  var r = String((u && u.role) || "").toLowerCase();
+  if (r === "owner") return "owner";
+  if (r === "admin") return "admin";
+  return (u && u.practitioner_id != null) ? "physio" : "staff";
+}
+function fx179PhysioName(pid){
+  if (pid == null) return "";
+  var hit = null;
+  mergedPractitioners().forEach(function(p){ if (String(p.practitioner_id) === String(pid)) hit = p; });
+  return hit ? String(hit.name || "") : "Physio #" + pid;
+}
+function fx179RoleBadge(u){
+  var k = fx179UserKind(u);
+  if (k === "owner") return '<span class="fx179-role owner" title="Sees everything; the only person who can manage users">Owner</span>';
+  if (k === "admin") return '<span class="fx179-role admin" title="Front-desk work queue and the clinic pages ticked for them">Admin</span>' + (u.practitioner_id != null ? ' <span class="fx179-role physio sm" title="Also linked to a physio">+ Physio</span>' : '');
+  if (k === "physio") return '<span class="fx179-role physio" title="Sees their own appointments, patients and tasks">Physio</span>';
+  return '<span class="fx179-role staff" title="Sees only the pages ticked for them">Other staff</span>';
+}
+function fx179Initials(n){
+  var parts = String(n || "").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0] || "?").charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : "")).toUpperCase();
+}
+/* E-mail partly hidden in the table (first 2 letters of the name part + domain); the full address is in the side panel. */
+function fx179MaskEmail(em){
+  em = String(em || "");
+  var at = em.indexOf("@");
+  if (at < 1) return em ? em.slice(0, 2) + "\u2022\u2022\u2022" : "\u2014";
+  var local = em.slice(0, at);
+  return local.slice(0, Math.min(2, local.length)) + "\u2022\u2022\u2022" + em.slice(at);
+}
+/* Last sign-in: shown only when list_users sends it (last_sign_in_at); otherwise "—", never invented. */
+function fx179LastSignIn(u){
+  var has = u && (Object.prototype.hasOwnProperty.call(u, "last_sign_in_at") || Object.prototype.hasOwnProperty.call(u, "last_sign_in"));
+  var v = u ? (u.last_sign_in_at || u.last_sign_in || null) : null;
+  if (!has) return '<span class="fx179-muted" title="The server does not send this yet">\u2014</span>';
+  if (!v) return '<span class="fx179-muted">Never</span>';
+  var d = new Date(v); if (isNaN(d.getTime())) return '<span class="fx179-muted">\u2014</span>';
+  var full = d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+  return '<span title="' + esc(full) + ' (UK time)">' + esc(d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })) + '</span>';
+}
+function fx179UsersKpis(all){
+  var el = document.getElementById("usersKpis"); if (!el) return;
+  var act = 0, adm = 0, phy = 0, off = 0;
+  (all || []).forEach(function(u){
+    var av = (u.active != null ? u.active : (u.is_active != null ? u.is_active : true));
+    if (av !== false) act++; else off++;
+    if (fx179UserKind(u) === "admin") adm++;
+    if (u.practitioner_id != null) phy++;
+  });
+  function k(lab, v, sub, key){ return '<button type="button" class="kpi fx179-kpi kpi-link" data-fx179-ukpi="' + key + '"><div class="k-label">' + lab + '</div><div class="k-value num">' + fmtNum(v) + '</div><div class="k-sub">' + sub + '</div></button>'; }
+  el.innerHTML = k("People with a login", (all || []).length, "owner included", "all") + k("Active", act, off ? fmtNum(off) + " deactivated" : "nobody deactivated", "active") + k("Admins", adm, "front-desk team", "admin") + k("Linked to a physio", phy, "see their own My Work pages", "physio");
+  el.querySelectorAll("[data-fx179-ukpi]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var key = b.getAttribute("data-fx179-ukpi");
+      var rs = document.getElementById("usersRole");
+      if (key === "active"){ userStatusFilter = "active"; FX179_USER_ROLE = "all"; }
+      else { userStatusFilter = "all"; FX179_USER_ROLE = (key === "all" ? "all" : key); }
+      if (rs) rs.value = FX179_USER_ROLE;
+      if (lastUsersList) renderUsersList(lastUsersList);
+    });
+  });
+}
+function fx179ShowUserCard(wrap, idx){
+  var d = document.getElementById("userDrawer"); if (!d) return;
+  d.querySelectorAll(".user-card").forEach(function(c){ c.hidden = (c.getAttribute("data-user-idx") !== String(idx)); });
+  d.hidden = false;
+  var c = d.querySelector('.user-card[data-user-idx="' + idx + '"]');
+  var f = c && c.querySelector("select, button"); if (f && f.focus) try { f.focus({ preventScroll: true }); } catch(_){}
+}
+(function(){
+  var qs = document.getElementById("usersSearch"), rs = document.getElementById("usersRole"), t = null;
+  if (qs) qs.addEventListener("input", function(){ if (t) clearTimeout(t); t = setTimeout(function(){ FX179_USER_Q = qs.value || ""; if (lastUsersList) renderUsersList(lastUsersList); }, 120); });
+  if (rs) rs.addEventListener("change", function(){ FX179_USER_ROLE = rs.value || "all"; if (lastUsersList) renderUsersList(lastUsersList); });
+  var inv = document.getElementById("inviteDrawer"), openBtn = document.getElementById("fx179InviteOpen");
+  function closeInvite(){ if (inv) inv.hidden = true; }
+  if (openBtn && inv) openBtn.addEventListener("click", function(){ inv.hidden = false; var em = document.getElementById("inviteEmail"); if (em) try { em.focus({ preventScroll: true }); } catch(_){} });
+  if (inv) inv.querySelectorAll("[data-fx179-close]").forEach(function(x){ x.addEventListener("click", closeInvite); });
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    closeInvite();
+    var ud = document.getElementById("userDrawer"); if (ud && !ud.hidden){ ud.hidden = true; FX179_USER_OPEN = null; }
+  });
+  /* Live validation hints in the invite form (the submit handler below checks the same rules before calling invite). */
+  var em = document.getElementById("inviteEmail"), nm = document.getElementById("inviteName");
+  function hint(input, id, msg){ var h = document.getElementById(id); if (h) h.textContent = msg; if (input) input.setAttribute("aria-invalid", msg ? "true" : "false"); }
+  if (em) em.addEventListener("blur", function(){ var v = em.value.trim(); hint(em, "inviteEmailHint", v && !fx179EmailOk(v) ? "This does not look like an e-mail address." : ""); });
+  if (nm) nm.addEventListener("blur", function(){ var v = nm.value.trim(); hint(nm, "inviteNameHint", v && v.length < 2 ? "Use at least 2 letters." : ""); });
+})();
+function fx179EmailOk(v){ return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(String(v || "").trim()); }
+window.fx179EmailOk = fx179EmailOk;
 function renderUsersList(users){
   var wrap = document.getElementById("usersList"); if (!wrap) return;
-  if (!users.length){ wrap.innerHTML = '<div class="empty-note">No users yet.</div>'; return; }
+  if (!users.length){ wrap.innerHTML = '<div class="fx179-empty"><b>No users yet.</b><br>Use <b>+ Invite a user</b> to give someone a login.</div>'; fx179UsersKpis([]); return; }
   /* Date filter: the global date pills filter STAFF cards by their
      added-on date (admin_users.created_at, Europe/London date). The
      owner card always shows. inRange/rangeBounds/rangeText/fmtISO are
@@ -12569,8 +12779,20 @@ function renderUsersList(users){
   }
   /* Owner pinned first (1 Dec 2026) — Stuart's card is always the
      first card in the list, whatever order list_users returned. */
+  /* 23 Dec 2026 FX-179: search (name / e-mail) + role filter (Owner / Admin / Physio / Other staff), on top of the
+     date + status filters above. The role shown is derived exactly from the existing fields: role owner / admin,
+     else "Physio" when a physio is linked (practitioner_id), else "Other staff". */
+  var fx179All = users.slice();
+  var fx179Q = String(FX179_USER_Q || "").trim().toLowerCase();
+  users = users.filter(function(u){
+    if (FX179_USER_ROLE !== "all" && fx179UserKind(u) !== FX179_USER_ROLE) return false;
+    if (!fx179Q) return true;
+    return String(u.display_name || u.name || "").toLowerCase().indexOf(fx179Q) !== -1 || String(u.email || "").toLowerCase().indexOf(fx179Q) !== -1;
+  });
+  if (!emptyHtml && !users.length && fx179All.length) emptyHtml = '<div class="fx179-empty"><b>No user matches these filters.</b><br>Clear the search or pick another role / status.</div>';
   users.sort(function(a, b){ return (a.role === "owner" ? 0 : 1) - (b.role === "owner" ? 0 : 1); });
-  wrap.innerHTML = '<div class="toolbar"><div class="pills" id="userStatusPills"></div></div>' + noteHtml + emptyHtml + users.map(function(u, idx){
+  var fx179Rows = [];
+  var fx179Cards = users.map(function(u, idx){
     var uid = u.id || u.user_id || "";
     var isOwner = (u.role === "owner");
     var activeVal = (u.active != null ? u.active : (u.is_active != null ? u.is_active : true));
@@ -12586,47 +12808,48 @@ function renderUsersList(users){
        the row was unticked). */
     var isAdmin = (u.role === "admin");
     if (isAdmin) allowed.add("admin-today"); else allowed.delete("admin-today");
-    /* Global Patients / Progress are owner-only (30 Nov 2026) — the
-       admin has no patients: never show them on a staff card, even if
-       a stale row still allows them (canAccessPage blocks them
-       anyway), and Save can never re-grant them from here. Overview
-       leaves the card the same way (2 Dec 2026): it is not grantable,
-       every user gets their own role-scoped Overview automatically —
-       so it is never a tick and never counts in "Can see N of M". */
+    /* Global Patients / Progress are owner-only (30 Nov 2026); Overview is not grantable (2 Dec 2026). */
     if (!isOwner){ allowed.delete("patients"); allowed.delete("progress"); allowed.delete("overview"); }
-    /* My Work ticks are derived from the physio link, never from stored
-       ticks — a user with My pages ticked but no physio linked renders
-       them unchecked, and the next Save pages stores the corrected set. */
+    /* My Work ticks are derived from the physio link, never from stored ticks. */
     if (!isOwner){
       MY_PAGE_KEYS.forEach(function(k){ if (u.practitioner_id != null) allowed.add(k); else allowed.delete(k); });
     }
     var name = esc(u.display_name || u.name || u.email || "User");
     var email = esc(u.email || "—"); /* list_users returns the Auth email; "—" when it is null, never invented */
-    var roleTag = isOwner ? '<span class="tag green">Owner</span>' : (isAdmin ? '<span class="tag blue">Admin</span>' : '<span class="tag blue">User</span>');
-    var statusTag = isActive ? '<span class="tag green">Active</span>' : '<span class="tag red">Inactive</span>';
+    var kind = fx179UserKind(u);
+    var roleTag = fx179RoleBadge(u);
+    var statusTag = isActive ? '<span class="fx179-status on">Active</span>' : '<span class="fx179-status off">Inactive</span>';
     var addedISO = londonISO(u.created_at || "");
     var addedLine = addedISO ? '<div class="uc-added">Added on ' + esc(fmtISO(addedISO)) + '</div>' : "";
-    var head = '<div class="user-card-head"><div class="uc-main"><div class="uc-name">' + name + '</div><div class="uc-email">' + email + '</div>' + addedLine + '</div>' + roleTag + " " + statusTag + '</div>';
+    var physioName = fx179PhysioName(u.practitioner_id);
+    var grantableN = GRANTABLE_PAGE_KEYS.length - 2 - (isAdmin ? 0 : 1);
+    var pagesTxt = isOwner ? "All pages" : (allowed.size + " of " + grantableN + " pages");
+    fx179Rows.push('<button type="button" class="fx179-urow' + (isActive ? '' : ' inactive') + '" data-user-open="' + idx + '" aria-haspopup="dialog" title="Open ' + name + '">'
+      + '<span class="fx179-uname"><span class="fx179-av" aria-hidden="true">' + esc(fx179Initials(u.display_name || u.name || u.email || "?")) + '</span><span><b>' + name + '</b>' + (addedISO ? '<small>Added ' + esc(fmtISO(addedISO)) + '</small>' : '') + '</span></span>'
+      + '<span class="fx179-uemail" data-label="E-mail">' + esc(fx179MaskEmail(u.email)) + '</span>'
+      + '<span data-label="Role">' + roleTag + '</span>'
+      + '<span data-label="Physio">' + (physioName ? esc(physioName) : '<span class="fx179-muted">—</span>') + '</span>'
+      + '<span data-label="Status">' + statusTag + '</span>'
+      + '<span data-label="Last sign-in">' + fx179LastSignIn(u) + '</span>'
+      + '<span data-label="Pages" class="fx179-muted">' + esc(pagesTxt) + '</span>'
+      + '<span class="fx179-chev" aria-hidden="true">›</span></button>');
+    var head = '<div class="user-card-head"><span class="fx179-av lg" aria-hidden="true">' + esc(fx179Initials(u.display_name || u.name || u.email || "?")) + '</span><div class="uc-main"><div class="uc-name">' + name + '</div><div class="uc-email">' + email + '</div>' + addedLine + '<div class="uc-added">Last sign-in: ' + fx179LastSignIn(u) + '</div></div>' + roleTag + " " + statusTag + '</div>';
+    var open = (FX179_USER_OPEN != null && String(FX179_USER_OPEN) === String(uid));
     if (isOwner){
-      /* Owner card is a summary only — no tick grid. The full, locked
-         grid looked exactly like the editor for the user below it,
-         which is what made page editing look broken. The count is
-         DERIVED from canAccessPage (30 Nov 2026), never hardcoded:
-         the owner sees every page except Admin Today (the admin's
-         work queue) and My Appointments / My Patients (Stuart takes
-         no appointments, so they do not apply to the owner) — Team
-         Tasks counts for the owner. */
+      /* Owner card is a summary only — no tick grid (sees every page except Admin Today / My Appointments / My Patients). */
       var ownerSeen = ALL_PAGE_KEYS.filter(function(k){ return canAccessPage(k); });
-      var ownerMissed = ALL_PAGE_KEYS.filter(function(k){ return !canAccessPage(k); }).map(function(k){ var d = null; PAGE_DEFS.forEach(function(p){ if (p.key === k) d = p; }); return d ? d.label : k; });
-      return '<div class="user-card owner-card" data-user-idx="' + idx + '" data-user-id="' + esc(String(uid)) + '" data-user-state="' + (isActive ? "1" : "0") + '">'
+      return '<div class="user-card owner-card" data-user-idx="' + idx + '" data-user-id="' + esc(String(uid)) + '" data-user-state="' + (isActive ? "1" : "0") + '"' + (open ? '' : ' hidden') + '>'
         + head
+        + '<p class="uc-pages-line">The owner always sees every page (' + ownerSeen.length + ' pages) and is the only person who can use Users &amp; Access. The owner cannot be edited or deactivated here.</p>'
         + '</div>';
     }
     var actions = '<div class="user-actions">'
       + '<button class="btn small primary" type="button" data-user-save="' + idx + '">Save pages</button>'
+      + '<span class="spacer" style="flex:1"></span>'
       + '<button class="btn small" type="button" data-user-active="' + idx + '">' + (isActive ? "Deactivate" : "Reactivate") + '</button>'
       + '<button class="btn small danger" type="button" data-user-delete="' + idx + '">Delete</button>'
-      + '</div>';
+      + '</div>'
+      + '<p class="fx179-confirm-note" data-fx179-confirm hidden></p>';
     var tools = '<div class="page-tools"><span class="pt-label">Pages:</span>'
       + '<button class="btn small" type="button" data-pages-all="' + idx + '">Tick all</button>'
       + '<button class="btn small" type="button" data-pages-none="' + idx + '">Clear all</button>'
@@ -12639,33 +12862,27 @@ function renderUsersList(users){
     var physioRow = '<div class="field" style="margin:12px 0 4px"><label>Physio linked to this account</label>'
       + '<select class="physio-select" data-user-physio="' + idx + '" aria-label="Physio for this user"><option value="">— None —</option>' + practitionerOptions(u.practitioner_id) + '</select>'
       + '<p class="uc-physio-note" data-user-physio-note>' + physioNote + '</p></div>';
-    /* Admin Today is not grantable to non-admins (role-gated), so it
-       does not count in their denominator; for an admin it does. */
-    /* Patients + Progress leave every staff denominator too (they are
-       owner-only, like AI and Team Tasks) — Admin Today still counts
-       for an admin only. Overview left every denominator as well
-       (2 Dec 2026): it is not grantable, every user gets their own
-       automatically — GRANTABLE_PAGE_KEYS already excludes it. */
-    var grantableN = GRANTABLE_PAGE_KEYS.length - 2 - (isAdmin ? 0 : 1);
-    /* Collapsed by default (1 Dec 2026): the row shows ONLY name +
-       role + email; the full card lives in the body, hidden until the
-       row is clicked. Expansion is remembered in USER_EXPANDED (keyed
-       by user id) so a pill re-filter does not collapse it again. */
-    var expanded = !!(USER_EXPANDED && USER_EXPANDED[String(uid)]);
-    var rowTag = isAdmin ? '<span class="tag blue">Admin</span>' : '<span class="tag blue">User</span>';
-    return '<div class="user-card" data-user-idx="' + idx + '" data-user-id="' + esc(String(uid)) + '" data-user-state="' + (isActive ? "1" : "0") + '">'
-      + '<button class="user-card-toggle" type="button" data-user-toggle="' + idx + '" aria-expanded="' + (expanded ? "true" : "false") + '"><span class="uc-name">' + name + '</span>' + rowTag + '<span class="uc-email">' + email + '</span><span class="uc-toggle-chev">' + (expanded ? "▾" : "▸") + '</span></button>'
-      + '<div class="user-card-body"' + (expanded ? "" : " hidden") + '>'
+    return '<div class="user-card" data-user-idx="' + idx + '" data-user-id="' + esc(String(uid)) + '" data-user-state="' + (isActive ? "1" : "0") + '"' + (open ? '' : ' hidden') + '>'
+      + '<div class="user-card-body">'
       + head
-      + '<p class="uc-pages-line">Currently can see ' + allowed.size + ' of ' + grantableN + ' pages. Untick a page to remove access, then Save pages.</p>'
       + physioRow
+      + '<h4 class="fx179-h4">Pages this user can see</h4>'
+      + '<p class="uc-pages-line">Currently can see ' + allowed.size + ' of ' + grantableN + ' pages. Untick a page to remove access, then Save pages.</p>'
       + '<div class="page-checks">' + pageChecksHTML("user-page-" + idx, allowed, false, isAdmin ? ["ai", "team-tasks", "patients", "progress", "overview"] : ["ai", "admin-today", "team-tasks", "patients", "progress", "overview"], MY_PAGE_KEYS) + '</div>'
       + tools
+      + '<h4 class="fx179-h4">Account</h4>'
       + actions
       + '<p class="users-err" data-user-err role="alert"></p>'
       + '</div>'
       + '</div>';
-  }).join("");
+  });
+  var anyOpen = FX179_USER_OPEN != null && users.some(function(u){ return String(u.id || u.user_id || "") === String(FX179_USER_OPEN); });
+  wrap.innerHTML = noteHtml
+    + (users.length ? '<div class="fx179-utable" role="list"><div class="fx179-uhead" aria-hidden="true"><span>Name</span><span>E-mail</span><span>Role</span><span>Linked physio</span><span>Status</span><span>Last sign-in</span><span>Pages</span><span></span></div>' + fx179Rows.join("") + '</div>' : "")
+    + emptyHtml
+    + '<div class="fx179-drawer" id="userDrawer"' + (anyOpen ? '' : ' hidden') + '><div class="fx179-drawer-scrim" data-fx179-close></div><aside class="fx179-drawer-panel" role="dialog" aria-modal="true" aria-label="Edit user"><div class="fx179-drawer-head"><h3>Edit user</h3><button class="btn small" type="button" data-fx179-close>Close</button></div>'
+    + fx179Cards.join("") + '</aside></div>';
+  fx179UsersKpis(fx179All);
   renderStatusPills("userStatusPills", [
     {key:"all", label:"All"}, {key:"active", label:"Active"}, {key:"inactive", label:"Inactive"}
   ], stCounts, userStatusFilter, function(k){ userStatusFilter = k; renderUsersList(lastUsersList); });
@@ -12683,12 +12900,22 @@ function renderUsersList(users){
       var uid = u.id || u.user_id;
       var errEl = card.querySelector("[data-user-err]"); if (errEl) errEl.textContent = "";
       var isDelete = btn.hasAttribute("data-user-delete");
+      /* 23 Dec 2026 FX-179: the first tap also explains what will happen (same two-tap confirm, same calls). */
+      var cNote = card.querySelector("[data-fx179-confirm]");
       if (!btn.classList.contains("confirm")){
         btn.classList.add("confirm");
         btn.textContent = isDelete ? "Tap again to confirm delete (permanent)" : "Tap again to confirm";
-        setTimeout(function(){ if (btn.isConnected && btn.classList.contains("confirm")){ btn.classList.remove("confirm"); btn.textContent = isDelete ? "Delete" : ((card.getAttribute("data-user-state") === "1") ? "Deactivate" : "Reactivate"); } }, 5000);
+        if (cNote){
+          var who = (u.display_name || u.name || u.email || "this user");
+          cNote.textContent = isDelete ? "Delete " + who + "? Their login is removed for good and cannot be undone. Tap the red button again within 5 seconds to confirm."
+            : ((card.getAttribute("data-user-state") === "1") ? "Deactivate " + who + "? They can no longer open the dashboard until you reactivate them. Nothing else is deleted. Tap again within 5 seconds to confirm."
+            : "Reactivate " + who + "? They can sign in again with their existing pages. Tap again within 5 seconds to confirm.");
+          cNote.hidden = false;
+        }
+        setTimeout(function(){ if (btn.isConnected && btn.classList.contains("confirm")){ btn.classList.remove("confirm"); btn.textContent = isDelete ? "Delete" : ((card.getAttribute("data-user-state") === "1") ? "Deactivate" : "Reactivate"); if (cNote) cNote.hidden = true; } }, 5000);
         return;
       }
+      if (cNote) cNote.hidden = true;
       btn.disabled = true; btn.textContent = "Working…";
       var call = isDelete
         ? adminFn({ action: "delete_user", user_id: uid })
@@ -12767,18 +12994,21 @@ function renderUsersList(users){
       });
     });
   });
-  /* Expand/collapse toggle per staff card (1 Dec 2026) — bound per
-     render like the other card buttons. */
-  wrap.querySelectorAll("[data-user-toggle]").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      var card = btn.closest(".user-card"); if (!card) return;
-      toggleUserCard(card);
+  /* 23 Dec 2026 FX-179: a row opens that user's card in the side panel (replaces the 1 Dec expand toggle). */
+  wrap.querySelectorAll("[data-user-open]").forEach(function(row){
+    row.addEventListener("click", function(){
+      var u = users[parseInt(row.getAttribute("data-user-open"), 10)]; if (!u) return;
+      FX179_USER_OPEN = String(u.id || u.user_id || "");
+      fx179ShowUserCard(wrap, row.getAttribute("data-user-open"));
     });
+  });
+  wrap.querySelectorAll("#userDrawer [data-fx179-close]").forEach(function(x){
+    x.addEventListener("click", function(){ FX179_USER_OPEN = null; var d = document.getElementById("userDrawer"); if (d) d.hidden = true; });
   });
 }
 function loadUsersList(){
   var err = document.getElementById("usersErr"); if (err) err.textContent = "";
-  var wrap = document.getElementById("usersList"); if (wrap && !usersLoadedOnce) wrap.innerHTML = '<div class="empty-note">Loading users…</div>';
+  var wrap = document.getElementById("usersList"); if (wrap && !usersLoadedOnce) wrap.innerHTML = '<div class="fx179-skel" aria-label="Loading users"><i></i><i></i><i></i><i></i></div>'; /* 23 Dec 2026 FX-179: skeleton */
   adminFn({ action: "list_users" }).then(function(data){
     var users = data.users || data.data || (Array.isArray(data) ? data : []);
     usersLoadedOnce = true;
@@ -12795,7 +13025,7 @@ function loadUsersList(){
     }).catch(function(){ done(); });
   }).catch(function(e){
     if (err) err.textContent = (e && e.message) || "Could not load users — try again.";
-    if (wrap) wrap.innerHTML = '<div class="empty-note">Could not load users.</div>';
+    if (wrap) wrap.innerHTML = '<div class="fx179-empty"><b>Could not load users.</b><br>Check your connection, then press <b>Refresh</b>. If it keeps failing, sign out and in again.</div>'; /* 23 Dec 2026 FX-179 */
   });
 }
 /* Global bridge so the date pills (first script, applyDateFilter) can
@@ -12824,7 +13054,9 @@ if (inviteForm) inviteForm.addEventListener("submit", function(e){
      disagree for a brand-new user. */
   if (pages.indexOf("overview") === -1) pages.push("overview");
   if (!email){ err.textContent = "Enter the user's email."; return; }
+  if (!fx179EmailOk(email)){ err.textContent = "That e-mail address does not look right – check it and try again."; return; } /* 23 Dec 2026 FX-179: client-side check only */
   if (!name){ err.textContent = "Enter the user's display name."; return; }
+  if (name.length < 2){ err.textContent = "The display name needs at least 2 letters."; return; } /* 23 Dec 2026 FX-179 */
   var type = inviteUserType();
   var physioId = null;
   if (type === "physio" || type === "admin"){
@@ -13196,9 +13428,9 @@ window.applyLiveData = applyLiveData;
     rows.forEach(function(r){ h += '<tr>' + cols.map(function(c){ return '<td>' + fmt(c, r[c]) + '</td>'; }).join("") + '</tr>'; });
     return h + '</tbody></table></div>';
   }
-  function kpis(row, cols){
+  function kpis(row, cols, labels){
     if (!row) return '<div class="mx-note">No data yet.</div>';
-    return '<div class="kpis">' + cols.map(function(c){ return '<div class="kpi"><div class="k-label">' + e(label(c)) + '</div><div class="k-value num">' + fmt(c, row[c]) + '</div></div>'; }).join("") + '</div>';
+    return '<div class="kpis">' + cols.map(function(c){ return '<div class="kpi"><div class="k-label">' + e((labels && labels[c]) || label(c)) + '</div><div class="k-value num">' + fmt(c, row[c]) + '</div></div>'; }).join("") + '</div>';
   }
   function panel(id, title, sub, inner){
     return '<div class="panel" id="' + id + '" style="margin-bottom:22px"><div class="panel-head"><h3>' + e(title) + '</h3><span class="cell-sub">' + e(sub || "") + '</span></div>' + inner + '</div>';
@@ -13276,11 +13508,11 @@ window.applyLiveData = applyLiveData;
       { id:"mxTouch", title:"Follow-up progress per patient", view:"vw_patient_touchpoints", cols:["first_name","last_name","sequence_name","status","current_stage","touchpoints_sent","touchpoints","reply_reason","updated_at"], order:"updated_at", limit:100 }
     ],
     "progress": [
-      { id:"mxJourney", title:"Patient journey counts", sub:"all time, last 30 days, previous 30 days", cols:["label","category","all_time_count","current_30d_count","previous_30d_count","last_event_at"], limit:100, mgr:true, compute: computeJourney }, /* 23 Dec 2026 FX-164: moved here from Enquiries & Leads */
-      { id:"mxPkgHealth", title:"Package data check", view:"vw_package_pipeline_health", kind:"kpi", cols:["last_inventory","inventory_stale","uncaptured_sales","blank_sellers","any_problem"], mgr:true },
-      { id:"mxPackages", title:"Packages and visits left", view:"dashboard_packages", cols:["patient_name","package_name","price","visits","visits_left","balance","start_date","stop_date","derived_physio_name"], limit:400, mgr:true },
-      { id:"mxCoverage", title:"Package or pay-as-you-go", view:"dashboard_patient_coverage", cols:["patient_name","coverage_status","active_package_count","total_visits_left","total_balance_owed"], limit:400, mgr:true },
-      { id:"mxPkgSales", title:"Package sales", view:"dashboard_package_sales", cols:["sale_date","patient_name","package_name","price","visits","selling_physio","attribution_status"], order:"sale_date", limit:200, mgr:true }
+      { id:"mxJourney", title:"Patient journey counts", sub:"all time, last 30 days, previous 30 days", cols:["label","category","all_time_count","current_30d_count","previous_30d_count","last_event_at"], labels:{ label:"Step", category:"Group", all_time_count:"All time", current_30d_count:"Last 30 days", previous_30d_count:"30 days before", last_event_at:"Last time it happened" }, emptyNote:"No data yet – counts appear once tracked steps (enquiries, bookings, deposits…) are recorded.", limit:100, mgr:true, compute: computeJourney }, /* 23 Dec 2026 FX-179: readable column names */ /* 23 Dec 2026 FX-164: moved here from Enquiries & Leads */
+      { id:"mxPkgHealth", title:"Package data check", sub:"is the PracticeHub package feed fresh and complete?", view:"vw_package_pipeline_health", kind:"kpi", cols:["last_inventory","inventory_stale","uncaptured_sales","blank_sellers","any_problem"], labels:{ last_inventory:"Last package import", inventory_stale:"Import overdue?", uncaptured_sales:"Sales not captured", blank_sellers:"Sales with no seller", any_problem:"Needs a look?" }, mgr:true }, /* 23 Dec 2026 FX-179: labels */
+      { id:"mxPackages", title:"Packages and visits left", sub:"every package a patient holds", view:"dashboard_packages", cols:["patient_name","package_name","price","visits","visits_left","balance","start_date","stop_date","derived_physio_name"], labels:{ patient_name:"Patient", package_name:"Package", visits:"Visits in package", visits_left:"Visits left", balance:"Balance owed", start_date:"Starts", stop_date:"Ends", derived_physio_name:"Physio" }, emptyNote:"No data yet – appears once PracticeHub packages are imported.", limit:400, mgr:true }, /* 23 Dec 2026 FX-179: labels */
+      { id:"mxCoverage", title:"Package or pay-as-you-go", sub:"per patient", view:"dashboard_patient_coverage", cols:["patient_name","coverage_status","active_package_count","total_visits_left","total_balance_owed"], labels:{ patient_name:"Patient", coverage_status:"Paying by", active_package_count:"Active packages", total_visits_left:"Visits left", total_balance_owed:"Balance owed" }, emptyNote:"No data yet – appears once PracticeHub patients are imported.", limit:400, mgr:true }, /* 23 Dec 2026 FX-179: labels */
+      { id:"mxPkgSales", title:"Package sales", sub:"latest 200, newest first", view:"dashboard_package_sales", cols:["sale_date","patient_name","package_name","price","visits","selling_physio","attribution_status"], labels:{ sale_date:"Sold on", patient_name:"Patient", package_name:"Package", visits:"Visits", selling_physio:"Sold by", attribution_status:"Seller check" }, emptyNote:"No data yet – appears once PracticeHub package sales are imported.", order:"sale_date", limit:200, mgr:true } /* 23 Dec 2026 FX-179: labels */
     ],
     "payments": [
       { id:"mxDepPending", title:"Patients with deposits pending", view:"vw_patient_activity", select:"first_name,last_name,deposits_pending,deposits_paid,latest_deposit_status,last_journey_at", gt:["deposits_pending",0], order:"last_journey_at", limit:100, cols:["first_name","last_name","deposits_pending","deposits_paid","latest_deposit_status","last_journey_at"], mgr:true }
@@ -13413,7 +13645,11 @@ window.applyLiveData = applyLiveData;
 
   /* 23 Dec 2026 CL-147: the attendance table also on Progress – the Owner Overview "Attended appointments" box links there. */
   (function(){ var a = (CFG.patients || []).filter(function(c){ return c.id === "mxAttend"; })[0];
-    if (a) { CFG.progress = CFG.progress || []; CFG.progress.unshift(Object.assign({}, a, { id: "mxAttendProg" })); } })();
+    if (a) { CFG.progress = CFG.progress || []; CFG.progress.unshift(Object.assign({}, a, { id: "mxAttendProg",
+      /* 23 Dec 2026 FX-179: plain-English title + column names on Progress */
+      title: "Attendance per patient", sub: "every PracticeHub patient with appointments · all time",
+      labels: { patient:"Patient", attended:"Attended", no_shows:"No-shows", cancelled:"Cancelled", upcoming:"Booked ahead", last_visit:"Last visit", next_appointment:"Next appointment", main_physio:"Main physio" },
+      emptyNote: "No data yet – appears once PracticeHub appointments are synced." })); } })();
   function load(page){
     var list = CFG[page], sb = client();
     if (!list || !sb) return;
@@ -13424,7 +13660,11 @@ window.applyLiveData = applyLiveData;
     if (loaded[page] && (Date.now() - loaded[page]) < 60000) return;
     loaded[page] = Date.now();
     var items = list.filter(function(c){ return !c.mgr || isMgr(); });
-    wrap.innerHTML = items.map(function(c){ return panel(c.id, c.title, c.sub, '<div class="mx-note">Loading…</div>'); }).join("");
+    wrap.innerHTML = items.map(function(c){ return panel(c.id, c.title, c.sub, '<div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div>'); }).join(""); /* 23 Dec 2026 FX-179: skeleton instead of "Loading…" */
+    /* 23 Dec 2026 FX-179: a page can place a panel with a slot element id="mxslot-<panel id>" (Progress uses this to
+       order and fold the panels). Panels without a slot stay in the wrap at the end of the page, exactly as before. */
+    items.forEach(function(c){ var slot = document.getElementById("mxslot-" + c.id), pel = document.getElementById(c.id); if (slot && pel) { slot.innerHTML = ""; slot.appendChild(pel); } });
+    if (typeof window.fx179AfterMx === "function") { try { window.fx179AfterMx(page, null, null); } catch(_) {} }
     items.forEach(function(c){
       function render(res){
         var el = document.getElementById(c.id); if (!el) return;
@@ -13434,7 +13674,7 @@ window.applyLiveData = applyLiveData;
         else {
           rows = res.data || [];
           if (c.transform) rows = c.transform(rows);
-          body = c.kind === "kpi" ? kpis(rows[0], c.cols) : table(rows, c.cols, c.labels);
+          body = c.kind === "kpi" ? kpis(rows[0], c.cols, c.labels) : (!rows.length && c.emptyNote ? '<div class="mx-note">' + e(c.emptyNote) + '</div>' : table(rows, c.cols, c.labels)); /* 23 Dec 2026 FX-179: labels on KPI panels + "appears when" empty notes */
           if (!c.transform && !c.all && rows.length >= (c.limit || 200)) body += '<div class="mx-note mx-more">Showing the latest ' + rows.length + '.</div>';
         }
         /* 23 Dec 2026 CL-147: optional name search over the loaded rows (c.search = the column to match) */
@@ -13451,6 +13691,7 @@ window.applyLiveData = applyLiveData;
             if (cnt) cnt.textContent = (q ? shown.length + " of " : "") + rows.length + " patients";
           });
         }
+        if (typeof window.fx179AfterMx === "function") { try { window.fx179AfterMx(page, c, res.error ? null : rows); } catch(_) {} } /* 23 Dec 2026 FX-179: fold counts */
       }
       if (typeof c.compute === "function") {
         Promise.resolve().then(function(){ return c.compute(sb); }).then(function(rows){ render({ data: rows || [] }); }).catch(function(){ render({ error: true }); });
@@ -14202,6 +14443,443 @@ window.applyLiveData = applyLiveData;
   }
 
   window.fmAssign = { groupStaff:groupStaff, pickerHTML:pickerHTML, buildInsert:buildInsert, friendlyError:friendlyError, canAssignItem:canAssignItem, confirmHTML:confirmHTML, outcomeConfirmHTML:outcomeConfirmHTML, myAssignedHTML:myAssignedHTML };
+})();
+</script>
+<!-- ===== 23 Dec 2026 FX-179: Progress clarity, Waiting list page, Users & Access redesign (styles + Waiting list script) ===== -->
+<style>
+/* shared: notes, section heads, period chips, folds */
+.fx179-note{background:var(--surface-3);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:var(--radius-s);padding:12px 16px;font-size:13.5px;color:var(--ink-2);margin:0 0 18px;line-height:1.55}
+.fx179-note .tag{vertical-align:baseline}
+.fx179-sec{margin-bottom:22px;animation:fade .25s ease}
+.fx179-sec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:12px}
+.fx179-sec-head h3{margin:0 0 4px;font-size:19px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fx179-what{margin:0;font-size:13px;color:var(--muted);max-width:760px}
+.fx179-period{flex:none;font-size:11.5px;font-weight:800;letter-spacing:.4px;color:var(--teal-ink);background:var(--teal-soft);border-radius:99px;padding:4px 10px;white-space:nowrap}
+.fx179-lbl{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.fx179-group{font-size:18px;margin:30px 0 12px;color:var(--ink);display:flex;align-items:center;gap:12px}
+.fx179-group::after{content:"";flex:1;height:1px;background:var(--line-strong)}
+.fx179-group[hidden]{display:none}
+.fx179-def{cursor:help;text-decoration:underline dotted var(--line-strong);text-underline-offset:3px}
+.fx179-dim{opacity:.62}
+.fx179-muted{color:var(--muted)}
+.fx179-count{font-size:12.5px;color:var(--muted);margin:-4px 0 8px;min-height:18px}
+.fx179-empty{padding:30px 16px;text-align:center;color:var(--ink-2);font-size:14px;line-height:1.6;border:1px dashed var(--line-strong);border-radius:var(--radius-s);background:var(--surface-3)}
+.fx179-fold{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+.fx179-fold > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto 18px;gap:4px 14px;align-items:center;padding:14px 18px;transition:background .15s ease}
+.fx179-fold > summary::-webkit-details-marker{display:none}
+.fx179-fold > summary::after{content:"\203A";font-size:22px;line-height:1;color:var(--muted);transition:transform .2s ease;text-align:center}
+.fx179-fold[open] > summary::after{transform:rotate(90deg)}
+.fx179-fold > summary:hover{background:var(--surface-3)}
+.fx179-fold > summary:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.fx179-fold-t{font-family:"Fraunces",Georgia,serif;font-size:17px;font-weight:600}
+.fx179-fold-d{font-size:13px;color:var(--muted)}
+.fx179-fold-n{font-size:12px;font-weight:800;color:var(--ink-2);background:var(--surface-2);border-radius:99px;padding:3px 10px;white-space:nowrap}
+.fx179-fold-n:empty{display:none}
+.fx179-fold .fx179-slot{padding:0 18px 14px}
+.fx179-fold .fx179-slot .panel{box-shadow:none;border:0;padding:4px 0 0;margin:0 !important}
+.fx179-fold .fx179-slot .panel-head{display:none}
+.fx179-slot > .panel{animation:fade .25s ease}
+@media (max-width:760px){.fx179-fold > summary{grid-template-columns:1fr 18px}.fx179-fold-d,.fx179-fold-n{grid-column:1}.fx179-sec-head{flex-direction:column}}
+/* skeletons */
+.fx179-skel{display:grid;gap:10px;padding:8px 0}
+.fx179-skel i,.fx179-skel-kpi i,.fx179-skel-line{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--surface-2) 0%,var(--surface-3) 50%,var(--surface-2) 100%);background-size:200% 100%;animation:fx179Shim 1.3s ease-in-out infinite}
+.fx179-skel i:nth-child(2){width:86%}.fx179-skel i:nth-child(3){width:72%}.fx179-skel i:nth-child(4){width:80%}
+.fx179-skel-kpi{min-height:104px;display:grid;align-content:start;gap:12px}
+.fx179-skel-kpi i:first-child{width:55%;height:11px}.fx179-skel-kpi i:last-child{width:40%;height:30px}
+.fx179-skel-line{width:60%;display:inline-block}
+@keyframes fx179Shim{0%{background-position:100% 0}100%{background-position:-100% 0}}
+/* feedback: hover lift + press */
+.fx179-kpi{transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.fx179-kpi:hover{transform:translateY(-2px);border-color:var(--line-strong)}
+.fx179-kpi.good .k-value{color:#3E7C59}.fx179-kpi.warn .k-value{color:var(--amber)}
+:root[data-theme="dark"] .fx179-kpi.good .k-value{color:#8FC2A0}
+button.kpi.fx179-kpi{font:inherit;text-align:left;color:var(--ink);width:100%}
+button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:2px}
+#page-progress .btn:active,#page-progress .pill:active,#page-waiting-list .btn:active,#page-waiting-list .pill:active,#page-users .btn:active,#page-users .pill:active,.fx179-kpi:active,.fx179-urow:active,.wl-row:active,.fx179-mrow:active{transform:scale(.985)}
+.fx179-mrow{transition:background .15s ease}
+.fx179-mrow.sel{background:var(--teal-soft) !important;box-shadow:inset 3px 0 0 var(--teal-deep)}
+.fx179-mrow:focus-visible,.wl-row:focus-visible,.fx179-urow:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.fx179-hrow{transition:background .15s ease}.fx179-hrow:hover{background:var(--surface-3)}
+.fx179-axis{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:6px;margin-top:4px}
+.fx179-grow{transform-origin:left center;animation:ovGrow .5s ease-out}
+.fx179-flat{box-shadow:none;border:0;padding:0;background:transparent}
+.fx179-kpis{margin-bottom:18px}
+@media (max-width:1100px){#progKpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){#progKpis,#wlKpis,#usersKpis{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){.fx179-skel i,.fx179-skel-kpi i,.fx179-skel-line,.fx179-grow,.fx179-sec,.fx179-slot > .panel{animation:none}.fx179-kpi:hover{transform:none}}
+/* drawer (side panel) */
+.fx179-drawer{position:fixed;inset:0;z-index:120;display:flex;justify-content:flex-end}
+.fx179-drawer[hidden]{display:none}
+.fx179-drawer-scrim{position:absolute;inset:0;background:rgba(20,18,15,.38);animation:fx179FadeIn .2s ease}
+.fx179-drawer-panel{position:relative;width:min(560px,100vw);height:100%;overflow-y:auto;background:var(--surface);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(0,0,0,.18);padding:20px 22px 28px;animation:fx179Slide .22s ease-out}
+.fx179-drawer-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;position:sticky;top:-20px;background:var(--surface);padding:6px 0 10px;z-index:2;border-bottom:1px solid var(--line)}
+.fx179-drawer-head h3{font-size:20px;margin:0}
+@keyframes fx179Slide{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fx179FadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.fx179-drawer-panel,.fx179-drawer-scrim{animation:none}}
+/* users table */
+.fx179-head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fx179-filters{gap:10px}
+.fx179-filters input[type="search"]{min-width:220px;font-weight:500}
+.fx179-utable{border:1px solid var(--line);border-radius:var(--radius-s);overflow:hidden}
+.fx179-uhead,.fx179-urow{display:grid;grid-template-columns:minmax(180px,1.5fr) minmax(150px,1.2fr) 1fr 1fr .8fr 1fr .8fr 18px;gap:12px;align-items:center;padding:11px 14px}
+.fx179-uhead{background:var(--surface-3);font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+.fx179-urow{width:100%;text-align:left;background:var(--surface);border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;transition:background .15s ease;min-height:58px}
+.fx179-urow:last-child{border-bottom:0}
+.fx179-urow:hover{background:var(--teal-soft)}
+.fx179-urow.inactive{opacity:.7}
+.fx179-uname{display:flex;gap:10px;align-items:center;min-width:0}
+.fx179-uname b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx179-uname small{display:block;font-size:12px;color:var(--muted)}
+.fx179-uemail{font-size:13px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx179-chev{color:var(--muted);font-size:20px;line-height:1;transition:transform .15s ease}
+.fx179-urow:hover .fx179-chev{transform:translateX(3px);color:var(--teal-ink)}
+.fx179-av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--teal-soft);color:var(--teal-ink);font-weight:800;font-size:13px}
+.fx179-av.lg{width:46px;height:46px;font-size:16px}
+.fx179-role{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:99px;font-size:12.5px;font-weight:800;white-space:nowrap;border:1px solid transparent}
+.fx179-role.owner{background:var(--teal-deep);color:#fff}
+.fx179-role.admin{background:var(--blue-bg);color:var(--ink);border-color:var(--line-strong)}
+.fx179-role.physio{background:var(--green-bg);color:var(--teal-ink)}
+.fx179-role.staff{background:var(--surface-2);color:var(--ink-2)}
+.fx179-role.sm{font-size:11px;min-height:20px;padding:0 7px}
+.fx179-status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.fx179-status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.fx179-status.on{color:#3E7C59}.fx179-status.off{color:var(--red)}
+:root[data-theme="dark"] .fx179-status.on{color:#8FC2A0}
+#userDrawer .user-card{border:0;padding:0;margin:0;background:transparent}
+#userDrawer .user-card-head{align-items:center;gap:12px;margin-bottom:12px}
+.fx179-h4{font-size:12px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin:20px 0 6px;font-family:inherit}
+.fx179-confirm-note{margin:10px 0 0;padding:10px 12px;border-radius:var(--radius-s);background:var(--amber-bg);color:var(--amber);font-size:13px;font-weight:700}
+.fx179-confirm-note[hidden]{display:none}
+.fx179-field-hint{display:block;font-size:12.5px;color:var(--red);font-weight:700;min-height:0}
+#inviteDrawer input[aria-invalid="true"]{border-color:var(--red)}
+#inviteDrawer .invite-grid{grid-template-columns:1fr}
+#inviteDrawer .invite-type-row{gap:10px;flex-wrap:wrap}
+#inviteDrawer .type-opt{padding:6px 14px;border:1px solid var(--line);transition:background .15s ease}
+#inviteDrawer .type-opt:hover{background:var(--surface-3)}
+@media (max-width:900px){
+  .fx179-uhead{display:none}
+  .fx179-urow{grid-template-columns:1fr 1fr;gap:6px 12px;padding:12px}
+  .fx179-urow .fx179-uname{grid-column:1 / -1}
+  .fx179-urow [data-label]::before{content:attr(data-label) ": ";font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .fx179-urow .fx179-chev{display:none}
+}
+/* waiting list */
+.wl-head,.wl-row{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(190px,1.6fr) .9fr 1fr 1.2fr 1.4fr;gap:12px;align-items:start;padding:12px 6px}
+.wl-head{font-size:11.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding-top:6px;padding-bottom:8px}
+.wl-row{border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px;transition:background .15s ease;font-size:13.5px;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:var(--ink);font-family:inherit}
+.wl-row:hover{background:var(--teal-soft)}
+.wl-row:last-child{border-bottom:0}
+.wl-row .wl-main{font-weight:800}
+.wl-sub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.wl-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.wl-next{font-size:13px;color:var(--ink-2)}
+.wl-setup{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--amber-dot);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);margin-bottom:22px}
+.wl-setup h3{font-size:20px;margin:0 0 8px}
+.wl-setup p{margin:6px 0;color:var(--ink-2);font-size:14px;max-width:780px}
+.wl-setup code{background:var(--surface-2);border-radius:6px;padding:1px 6px;font-size:13px}
+.wl-how{margin-top:14px;padding:12px 14px;border-radius:var(--radius-s);background:var(--surface-3);font-size:13.5px;color:var(--ink-2)}
+.wl-how ol{margin:6px 0 0;padding-left:20px}
+.wl-dl{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;font-size:14px;margin:6px 0 4px}
+.wl-dl dt{color:var(--muted);font-weight:700;font-size:13px}
+.wl-dl dd{margin:0;font-weight:600}
+.wl-tl{list-style:none;margin:6px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.wl-tl li{position:relative;padding:0 0 12px 8px;font-size:13.5px}
+.wl-tl li::before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid var(--surface)}
+.wl-tl small{display:block;color:var(--muted);font-size:12px}
+@media (max-width:980px){
+  .wl-head{display:none}
+  .wl-row{grid-template-columns:1fr 1fr;gap:8px 12px}
+  .wl-row > div:first-child{grid-column:1 / -1}
+  .wl-row [data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .wl-dl{grid-template-columns:1fr}
+}
+</style>
+<script>
+/* 23 Dec 2026 FX-179: Progress fold counts (hook called by the metrics block) + the Waiting list page (read-only). */
+(function(){
+  "use strict";
+  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function client(){ return window.__fmSb || null; }
+  function acc(){ return window.ACCESS || {}; }
+  function isMgr(){ var r = acc().role; return r === "owner" || r === "admin"; }
+  function n(v){ return Number(v || 0).toLocaleString("en-GB"); }
+
+  /* ---------- Progress: fold summaries + hide owner/admin-only groups for other logins ---------- */
+  window.fx179AfterMx = function(page, c, rows){
+    if (page !== "progress") return;
+    document.querySelectorAll("#page-progress .fx179-fold[data-slot]").forEach(function(f){
+      var slot = document.getElementById(f.getAttribute("data-slot"));
+      var has = !!(slot && slot.querySelector(".panel"));
+      f.hidden = !has;
+      if (!c || !slot || !slot.querySelector("#" + c.id)) return;
+      var cnt = f.querySelector("[data-fold-count]"); if (!cnt) return;
+      if (rows == null) cnt.textContent = "Not available";
+      else if (c.kind === "kpi") cnt.textContent = rows[0] ? (rows[0].any_problem ? "Needs a look" : "All fine") : "No data yet";
+      else cnt.textContent = rows.length ? n(rows.length) + (rows.length === 1 ? " row" : " rows") + (!c.all && !c.transform && !c.compute && rows.length >= (c.limit || 200) ? " (latest)" : "") : "No data yet";
+    });
+    document.querySelectorAll("#page-progress [data-fx179-mgr]").forEach(function(x){ if (x.tagName !== "DETAILS") x.hidden = !isMgr(); });
+  };
+
+  /* ---------- Waiting list ---------- */
+  var ST = {
+    waiting:         { label: "Waiting",              cls: "amber",  g: "waiting" },
+    offered:         { label: "Offered",              cls: "blue",   g: "offered" },
+    accepted:        { label: "Said yes \u2013 book now", cls: "red", g: "offered" },
+    booked:          { label: "Booked",               cls: "green",  g: "booked" },
+    handed_to_admin: { label: "With admin",           cls: "violet", g: "admin" },
+    with_admin:      { label: "With admin",           cls: "violet", g: "admin" },
+    admin:           { label: "With admin",           cls: "violet", g: "admin" },
+    handed_to_staff: { label: "With admin",           cls: "violet", g: "admin" },
+    ended:           { label: "Ended \u2013 date passed", cls: "grey", g: "closed" },
+    expired:         { label: "Expired",              cls: "grey",   g: "closed" },
+    date_passed:     { label: "Ended \u2013 date passed", cls: "grey", g: "closed" },
+    stopped:         { label: "Stopped",              cls: "grey",   g: "closed" },
+    removed:         { label: "Removed",              cls: "grey",   g: "closed" },
+    cancelled:       { label: "Removed",              cls: "grey",   g: "closed" },
+    declined:        { label: "Declined",             cls: "grey",   g: "closed" },
+    closed:          { label: "Closed",               cls: "grey",   g: "closed" }
+  };
+  function stInfo(s){
+    var k = String(s || "").toLowerCase();
+    if (ST[k]) return ST[k];
+    var lab = k ? k.replace(/_/g, " ").replace(/^./, function(ch){ return ch.toUpperCase(); }) : "Unknown";
+    return { label: lab, cls: "grey", g: "other" };
+  }
+  var GROUPS = [["all","All"],["waiting","Waiting"],["offered","Offered"],["admin","With admin"],["booked","Booked"],["closed","Closed"]];
+  var CH = { web: "Website chat", vapi: "Website chat", voice: "Phone", phone: "Phone", instagram: "Instagram", sms: "SMS", whatsapp: "WhatsApp", manual: "Staff" };
+  var OUT = { accepted: "said yes", yes: "said yes", declined: "said no", no: "said no", no_reply: "no reply (expired)", expired: "no reply (expired)", cancelled: "withdrawn", other: "replied (other)", booked: "booked" };
+  var WL = { mode: "idle", rows: [], at: 0, busy: false, f: { g: "all", physio: "all", type: "all", added: "all", q: "" }, open: null };
+  window.__fx179WL = WL; /* for the node test harness */
+
+  function today(){ return (typeof TODAY_ISO !== "undefined" && TODAY_ISO) ? String(TODAY_ISO) : new Date().toISOString().slice(0, 10); }
+  function ukDate(d, withDay){
+    if (!d) return "";
+    var x = /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? new Date(String(d) + "T12:00:00Z") : new Date(d);
+    if (isNaN(x.getTime())) return "";
+    return x.toLocaleDateString("en-GB", { weekday: withDay ? "short" : undefined, day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
+  }
+  function ukDT(d){
+    if (!d) return ""; var x = new Date(d); if (isNaN(x.getTime())) return "";
+    return x.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+  }
+  function ukTime(d){ if (!d) return ""; var x = new Date(d); if (isNaN(x.getTime())) return ""; return x.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }); }
+  function windowLabel(r){
+    if (r.time_window) return String(r.time_window);
+    try { var w = r.availability_check && r.availability_check.recheck && r.availability_check.recheck.time_window; return w && w.label ? String(w.label) : ""; } catch(_) { return ""; }
+  }
+  function insists(r){
+    if (r.insists_on_physio != null) return r.insists_on_physio === true;
+    try { return !!(r.availability_check && r.availability_check.insists_on_physio === true); } catch(_) { return false; }
+  }
+  function norm(r, viaView){
+    var offer = null;
+    if (viaView && (r.last_offer_id != null || r.last_offer_slot)) offer = { id: r.last_offer_id, slot: r.last_offer_slot, slotEnd: r.last_offer_slot_end, at: r.last_offer_at, hold: r.last_offer_hold_until, outcome: r.last_offer_outcome, outcomeAt: r.last_offer_outcome_at, replied: r.last_offer_replied_at, channel: r.last_offer_channel };
+    var w = windowLabel(r);
+    if (/^not sure/i.test(w)) w = "time not clear \u2013 see notes";
+    return { id: r.id, status: String(r.status || ""), info: stInfo(r.status), reason: r.status_reason || "", statusAt: r.status_changed_at || r.updated_at || null,
+      contactId: r.contact_id, patient: r.patient_name || ("Patient " + (r.practicehub_patient_id || r.contact_id || r.id)), phone: r.phone_e164 || "",
+      physio: r.practitioner_name || "", type: r.appointment_type_name || "", dur: r.duration_minutes, wanted: r.wanted_date || "", win: w, only: insists(r),
+      joined: r.joined_at || r.created_at || null, channel: CH[String(r.source_channel || "").toLowerCase()] || (r.source_channel ? String(r.source_channel) : ""),
+      consent: r.consent_to_messages, consentAt: r.consent_at || null, task: r.admin_task_id, notes: r.notes || "", test: r.test_mode === true,
+      offer: offer, offers: viaView ? Number(r.offers_count || 0) : null, viaView: !!viaView };
+  }
+  function missing(err){
+    var c = String((err && err.code) || ""), m = String((err && err.message) || "");
+    return c === "PGRST205" || c === "42P01" || c === "42501" || c === "PGRST202" || /does not exist|schema cache|permission denied/i.test(m);
+  }
+  function load(force){
+    var sb = client();
+    if (WL.busy) return;
+    if (!force && WL.at && Date.now() - WL.at < 60000) { render(); return; }
+    var rb = document.getElementById("wlRefresh");
+    if (!sb){ WL.mode = "offline"; render(); return; }
+    WL.busy = true; if (rb){ rb.disabled = true; rb.textContent = "Refreshing\u2026"; }
+    if (!WL.at) { WL.mode = "loading"; render(); }
+    function done(){ WL.busy = false; WL.at = Date.now(); if (rb){ rb.disabled = false; rb.textContent = "Refresh"; } render(); }
+    sb.from("vw_waiting_list_dashboard").select("*").order("joined_at", { ascending: false }).limit(2000).then(function(r){
+      if (!r.error){ WL.mode = "view"; WL.rows = (r.data || []).map(function(x){ return norm(x, true); }); done(); return; }
+      if (!missing(r.error)){ WL.mode = "error"; WL.err = r.error.message || "error"; done(); return; }
+      /* The view is not there yet (owner SQL FX179_1 not run): try the table itself. Rows = readable today;
+         an error or no rows = cannot tell, so ask for the setup step (never claim "nobody is waiting"). */
+      return sb.from("waiting_list_entries").select("*").order("joined_at", { ascending: false }).limit(2000).then(function(r2){
+        if (!r2.error && r2.data && r2.data.length){ WL.mode = "table"; WL.rows = r2.data.map(function(x){ return norm(x, false); }); }
+        else { WL.mode = "setup"; WL.rows = []; }
+        done();
+      });
+    }).catch(function(ex){ WL.mode = "error"; WL.err = (ex && ex.message) || "error"; done(); });
+  }
+  window.fx179LoadWaitingList = load;
+
+  function filtered(){
+    var f = WL.f, q = String(f.q || "").trim().toLowerCase(), t = today();
+    var since = f.added === "all" ? null : new Date(Date.parse(t + "T12:00:00Z") - Number(f.added) * 86400000).toISOString().slice(0, 10);
+    return WL.rows.filter(function(r){
+      if (f.physio !== "all" && r.physio !== f.physio) return false;
+      if (f.type !== "all" && r.type !== f.type) return false;
+      if (since && (!r.joined || String(new Date(r.joined).toISOString()).slice(0, 10) < since)) return false;
+      if (q && String(r.patient).toLowerCase().indexOf(q) === -1 && String(r.phone).replace(/\D/g, "").slice(-4).indexOf(q.replace(/\D/g, "") || "\u0000") === -1) return false;
+      return true;
+    });
+  }
+  function counts(rows){
+    var c = { all: rows.length, waiting: 0, offered: 0, admin: 0, booked: 0, closed: 0, other: 0 };
+    rows.forEach(function(r){ c[r.info.g] = (c[r.info.g] || 0) + 1; });
+    return c;
+  }
+  function nextStep(r){
+    var t = today(), g = r.info.g, s = r.status.toLowerCase();
+    if (g === "waiting"){
+      if (r.wanted && r.wanted < t) return "Date has passed \u2013 the entry closes at the next check.";
+      return "Waiting for a slot on " + e(ukDate(r.wanted, true)) + " to free up" + (r.only ? " with " + e(r.physio || "this physio") : "") + ". It is offered to whoever joined first.";
+    }
+    if (s === "accepted") return "<b>Book it now</b> \u2013 the patient said yes. Book the slot in PracticeHub" + (r.task ? " (task #" + e(r.task) + ")" : "") + ".";
+    if (g === "offered"){
+      if (r.offer && r.offer.hold) return "Waiting for the patient\u2019s answer \u2013 slot held until " + e(ukTime(r.offer.hold)) + " on " + e(ukDate(r.offer.hold)) + ".";
+      return "Waiting for the patient\u2019s answer.";
+    }
+    if (g === "admin") return "Admin to contact the patient" + (r.task ? " (task #" + e(r.task) + ")" : "") + ".";
+    if (g === "booked") return "Done \u2013 booked.";
+    if (g === "closed") return "Nothing to do" + (r.reason ? " \u2013 " + e(r.reason) : "") + ".";
+    return "Check the entry.";
+  }
+  function offerCell(r){
+    if (!r.viaView) return '<span class="wl-sub" title="Offer details appear after the setup step (FX179_1)">Not shown yet</span>';
+    if (!r.offer) return '<span class="fx179-muted">No offer yet</span>';
+    var o = r.offer, out = o.outcome ? (OUT[String(o.outcome).toLowerCase()] || String(o.outcome).replace(/_/g, " ")) : ((o.hold && Date.parse(o.hold) > Date.now()) ? "waiting for reply" : "no answer yet");
+    return '<span class="wl-main" style="font-weight:700">' + e(o.slot ? ukDate(o.slot, true) + ", " + ukTime(o.slot) : "Slot") + '</span><span class="wl-sub">' + (o.at ? "offered " + e(ukDT(o.at)) + " \u00b7 " : "") + e(out) + (r.offers > 1 ? " \u00b7 " + n(r.offers) + " offers" : "") + '</span>';
+  }
+  function kpiHTML(c, rows){
+    var offersMade = 0; rows.forEach(function(r){ offersMade += (r.offers || 0); });
+    function k(key, lab, v, sub, def){ return '<button type="button" class="kpi fx179-kpi kpi-link' + (WL.f.g === key ? " selected" : "") + '" data-wl-g="' + key + '" title="' + e(def) + '"><div class="k-label fx179-def">' + lab + '</div><div class="k-value num">' + n(v) + '</div><div class="k-sub">' + sub + '</div></button>'; }
+    return k("waiting", "Waiting now", c.waiting, c.admin ? n(c.admin) + " more with admin" : "for a slot to free up", "Entries still waiting for a slot on the day they asked for.")
+      + k("offered", "Offered", c.offered, WL.mode === "view" ? n(offersMade) + " offers made in total" : "offer details after setup", "Entries with a slot offered right now (waiting for the patient's answer, or said yes and waiting to be booked).")
+      + k("booked", "Booked from the list", c.booked, "all time", "Entries that ended with the patient booked into the freed slot.")
+      + k("closed", "Expired / removed", c.closed, "date passed, stopped or removed", "Entries that closed without a booking: the date passed, the patient asked to stop, or staff removed them.");
+  }
+  function setupHTML(){
+    var how = '<div class="wl-how"><b>How people get on the list</b><ol><li>A patient asks the phone or website AI for a specific physio on a specific day, and that day is full.</li><li>The AI re-checks the diary, asks if the clinic may message them if a slot frees up, and adds them here.</li><li>When a slot frees up, it is offered to whoever joined first; a &ldquo;yes&rdquo; becomes an urgent task to book it.</li></ol>Flexible requests (any day or any physio) go to the admin as a task instead.</div>';
+    if (WL.mode === "offline") return '<div class="wl-setup"><h3>Not connected</h3><p>The dashboard is not connected to Supabase. Refresh the page and sign in again.</p>' + how + '</div>';
+    if (WL.mode === "error") return '<div class="wl-setup"><h3>Could not load the waiting list</h3><p>Something went wrong while reading it (' + e(WL.err || "error") + '). Press <b>Refresh</b> to try again.</p>' + how + '</div>';
+    if (!isMgr()) return '<div class="wl-setup"><h3>The waiting list is not available for your login yet</h3><p>Ask the owner &ndash; one setup step is needed before the dashboard can show it.</p>' + how + '</div>';
+    return '<div class="wl-setup" id="wlSetupNeeded"><h3>Waiting list needs one setup step (SQL ready)</h3>'
+      + '<p>The waiting list is saved in Supabase, but the dashboard is not allowed to read it yet. One SQL script, run once in the Supabase SQL editor, fixes this: <code>FX179_1_CHANGE.sql</code> (testing repo &rarr; <code>packs/FX179-dashboard-pages/sql</code>). It only lets owner/admin (and each physio for their own patients) <b>read</b> the list &ndash; nothing is changed or sent.</p>'
+      + '<p>After running it, press <b>Refresh</b> on this page.</p>' + how + '</div>';
+  }
+  function emptyHTML(){
+    return '<div class="fx179-empty"><b>Nobody is on the waiting list right now.</b><br>People appear here when the phone or website AI adds them: a patient wants a specific physio on a specific day, that day is full, and they agree to be messaged if a slot frees up.</div>';
+  }
+  function rowHTML(r){
+    var chips = '<span class="tag ' + r.info.cls + '">' + e(r.info.label) + '</span>' + (r.test ? ' <span class="tag grey" title="Test entry (test patient)">Test</span>' : '');
+    return '<button type="button" class="wl-row" data-wl-open="' + e(r.id) + '" aria-haspopup="dialog">'
+      + '<div><span class="wl-main">' + e(r.patient) + '</span><span class="wl-sub">' + (r.phone ? "\u2026" + e(String(r.phone).slice(-3)) : "") + (r.channel ? (r.phone ? " \u00b7 " : "") + "via " + e(r.channel) : "") + '</span></div>'
+      + '<div data-label="Wants"><span class="wl-main" style="font-weight:700">' + e(r.physio || "Any physio") + ' \u00b7 ' + e(ukDate(r.wanted, true) || "any day") + '</span><span class="wl-sub">' + e(r.type || "Any appointment type") + (r.dur ? " (" + e(r.dur) + " min)" : "") + '</span><span class="wl-chips">' + (r.win ? '<span class="tag grey">' + e(r.win) + '</span>' : '') + (r.only ? '<span class="tag blue" title="The patient only wants this physio">Only this physio</span>' : '') + '</span></div>'
+      + '<div data-label="Added">' + e(ukDate(r.joined)) + '<span class="wl-sub">' + e(ukTime(r.joined)) + '</span></div>'
+      + '<div data-label="Status"><span class="wl-chips" style="margin:0">' + chips + '</span>' + (r.reason ? '<span class="wl-sub">' + e(r.reason) + '</span>' : '') + '</div>'
+      + '<div data-label="Last offer">' + offerCell(r) + '</div>'
+      + '<div data-label="Next step" class="wl-next">' + nextStep(r) + '</div>'
+      + '</button>';
+  }
+  function fillSelect(id, vals, allLabel, cur){
+    var sel = document.getElementById(id); if (!sel) return;
+    sel.innerHTML = '<option value="all">' + allLabel + '</option>' + vals.map(function(v){ return '<option' + (v === cur ? " selected" : "") + '>' + e(v) + '</option>'; }).join("");
+    if (cur !== "all" && vals.indexOf(cur) === -1) { sel.value = "all"; return "all"; }
+    return cur;
+  }
+  function render(){
+    var page = document.getElementById("page-waiting-list"); if (!page) return;
+    var setup = document.getElementById("wlSetup"), main = document.getElementById("wlMain");
+    var list = document.getElementById("wlList"), kp = document.getElementById("wlKpis"), cnt = document.getElementById("wlCount"), pills = document.getElementById("wlStatusPills");
+    if (WL.mode === "loading" || WL.mode === "idle"){ if (setup) setup.hidden = true; if (main) main.hidden = false; return; }
+    var bad = WL.mode === "setup" || WL.mode === "error" || WL.mode === "offline";
+    if (setup){ setup.hidden = !bad; setup.innerHTML = bad ? setupHTML() : ""; }
+    if (main) main.hidden = bad;
+    if (bad) return;
+    var uniq = function(k){ var o = {}; WL.rows.forEach(function(r){ if (r[k]) o[r[k]] = 1; }); return Object.keys(o).sort(); };
+    WL.f.physio = fillSelect("wlPhysio", uniq("physio"), "All physios", WL.f.physio) || WL.f.physio;
+    WL.f.type = fillSelect("wlType", uniq("type"), "All appointment types", WL.f.type) || WL.f.type;
+    var base = filtered(), c = counts(base);
+    var rows = WL.f.g === "all" ? base : base.filter(function(r){ return r.info.g === WL.f.g; });
+    if (kp) kp.innerHTML = kpiHTML(c, base);
+    if (pills) pills.innerHTML = GROUPS.map(function(g){ return '<button type="button" class="pill' + (WL.f.g === g[0] ? " active" : "") + '" data-wl-g="' + g[0] + '" aria-pressed="' + (WL.f.g === g[0]) + '">' + g[1] + " (" + n(c[g[0]] || 0) + ")</button>"; }).join("");
+    if (cnt) cnt.textContent = WL.rows.length ? ("Showing " + n(rows.length) + " of " + n(WL.rows.length) + (WL.rows.length === 1 ? " entry" : " entries") + (WL.mode === "table" ? " \u00b7 offer details appear after the setup step" : "")) : "";
+    if (!list) return;
+    if (!WL.rows.length){ list.innerHTML = emptyHTML(); return; }
+    if (!rows.length){ list.innerHTML = '<div class="fx179-empty"><b>No entry matches these filters.</b><br>Pick &ldquo;All&rdquo; or clear the search.</div>'; return; }
+    list.innerHTML = '<div class="wl-head"><span>Patient</span><span class="fx179-def" title="Physio, day, appointment type and time the patient asked for">Wants</span><span class="fx179-def" title="When the patient was added (UK time)">Added</span><span>Status</span><span class="fx179-def" title="The most recent slot offered to this patient">Last offer</span><span>Next step</span></div>' + rows.map(rowHTML).join("");
+    if (WL.open != null) openDetail(WL.open, true);
+  }
+  function drawer(){
+    var d = document.getElementById("wlDrawer");
+    if (d) return d;
+    d = document.createElement("div"); d.className = "fx179-drawer"; d.id = "wlDrawer"; d.hidden = true;
+    d.innerHTML = '<div class="fx179-drawer-scrim" data-fx179-close></div><aside class="fx179-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="wlDrawerTitle"><div class="fx179-drawer-head"><h3 id="wlDrawerTitle">Waiting-list entry</h3><button class="btn small" type="button" data-fx179-close>Close</button></div><div id="wlDrawerBody"></div></aside>';
+    var page = document.getElementById("page-waiting-list"); (page || document.body).appendChild(d);
+    d.addEventListener("click", function(ev){ if (ev.target.closest && ev.target.closest("[data-fx179-close]")){ d.hidden = true; WL.open = null; } });
+    return d;
+  }
+  function openDetail(id, quiet){
+    var r = null; WL.rows.forEach(function(x){ if (String(x.id) === String(id)) r = x; });
+    if (!r){ WL.open = null; return; }
+    WL.open = r.id;
+    var d = drawer(), body = d.querySelector("#wlDrawerBody");
+    function row(k, v){ return v ? '<dt>' + k + '</dt><dd>' + v + '</dd>' : ''; }
+    var o = r.offer;
+    body.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><span class="tag ' + r.info.cls + '">' + e(r.info.label) + '</span>' + (r.test ? '<span class="tag grey">Test entry</span>' : '') + '</div>'
+      + '<h3 style="font-size:22px;margin:4px 0 2px">' + e(r.patient) + '</h3>'
+      + '<p class="fx179-what" style="margin-bottom:12px">' + nextStep(r) + '</p>'
+      + (r.contactId != null && typeof window.openPatient === "function" ? '<button class="btn small" type="button" data-wl-patient="' + e(r.contactId) + '">Open patient file</button>' : '')
+      + '<h4 class="fx179-h4">What they want</h4><dl class="wl-dl">'
+      + row("Physio", e(r.physio || "Any physio") + (r.only ? ' <span class="tag blue">Only this physio</span>' : ''))
+      + row("Day", e(ukDate(r.wanted, true) || "Any day")) + row("Time", e(r.win || "Any time")) + row("Appointment", e(r.type || "Any") + (r.dur ? " (" + e(r.dur) + " min)" : ""))
+      + row("Notes", e(r.notes)) + '</dl>'
+      + '<h4 class="fx179-h4">Contact</h4><dl class="wl-dl">'
+      + row("Phone", e(r.phone || "\u2014")) + row("May be messaged", r.consent === true ? "Yes" + (r.consentAt ? " \u00b7 agreed " + e(ukDT(r.consentAt)) : "") : (r.consent === false ? "No" : "\u2014"))
+      + row("Added", e(ukDT(r.joined)) + (r.channel ? " via " + e(r.channel) : "")) + row("Staff task", r.task ? "#" + e(r.task) : "") + '</dl>'
+      + '<h4 class="fx179-h4">Status</h4><dl class="wl-dl">'
+      + row("Now", e(r.info.label)) + row("Why", e(r.reason)) + row("Since", e(ukDT(r.statusAt))) + '</dl>'
+      + '<h4 class="fx179-h4">Last offer</h4>' + (r.viaView ? (o ? '<dl class="wl-dl">' + row("Slot", e(o.slot ? ukDate(o.slot, true) + ", " + ukTime(o.slot) + (o.slotEnd ? "\u2013" + ukTime(o.slotEnd) : "") : "\u2014")) + row("Offered", e(ukDT(o.at))) + row("Held until", e(ukDT(o.hold))) + row("Answer", e(o.outcome ? (OUT[String(o.outcome).toLowerCase()] || o.outcome) : "none yet")) + row("Answered", e(ukDT(o.replied || o.outcomeAt))) + row("Offers so far", n(r.offers)) + '</dl>' : '<p class="fx179-muted" style="margin:4px 0">No slot offered yet.</p>') : '<p class="fx179-muted" style="margin:4px 0">Offer details appear after the setup step.</p>')
+      + '<h4 class="fx179-h4">History</h4><div id="wlHistory"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div>';
+    d.hidden = false;
+    var pb = body.querySelector("[data-wl-patient]");
+    if (pb) pb.addEventListener("click", function(){ d.hidden = true; WL.open = null; try { window.openPatient(Number(pb.getAttribute("data-wl-patient"))); } catch(_) {} });
+    var sb = client(), hist = body.querySelector("#wlHistory");
+    if (!sb){ hist.innerHTML = '<p class="fx179-muted">History not available.</p>'; return; }
+    sb.from("waiting_list_events").select("id,event_type,actor,occurred_at,details").eq("entry_id", r.id).order("occurred_at", { ascending: true }).limit(100).then(function(res){
+      if (WL.open !== r.id || !hist.isConnected) return;
+      if (res.error){ hist.innerHTML = '<p class="fx179-muted">History not available yet' + (isMgr() ? " (needs the setup step)" : "") + '.</p>'; return; }
+      var ev = res.data || [];
+      if (!ev.length){ hist.innerHTML = '<p class="fx179-muted">No history recorded.</p>'; return; }
+      var EV = { joined: "Added to the waiting list", offered: "Slot offered", offer_sent: "Offer sent", accepted: "Patient said yes", declined: "Patient said no", no_reply: "No reply \u2013 offer expired", booked: "Booked", ended: "Ended \u2013 date passed", handed_to_admin: "Handed to admin", stopped_patient_texted_stop: "Stopped \u2013 patient texted STOP" };
+      hist.innerHTML = '<ul class="wl-tl">' + ev.map(function(x){ var k = String(x.event_type || ""); return '<li><b>' + e(EV[k] || k.replace(/_/g, " ").replace(/^./, function(ch){ return ch.toUpperCase(); })) + '</b><small>' + e(ukDT(x.occurred_at)) + (x.actor ? " \u00b7 by " + e(x.actor === "agent" ? "AI agent" : x.actor) : "") + '</small></li>'; }).join("") + '</ul>';
+    }, function(){ hist.innerHTML = '<p class="fx179-muted">History not available.</p>'; });
+  }
+  window.fx179OpenWaitingEntry = openDetail;
+
+  /* events */
+  var page = document.getElementById("page-waiting-list");
+  if (page){
+    page.addEventListener("click", function(ev){
+      var g = ev.target.closest && ev.target.closest("[data-wl-g]");
+      if (g){ var k = g.getAttribute("data-wl-g"); WL.f.g = (WL.f.g === k && g.classList.contains("kpi")) ? "all" : k; render(); return; }
+      var row = ev.target.closest && ev.target.closest("[data-wl-open]");
+      if (row) openDetail(row.getAttribute("data-wl-open"));
+    });
+    [["wlPhysio","physio"],["wlType","type"],["wlAdded","added"]].forEach(function(p){ var el = document.getElementById(p[0]); if (el) el.addEventListener("change", function(){ WL.f[p[1]] = el.value || "all"; render(); }); });
+    var qs = document.getElementById("wlSearch"), qt = null;
+    if (qs) qs.addEventListener("input", function(){ if (qt) clearTimeout(qt); qt = setTimeout(function(){ WL.f.q = qs.value || ""; render(); }, 120); });
+    var rb = document.getElementById("wlRefresh"); if (rb) rb.addEventListener("click", function(){ load(true); });
+  }
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape"){ var d = document.getElementById("wlDrawer"); if (d && !d.hidden){ d.hidden = true; WL.open = null; } } });
+  var orig = window.showPage;
+  if (typeof orig === "function"){
+    window.showPage = function(id){ var r = orig.apply(this, arguments); try { if ((window.activePage || id) === "waiting-list") load(false); } catch(_) {} return r; };
+  }
+  var tries = 0, t = setInterval(function(){
+    tries++;
+    if (client() && window.ACCESS && ACCESS.loaded){ clearInterval(t); if (window.activePage === "waiting-list") load(false); }
+    else if (tries > 120) clearInterval(t);
+  }, 1000);
 })();
 </script>
 </body>
