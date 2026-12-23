@@ -3804,7 +3804,7 @@ function urgentSignals(t){
    task renders once, never in a separate Urgent panel. */
 /* 23 Dec 2026 FX-138: the "Urgent" badge is only for priority urgent or a
    red-flag task (metadata.red_flag); priority high gets its own "High"
-   label. Ordering and the Urgent tab still use urgentSignals (unchanged). */
+   label. Ordering still uses urgentSignals; since 23 Dec (owner) the Urgent tabs and counts use taskSaysUrgent too, so the tab matches the label. */
 function taskSaysUrgent(t){ return !!t && (t.priority === "urgent" || rfTaskFlag(t.metadata)); }
 function taskPrioBadge(t){
   if (taskSaysUrgent(t)) return badgeHTML("urgent");
@@ -4481,8 +4481,8 @@ function renderAdmin(){
      no longer listed anywhere else). The badge only updates for the
      admin role — Admin Today is admin-only, and other roles'
      ADMIN_ACTIONS are their own scoped lists, never the admin queue. */
-  var urgAdmin = ADMIN_ACTIONS.filter(function(a){ return !a.done && adminQueueMatch(a.savedOutcome, a.type, a.metadata) && inRange(a.dueISO) && urgentSignals(a).length; });
-  var urgExtra = URGENT_EXTRA.filter(function(u){ return !u.done && adminQueueMatch(u.savedOutcome, u.type, u.metadata) && inRange(u.dueISO) && urgentSignals(u).length; });
+  var urgAdmin = ADMIN_ACTIONS.filter(function(a){ return !a.done && adminQueueMatch(a.savedOutcome, a.type, a.metadata) && inRange(a.dueISO) && taskSaysUrgent(a); });
+  var urgExtra = URGENT_EXTRA.filter(function(u){ return !u.done && adminQueueMatch(u.savedOutcome, u.type, u.metadata) && inRange(u.dueISO) && taskSaysUrgent(u); });
   var urgCount = urgAdmin.length + urgExtra.length;
   if (ACCESS.role === "admin"){
     var badge = document.getElementById("urgentBadge");
@@ -4506,7 +4506,7 @@ function renderAdmin(){
   renderStatusPills("adminTaskPills", [
     {key:"urgent", label:"Urgent"}, {key:"open", label:"Open"}, {key:"completed", label:"Completed"}, {key:"cancelled", label:"Cancelled"}
   ], {
-    urgent: inR.filter(function(a){ return !a.done && urgentSignals(a).length; }).length,
+    urgent: inR.filter(function(a){ return !a.done && taskSaysUrgent(a); }).length,
     open: inR.length,
     completed: doneInR.length,
     cancelled: cancInR.length
@@ -4518,7 +4518,7 @@ function renderAdmin(){
     var bottom;
     if (adminTaskFilter === "completed") bottom = doneInR;
     else if (adminTaskFilter === "cancelled") bottom = cancInR;
-    else if (adminTaskFilter === "urgent") bottom = inR.filter(function(a){ return !a.done && urgentSignals(a).length; });
+    else if (adminTaskFilter === "urgent") bottom = inR.filter(function(a){ return !a.done && taskSaysUrgent(a); });
     else bottom = inR;
     /* Type filter (2 Dec 2026, "Open by type" bars): it narrows the same
        bottom list (pill counts stay the counts of the full in-range
@@ -9269,7 +9269,7 @@ function renderMyTasks(){
   var openInR = MY_TASKS.filter(function(a){ return myTaskDateInRange(a, false); });
   var doneInR = MY_TASKS_DONE.filter(function(a){ return myTaskDateInRange(a, true); });
   var cancInR = MY_TASKS_CANCELLED.filter(function(a){ return myTaskDateInRange(a, true); });
-  var urgentOpen = openInR.filter(function(a){ return urgentSignals(a).length; });
+  var urgentOpen = openInR.filter(function(a){ return taskSaysUrgent(a); });
   var mtCounts = {
     urgent: urgentOpen.filter(function(a){ return myTaskKindMatch(a); }).length,
     open: openInR.filter(function(a){ return myTaskKindMatch(a); }).length,
@@ -9328,7 +9328,7 @@ function renderMyTasks(){
       if (myTaskFilter !== "open" && myTaskFilter !== "urgent") return;
       if (!myTaskKindMatch(a)) return;
       if (!myTaskDateInRange(a, false)) return;
-      if (myTaskFilter === "urgent" && !urgentSignals(a).length) return;
+      if (myTaskFilter === "urgent" && !taskSaysUrgent(a)) return;
       openIdx.push(i);
     });
     /* Urgent rows pin to the top of the SAME list (30 Nov 2026) —
@@ -9458,7 +9458,7 @@ function renderTeamTasks(){
   function inF(a){ return f === "all" || teamTaskGroupKey(a) === f; }
   var fOpen = TT_TASKS.filter(function(a){ return inF(a) && myTaskDateInRange(a, false); }), fDone = TT_TASKS_DONE.filter(function(a){ return inF(a) && myTaskDateInRange(a, true); }), fCanc = TT_TASKS_CANCELLED.filter(function(a){ return inF(a) && myTaskDateInRange(a, true); });
   var ttCounts = {
-    urgent: fOpen.filter(function(a){ return urgentSignals(a).length; }).length,
+    urgent: fOpen.filter(function(a){ return taskSaysUrgent(a); }).length,
     open: fOpen.length,
     completed: fDone.length,
     cancelled: fCanc.length
@@ -9487,7 +9487,7 @@ function renderTeamTasks(){
     if (!inF(a)) return;
     if (!myTaskDateInRange(a, false)) return;
     if (teamTaskFilter !== "open" && teamTaskFilter !== "urgent") return;
-    if (teamTaskFilter === "urgent" && !urgentSignals(a).length) return;
+    if (teamTaskFilter === "urgent" && !taskSaysUrgent(a)) return;
     openIdx.push(i);
   });
   /* Urgent rows pin to the top of the SAME list (30 Nov 2026). */
