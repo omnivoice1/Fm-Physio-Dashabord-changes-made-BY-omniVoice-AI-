@@ -653,6 +653,9 @@ body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
 .kpi-link{cursor:pointer;text-align:left;font:inherit;width:100%;color:var(--ink)}
 .kpi-link:hover{border-color:var(--teal)}
 .kpi-link .k-value.alert{color:var(--red)}
+/* 23 Dec 2026 APPT-BOXES: the selected Appointments box */
+#apptBoxes .kpi-link.box-on{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+#apptBoxes .k-value.nodata{font-size:15px;line-height:1.3;white-space:normal}
 .kpi .k-value.nodata{font-size:24px;margin-top:12px;color:var(--muted);white-space:nowrap}
 .needs-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--red-bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:22px}
 .needs-strip .ns-label{font-weight:800;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:var(--red);margin-right:4px}
@@ -1137,7 +1140,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <div class="panel-head"><h3>Growth</h3><button class="link-btn" id="ovGrowthLink" data-goto="enquiries">Enquiries →</button></div>
             <div class="rows">
               <div class="row-item" data-goto="enquiries" id="ovNewRow"><div class="row-main"><div class="row-title">New patients</div><div class="row-sub" id="ovNewSub">New contacts</div></div><div class="row-side"><div class="t num" id="ovNewPatients">—</div></div></div>
-              <div class="row-item" data-goto="progress" id="ovAttendedRow"><div class="row-main"><div class="row-title">Attended appointments</div><div class="row-sub" id="ovAttendedSub"></div></div><div class="row-side"><div class="t num" id="ovAttended">—</div></div></div>
+              <div class="row-item" data-goto="appointments" data-goto-appt-box="attended" id="ovAttendedRow"><!-- 23 Dec 2026 APPT-BOXES: opens Appointments with the Attended box selected (was Progress) --><div class="row-main"><div class="row-title">Attended appointments</div><div class="row-sub" id="ovAttendedSub"></div></div><div class="row-side"><div class="t num" id="ovAttended">—</div></div></div>
               <div class="row-item" data-goto="enquiries" id="ovLostRow"><div class="row-main"><div class="row-title">Lost leads</div><div class="row-sub">Enquiries not booked</div></div><div class="row-side"><div class="t num" id="ovLost">—</div></div></div>
             </div>
           </div>
@@ -1187,7 +1190,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" data-goto="enquiries"><div class="k-label">New patients</div><div class="k-value num" id="ooNewPatients">—</div><div class="k-sub" id="ooNewPatientsSub">New contacts</div></button>
           <button class="kpi kpi-link" data-goto="progress"><div class="k-label">Packages sold</div><div class="k-value nodata" id="ooPkgSold">No data yet</div><div class="k-sub" id="ooPkgSoldSub">No package data yet</div></button>
           <button class="kpi kpi-link" data-goto="progress"><div class="k-label">New patient to package conversion</div><div class="k-value nodata" id="ooConv">No data yet</div><div class="k-sub">No package data yet</div></button>
-          <button class="kpi kpi-link" data-goto="progress"><div class="k-label">Attended appointments</div><div class="k-value num" id="ooAttended">—</div><div class="k-sub" id="ooAttendedSub"></div></button>
+          <button class="kpi kpi-link" data-goto="appointments" data-goto-appt-box="attended" id="ooAttendedBtn"><!-- 23 Dec 2026 APPT-BOXES: was Progress --><div class="k-label">Attended appointments</div><div class="k-value num" id="ooAttended">—</div><div class="k-sub" id="ooAttendedSub"></div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">Rebook rate</div><div class="k-value num" id="ooRebookRate">—</div><div class="k-sub" id="ooRebookRateSub">—</div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">Cancel no rebook</div><div class="k-value num" id="ooCancelNoRebook">—</div><div class="k-sub" id="ooCancelNoRebookSub">—</div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">DNAs</div><div class="k-value num" id="ooDna">—</div><div class="k-sub" id="ooDnaSub">All time</div></button>
@@ -1218,8 +1221,16 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="btn ovBackBtn" id="apptBackBtn" data-back-page="appointments" type="button" hidden>← Back to Overview</button>
         </div>
         <div id="apptDetail" hidden></div>
-        <div class="kpis kpis-5">
-          <button class="kpi kpi-link" data-appt-card="today"><div class="k-label">Today</div><div class="k-value num" id="apToday">—</div><div class="k-sub">Appointments dated today</div></button>
+        <!-- 23 Dec 2026 APPT-BOXES: clickable boxes that filter the list below (click again, "All" or the Clear chip to clear). UK time. -->
+        <div class="kpis-6" id="apptBoxes" aria-label="Appointment boxes">
+          <button class="kpi kpi-link" type="button" data-appt-box="today" aria-pressed="false"><div class="k-label">Today</div><div class="k-value num" id="apBoxToday">—</div><div class="k-sub" id="apBoxTodaySub">Booked for today · not cancelled</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-box="week" aria-pressed="false"><div class="k-label">Next 7 days</div><div class="k-value num" id="apBoxWeek">—</div><div class="k-sub" id="apBoxWeekSub">Today + 6 days · not cancelled</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-box="upcoming" aria-pressed="false"><div class="k-label">Upcoming</div><div class="k-value num" id="apBoxUpcoming">—</div><div class="k-sub" id="apBoxUpcomingSub">All future booked (pending)</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-box="attended" aria-pressed="false"><div class="k-label">Attended</div><div class="k-value num" id="apBoxAttended">—</div><div class="k-sub" id="apBoxAttendedSub">Processed · start time passed</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-box="rescheduled" aria-pressed="false"><div class="k-label">Rescheduled</div><div class="k-value num" id="apBoxResched">—</div><div class="k-sub" id="apBoxReschedSub">Moved to a new time</div></button>
+          <button class="kpi kpi-link" type="button" data-appt-box="rebooked" aria-pressed="false"><div class="k-label">Rebooked</div><div class="k-value num" id="apBoxRebooked">—</div><div class="k-sub" id="apBoxRebookedSub">Booked after a cancellation / no-show</div></button>
+        </div>
+        <div class="kpis"><!-- 23 Dec 2026 APPT-BOXES: the old "Today" card moved into the boxes above -->
           <button class="kpi kpi-link" data-appt-card="processed"><div class="k-label">Processed</div><div class="k-value num" id="apProcessed">—</div></button>
           <button class="kpi kpi-link" data-appt-card="cancelled"><div class="k-label">Cancelled</div><div class="k-value num" id="apCancelled">—</div></button>
           <button class="kpi kpi-link" data-appt-card="pending"><div class="k-label">Pending</div><div class="k-value num" id="apPending">—</div></button>
@@ -1238,6 +1249,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <button class="pill" data-appt="cancelled">Cancelled</button>
             <button class="pill" data-appt="missed">No-show</button>
           </div>
+          <button class="pill active" type="button" id="apptBoxClear" style="display:none" title="Clear the box filter">× <span id="apptBoxClearLabel"></span></button><!-- 23 Dec 2026 APPT-BOXES -->
           <span class="spacer"></span>
           <span class="cell-sub" id="apptCount"></span>
           <select class="select" id="physioFilter" aria-label="Filter by physiotherapist">
@@ -2183,7 +2195,7 @@ function scrollToReferralsPanel(){
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(function(){ requestAnimationFrame(go); });
   else go();
 }
-document.querySelectorAll("[data-goto]").forEach(function(b){ b.addEventListener("click", function(){ var pg = b.getAttribute("data-goto"); fromOverviewPage = (b.closest && b.closest("#page-overview")) ? pg : null; showPage(pg); resetStatusFilters(); rerenderPageFilters(pg); if (b.getAttribute("data-goto-anchor") === "referralsPanel") scrollToReferralsPanel(); }); });
+document.querySelectorAll("[data-goto]").forEach(function(b){ b.addEventListener("click", function(){ var pg = b.getAttribute("data-goto"); fromOverviewPage = (b.closest && b.closest("#page-overview")) ? pg : null; showPage(pg); resetStatusFilters(); rerenderPageFilters(pg); if (b.getAttribute("data-goto-anchor") === "referralsPanel") scrollToReferralsPanel(); /* 23 Dec 2026 APPT-BOXES: pre-select an Appointments box */ var apBx = b.getAttribute("data-goto-appt-box"); if (apBx && pg === "appointments" && typeof setApptBox === "function") setApptBox(apBx, true); }); });
 OV_BACK_BTNS.forEach(function(pair){ var b = document.getElementById(pair[1]); if (b) b.addEventListener("click", ovBackClick); });
 var sidebar=document.getElementById("sidebar"), scrim=document.getElementById("scrim");
 function closeSidebar(){ sidebar.classList.remove("open"); scrim.classList.remove("show"); }
@@ -3018,6 +3030,120 @@ function apptReasonCell(status, reason){
 /* 23 Dec 2026: PracticeHub patient name for an appointment row with no linked contact (null when unknown). */
 var PH_NAMES = {};
 function phNameOf(r){ return (r && r.practicehub_patient_id != null && PH_NAMES[String(r.practicehub_patient_id)]) || null; }
+/* ===== 23 Dec 2026 APPT-BOXES =====
+   Owner request: boxes on the Appointments page that filter the list.
+   All dates are UK clinic dates (Europe/London), whatever the viewer's
+   time zone. Definitions (per APPOINTMENT, never per patient):
+     today       starts today (UK date), not cancelled
+     week        starts today .. today+6 (UK date), not cancelled
+     upcoming    status pending and start time still in the future
+     attended    status processed (or arrived) and start time passed
+     rescheduled the appointment has a row in public.appointment_reschedules
+                 (recorded by a trigger from 23 Dec; APPT_RESCHED is null
+                 when the table is missing / not readable, then the box
+                 reads "Recording from 23 Dec" instead of a number)
+     rebooked    the same rule as the Cancellations "Rebooked" column and
+                 the Owner Overview rebook rate (same contact, a LATER
+                 appointment), listing the booking itself: the patient's
+                 next later appointment that is not cancelled / no-show.
+   Today / Next 7 days / Upcoming / Rescheduled / Rebooked set their own
+   dates, so the global date filter is not applied to them; Attended
+   follows the date filter. The physio dropdown always applies; the
+   status pills narrow inside the selected box. */
+var APPT_BOX = null;
+var APPT_RESCHED = null;   /* id/ref -> [{from_start,to_start,recorded_at}] ; null = no table */
+var APPT_REBOOK = {};      /* appointment id -> the cancelled / missed row it follows */
+var APPT_REBOOK_SRC = null;
+var APPT_BOX_LABEL = { today:"Today", week:"Next 7 days", upcoming:"Upcoming", attended:"Attended", rescheduled:"Rescheduled", rebooked:"Rebooked" };
+var APPT_BOX_ALLDATES = { today:1, week:1, upcoming:1, rescheduled:1, rebooked:1 };
+function apptUkISO(ts){
+  if (!ts) return "";
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ts)); }
+  catch(e){ return String(ts).slice(0,10); }
+}
+function apptUkWhen(ts){
+  try {
+    var d = new Date(ts); if (!ts || isNaN(d.getTime())) return "";
+    var o = {};
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).forEach(function(p){ o[p.type] = p.value; });
+    return o.weekday + " " + o.day + " " + o.month + " \u00b7 " + o.hour + ":" + o.minute;
+  } catch(e){ return String(ts || ""); }
+}
+function apptUkAdd(iso, days){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0,10); }
+/* Rebooked links, rebuilt whenever APPOINTMENTS is replaced. */
+function apptBuildRebook(){
+  if (APPT_REBOOK_SRC === APPOINTMENTS) return;
+  APPT_REBOOK_SRC = APPOINTMENTS; APPT_REBOOK = {};
+  var byC = {};
+  APPOINTMENTS.forEach(function(a){
+    if (a.contactId == null || !a.startsAt) return;
+    var k = String(a.contactId); (byC[k] = byC[k] || []).push(a);
+  });
+  Object.keys(byC).forEach(function(k){ byC[k].sort(function(x, y){ return String(x.startsAt) < String(y.startsAt) ? -1 : (String(x.startsAt) > String(y.startsAt) ? 1 : 0); }); });
+  APPOINTMENTS.forEach(function(a){
+    if ((a.status !== "cancelled" && a.status !== "missed") || a.contactId == null || !a.startsAt) return;
+    var t = new Date(a.startsAt).getTime();
+    var next = (byC[String(a.contactId)] || []).filter(function(x){ return x.id !== a.id && x.status !== "cancelled" && x.status !== "missed" && new Date(x.startsAt).getTime() > t; })[0];
+    if (next && !APPT_REBOOK[String(next.id)]) APPT_REBOOK[String(next.id)] = a;
+  });
+}
+function apptReschedOf(a){
+  if (!APPT_RESCHED || !a) return null;
+  return APPT_RESCHED["id:" + a.id] || (a.ref ? APPT_RESCHED["ref:" + a.ref] : null) || null;
+}
+function apptInBox(a, box, nowMs){
+  if (!box) return true;
+  var d = a.ukISO || a.dateISO || "";
+  var ms = a.startsAt ? new Date(a.startsAt).getTime() : NaN;
+  if (box === "today") return a.status !== "cancelled" && d === TODAY_ISO;
+  if (box === "week") return a.status !== "cancelled" && d >= TODAY_ISO && d <= apptUkAdd(TODAY_ISO, 6);
+  if (box === "upcoming") return a.status === "pending" && !isNaN(ms) && ms > nowMs;
+  if (box === "attended") return (a.status === "processed" || a.status === "arrived") && !isNaN(ms) && ms <= nowMs;
+  if (box === "rescheduled") return !!apptReschedOf(a);
+  if (box === "rebooked") return !!APPT_REBOOK[String(a.id)];
+  return true;
+}
+/* Box filter + global date filter: the date filter only applies to boxes that do not set their own dates. */
+function apptDateOk(a, box){
+  if (box && APPT_BOX_ALLDATES[box]) return true;
+  return inRange(a.ukISO || a.dateISO || parseLabelDate(a.label));
+}
+function renderApptBoxes(ph, nowMs){
+  var n = { today:0, week:0, upcoming:0, attended:0, rescheduled:0, rebooked:0 };
+  APPOINTMENTS.forEach(function(a){
+    if (ph !== "all" && a.physio !== ph) return;
+    Object.keys(n).forEach(function(k){ if (apptDateOk(a, k) && apptInBox(a, k, nowMs)) n[k]++; });
+  });
+  var ids = { today:"apBoxToday", week:"apBoxWeek", upcoming:"apBoxUpcoming", attended:"apBoxAttended", rescheduled:"apBoxResched", rebooked:"apBoxRebooked" };
+  var live = APPOINTMENTS.length > 0;
+  Object.keys(ids).forEach(function(k){
+    var el = document.getElementById(ids[k]); if (!el) return;
+    var nodata = (k === "rescheduled" && live && (!APPT_RESCHED || !Object.keys(APPT_RESCHED).length)); /* table missing or still empty */
+    el.classList.toggle("nodata", nodata); el.classList.toggle("num", !nodata);
+    el.textContent = !live ? "\u2014" : (nodata ? "Recording from 23 Dec" : fmtCount(n[k]));
+  });
+  var rs = document.getElementById("apBoxReschedSub");
+  if (rs) rs.textContent = APPT_RESCHED ? "Moved to a new time · recorded from 23 Dec" : "Moved to a new time · not switched on yet";
+  var at = document.getElementById("apBoxAttendedSub");
+  if (at) at.textContent = "Processed · start time passed · " + rangeText();
+  document.querySelectorAll("#apptBoxes [data-appt-box]").forEach(function(b){
+    var on = b.getAttribute("data-appt-box") === APPT_BOX;
+    b.classList.toggle("box-on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  var cb = document.getElementById("apptBoxClear"), cl = document.getElementById("apptBoxClearLabel");
+  if (cb){ cb.style.display = APPT_BOX ? "" : "none"; if (cl) cl.textContent = APPT_BOX ? (APPT_BOX_LABEL[APPT_BOX] || APPT_BOX) : ""; }
+}
+/* Select a box (toggle when clicked again; force=true always selects, used by the Overview links). Status pill goes back to All. */
+function setApptBox(key, force){
+  APPT_BOX = (!force && APPT_BOX === key) ? null : (APPT_BOX_LABEL[key] ? key : null);
+  document.querySelectorAll("#apptPills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-appt") === "all"); });
+  renderAppts();
+  if (APPT_BOX){
+    var list = document.getElementById("apptList");
+    if (list && list.scrollIntoView && !force) list.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+}
+/* ===== end 23 Dec 2026 APPT-BOXES helpers ===== */
 function renderAppts(more){
   if(!more) apptShowN = 120;
   var st = document.querySelector("#apptPills .pill.active").getAttribute("data-appt");
@@ -3026,8 +3152,13 @@ function renderAppts(more){
   /* Status pill counts — the in-range set for the current physio
      selection, so they agree with the date filter and the dropdown. */
   var apCounts = { all: 0, processed: 0, pending: 0, cancelled: 0, missed: 0 };
+  /* 23 Dec 2026 APPT-BOXES: box counts + box filter (combined with physio + status pill) */
+  var nowMs = Date.now();
+  apptBuildRebook();
+  renderApptBoxes(ph, nowMs);
   APPOINTMENTS.forEach(function(a){
-    if(!inRange(a.dateISO || parseLabelDate(a.label))) return;
+    if(!apptDateOk(a, APPT_BOX)) return;
+    if(!apptInBox(a, APPT_BOX, nowMs)) return;
     if(ph!=="all" && a.physio!==ph) return;
     apCounts.all++;
     if(apCounts[a.status] != null) apCounts[a.status]++;
@@ -3038,11 +3169,14 @@ function renderAppts(more){
     b.textContent = lab + " (" + fmtCount(apCounts[k] || 0) + ")";
   });
   var matches = APPOINTMENTS.filter(function(a){
-    if(!inRange(a.dateISO || parseLabelDate(a.label))) return false;
+    if(!apptDateOk(a, APPT_BOX)) return false; /* 23 Dec 2026 APPT-BOXES */
+    if(!apptInBox(a, APPT_BOX, nowMs)) return false;
     if(st!=="all" && a.status!==st) return false;
     if(ph!=="all" && a.physio!==ph) return false;
     return true;
   });
+  /* 23 Dec 2026 APPT-BOXES: Today / Next 7 days / Upcoming list soonest first */
+  if (APPT_BOX === "today" || APPT_BOX === "week" || APPT_BOX === "upcoming") matches = matches.slice().sort(function(x, y){ return String(x.startsAt||"") < String(y.startsAt||"") ? -1 : (String(x.startsAt||"") > String(y.startsAt||"") ? 1 : 0); });
   var shown = matches.length;
   matches.slice(0, apptShowN).forEach(function(a){
     var p = a.pid ? PATIENTS[a.pid] : null;
@@ -3056,8 +3190,14 @@ function renderAppts(more){
        rows show the stored reason or "No reason given"; processed and
        pending rows show "—". */
     var reasonCell = apptReasonCell(a.status, a.reason);
+    /* 23 Dec 2026 APPT-BOXES: moved-from / rebooked-after facts under the start time (UK time) */
+    var extra = "";
+    var rsh = apptReschedOf(a);
+    if (rsh && rsh.length) extra += '<br><span class="tag amber">Moved from '+escHtml(apptUkWhen(rsh[rsh.length-1].from_start))+'</span>';
+    var rbk = APPT_REBOOK[String(a.id)];
+    if (rbk) extra += '<br><span class="tag green">Rebooked after '+(rbk.status === "missed" ? "no-show" : "cancellation")+' · '+escHtml(apptUkWhen(rbk.startsAt))+'</span>';
     html += '<div class="list-row'+attrs+' style="grid-template-columns:1.4fr 1fr 1.1fr 1.2fr .7fr">'
-      + '<div class="cell-main">'+nm+'</div><div class="cell-sub">'+a.label+'<br>'+a.type+' · '+a.loc+'</div>'
+      + '<div class="cell-main">'+nm+'</div><div class="cell-sub">'+a.label+'<br>'+a.type+' · '+a.loc+extra+'</div>'
       + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div class="cell-sub">'+reasonCell+'</div><div style="text-align:right">'+statusTag[a.status]+'</div></div>';
   });
   wrap.innerHTML = html;
@@ -3071,7 +3211,10 @@ function renderAppts(more){
     else mr.style.display = "none";
   }
   var ac = document.getElementById("apptCount");
-  if(ac) ac.textContent = shown ? ("Showing 1\u2013"+visible+" of "+shown+" \u00b7 "+rangeText()) : ("0 shown \u00b7 "+rangeText());
+  var rt = (APPT_BOX && APPT_BOX_ALLDATES[APPT_BOX]) ? "box sets its own dates" : rangeText(); /* 23 Dec 2026 APPT-BOXES */
+  if(ac) ac.textContent = (shown ? ("Showing 1\u2013"+visible+" of "+shown+" \u00b7 "+rt) : ("0 shown \u00b7 "+rt)) + (APPT_BOX ? " \u00b7 Box: " + APPT_BOX_LABEL[APPT_BOX] : "");
+  var em = document.getElementById("apptEmpty");
+  if (em) em.textContent = (APPT_BOX === "rescheduled" && !APPT_RESCHED) ? "No reschedules recorded yet \u2014 recording starts once the reschedule log is switched on (23 Dec)." : (APPT_BOX === "rescheduled" ? "No reschedules recorded yet (recording from 23 Dec)." : "No appointments match.");
   bindApptDetailClicks(wrap);
 }
 function bindApptDetailClicks(scope){
@@ -3084,10 +3227,16 @@ document.getElementById("apptMoreBtn").addEventListener("click", function(){ app
 document.querySelectorAll("#apptPills .pill").forEach(function(b){
   b.addEventListener("click", function(){
     document.querySelectorAll("#apptPills .pill").forEach(function(x){ x.classList.remove("active"); });
+    if (b.getAttribute("data-appt") === "all") APPT_BOX = null; /* 23 Dec 2026 APPT-BOXES: "All" clears the box */
     b.classList.add("active"); renderAppts();
   });
 });
 document.getElementById("physioFilter").addEventListener("change", function(){ renderAppts(); });
+/* 23 Dec 2026 APPT-BOXES: box clicks + Clear chip */
+document.querySelectorAll("#apptBoxes [data-appt-box]").forEach(function(b){
+  b.addEventListener("click", function(){ setApptBox(b.getAttribute("data-appt-box")); });
+});
+(function(){ var cb = document.getElementById("apptBoxClear"); if (cb) cb.addEventListener("click", function(){ APPT_BOX = null; renderAppts(); }); })();
 renderAppts();
 
 /* Appointments KPI cards are filters, not decoration (29 Nov 2026):
@@ -3100,6 +3249,7 @@ renderAppts();
    [data-goto] listener). No filtering logic is duplicated here: the
    pills and the date filter do the work, exactly as their own clicks. */
 function applyApptCardFilter(kind){
+  APPT_BOX = null; /* 23 Dec 2026 APPT-BOXES: the status cards show all appointments with that status */
   if (kind === "today"){
     document.querySelectorAll("#apptPills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-appt") === "all"); });
     document.querySelectorAll("#datePills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-range") === "today"); });
@@ -4008,6 +4158,7 @@ function resetStatusFilters(){
     if (typeof myTaskFilter !== "undefined") myTaskFilter = "open";
     if (typeof myTaskKindFilter !== "undefined") myTaskKindFilter = "all";
     if (typeof myApptFilter !== "undefined") myApptFilter = "all";
+    if (typeof APPT_BOX !== "undefined") APPT_BOX = null; /* 23 Dec 2026 APPT-BOXES */
     if (typeof teamTaskFilter !== "undefined") teamTaskFilter = "open";
     if (typeof teamTaskPhysio !== "undefined") teamTaskPhysio = "all";
     if (typeof patientFilter !== "undefined") patientFilter = "all";
@@ -6761,7 +6912,7 @@ var OV_GATE_LINKS = [
   ["ovDncRow", "dnc", "dnc"],
   ["ovGrowthLink", "enquiries", "enquiries"],
   ["ovNewRow", "enquiries", "enquiries"],
-  ["ovAttendedRow", "progress", "progress"],
+  ["ovAttendedRow", "appointments", "my-appointments"], /* 23 Dec 2026 APPT-BOXES: was progress */
   ["ovLostRow", "enquiries", "enquiries"],
   ["ovReactivationLink", "discharged", "discharged"],
   ["ovReactivatedRow", "discharged", "discharged"],
@@ -8239,6 +8390,9 @@ function fetchAll(){
     gated(["appointments","overview","owner-overview","admin-today","unprocessed","patients","cancellations","performance","progress"], function(){ return listAll("appointments",APPT_COLS,"starts_at",false).then(function(d){ lists.appts = d; }); }, function(d){ lists.appts = d; }),
     /* 23 Dec 2026: PracticeHub names for appointments with no linked contact (table ph_patient_names, filled by the n8n names job;
        read access for signed-in staff: managers all, a physio only their own patients). A failed read just keeps "No contact linked". No order column: the table has no "id" for listAll's tie-break. */
+    /* 23 Dec 2026 APPT-BOXES: reschedule log for the Appointments "Rescheduled" box. Table created by
+       packs/DASH-appointments/RESCHED_1_CHANGE.sql (has an id column). Missing table / refused read -> null -> box reads "Recording from 23 Dec". */
+    gated(["appointments"], function(){ return listAll("appointment_reschedules","id,appointment_id,practicehub_appointment_id,from_start,to_start,recorded_at","recorded_at",true).then(function(d){ lists.apptResched = d; }).catch(function(){ lists.apptResched = null; }); }, function(d){ lists.apptResched = null; }),
     gated(["appointments","unprocessed"], function(){ return listAll("ph_patient_names","practicehub_patient_id,full_name",null,true).then(function(d){ lists.phNames = d; }).catch(function(){ lists.phNames = []; }); }, function(d){ lists.phNames = d; }),
     gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id","created_at",false).then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
     /* Meta speed-to-lead leads (3 Dec 2026) — one row per lead from the
@@ -9342,14 +9496,16 @@ function applyLiveData(data){
   PH_NAMES = {};
   (lists.phNames || []).forEach(function(n){ if (n && n.full_name) PH_NAMES[String(n.practicehub_patient_id)] = n.full_name; });
   APPOINTMENTS = (lists.appts || []).map(function(a){
-    return { id: a.id, pid: pidOf(a.contact_id), patient: (a.contact_id == null && phNameOf(a)) ? phNameOf(a) : nameOf(a.contact_id), dateISO: (a.starts_at || "").slice(0,10), label: fmtWhen(a.starts_at),
+    /* 23 Dec 2026 APPT-BOXES: dates + start label in UK clinic time (Europe/London); raw start + contact for the boxes */
+    return { id: a.id, pid: pidOf(a.contact_id), patient: (a.contact_id == null && phNameOf(a)) ? phNameOf(a) : nameOf(a.contact_id), dateISO: apptUkISO(a.starts_at), ukISO: apptUkISO(a.starts_at), label: apptUkWhen(a.starts_at),
+      startsAt: a.starts_at || "", contactId: a.contact_id,
       physio: pracName[a.practitioner_id] || "\u2014", status: a.status || "pending", type: "Appointment", loc: "Liverpool clinic",
       /* Same detail fields as MY_APPTS (29 Nov 2026) so the Appointments
          page rows can open the full appointment detail: type name,
          end, source, reference, cancellation facts, deposit / charge —
          all from Supabase, "Not recorded" when the column is empty. */
       typeName: (a.appointment_type_id != null && apptTypeName[a.appointment_type_id]) ? apptTypeName[a.appointment_type_id] : "—",
-      endsLabel: a.ends_at ? fmtWhen(a.ends_at) : "",
+      endsLabel: a.ends_at ? apptUkWhen(a.ends_at) : "", /* 23 Dec 2026 APPT-BOXES: UK time */
       source: a.source_channel || "",
       cancelReason: a.cancel_reason || "", cancelDate: a.cancel_date ? fmtWhen(a.cancel_date) : "",
       cancelCat: a.cancel_reason_category || "", cancelClass: a.cancellation_class || "",
@@ -9361,6 +9517,17 @@ function applyLiveData(data){
          category is ever derived or shown. */
       reason: stripMarkup(a.cancel_reason || "") };
   });
+  /* 23 Dec 2026 APPT-BOXES: reschedule log (public.appointment_reschedules). null = table missing / not readable. */
+  APPT_RESCHED = null;
+  if (Array.isArray(lists.apptResched)){
+    APPT_RESCHED = {};
+    lists.apptResched.slice().sort(function(x, y){ return String(x.recorded_at||"") < String(y.recorded_at||"") ? -1 : 1; }).forEach(function(r){
+      if (!r) return;
+      var row = { from_start: r.from_start, to_start: r.to_start, recorded_at: r.recorded_at };
+      if (r.appointment_id != null) (APPT_RESCHED["id:" + r.appointment_id] = APPT_RESCHED["id:" + r.appointment_id] || []).push(row);
+      if (r.practicehub_appointment_id) (APPT_RESCHED["ref:" + r.practicehub_appointment_id] = APPT_RESCHED["ref:" + r.practicehub_appointment_id] || []).push(row);
+    });
+  }
 
   /* Conversations + enquiries from interactions. CONVERSATIONS carries
      the provider reference (callId) and the call duration (from the
