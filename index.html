@@ -1400,12 +1400,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <span class="spacer"></span>
           <span class="cell-sub" id="apptCount"></span>
           <select class="select" id="physioFilter" aria-label="Filter by physiotherapist">
-            <option value="all">All physios</option>
-            <option>Ethan Redmond</option>
-            <option>Aadyaa Madhu</option>
-            <option>Lucy Byott</option>
-            <option>Arek Rogozinski</option>
-            <option>Kate Bennett</option>
+            <option value="all">All physios</option><!-- 23 Dec 2026 FX-180: no hard-coded names - filled from the live physio list (rebuildPhysioFilters) -->
           </select>
         </div>
         <div class="list-card">
@@ -1437,12 +1432,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <span class="spacer"></span>
           <span class="cell-sub" id="patientCount"></span>
           <select class="select" id="patientPhysioFilter" aria-label="Filter by physiotherapist">
-            <option value="all">All physios</option>
-            <option>Ethan Redmond</option>
-            <option>Aadyaa Madhu</option>
-            <option>Lucy Byott</option>
-            <option>Arek Rogozinski</option>
-            <option>Kate Bennett</option>
+            <option value="all">All physios</option><!-- 23 Dec 2026 FX-180: no hard-coded names - filled from the live physio list (rebuildPhysioFilters) -->
           </select>
         </div>
         <div class="panel" id="referralsPanel" style="margin-bottom:22px">
@@ -1522,21 +1512,18 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="btn ovBackBtn" id="ovBackPerformanceBtn" data-back-page="performance" type="button" hidden>← Back to Overview</button>
         </div>
         <div class="toolbar">
-          <div class="pills" id="perfPills">
-            <button class="pill" data-perfmonth="2026-09">Sep 2026</button>
-            <button class="pill" data-perfmonth="2026-10">Oct 2026</button>
-            <button class="pill active" data-perfmonth="2026-11">Nov 2026</button>
-          </div>
+          <span class="fx179-lbl">Month</span>
+          <div class="pills" id="perfPills"><!-- 23 Dec 2026 FX-180: built from the months on record (renderPerformance); opens on the current month (was hard-coded Sep-Nov 2026 with Nov active while the table showed Feb 2027) --><span class="fx179-skel-line" style="width:220px;height:34px;border-radius:99px"></span></div>
           <span class="spacer"></span>
           <span class="cell-sub" id="perfNote"></span>
         </div>
         <div class="list-card">
           <div class="list-head perf-grid" id="perfHead">
-            <span>Physio</span><span>Booked</span><span>New</span><span>Cancels</span><span>No-shows</span><span>Rebook rate</span><span>Complaints / Refunds</span><span>Tasks overdue</span><span>Unprocessed</span><span>Packages</span><span>Revenue</span>
+            <span>Physio</span><span title="Appointments with this physio in the month that were processed (attended) in PracticeHub. (Was headed &quot;Booked&quot; - it never counted bookings.)">Attended</span><span title="Patients whose first appointment on record with this physio falls in the month">New</span><span title="Appointments in the month that were cancelled (by appointment date)">Cancels</span><span title="Appointments in the month marked did-not-attend">No-shows</span><span title="Of this physio's cancellations / no-shows in the month that are linked to a patient, the share that has a later appointment booked">Rebook rate</span><span title="Complaint and refund tasks about this physio's patients created in the month">Complaints / Refunds</span><span title="Open tasks linked to this physio that are past their deadline right now (not limited to the month)">Tasks overdue</span><span title="Appointments with this physio still marked pending in PracticeHub right now - includes future bookings (not limited to the month)">Unprocessed</span><span title="Packages sold by this physio in the month (owner only)">Packages</span><span title="Value of those packages (owner only)">Revenue</span><!-- 23 Dec 2026 FX-180: header definitions; "Booked" renamed Attended (it counts processed) -->
           </div>
-          <div id="perfList"></div>
+          <div id="perfList"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
-        <p class="foot-note" style="text-align:left">Unprocessed = current pending · complaints / refunds per physio and rebook rate: no data yet</p>
+        <p class="foot-note" style="text-align:left" id="perfFoot">Hover a column name to see what it counts. Attended / New / Cancels / No-shows / Rebook rate / Complaints follow the month you pick; Tasks overdue and Unprocessed are as of now. Appointment records start on 13 Dec 2026, so earlier months hold only a few test records. The date bar at the top does not change this page.</p><!-- 23 Dec 2026 FX-180: was "complaints / refunds per physio and rebook rate: no data yet" (both are calculated) -->
       </section>
 
       <!-- ======== CANCELLATIONS & DNA ======== -->
@@ -1568,12 +1555,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div class="pills" id="cxPills"></div>
           <span class="spacer"></span>
           <select class="select" id="cxPhysioFilter" aria-label="Filter by physiotherapist">
-            <option value="all">All physios</option>
-            <option>Ethan Redmond</option>
-            <option>Aadyaa Madhu</option>
-            <option>Lucy Byott</option>
-            <option>Arek Rogozinski</option>
-            <option>Kate Bennett</option>
+            <option value="all">All physios</option><!-- 23 Dec 2026 FX-180: no hard-coded names - filled from the live physio list (rebuildPhysioFilters) -->
           </select>
         </div>
         <div class="list-card">
@@ -1652,7 +1634,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div><h2>Payments</h2></div>
           <button class="btn ovBackBtn" id="ovBackPaymentsBtn" data-back-page="payments" type="button" hidden>← Back to Overview</button>
         </div>
-        <div id="payBody"><div class="empty-state"><div class="big">No data yet</div></div></div>
+        <div id="payBody"><div class="kpis kpis-3 fx179-kpis"><div class="kpi fx179-skel-kpi fx180-ph"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div></div></div><!-- 23 Dec 2026 FX-180: skeleton while loading (renderPayments replaces it) -->
       </section>
 
       <!-- ======== WAITING LIST ======== -->
@@ -1754,11 +1736,22 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div><h2>Unprocessed</h2></div>
           <button class="btn ovBackBtn" id="ovBackUnprocessedBtn" data-back-page="unprocessed" type="button" hidden>← Back to Overview</button>
         </div>
+        <!-- 23 Dec 2026 FX-180: filters - the list held every pending appointment newest-first (future bookings on top). Default now = appointments whose time has passed (the ones to process), oldest first. -->
+        <div class="toolbar fx180-filters" id="unprocBar">
+          <div class="pills" id="unprocPills" role="group" aria-label="Which appointments">
+            <button class="pill active" type="button" data-unproc="past" title="Pending appointments whose time has passed - these need processing in PracticeHub">To process (time passed) <span class="fx180-n" id="unprocNPast"></span></button>
+            <button class="pill" type="button" data-unproc="future" title="Future bookings - pending until the appointment happens">Upcoming <span class="fx180-n" id="unprocNFuture"></span></button>
+            <button class="pill" type="button" data-unproc="all" title="Every appointment still marked pending">All pending <span class="fx180-n" id="unprocNAll"></span></button>
+          </div>
+          <span class="spacer"></span>
+          <select class="select" id="unprocPhysio" aria-label="Filter by physio"><option value="all">All physios</option></select>
+          <input type="search" class="select" id="unprocSearch" placeholder="Search a patient&hellip;" aria-label="Search a patient" autocomplete="off" spellcheck="false" />
+        </div>
         <div class="list-card" id="unprocCard">
           <div class="list-head" style="grid-template-columns:1.5fr 1.2fr 1.2fr .8fr">
             <span>Patient</span><span>Appointment</span><span>Physio</span><span style="text-align:right">Action</span>
           </div>
-          <div id="unprocRows"><div class="empty-note">No data yet</div></div>
+          <div id="unprocRows"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div><!-- 23 Dec 2026 FX-180: skeleton while loading -->
           <div class="empty-note hidden-row" id="unprocEmpty">All caught up — nothing pending.</div>
         </div>
         <p class="foot-note" id="unprocTotal"></p>
@@ -1778,7 +1771,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div class="list-head" style="grid-template-columns:1.4fr 1.6fr 1fr">
             <span>Patient</span><span>Note</span><span style="text-align:right">Flag</span>
           </div>
-          <div class="empty-note">No data yet</div>
+          <div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div>
         </div>
       </section>
 
@@ -1855,20 +1848,20 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
 <div class="panel" style="margin-bottom:22px">
           <h3>Open by type</h3>
           <div class="physio-list">
-            <div id="adminTypeList"><div class="empty-note">No data yet</div></div>
+            <div id="adminTypeList"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
           </div>
         </div>
         <div class="toolbar"><div class="pills" id="adminTaskPills"></div></div>
         <div class="panel">
           <div class="task-group-label" style="color:var(--red)">Needs action</div>
           <div class="cell-sub" id="adminCancNote" hidden>Cancelled by the system when the appointment or request ended, or when the task was a duplicate — no action needed.</div>
-          <div id="adminAllTasks"><div class="empty-note">No data yet</div></div>
+          <div id="adminAllTasks"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
 
         <div class="panel" style="margin-top:22px">
           <div class="panel-head"><h3>Passed to Admin</h3><span class="tag blue" id="passedAdminCount"></span></div>
           <div class="cell-sub" style="margin-bottom:10px">Tasks physios passed up for the admin · all time</div>
-          <div id="passedToAdminList"><div class="empty-note">No data yet</div></div>
+          <div id="passedToAdminList"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
       </section>
 
@@ -1883,7 +1876,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         </div>
         <div class="toolbar" id="myApptPillsBar"><div class="pills" id="myApptPills"></div></div>
         <div class="list-card" id="myApptCard">
-          <div id="myApptRows"><div class="empty-note">No data yet</div></div>
+          <div id="myApptRows"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
           <div class="empty-note hidden-row" id="myApptEmpty">No appointments yet.</div>
         </div>
         <div id="myApptDetail" hidden></div>
@@ -1902,7 +1895,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div class="list-head" style="grid-template-columns:1.5fr 1fr .8fr">
             <span>Patient</span><span>Last seen</span><span style="text-align:right">Appointments with you</span>
           </div>
-          <div id="myPatRows"><div class="empty-note">No data yet</div></div>
+          <div id="myPatRows"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
           <div class="empty-note hidden-row" id="myPatEmpty">No patients yet.</div>
         </div>
         <div class="panel" id="myPatDetail" hidden style="margin-top:22px">
@@ -7105,7 +7098,8 @@ function renderCancellations(){
        (1 Dec 2026). "No sequence" / "Not recorded" stay plain text. */
     else seqCell = '<button class="link-btn" type="button" data-cx-idx="' + i + '" title="Show follow-ups" style="padding:0;min-height:0;text-align:left;display:block"><div style="font-weight:700;font-size:14px">' + r.fu + ' follow-up' + (r.fu === 1 ? "" : "s") + '</div><div class="cell-sub">' + escHtml(r.seq) + '</div></button>';
     return '<div class="list-row cx-grid">'
-      + '<div><button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+r.pid+'">'+escHtml(p.name)+'</button><div style="margin-top:4px">'+typeTag+'</div></div>'
+      + (r.pid == null && r.phName ? '<div><div class="cell-main" title="PracticeHub patient – not in the AI system, so there is no patient file here">'+escHtml(r.phName)+'</div><div style="margin-top:4px">'+typeTag+'</div></div>' /* 23 Dec 2026 FX-180: PracticeHub name instead of "No contact linked" */
+        : '<div><button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+r.pid+'">'+escHtml(p.name)+'</button><div style="margin-top:4px">'+typeTag+'</div></div>')
       + '<div><div style="font-weight:700;font-size:14px">'+r.when+'</div><div class="cell-sub">'+escHtml(r.physio)+'</div></div>'
       + '<div class="cell-sub" style="color:var(--ink-2)">'+reason+'</div>'
       + '<div>'+reb+'</div>'
@@ -7378,6 +7372,7 @@ function dcIsLive(seqDefs, dcSeq, dischargedCompleted){
    renderer always saw "undefined" and the Payments page showed
    "No data yet" even though the view rows were fetched. */
 var JOURNEY_ROWS = null;
+var FX180_LOADED = false; /* 23 Dec 2026 FX-180: true after the first live load (applyLiveData) - renderers keep their skeleton until then */
 
 /* ============ DISCHARGED PATIENTS — one card per patient, from Supabase (3 Dec 2026) ============
    When the Supabase function fn_discharge_patients answers (owner +
@@ -7891,7 +7886,7 @@ function renderPayments(){
     return found;
   }
   var paid = metric("deposit_paid"), pend = metric("deposit_pending"), rel = metric("slot_released");
-  if (!paid && !pend && !rel){ host.innerHTML = '<div class="empty-state"><div class="big">No data yet</div></div>'; return; }
+  if (!paid && !pend && !rel){ if (!FX180_LOADED) return; /* 23 Dec 2026 FX-180: keep the loading skeleton until the first load */ host.innerHTML = '<div class="empty-state"><div class="big">No data yet</div><p>Deposit numbers appear once the GHL payment workflow records a deposit request, payment or released slot.</p></div>'; return; }
   function card(label, m, kind){
     var all = m ? fmtNum(m.all_time_count || 0) : "—";
     var d30 = m ? fmtNum(m.current_30d_count || 0) : "—";
@@ -8024,11 +8019,29 @@ function bindDetailOutcome(det, a){
 var PERF_MONTHS = {"2026-09":{"label":"Sep 2026","rows":{}},"2026-10":{"label":"Oct 2026","rows":{}},"2026-11":{"label":"Nov 2026","rows":{}}};
 
 var PERF_MONTH = "2026-11";
+/* 23 Dec 2026 FX-180: month pills come from the months on record (PERF_DATA_MONTHS, set in applyLiveData) and the
+   page opens on the current month (fx179DefaultMonth - the same rule as Progress). It used to keep three hard-coded
+   pills (Sep / Oct / Nov 2026, Nov active) while the table silently showed the LAST month on record (Feb 2027 -
+   bookings only, so every physio read 0). A month the user picks is kept across refreshes (PERF_MONTH_PICKED). */
+var PERF_DATA_MONTHS = null, PERF_MONTH_PICKED = false;
+function fx180PerfPills(){
+  var host = document.getElementById("perfPills"); if (!host || !PERF_DATA_MONTHS) return;
+  var keys = PERF_DATA_MONTHS.filter(function(k){ return !!PERF_MONTHS[k]; });
+  if (keys.length && keys.indexOf(PERF_MONTH) === -1) PERF_MONTH = (typeof fx179DefaultMonth === "function") ? fx179DefaultMonth(keys.map(function(k){ return { report_month: k + "-01" }; })) : keys[keys.length - 1];
+  host.innerHTML = keys.map(function(k){
+    var st = (typeof fx179MonthState === "function") ? fx179MonthState(k) : "";
+    var tip = st === "early" ? "Records incomplete - appointment records start on 13 Dec 2026" : (st === "future" ? "Upcoming - bookings only, nothing attended yet" : (st === "current" ? "This month so far" : (st === "partial" ? "From 13 Dec 2026 (first PracticeHub sync)" : "")));
+    return '<button class="pill' + (k === PERF_MONTH ? " active" : "") + (st === "early" ? " fx179-dim" : "") + '" type="button" data-perfmonth="' + k + '" aria-pressed="' + (k === PERF_MONTH ? "true" : "false") + '"' + (tip ? ' title="' + tip + '"' : "") + '>' + escHtml(PERF_MONTHS[k].label) + "</button>";
+  }).join("");
+}
 function renderPerformance(){
   var wrap = document.getElementById("perfList"); if(!wrap) return;
+  if (!FX180_LOADED) return; /* 23 Dec 2026 FX-180: keep the loading skeleton until the first live load */
+  fx180PerfPills(); /* 23 Dec 2026 FX-180 */
   var M = PERF_MONTHS[PERF_MONTH];
   var note = document.getElementById("perfNote");
-  if(note) note.textContent = M.label;
+  if (!M){ if(note) note.textContent = ""; wrap.innerHTML = '<div class="empty-note">No data yet – each physio&rsquo;s month appears once appointments are synced from PracticeHub.</div>'; return; } /* 23 Dec 2026 FX-180 */
+  if(note){ var st0 = (typeof fx179MonthState === "function") ? fx179MonthState(PERF_MONTH) : ""; note.innerHTML = escHtml(M.label) + (st0 === "future" ? ' · <span class="tag blue">Upcoming</span> bookings only – nothing attended yet' : (st0 === "early" ? ' · <span class="tag grey">Records incomplete</span> records start 13 Dec 2026' : (st0 === "current" ? ' · <span class="tag green">This month</span> so far' : (st0 === "partial" ? ' · <span class="tag grey">From 13 Dec</span>' : "")))); } /* 23 Dec 2026 FX-180: was the bare label */
   /* Packages + Revenue are owner-only (1 Dec 2026): the admin CAN open
      Performance, but package figures stay hidden — the grid drops back
      to 9 columns and the two header cells hide, so there is no "—" and
@@ -8043,7 +8056,7 @@ function renderPerformance(){
   /* Stuart takes no appointments now (1 Dec 2026), so his row is
      skipped here only — TEAM_ORDER / PHYSIO_FULL keep him, as they
      are used elsewhere and were deliberately kept. */
-  wrap.innerHTML = TEAM_ORDER.filter(function(full){ return full !== "Stuart Goldfinch"; }).map(function(full){
+  wrap.innerHTML = TEAM_ORDER.filter(function(full){ return full !== "Stuart Goldfinch" && M.rows[full]; /* 23 Dec 2026 FX-180: skip a name with no row instead of throwing */ }).map(function(full){
     var r = M.rows[full];
     var c = TEAM_COUNTS[full];
     /* Packages + package revenue per physio for the selected month
@@ -8068,16 +8081,19 @@ function renderPerformance(){
         : '')
       + '</div>';
   }).join("");
+  /* 23 Dec 2026 FX-180: phones hide the column header, so each number carries its column name (shown by CSS on small screens) */
+  var fxLabs = head ? [].map.call(head.children, function(x){ return x.textContent; }) : [];
+  [].forEach.call(wrap.querySelectorAll(".list-row"), function(r){ [].forEach.call(r.children, function(c, i){ if (i && fxLabs[i]) c.setAttribute("data-l", fxLabs[i]); }); });
   bindPhysioClicks(wrap);
 }
-document.querySelectorAll("#perfPills .pill").forEach(function(b){
-  b.addEventListener("click", function(){
-    document.querySelectorAll("#perfPills .pill").forEach(function(x){ x.classList.remove("active"); });
-    b.classList.add("active");
-    PERF_MONTH = b.getAttribute("data-perfmonth");
+/* 23 Dec 2026 FX-180: delegated - the pills are rebuilt from the data */
+(function(){ var host = document.getElementById("perfPills"); if (!host) return;
+  host.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-perfmonth]") : null; if (!b) return;
+    PERF_MONTH = b.getAttribute("data-perfmonth"); PERF_MONTH_PICKED = true;
     renderPerformance();
   });
-});
+})();
 
 /* ================= DATE FILTER WIRING ================= */
 /* NOTE: the old inferStaticDate/tagStaticDates helpers were deleted
@@ -9881,7 +9897,7 @@ function fetchAll(){
     /* 23 Dec 2026 FX-163: booking platform per appointment (view public.vw_appointment_source, packs/FX163-booking-platform).
        Missing view / refused read -> null -> the platform comes from source_channel (+ the optional stamp); chat bookings then read "Chat (platform unknown)". */
     gated(["appointments","my-appointments","enquiries"], function(){ return fetchViewRows("vw_appointment_source","appointment_id,booking_platform_key,booking_platform,interaction_id,interaction_channel","appointment_id").then(function(d){ lists.apptSource = d; }).catch(function(){ lists.apptSource = null; }); }, function(d){ lists.apptSource = null; }),
-    gated(["appointments","unprocessed"], function(){ return listAll("ph_patient_names","practicehub_patient_id,full_name",null,true).then(function(d){ lists.phNames = d; }).catch(function(){ lists.phNames = []; }); }, function(d){ lists.phNames = d; }),
+    gated(["appointments","unprocessed","cancellations"] /* 23 Dec 2026 FX-180: + cancellations (names on its list) */, function(){ return listAll("ph_patient_names","practicehub_patient_id,full_name",null,true).then(function(d){ lists.phNames = d; }).catch(function(){ lists.phNames = []; }); }, function(d){ lists.phNames = d; }),
     gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id,correlation_id,fx160:metadata->>fx160_source,fx169_cname:metadata->>caller_name,fx169_from:metadata->>from_number,fx169_ghl:metadata->>ghl_contact_id","created_at",false) /* 23 Dec 2026 FX-169: + caller_name / from_number / ghl_contact_id from metadata (structured caller details; null when not saved). 23 Dec 2026 FX-159: + correlation_id; + Team Tasks / Complaints (their task detail shows the task's conversation). 23 Dec 2026 FX-163: + fx160 (saved by WF-FX160-001 -> its channel is the conversation's platform) */.then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
     /* Meta speed-to-lead leads (3 Dec 2026) — one row per lead from the
        Supabase function fn_meta_stl_leads (it reads the view
@@ -11339,15 +11355,26 @@ function applyLiveData(data){
   Object.keys(apptsByContact).forEach(function(cid){
     apptsByContact[cid].sort(function(x, y){ return String(x.starts_at) < String(y.starts_at) ? -1 : (String(x.starts_at) > String(y.starts_at) ? 1 : 0); });
   });
+  /* 23 Dec 2026 FX-180: most appointments come from PracticeHub with no AI-system contact, so "Rebooked" stayed
+     "Not recorded" for them (live: 454 appointments, ~30 with a contact). The same rule now also runs on the
+     PracticeHub patient id when there is no contact: rebooked = that patient has a later appointment. */
+  var apptsByPh = {};
+  (lists.appts || []).forEach(function(a){
+    if (a.practicehub_patient_id == null || a.practicehub_patient_id === "" || !a.starts_at) return;
+    var k = String(a.practicehub_patient_id);
+    (apptsByPh[k] = apptsByPh[k] || []).push(a);
+  });
+  Object.keys(apptsByPh).forEach(function(k){ apptsByPh[k].sort(function(x, y){ return String(x.starts_at) < String(y.starts_at) ? -1 : (String(x.starts_at) > String(y.starts_at) ? 1 : 0); }); });
   CX_ROWS = (lists.cxCancelled || []).concat(lists.cxMissed || []).map(function(a){
     var rebooked = null, next = "";
-    if (a.contact_id != null){
-      var laters = (apptsByContact[String(a.contact_id)] || []).filter(function(x){ return x.id !== a.id && a.starts_at && x.starts_at && x.starts_at > a.starts_at; });
+    var pool = a.contact_id != null ? apptsByContact[String(a.contact_id)] : ((a.practicehub_patient_id != null && a.practicehub_patient_id !== "") ? apptsByPh[String(a.practicehub_patient_id)] : null); /* 23 Dec 2026 FX-180 */
+    if (pool){
+      var laters = (pool || []).filter(function(x){ return x.id !== a.id && a.starts_at && x.starts_at && x.starts_at > a.starts_at; });
       rebooked = laters.length > 0;
       if (rebooked) next = fmtDay(laters[0].starts_at);
     }
     var ss = seqSummaryFor(a.contact_id);
-    return { pid: pidOf(a.contact_id), type: a.status === "missed" ? "missed" : "cancelled",
+    return { pid: pidOf(a.contact_id), phName: a.contact_id == null ? phNameOf(a) : null /* 23 Dec 2026 FX-180 */, type: a.status === "missed" ? "missed" : "cancelled",
       dateISO: (a.cancel_date || a.starts_at || "").slice(0,10), when: fmtWhen(a.starts_at),
       mk: (a.starts_at || "").slice(0,7),
       physio: pracName[a.practitioner_id] || "—", reason: stripMarkup(a.cancel_reason || "No reason given"),
@@ -11630,7 +11657,9 @@ function applyLiveData(data){
     });
     PERF_MONTHS[mk] = { label: MONL[parseInt(mk.slice(5,7),10) - 1] + " " + mk.slice(0,4), rows: rows };
   });
-  if (data.months.length) PERF_MONTH = data.months[data.months.length - 1];
+  /* 23 Dec 2026 FX-180: open on the current month (was the LAST month on record = a future month, bookings only); keep a month the user picked */
+  PERF_DATA_MONTHS = data.months.slice().sort();
+  if (data.months.length && (!PERF_MONTH_PICKED || data.months.indexOf(PERF_MONTH) === -1)) PERF_MONTH = (typeof fx179DefaultMonth === "function") ? fx179DefaultMonth(data.months.map(function(k){ return { report_month: k + "-01" }; })) : data.months[data.months.length - 1];
   ["2026-09","2026-10","2026-11"].forEach(function(mk){
     if (!PERF_MONTHS[mk]){
       var zrows = {};
@@ -11662,15 +11691,47 @@ function applyLiveData(data){
      against the seen-set — first load baselines, later refreshes notify
      for in-scope tasks that just arrived. */
   notifScan();
+  FX180_LOADED = true; /* 23 Dec 2026 FX-180 */
+  try { renderPerformance(); } catch(_) {} /* 23 Dec 2026 FX-180: was only drawn by applyDateFilter */
+  try { if (typeof window.fx180AfterData === "function") window.fx180AfterData(data); } catch(_) {} /* 23 Dec 2026 FX-180: skeletons off, Overview helpers, hover definitions */
 }
 
 var unprocShowN = 100;
+/* 23 Dec 2026 FX-180: filters on the Unprocessed page - which (time passed = to process / upcoming / all pending),
+   physio, patient search. "To process" lists the oldest first; upcoming the soonest first. The row HTML and the
+   "Mark processed" handling are unchanged. */
+window.FX180_UNPROC_SCOPE = "past";
+window.fx180UnprocNow = function(){ return new Date().toISOString(); };
 function rebuildUnproc(lists){
   var host = document.getElementById("unprocRows"); if (!host) return;
   var pracName = {};
   (lists.practitioners || []).forEach(function(p){ pracName[p.practitioner_id] = cleanName(p.name); });
-  var pend = (lists.appts || []).filter(function(a){ return a.status === "pending"; });
-  if (!pend.length){ host.innerHTML = '<div class="empty-note">No data yet</div>'; }
+  var pendAll = (lists.appts || []).filter(function(a){ return a.status === "pending"; });
+  var nowIso = window.fx180UnprocNow(), UNPROC_SCOPE = window.FX180_UNPROC_SCOPE || "past";
+  var isPast = function(a){ return String(a.starts_at || "") !== "" && new Date(a.starts_at).toISOString() <= nowIso; };
+  var nPast = pendAll.filter(isPast).length;
+  var setN = function(id, n){ var el = document.getElementById(id); if (el) el.textContent = "(" + fmtNum(n) + ")"; };
+  setN("unprocNPast", nPast); setN("unprocNFuture", pendAll.length - nPast); setN("unprocNAll", pendAll.length);
+  var psel = document.getElementById("unprocPhysio"), pval = psel ? psel.value : "all";
+  if (psel){
+    var seen = {}, names = [];
+    pendAll.forEach(function(a){ var nm = pracName[a.practitioner_id]; if (nm && !seen[nm]){ seen[nm] = 1; names.push(nm); } });
+    names.sort();
+    psel.innerHTML = '<option value="all">All physios</option>' + names.map(function(n){ return '<option' + (n === pval ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + (pendAll.some(function(a){ return !pracName[a.practitioner_id]; }) ? '<option value="__none"' + (pval === "__none" ? " selected" : "") + '>No physio linked</option>' : "");
+    if (pval !== "all" && pval !== "__none" && names.indexOf(pval) === -1) psel.value = "all";
+    pval = psel.value;
+  }
+  var qEl = document.getElementById("unprocSearch"), q = qEl ? String(qEl.value || "").trim().toLowerCase() : "";
+  var pend = pendAll.filter(function(a){
+    if (UNPROC_SCOPE === "past" && !isPast(a)) return false;
+    if (UNPROC_SCOPE === "future" && isPast(a)) return false;
+    if (pval === "__none" && pracName[a.practitioner_id]) return false;
+    if (pval !== "all" && pval !== "__none" && pracName[a.practitioner_id] !== pval) return false;
+    if (q){ var p0 = a.contact_id != null ? PATIENTS[String(a.contact_id)] : null; var nm0 = String((p0 && p0.name) || phNameOf(a) || "").toLowerCase(); if (nm0.indexOf(q) === -1) return false; }
+    return true;
+  }).sort(function(x, y){ var a1 = String(x.starts_at || ""), b1 = String(y.starts_at || ""); return a1 < b1 ? -1 : (a1 > b1 ? 1 : 0); });
+  if (!pendAll.length){ host.innerHTML = '<div class="empty-note">Nothing pending – every appointment synced from PracticeHub has been processed.</div>'; }
+  else if (!pend.length){ host.innerHTML = '<div class="empty-note">' + (UNPROC_SCOPE === "past" && !q && pval === "all" ? "All caught up – no appointment whose time has passed is waiting to be processed." : "No pending appointments match these filters.") + '</div>'; }
   else {
     host.innerHTML = pend.slice(0, unprocShowN).map(function(a){
       var p = a.contact_id != null ? PATIENTS[String(a.contact_id)] : null;
@@ -12089,20 +12150,33 @@ function rebuildProgressMonths(monthly){
    animation runs on the first render only, never on refreshes. */
 var ovTrendAnimated = false;
 function renderOvTrend(){
+  /* 23 Dec 2026 FX-180: "last 3 months" now means the current month and the two before it (it listed every month on
+     record, incl. Feb 2027 with "No data yet"); bars share ONE scale (a month with 1 test record used to fill the whole
+     bar, the same as December's 239); months before 13 Dec 2026 are tagged "Records incomplete"; booked future months
+     are summed in one "Upcoming" line instead of empty rows. */
   var el = document.getElementById("ovTrend"); if (!el) return;
   var months = (PROG_MONTHLY || []).slice().sort(function(a,b){ return String(a.report_month) < String(b.report_month) ? -1 : (String(a.report_month) > String(b.report_month) ? 1 : 0); });
-  if (!months.length){ el.innerHTML = '<div class="empty-note">No data yet</div>'; return; }
+  if (!months.length){ el.innerHTML = '<div class="empty-note">No data yet – appears once appointments are synced from PracticeHub.</div>'; return; }
+  var cur = (typeof fx179TodayMonth === "function") ? fx179TodayMonth() : String(TODAY_ISO || "").slice(0, 7);
+  var mk = function(m){ return String(m.report_month || "").slice(0, 7); };
+  var past = months.filter(function(m){ return mk(m) <= cur; }).slice(-3);
+  var future = months.filter(function(m){ return mk(m) > cur; });
   var anim = ovTrendAnimated ? "" : " anim"; ovTrendAnimated = true;
-  var html = months.map(function(m){
+  var maxTot = 0; past.forEach(function(m){ var t = (m.attended || 0) + (m.cancellations || 0) + (m.no_shows || 0); if (t > maxTot) maxTot = t; });
+  var html = past.map(function(m){
     var p = dparts(m.report_month);
-    var lab = p ? p.mon + " " + p.year : String(m.report_month || "").slice(0,7);
+    var lab = p ? p.mon + " " + p.year : mk(m);
+    var st = (typeof fx179MonthState === "function") ? fx179MonthState(mk(m)) : "";
+    var tag = (typeof fx179MonthTag === "function" && st !== "past") ? " " + fx179MonthTag(mk(m)) : "";
     var att = m.attended || 0, can = m.cancellations || 0, ns = m.no_shows || 0;
     var tot = att + can + ns;
-    if (!tot) return '<div class="ov-trend-row"><div class="cell-main">' + esc(lab) + '</div><div class="cell-sub">No data yet</div><div></div></div>';
-    function seg(v, cls){ return v ? '<i class="' + cls + '" style="width:' + (v / tot * 100) + '%"></i>' : ""; }
-    return '<div class="ov-trend-row"><div class="cell-main">' + esc(lab) + '</div><div class="ov-stack' + anim + '" role="img" aria-label="' + esc(lab) + ': ' + fmtNum(att) + ' attended, ' + fmtNum(can) + ' cancelled, ' + fmtNum(ns) + ' no-shows">' + seg(att, "seg-attended") + seg(can, "seg-cancelled") + seg(ns, "seg-noshow") + '</div><div class="ov-trend-nums num">' + fmtNum(att) + " \u00b7 " + fmtNum(can) + " \u00b7 " + fmtNum(ns) + "</div></div>";
+    if (!tot) return '<div class="ov-trend-row"><div class="cell-main">' + esc(lab) + '</div><div class="cell-sub">' + (st === "current" ? "Nothing attended, cancelled or missed yet this month" : "No appointments recorded") + tag + '</div><div></div></div>';
+    function seg(v, cls){ return v ? '<i class="' + cls + '" style="width:' + (v / maxTot * 100) + '%"></i>' : ""; }
+    return '<div class="ov-trend-row' + (st === "early" ? " fx180-early" : "") + '"><div class="cell-main">' + esc(lab) + '</div><div><div class="ov-stack fx180-stack' + anim + '" role="img" aria-label="' + esc(lab) + ': ' + fmtNum(att) + ' attended, ' + fmtNum(can) + ' cancelled, ' + fmtNum(ns) + ' no-shows">' + seg(att, "seg-attended") + seg(can, "seg-cancelled") + seg(ns, "seg-noshow") + '</div>' + (tag ? '<div class="fx180-trend-tag">' + tag + '</div>' : "") + '</div><div class="ov-trend-nums num">' + fmtNum(att) + " \u00b7 " + fmtNum(can) + " \u00b7 " + fmtNum(ns) + "</div></div>";
   }).join("");
-  el.innerHTML = html + '<div class="prog-legend"><span><span class="prog-dot prog-bar-attended"></span>Attended</span><span><span class="prog-dot prog-bar-cancelled"></span>Cancelled</span><span><span class="prog-dot prog-bar-noshow"></span>No-shows</span></div><p class="foot-note" style="text-align:left">Numbers beside each bar are attended \u00b7 cancelled \u00b7 no-shows.</p>';
+  var fb = 0, fl = []; future.forEach(function(m){ var b = Number(m.bookings) || 0; if (b){ fb += b; var p = dparts(m.report_month); fl.push((p ? p.mon + " " + p.year : mk(m)) + " " + fmtNum(b)); } });
+  if (fb) html += '<div class="fx180-upcoming"><span class="tag blue">Upcoming</span> ' + fmtNum(fb) + ' appointment' + (fb === 1 ? "" : "s") + ' already booked (' + esc(fl.join(" · ")) + ')</div>';
+  el.innerHTML = html + '<div class="prog-legend"><span><span class="prog-dot prog-bar-attended"></span>Attended</span><span><span class="prog-dot prog-bar-cancelled"></span>Cancelled</span><span><span class="prog-dot prog-bar-noshow"></span>No-shows</span></div><p class="foot-note" style="text-align:left">Numbers beside each bar are attended \u00b7 cancelled \u00b7 no-shows. Bars share one scale. Appointment records start on 13 Dec 2026 (first PracticeHub sync).</p>';
 }
 /* Selected month's report (23 Dec 2026 FX-179 rewrite of the 1 Dec version): five KPI boxes with a definition on
    hover (Booked / Attended / Cancelled / No-shows / Rebooked - dashboard_monthly_performance + CX_ROWS, real values
@@ -12198,7 +12272,7 @@ function rebuildDncList(contacts){
   if (!card) return;
   var dnc = contacts.filter(function(c){ return c.dnc; });
   var html = '<div class="list-head" style="grid-template-columns:1.4fr 1.6fr 1fr"><span>Patient</span><span>Note</span><span style="text-align:right">Flag</span></div>';
-  if (!dnc.length) html += '<div class="empty-note">No data yet</div>';
+  if (!dnc.length) html += '<div class="empty-note">Nobody is on the Do Not Call list. A patient appears here when they ask not to be contacted (an AI agent or a member of staff sets Do Not Call on their record).</div>'; /* 23 Dec 2026 FX-180: was "No data yet" */
   dnc.forEach(function(c){
     var nm = ((c.first_name || "") + " " + (c.last_name || "")).trim() || c.email || "Patient";
     html += '<div class="list-row clickable" data-patient="' + c.id + '" style="grid-template-columns:1.4fr 1.6fr 1fr"><div class="cell-main">' + esc(nm) + '</div><div class="cell-sub">' + esc(c.email || "") + '</div><div style="text-align:right"><span class="tag dnc">Do Not Call</span></div></div>';
@@ -13350,6 +13424,9 @@ window.renderTeamTasks = renderTeamTasks;
    entry point, so the CONTACT_PHYSIO derivation + queue split are
    testable as real code, not copies. */
 window.applyLiveData = applyLiveData;
+/* 23 Dec 2026 FX-180: for the FX-180 block and Physio Performance (script 2) - month helpers + Unprocessed re-render */
+window.fx179MonthState = fx179MonthState; window.fx179DefaultMonth = fx179DefaultMonth;
+window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lists) rebuildUnproc(LIVE.lists); else if (window.__fx180LastData) rebuildUnproc(window.__fx180LastData.lists); };
 })();
 
 </script>
@@ -13525,6 +13602,45 @@ window.applyLiveData = applyLiveData;
     ]
   };
 
+  /* 23 Dec 2026 FX-180: readable column names, a hover definition per column and "No data yet – appears when …" for
+     every metrics panel that still showed raw database names ("Ai outcome tag", "Touchpoints", "Owner label", "Cost minor
+     units" …). Only labels / notes are added - the queries, columns and owner-only rules are unchanged. A panel's own
+     labels (FX-164 / FX-179) win. Follow-up types without a display name (LOST_CHAT, DISCHARGE_RETRY) get a readable one. */
+  var FX180_SEQ = { LOST_CHAT: "Lost website chat follow-up", DISCHARGE_RETRY: "Discharge call retry", B: "Advance cancellation recovery", C: "Late cancellation recovery", D: "Cost concern" };
+  function fx180SeqName(r, col){ if (r && !r[col] && r.sequence_key) { var o = Object.assign({}, r); o[col] = FX180_SEQ[r.sequence_key] || String(r.sequence_key).replace(/_/g, " ").toLowerCase().replace(/^./, function(c){ return c.toUpperCase(); }); return o; } return r; }
+  var FX180_MX = {
+    mxTaskMetrics: { labels: { open_tasks:"Open tasks", overdue_tasks:"Past escalation time", unassigned_tasks:"Not assigned to anyone", urgent_open_tasks:"Urgent and open", completed_tasks:"Completed", avg_completion_seconds:"Average time to finish" },
+      hints: { open_tasks:"Tasks with status open, in progress or snoozed", overdue_tasks:"Open tasks older than their task type's escalation time (task_sla_rules)", unassigned_tasks:"Open tasks with no person assigned", urgent_open_tasks:"Open tasks marked urgent", completed_tasks:"Tasks marked done, all time", avg_completion_seconds:"Average time from a task being created to being marked done" } },
+    mxNotDone: { labels: { summary:"Task", task_type:"Type", assigned_person:"Assigned to", priority:"Priority", created_at:"Created", hours_past_escalation:"Hours past escalation" }, emptyNote: "Nothing is past its escalation time – a task appears here when it is still open after its escalation deadline." },
+    mxProf: { labels: { received_at:"Received", inquiry_details:"What they asked", about_patient:"About patient", channel:"Channel", status:"Status", assigned_to:"Assigned to", completed_at:"Completed" }, emptyNote: "No professional enquiries yet – they appear when a GP, insurer or other professional contacts the clinic." },
+    mxAlerts: { labels: { occurred_at:"When", severity:"Severity", title:"Alert", summary:"Details", status:"Status", linked_task_title:"Linked task" }, emptyNote: "No open alerts – operational alerts (failed sends, outages) appear here when the system raises one." },
+    mxStaffPerf: { labels: { person:"Person", role:"Role", given:"Tasks given", done:"Done", open:"Open", overdue:"Overdue", done_on_time:"Done on time", done_late:"Done late", on_time_rate:"On time" },
+      hints: { given:"All tasks assigned to this person", overdue:"Open tasks past their deadline", done_on_time:"Done before the reply deadline", on_time_rate:"Done on time ÷ done with a deadline" }, emptyNote: "No tasks assigned yet – appears once tasks are given to people." },
+    mxHandovers: { labels: { occurred_at:"When", task_id:"Task #", from:"From", to:"To", by:"Passed by", reason:"Why" }, emptyNote: "No task has been passed on yet – appears when someone reassigns a task to another person." },
+    mxSla: { labels: { task_id:"Task #", task_type:"Type", priority:"Priority", owner_label:"Whose job", created_at:"Created", sla_due_at:"Reply due", escalation_due_at:"Escalates at", is_overdue:"Reply overdue?", is_escalation_overdue:"Escalated?" },
+      hints: { owner_label:"Who the task rules say should handle this type", sla_due_at:"Reply deadline from task_sla_rules", escalation_due_at:"When it escalates if still open" }, emptyNote: "No open tasks with a deadline." },
+    mxActivity: { sub: "AI-system contacts only (people who called, chatted or were contacted) – for every PracticeHub patient see Attendance below", labels: { first_name:"First name", last_name:"Last name", attended:"Attended", no_show:"No-shows", cancellations:"Cancelled", late_cancellations:"Late cancels", reschedules:"Moved", rebooks:"Rebooked", ai_interactions:"AI calls / chats", active_sequences:"Follow-ups running", open_tasks:"Open tasks", deposits_paid:"Deposits paid", deposits_pending:"Deposits pending", latest_deposit_status:"Latest deposit", dnc:"Do not call", last_journey_at:"Last activity" },
+      hints: { attended:"Counts only appointments linked to this contact record – most PracticeHub appointments are not linked to an AI-system contact, so this is often 0 (see Attendance per patient)" }, emptyNote: "No data yet – appears once patients call, chat or are contacted by the AI agents." },
+    mxAttend: { emptyNote: "No data yet – appears once PracticeHub appointments are synced." },
+    mxHolds: { labels: { contact_id:"Contact #", label:"Patient", hold_type:"Paused because", since:"Since", reason:"Reason", source:"Set by", owner_only:"Owner only?" }, emptyNote: "No follow-ups are paused – a patient appears here when automatic follow-ups are held (complaint, red flag, human takeover, Do Not Call…)." },
+    mxRefCounts: { labels: { status:"Status", number_of_referrals:"Referrals" }, emptyNote: "No referrals yet – they appear when a patient says someone referred them." },
+    mxRecovery: { labels: { display_name:"Follow-up type", total_patients:"Patients", still_active:"Still running", completed:"Finished", suppressed:"Stopped (rebooked / opted out)", cancelled:"Cancelled", replied_with_reason:"Replied with a reason" },
+      hints: { suppressed:"Stopped early – usually because the patient rebooked, replied or asked not to be contacted" }, transform: function(rows){ return rows.map(function(r){ return fx180SeqName(r, "display_name"); }); }, emptyNote: "No follow-ups yet – they start after a cancellation or no-show." },
+    mxTouch: { labels: { first_name:"First name", last_name:"Last name", sequence_name:"Follow-up", status:"Status", current_stage:"Current step", touchpoints_sent:"Messages / calls sent", touchpoints:"Planned", reply_reason:"Patient's reply", updated_at:"Last update" },
+      transform: function(rows){ return rows.map(function(r){ return fx180SeqName(r, "sequence_name"); }); }, emptyNote: "No follow-ups yet – they start after a cancellation or no-show." },
+    mxDepPending: { labels: { first_name:"First name", last_name:"Last name", deposits_pending:"Deposits pending", deposits_paid:"Deposits paid", latest_deposit_status:"Latest deposit", last_journey_at:"Last activity" }, emptyNote: "No patient has a deposit pending right now." },
+    mxAutomation: { labels: { display_name:"Automation", channel:"Channel", enabled:"Switched on?", runs_30d:"Runs (30 days)", blocked_30d:"Blocked", failed_30d:"Failed", avg_speed_to_lead_seconds:"Average time to first contact", last_run_at:"Last run", configuration_status:"Set-up status" }, emptyNote: "No automations recorded yet." },
+    mxFeed: { labels: { started_at:"When", patient_name:"Patient", channel:"Channel", provider:"Provider", intent:"Reason", outcome:"Outcome", ai_outcome_tag:"AI result", duration_seconds:"Length", cost_minor_units:"Cost", summary:"Summary" },
+      hints: { cost_minor_units:"Cost in US dollars as billed by the provider – blank when the provider does not send a cost" }, emptyNote: "No AI conversations yet." },
+    mxMessages: { labels: { sent_at:"Sent", channel:"Channel", direction:"Direction", status:"Status", template_key:"Message type", body_redacted:"Text (shortened)" }, emptyNote: "No texts recorded yet – automatic texts (missed-call, out-of-hours, Meta follow-up) appear here once sent." },
+    mxDead: { labels: { created_at:"When", source_workflow:"Workflow", operation:"Step", classification:"Kind", status:"Status", attempts:"Tries", error_code:"Error" },
+      hints: { classification:"permanent = will not succeed by retrying; retryable = may work on a retry" }, emptyNote: "Nothing needs attention – failed automation jobs appear here until they are resolved." }
+  };
+  Object.keys(CFG).forEach(function(pg){ (CFG[pg] || []).forEach(function(c){ var x = FX180_MX[c.id]; if (!x) return;
+    c.labels = Object.assign({}, x.labels || {}, c.labels || {}); if (x.hints) c.hints = x.hints;
+    if (!c.emptyNote && x.emptyNote) c.emptyNote = x.emptyNote; if (x.sub) c.sub = x.sub;
+    if (x.transform && !c.transform) c.transform = x.transform; }); });
+
   var loaded = {};
   /* Counts computed from source tables (10 Dec 2026) — the views
      dashboard_task_metrics / dashboard_journey_metrics count wrong
@@ -13682,6 +13798,7 @@ window.applyLiveData = applyLiveData;
           body = '<div class="toolbar" style="margin:4px 0 10px"><input type="search" class="select mx-search" placeholder="' + e(c.searchHint || "Search…") + '" aria-label="' + e(c.searchHint || "Search") + '" autocomplete="off" spellcheck="false" style="min-width:220px;font-weight:500"><span class="cell-sub mx-count">' + rows.length + ' patients</span></div><div class="mx-body">' + body + '</div>';
         }
         el.innerHTML = '<div class="panel-head"><h3>' + e(c.title) + '</h3><span class="cell-sub">' + e(c.sub || "") + '</span></div>' + body;
+        if (c.hints) { try { var ths = el.querySelectorAll("thead th"), kl = el.querySelectorAll(".kpi"); c.cols.forEach(function(col, i){ var h = c.hints[col]; if (!h) return; if (ths[i]) { ths[i].title = h; ths[i].classList.add("fx180-hint"); } if (kl[i] && c.kind === "kpi") kl[i].title = h; }); } catch(_) {} } /* 23 Dec 2026 FX-180: column definitions on hover */
         if (c.search && !res.error && rows.length) {
           var inp = el.querySelector(".mx-search"), out = el.querySelector(".mx-body"), cnt = el.querySelector(".mx-count");
           if (inp && out) inp.addEventListener("input", function(){
