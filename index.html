@@ -11757,7 +11757,7 @@ window.applyLiveData = applyLiveData;
   function attDate(v){
     if (!v) return "";
     var d = new Date(v); if (isNaN(d)) return "";
-    return d.toLocaleString("en-GB", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+    return d.toLocaleString("en-GB", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", timeZone:"Europe/London" }); /* 23 Dec 2026: always UK clinic time */
   }
   function computeAttendance(sb){
     return mxPageAll(sb, "vw_patient_attendance", "practicehub_patient_id,patient_name,contact_id,attended,no_shows,cancellations,upcoming,last_visit,next_appointment,main_physio", "practicehub_patient_id").then(function(rows){
