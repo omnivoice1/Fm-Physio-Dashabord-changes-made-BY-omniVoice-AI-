@@ -1,0 +1,34 @@
+# Port to the live dashboard (openclaw903-coder/fm-physio-dashboard) – prepared 23 Dec 2026
+
+All changes below were made and checked on this TEST copy (GitHub Pages). The first commit (da7ccc6) is a plain copy of the live
+index.html as of live commit d69390a, so **diff index.html between da7ccc6 and main** = exactly our changes.
+
+    git diff da7ccc6 main -- index.html            # all dashboard changes, one patch
+    git diff da7ccc6 main -- ai-costs-function/    # new call_detail action (deploy: ai-costs-function/DEPLOY.md)
+
+## What is in it (owner-checked = ✅)
+- ✅ Appointment / Unprocessed rows show the PracticeHub patient name when no contact is linked (needs SQL F4N_3 – already run).
+- ✅ Owner Overview: "Attended appointments" = latest started month; "Average spend per appointment" removed.
+- ✅ Attendance for all patients (table on Patients + Progress; needs view vw_patient_attendance – already run).
+- ✅ Appointments page: boxes Today / Next 7 days / Upcoming / Attended / Rescheduled / Rebooked + Rescheduled/Rebooked filter pills; "Attended appointments" opens Appointments with Attended selected (needs table appointment_reschedules – already run).
+- ✅ Patient file: one "Calls, chats & messages" list; each entry shows transcript + recording (stored by n8n WF-FX157-001).
+- Not yet owner-checked: FX-138 High vs Urgent labels, FX-139 last activity (past only), FX-136 Discharged page, FX-133 START on Enquiries, FX-114 hold label.
+
+## Commits (oldest last)
+- 7ceb278 FX-158: patient file - one "Calls, chats & messages" list with transcript + recording inside each interaction
+- 5cb689a FX-157: show call/chat transcripts + recordings (stored on the interaction first, call_detail fallback)
+- 1e60d38 Appointments: Rescheduled / Rebooked filter pills next to the status pills (owner)
+- 464fe38 Appointments: clickable boxes (Today, Next 7 days, Upcoming, Attended, Rescheduled, Rebooked); Overview "Attended appointments" opens the Attended box
+- 2bfb5b7 Attendance table: show UK clinic time regardless of the viewer's time zone
+- c452d05 Progress: attendance table for all patients (the Owner Overview 'Attended appointments' box links there)
+- 126fb67 Owner Overview: Attended appointments uses the latest started month (not a future month); remove 'Average spend per appointment'; Patients: link to the attendance table
+- b225570 CL-147: Patients page - "Attendance (all patients)" table from vw_patient_attendance (every PracticeHub patient, not only linked contacts)
+- 5693ca9 FX-137: note - task Red flag badge reads metadata.red_flag only (no text keywords); Urgent follows priority (see FX-138)
+- 3047c37 FX-114: Patients 'Follow-ups paused' - a clinical hold from a non-red-flag task is labelled (clinical concern), not (red flag)
+- ac9eb36 FX-133: Enquiries - a START text shows as 'Texts switched back on', not as a call request
+- 554ca36 FX-136: Discharged Patients - open-task card per follow-up, replies only after the first discharge call, held-back texts shown; stale old KPI row hidden
+- 6f0e46e FX-139: last activity / last event use past events only (no future appointment dates)
+- a4bf403 FX-138: priority high is labelled High, not Urgent (Urgent only for priority urgent or a red-flag task)
+- 3d3c11a Appointments names: load ph_patient_names without ordering (listAll adds an 'id' tie-break; the table has no id)
+- f396a50 Appointments: show the PracticeHub patient name when no contact is linked
+- da7ccc6 Sync index.html with the live dashboard (openclaw903-coder/fm-physio-dashboard d69390a)
