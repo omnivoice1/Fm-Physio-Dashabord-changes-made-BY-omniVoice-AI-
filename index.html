@@ -753,6 +753,18 @@ body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
 #apptSrcBoxes [hidden]{display:none}
 @media (max-width:1080px){#apptSrcBoxes{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:560px){#apptSrcBoxes{grid-template-columns:1fr 1fr}}
+/* 23 Dec 2026 FX-171: "By appointment type" panel (appointments + patients per type; click = filter the list) */
+#apptTypeCard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:6px 0;margin-bottom:22px}
+#apptTypeCard .appt-type-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 90px;gap:10px;align-items:center;width:100%;padding:7px 14px;border:0;border-left:3px solid transparent;background:none;font:inherit;font-size:13.5px;color:var(--ink);text-align:left}
+#apptTypeCard button.appt-type-row{cursor:pointer;min-height:34px}
+#apptTypeCard button.appt-type-row:hover{background:var(--surface-2)}
+#apptTypeCard button.appt-type-row.box-on{border-left-color:var(--teal);background:var(--teal-soft);font-weight:700}
+#apptTypeCard .appt-type-row .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#apptTypeCard .appt-type-row .tc{text-align:right;font-variant-numeric:tabular-nums}
+#apptTypeCard .appt-type-hd{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding-top:4px;padding-bottom:4px}
+#apptTypeCard .appt-type-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px 4px;border-top:1px solid var(--line);margin-top:4px;font-size:12.5px;color:var(--muted)}
+#apptTypeCard .appt-type-foot .spacer{flex:1}
+@media (max-width:560px){#apptTypeCard .appt-type-row{grid-template-columns:minmax(0,1fr) 64px 56px;font-size:13px}}
 .enq-src.enq-sub .cell-main{font-weight:600;font-size:13.5px;padding-left:18px;color:var(--ink-2)}
 .kpi .k-value.nodata{font-size:24px;margin-top:12px;color:var(--muted);white-space:nowrap}
 .needs-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--red-bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:22px}
@@ -1341,6 +1353,13 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" type="button" data-appt-src="practicehub" aria-pressed="false"><div class="k-label">PracticeHub</div><div class="k-value num">—</div></button>
           <button class="kpi kpi-link" type="button" data-appt-src="chat_unknown" aria-pressed="false" hidden><div class="k-label">Chat (platform unknown)</div><div class="k-value num">—</div></button>
         </div>
+        <!-- 23 Dec 2026 FX-171: appointments + patients per appointment type, for the same filters as the list below. Click a type = filter the list (click again, "All" or the chip to clear). -->
+        <div class="appt-src-head" id="apptTypeHead">By appointment type</div>
+        <div id="apptTypeCard" aria-label="By appointment type">
+          <div class="appt-type-row appt-type-hd"><span class="tn">Type</span><span class="tc">Appointments</span><span class="tc">Patients</span></div>
+          <div id="apptTypeRows"></div>
+          <div class="appt-type-foot"><span id="apptTypeTotal"></span><span class="spacer"></span><button class="link-btn" type="button" id="apptTypeMore" hidden></button></div>
+        </div>
         <div class="kpis"><!-- 23 Dec 2026 APPT-BOXES: the old "Today" card moved into the boxes above -->
           <button class="kpi kpi-link" data-appt-card="processed"><div class="k-label">Processed</div><div class="k-value num" id="apProcessed">—</div></button>
           <button class="kpi kpi-link" data-appt-card="cancelled"><div class="k-label">Cancelled</div><div class="k-value num" id="apCancelled">—</div></button>
@@ -1363,6 +1382,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div class="pills" id="apptExtraPills"><button class="pill" type="button" data-appt-xbox="rescheduled">Rescheduled</button><button class="pill" type="button" data-appt-xbox="rebooked">Rebooked</button></div><!-- 23 Dec 2026 APPT-PILLS: same filters as the Rescheduled / Rebooked boxes -->
            <button class="pill active" type="button" id="apptBoxClear" style="display:none" title="Clear the box filter">× <span id="apptBoxClearLabel"></span></button><!-- 23 Dec 2026 APPT-BOXES -->
            <button class="pill active" type="button" id="apptSrcClear" style="display:none" title="Clear the Booked via filter">× <span id="apptSrcClearLabel"></span></button><!-- 23 Dec 2026 FX-163 -->
+           <button class="pill active" type="button" id="apptTypeClear" style="display:none" title="Clear the appointment type filter">× <span id="apptTypeClearLabel"></span></button><!-- 23 Dec 2026 FX-171 -->
           <span class="spacer"></span>
           <span class="cell-sub" id="apptCount"></span>
           <select class="select" id="physioFilter" aria-label="Filter by physiotherapist">
@@ -3699,6 +3719,7 @@ function renderApptSrcBoxes(ph, nowMs){
   APPOINTMENTS.forEach(function(a){
     if (!apptDateOk(a, APPT_BOX) || !apptInBox(a, APPT_BOX, nowMs)) return;
     if (ph !== "all" && a.physio !== ph) return;
+    if (typeof APPT_TYPE !== "undefined" && APPT_TYPE && apptTypeKey(a) !== APPT_TYPE) return; /* 23 Dec 2026 FX-171: follow the selected type */
     if (n[a.plat] != null) n[a.plat]++;
   });
   var live = APPOINTMENTS.length > 0;
@@ -3720,6 +3741,76 @@ function setApptSrc(key){
   if (APPT_SRC){ var list = document.getElementById("apptList"); if (list && list.scrollIntoView) list.scrollIntoView({behavior:"smooth", block:"start"}); }
 }
 /* ===== end 23 Dec 2026 FX-163 helpers ===== */
+/* ===== 23 Dec 2026 FX-171: "By appointment type" =====
+   Owner: how many patients booked under each appointment type. One row per
+   type that has appointments in the CURRENT view: the same filters as the
+   list (dates or the selected box, Booked via, status pill, physio), so the
+   type rows add up to the list total. Appointments = rows; Patients =
+   distinct patients (PracticeHub patient id, else the contact; an
+   appointment linked to neither counts no patient). Type name from
+   practicehub_appointment_types (FX-168b/c); unnamed id -> "Type <id>";
+   no type id -> "No type". Top 8 + "Show all types (N)". Click a type =
+   filter the list (click again, "All" or the chip to clear). */
+var APPT_TYPE = null;        /* selected type key ("t:<id>" or "none") or null */
+var APPT_TYPE_ALL = false;   /* "Show all types" open */
+var APPT_TYPE_TOP = 8;
+function apptTypeKey(a){ return (a && a.typeId != null && a.typeId !== "") ? "t:" + a.typeId : "none"; }
+function apptTypeLabelOf(a){ return (a && a.typeLabel) ? a.typeLabel : ((a && a.typeId != null && a.typeId !== "") ? "Type " + a.typeId : "No type"); }
+function apptPatKey(a){
+  if (a && a.phPid != null && a.phPid !== "") return "p:" + a.phPid;
+  if (a && a.contactId != null) return "c:" + a.contactId;
+  return null;
+}
+/* rows = the list rows before the type filter -> [{key,label,n,pats}] sorted by appointments desc, then name. */
+function apptTypeBreakdown(rows){
+  var m = {}, out = [];
+  rows.forEach(function(a){
+    var k = apptTypeKey(a), r = m[k];
+    if (!r){ r = m[k] = { key: k, label: apptTypeLabelOf(a), n: 0, pset: {}, pats: 0 }; out.push(r); }
+    r.n++;
+    var pk = apptPatKey(a); if (pk && !r.pset[pk]){ r.pset[pk] = 1; r.pats++; }
+  });
+  out.sort(function(x, y){ return y.n - x.n || (x.label < y.label ? -1 : (x.label > y.label ? 1 : 0)); });
+  return out;
+}
+var APPT_TYPE_LABEL = {};    /* key -> label, for the chip / count line */
+function renderApptTypes(rows, total){
+  var box = document.getElementById("apptTypeRows"); if (!box) return;
+  var br = apptTypeBreakdown(rows), live = APPOINTMENTS.length > 0;
+  br.forEach(function(r){ APPT_TYPE_LABEL[r.key] = r.label; });
+  var list = (APPT_TYPE_ALL || br.length <= APPT_TYPE_TOP) ? br : br.slice(0, APPT_TYPE_TOP);
+  if (APPT_TYPE && !list.some(function(r){ return r.key === APPT_TYPE; })){
+    var sel = br.filter(function(r){ return r.key === APPT_TYPE; })[0] || { key: APPT_TYPE, label: APPT_TYPE_LABEL[APPT_TYPE] || (APPT_TYPE === "none" ? "No type" : "Type " + APPT_TYPE.slice(2)), n: 0, pats: 0 };
+    list = list.concat([sel]); /* the selected type always stays visible, so it can be cleared */
+  }
+  var all = {}, allPats = 0, noPat = 0;
+  rows.forEach(function(a){ var pk = apptPatKey(a); if (!pk){ noPat++; return; } if (!all[pk]){ all[pk] = 1; allPats++; } });
+  box.innerHTML = !live ? '<div class="appt-type-row"><span class="tn cell-sub">Loading…</span><span class="tc">—</span><span class="tc">—</span></div>'
+    : (!list.length ? '<div class="appt-type-row"><span class="tn cell-sub">No appointments in this view</span><span class="tc">0</span><span class="tc">0</span></div>'
+    : list.map(function(r){
+        var on = r.key === APPT_TYPE;
+        return '<button type="button" class="appt-type-row' + (on ? ' box-on' : '') + '" data-appt-type="' + escHtml(r.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + escHtml(r.label) + (on ? ' · click again to show all types' : ' · click to list only this type') + '">'
+          + '<span class="tn">' + escHtml(r.label) + '</span><span class="tc num">' + fmtCount(r.n) + '</span><span class="tc num">' + fmtCount(r.pats) + '</span></button>';
+      }).join(""));
+  box.querySelectorAll("[data-appt-type]").forEach(function(b){ b.addEventListener("click", function(){ setApptType(b.getAttribute("data-appt-type")); }); });
+  var tt = document.getElementById("apptTypeTotal");
+  if (tt) tt.textContent = !live ? "" : (fmtCount(rows.length) + " appointment" + (rows.length === 1 ? "" : "s") + " · " + fmtCount(allPats) + " patient" + (allPats === 1 ? "" : "s") + " in " + fmtCount(br.length) + " type" + (br.length === 1 ? "" : "s")
+    + (noPat ? " · " + fmtCount(noPat) + " with no patient linked" : "")
+    + (APPT_TYPE ? " · list shows " + (APPT_TYPE_LABEL[APPT_TYPE] || "") + " only (" + fmtCount(total) + ")" : "")
+    + " · a patient booked under two types counts in both");
+  var mb = document.getElementById("apptTypeMore");
+  if (mb){ mb.hidden = br.length <= APPT_TYPE_TOP; mb.textContent = APPT_TYPE_ALL ? "Show top " + APPT_TYPE_TOP : "Show all types (" + br.length + ")"; mb.setAttribute("aria-expanded", APPT_TYPE_ALL ? "true" : "false"); }
+  var hd = document.getElementById("apptTypeHead");
+  if (hd) hd.textContent = "By appointment type · " + ((APPT_BOX && APPT_BOX_ALLDATES[APPT_BOX]) ? APPT_BOX_LABEL[APPT_BOX] : rangeText());
+  var cb = document.getElementById("apptTypeClear"), cl = document.getElementById("apptTypeClearLabel");
+  if (cb){ cb.style.display = APPT_TYPE ? "" : "none"; if (cl) cl.textContent = APPT_TYPE ? "Type: " + (APPT_TYPE_LABEL[APPT_TYPE] || "") : ""; }
+}
+function setApptType(key){
+  APPT_TYPE = (APPT_TYPE === key || !key) ? null : key;
+  renderAppts();
+  if (APPT_TYPE){ var list = document.getElementById("apptList"); if (list && list.scrollIntoView) list.scrollIntoView({behavior:"smooth", block:"start"}); }
+}
+/* ===== end 23 Dec 2026 FX-171 helpers ===== */
 function renderAppts(more){
   if(!more) apptShowN = 120;
   var st = document.querySelector("#apptPills .pill.active").getAttribute("data-appt");
@@ -3737,6 +3828,7 @@ function renderAppts(more){
     if(!apptDateOk(a, APPT_BOX)) return;
     if(!apptInBox(a, APPT_BOX, nowMs)) return;
     if(APPT_SRC && a.plat !== APPT_SRC) return; /* 23 Dec 2026 FX-163 */
+    if(APPT_TYPE && apptTypeKey(a) !== APPT_TYPE) return; /* 23 Dec 2026 FX-171 */
     if(ph!=="all" && a.physio!==ph) return;
     apCounts.all++;
     if(apCounts[a.status] != null) apCounts[a.status]++;
@@ -3746,7 +3838,7 @@ function renderAppts(more){
     var lab = k === "all" ? "All" : k === "missed" ? "No-show" : (k.charAt(0).toUpperCase() + k.slice(1));
     b.textContent = lab + " (" + fmtCount(apCounts[k] || 0) + ")";
   });
-  var matches = APPOINTMENTS.filter(function(a){
+  var typeBase = APPOINTMENTS.filter(function(a){ /* 23 Dec 2026 FX-171: every filter except the type -> the "By appointment type" rows */
     if(!apptDateOk(a, APPT_BOX)) return false; /* 23 Dec 2026 APPT-BOXES */
     if(!apptInBox(a, APPT_BOX, nowMs)) return false;
     if(APPT_SRC && a.plat !== APPT_SRC) return false; /* 23 Dec 2026 FX-163 */
@@ -3754,6 +3846,8 @@ function renderAppts(more){
     if(ph!=="all" && a.physio!==ph) return false;
     return true;
   });
+  var matches = APPT_TYPE ? typeBase.filter(function(a){ return apptTypeKey(a) === APPT_TYPE; }) : typeBase; /* 23 Dec 2026 FX-171 */
+  renderApptTypes(typeBase, matches.length); /* 23 Dec 2026 FX-171 */
   /* 23 Dec 2026 APPT-BOXES: Today / Next 7 days / Upcoming list soonest first */
   if (APPT_BOX === "today" || APPT_BOX === "week" || APPT_BOX === "upcoming") matches = matches.slice().sort(function(x, y){ return String(x.startsAt||"") < String(y.startsAt||"") ? -1 : (String(x.startsAt||"") > String(y.startsAt||"") ? 1 : 0); });
   var shown = matches.length;
@@ -3777,7 +3871,7 @@ function renderAppts(more){
     if (rbk) extra += '<br><span class="tag green">Rebooked after '+(rbk.status === "missed" ? "no-show" : "cancellation")+' · '+escHtml(apptUkWhen(rbk.startsAt))+'</span>';
     if (a.plat && a.plat !== "practicehub") extra += '<br><span class="tag blue">Booked via '+escHtml(a.platLabel || bookPlatLabel(a.plat))+'</span>'; /* 23 Dec 2026 FX-163 */
     html += '<div class="list-row'+attrs+' style="grid-template-columns:1.4fr 1fr 1.1fr 1.2fr .7fr">'
-      + '<div class="cell-main">'+nm+'</div><div class="cell-sub">'+a.label+'<br>'+a.type+' · '+a.loc+extra+'</div>'
+      + '<div class="cell-main">'+nm+'</div><div class="cell-sub">'+a.label+'<br><span class="appt-type-tag">'+escHtml(apptTypeLabelOf(a))+'</span> · '+a.loc+extra+'</div>' /* 23 Dec 2026 FX-171: the appointment type (was the word "Appointment") */
       + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div class="cell-sub">'+reasonCell+'</div><div style="text-align:right">'+statusTag[a.status]+'</div></div>';
   });
   wrap.innerHTML = html;
@@ -3792,7 +3886,7 @@ function renderAppts(more){
   }
   var ac = document.getElementById("apptCount");
   var rt = (APPT_BOX && APPT_BOX_ALLDATES[APPT_BOX]) ? "box sets its own dates" : rangeText(); /* 23 Dec 2026 APPT-BOXES */
-  if(ac) ac.textContent = (shown ? ("Showing 1\u2013"+visible+" of "+shown+" \u00b7 "+rt) : ("0 shown \u00b7 "+rt)) + (APPT_BOX ? " \u00b7 Box: " + APPT_BOX_LABEL[APPT_BOX] : "") + (APPT_SRC ? " \u00b7 Booked via: " + bookPlatLabel(APPT_SRC) : ""); /* 23 Dec 2026 FX-163: + Booked via */
+  if(ac) ac.textContent = (shown ? ("Showing 1\u2013"+visible+" of "+shown+" \u00b7 "+rt) : ("0 shown \u00b7 "+rt)) + (APPT_BOX ? " \u00b7 Box: " + APPT_BOX_LABEL[APPT_BOX] : "") + (APPT_SRC ? " \u00b7 Booked via: " + bookPlatLabel(APPT_SRC) : "") + (APPT_TYPE ? " \u00b7 Type: " + (APPT_TYPE_LABEL[APPT_TYPE] || "") : ""); /* 23 Dec 2026 FX-163: + Booked via. 23 Dec 2026 FX-171: + Type */
   var em = document.getElementById("apptEmpty");
   if (em) em.textContent = (APPT_BOX === "rescheduled" && !APPT_RESCHED) ? "No reschedules recorded yet \u2014 recording starts once the reschedule log is switched on (23 Dec)." : (APPT_BOX === "rescheduled" ? "No reschedules recorded yet (recording from 23 Dec)." : "No appointments match.");
   bindApptDetailClicks(wrap);
@@ -3807,7 +3901,7 @@ document.getElementById("apptMoreBtn").addEventListener("click", function(){ app
 document.querySelectorAll("#apptPills .pill").forEach(function(b){
   b.addEventListener("click", function(){
     document.querySelectorAll("#apptPills .pill").forEach(function(x){ x.classList.remove("active"); });
-    if (b.getAttribute("data-appt") === "all"){ APPT_BOX = null; APPT_SRC = null; } /* 23 Dec 2026 APPT-BOXES: "All" clears the box (FX-163: and the Booked via box) */
+    if (b.getAttribute("data-appt") === "all"){ APPT_BOX = null; APPT_SRC = null; APPT_TYPE = null; } /* 23 Dec 2026 APPT-BOXES: "All" clears the box (FX-163: and the Booked via box; 23 Dec 2026 FX-171: and the type) */
     b.classList.add("active"); renderAppts();
   });
 });
@@ -3840,6 +3934,9 @@ document.querySelectorAll("#apptSrcBoxes [data-appt-src]").forEach(function(b){
   b.addEventListener("click", function(){ setApptSrc(b.getAttribute("data-appt-src")); });
 });
 (function(){ var cb = document.getElementById("apptSrcClear"); if (cb) cb.addEventListener("click", function(){ APPT_SRC = null; renderAppts(); }); })();
+/* 23 Dec 2026 FX-171: type Clear chip + "Show all types" toggle (type rows bind their own clicks in renderApptTypes) */
+(function(){ var cb = document.getElementById("apptTypeClear"); if (cb) cb.addEventListener("click", function(){ APPT_TYPE = null; renderAppts(); }); })();
+(function(){ var mb = document.getElementById("apptTypeMore"); if (mb) mb.addEventListener("click", function(){ APPT_TYPE_ALL = !APPT_TYPE_ALL; renderAppts(); }); })();
 renderAppts();
 
 /* Appointments KPI cards are filters, not decoration (29 Nov 2026):
@@ -3854,6 +3951,7 @@ renderAppts();
 function applyApptCardFilter(kind){
   APPT_BOX = null; /* 23 Dec 2026 APPT-BOXES: the status cards show all appointments with that status */
   APPT_SRC = null; /* 23 Dec 2026 FX-163 */
+  APPT_TYPE = null; /* 23 Dec 2026 FX-171 */
   if (kind === "today"){
     document.querySelectorAll("#apptPills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-appt") === "all"); });
     document.querySelectorAll("#datePills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-range") === "today"); });
@@ -4769,6 +4867,7 @@ function resetStatusFilters(){
     if (typeof myApptFilter !== "undefined") myApptFilter = "all";
     if (typeof APPT_BOX !== "undefined") APPT_BOX = null; /* 23 Dec 2026 APPT-BOXES */
     if (typeof APPT_SRC !== "undefined") APPT_SRC = null; /* 23 Dec 2026 FX-163 */
+    if (typeof APPT_TYPE !== "undefined") APPT_TYPE = null; /* 23 Dec 2026 FX-171 */
     if (typeof teamTaskFilter !== "undefined") teamTaskFilter = "open";
     if (typeof teamTaskPhysio !== "undefined") teamTaskPhysio = "all";
     if (typeof patientFilter !== "undefined") patientFilter = "all";
@@ -10684,6 +10783,10 @@ function applyLiveData(data){
          end, source, reference, cancellation facts, deposit / charge —
          all from Supabase, "Not recorded" when the column is empty. */
       typeName: (a.appointment_type_id != null && apptTypeName[a.appointment_type_id]) ? apptTypeName[a.appointment_type_id] : "—",
+      /* 23 Dec 2026 FX-171: type id + label ("Type <id>" when unnamed, "No type" when none) + PracticeHub patient id, for "By appointment type" */
+      typeId: a.appointment_type_id == null ? null : a.appointment_type_id,
+      typeLabel: a.appointment_type_id == null ? "No type" : (apptTypeName[a.appointment_type_id] || ("Type " + a.appointment_type_id)),
+      phPid: a.practicehub_patient_id == null ? "" : String(a.practicehub_patient_id),
       endsLabel: a.ends_at ? apptUkWhen(a.ends_at) : "", /* 23 Dec 2026 APPT-BOXES: UK time */
       source: a.source_channel || "",
       cancelReason: a.cancel_reason || "", cancelDate: a.cancel_date ? fmtWhen(a.cancel_date) : "",
