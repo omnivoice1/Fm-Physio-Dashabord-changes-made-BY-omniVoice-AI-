@@ -11766,6 +11766,10 @@ window.applyLiveData = applyLiveData;
       }).sort(function(a, b){ return String(a.patient).localeCompare(String(b.patient), "en-GB", { sensitivity:"base" }); });
     });
   }
+
+  /* 23 Dec 2026 CL-147: the attendance table also on Progress – the Owner Overview "Attended appointments" box links there. */
+  (function(){ var a = (CFG.patients || []).filter(function(c){ return c.id === "mxAttend"; })[0];
+    if (a) { CFG.progress = CFG.progress || []; CFG.progress.unshift(Object.assign({}, a, { id: "mxAttendProg" })); } })();
   function load(page){
     var list = CFG[page], sb = client();
     if (!list || !sb) return;
