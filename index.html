@@ -3716,6 +3716,9 @@ function taskExtraBadges(a){
   return (taskIsDNC(a) ? badgeHTML("dnc") + ' ' : '') + (taskIsCorrection(a) ? badgeHTML("correction") + ' ' : '');
 }
 var RF_TAG = badgeHTML("flag");
+/* 23 Dec 2026 FX-139: "last activity" / "last event" only counts things that
+   have already happened — a booked appointment in the future is not activity. */
+function isPastTs(ts){ var t = Date.parse(ts || ""); return !isNaN(t) && t <= Date.now(); }
 function rfWhen(ts){
   if (!ts) return "";
   try { return new Date(ts).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
@@ -9128,7 +9131,7 @@ function applyLiveData(data){
     MY_PATIENTS = srcContacts.filter(function(c){ return ownerMode || myContactIds[String(c.id)]; }).map(function(c){
       var mine = apptsByContact[String(c.id)] || [];
       var last = "";
-      mine.forEach(function(a){ var d = a.starts_at || ""; if (d > last) last = d; });
+      mine.forEach(function(a){ var d = a.starts_at || ""; if (d > last && isPastTs(d)) last = d; }); /* 23 Dec 2026 FX-139: last seen = latest PAST appointment */
       return { id: c.id, name: contactName[c.id] || "Patient", email: c.email || "", phone: c.phone_e164 || "", dnc: !!c.dnc,
         lastSeen: last ? fmtDay(last) : "—", apptCount: mine.length, redFlag: rfActive(c.red_flag) ? c.red_flag : null };
     }).sort(function(x, y){ return (x.name < y.name ? -1 : 1); });
@@ -9763,7 +9766,8 @@ function applyLiveData(data){
     ints.forEach(function(x){ acts.push({ ts: x.created_at, dot: outcomeTag(x.outcome) === "red" ? "red" : (outcomeTag(x.outcome) === "green" ? "green" : "violet"), title: "Interaction \u2014 " + stripMarkup(humanize(x.outcome || "")), brief: stripMarkup(trunc(x.summary || "", 130)), detail: stripMarkup(x.summary || ""), convId: "int-" + x.id, conv: null }); });
     appts.forEach(function(a){ acts.push({ ts: a.starts_at, dot: a.status === "cancelled" ? "red" : (a.status === "missed" ? "amber" : "blue"), title: "Appointment \u2014 " + stripMarkup(humanize(a.status || "")), brief: fmtWhen(a.starts_at) + " \u00b7 " + (pracName[a.practitioner_id] || ""), reason: (a.status === "cancelled" || a.status === "missed") ? stripMarkup(a.cancel_reason || "No reason given") : "", detail: "Status: " + stripMarkup(a.status || "") + "." }); });
     acts.sort(function(p, q){ return String(q.ts) < String(p.ts) ? -1 : 1; });
-    var lastTs = acts.length ? acts[0].ts : c.created_at;
+    var pastActs = acts.filter(function(h){ return isPastTs(h.ts); }); /* 23 Dec 2026 FX-139: future appointments are not "last activity" */
+    var lastTs = pastActs.length ? pastActs[0].ts : c.created_at;
     var nm = contactName[c.id] || "Patient"; var nmRaw = cleanName(((c.first_name || "") + " " + (c.last_name || "")).trim()) || "Patient";
     newPatients[id] = { name: nm,
       initials: nmRaw.split(" ").map(function(w){ return w.charAt(0); }).join("").slice(0,2).toUpperCase(),
@@ -11572,7 +11576,7 @@ window.applyLiveData = applyLiveData;
       var d = String(ds).slice(0, 10);
       if (d >= d30s) c.c30++;
       else if (d >= dPrevs) c.p30++;
-      if (ds && (!c.last || String(ds) > String(c.last))) c.last = ds;
+      if (ds && isPastTs(ds) && (!c.last || String(ds) > String(c.last))) c.last = ds; /* 23 Dec 2026 FX-139: last event = latest past one */
     });
     return c;
   }
@@ -11628,7 +11632,7 @@ window.applyLiveData = applyLiveData;
         var c = counts[k], d = String(e.occurred_at || "").slice(0, 10);
         c.all++;
         if (d >= d30s) c.c30++; else if (d >= dPrevs) c.p30++;
-        if (e.occurred_at && (!c.last || String(e.occurred_at) > String(c.last))) c.last = e.occurred_at;
+        if (e.occurred_at && isPastTs(e.occurred_at) && (!c.last || String(e.occurred_at) > String(c.last))) c.last = e.occurred_at; /* 23 Dec 2026 FX-139: booked-appointment events carry the appointment time; only past ones are the last event */
       });
       var enq = (typeof ENQUIRIES !== "undefined" && ENQUIRIES) || [];
       if (enq.length) {
