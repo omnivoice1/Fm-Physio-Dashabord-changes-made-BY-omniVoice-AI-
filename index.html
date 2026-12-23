@@ -3014,6 +3014,9 @@ function apptReasonCell(status, reason){
   if (status === "cancelled" || status === "missed") return reason ? escHtml(reason) : "No reason given";
   return "—";
 }
+/* 23 Dec 2026: PracticeHub patient name for an appointment row with no linked contact (null when unknown). */
+var PH_NAMES = {};
+function phNameOf(r){ return (r && r.practicehub_patient_id != null && PH_NAMES[String(r.practicehub_patient_id)]) || null; }
 function renderAppts(more){
   if(!more) apptShowN = 120;
   var st = document.querySelector("#apptPills .pill.active").getAttribute("data-appt");
@@ -3042,7 +3045,7 @@ function renderAppts(more){
   var shown = matches.length;
   matches.slice(0, apptShowN).forEach(function(a){
     var p = a.pid ? PATIENTS[a.pid] : null;
-    var nm = p ? escHtml(p.name) : "No contact linked";
+    var nm = p ? escHtml(p.name) : ((a.patient && a.patient !== "No contact linked") ? escHtml(a.patient) : "No contact linked");
     /* Rows open the APPOINTMENT detail (29 Nov 2026), not the patient
        file — the patient file is one click away from inside the detail
        (patient name link). The detail renderer is openApptDetail below,
@@ -8031,7 +8034,7 @@ function fetchAll(){
 
   var lists = {};
   var TASK_COLS = "id,contact_id,task_type,title,status,priority,created_at,due_at,completed_at,metadata,reason,department";
-  var APPT_COLS = "id,contact_id,practitioner_id,appointment_type_id,practicehub_appointment_id,status,starts_at,ends_at,source_channel,cancel_reason,cancel_date,cancel_reason_category,cancellation_class,deposit_status,charge_outcome";
+  var APPT_COLS = "id,contact_id,practitioner_id,appointment_type_id,practicehub_appointment_id,status,starts_at,ends_at,source_channel,cancel_reason,cancel_date,cancel_reason_category,cancellation_class,deposit_status,charge_outcome,practicehub_patient_id";
   /* Per-page data gating — a list is only fetched when at least one
      page that uses it is allowed for the signed-in user. A hidden
      page's data is never requested at all. The gate is canAccessPage,
@@ -8131,6 +8134,9 @@ function fetchAll(){
     gated(["patients","overview","owner-overview","enquiries","dnc","admin-today"], function(){ return listAll("contacts","id,first_name,last_name,email,phone_e164,dnc,human_takeover,ghl_contact_id,practicehub_patient_id,created_at,red_flag:metadata->red_flag_state","created_at",false).then(function(d){ lists.contacts = d; }); }, function(d){ lists.contacts = d; }),
     gated(["admin-today","overview","owner-overview","team-tasks","complaints"], function(){ return listAll("tasks",TASK_COLS,"created_at",false).then(function(d){ lists.tasks = d; }); }, function(d){ lists.tasks = d; }),
     gated(["appointments","overview","owner-overview","admin-today","unprocessed","patients","cancellations","performance","progress"], function(){ return listAll("appointments",APPT_COLS,"starts_at",false).then(function(d){ lists.appts = d; }); }, function(d){ lists.appts = d; }),
+    /* 23 Dec 2026: PracticeHub names for appointments with no linked contact (table ph_patient_names, filled by the n8n names job;
+       read access for signed-in staff: managers all, a physio only their own patients). A failed read just keeps "No contact linked". */
+    gated(["appointments","unprocessed"], function(){ return listAll("ph_patient_names","practicehub_patient_id,full_name","practicehub_patient_id",true).then(function(d){ lists.phNames = d; }).catch(function(){ lists.phNames = []; }); }, function(d){ lists.phNames = d; }),
     gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id","created_at",false).then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
     /* Meta speed-to-lead leads (3 Dec 2026) — one row per lead from the
        Supabase function fn_meta_stl_leads (it reads the view
@@ -9229,8 +9235,10 @@ function applyLiveData(data){
   renderMyWork();
 
   /* Appointments */
+  PH_NAMES = {};
+  (lists.phNames || []).forEach(function(n){ if (n && n.full_name) PH_NAMES[String(n.practicehub_patient_id)] = n.full_name; });
   APPOINTMENTS = (lists.appts || []).map(function(a){
-    return { id: a.id, pid: pidOf(a.contact_id), patient: nameOf(a.contact_id), dateISO: (a.starts_at || "").slice(0,10), label: fmtWhen(a.starts_at),
+    return { id: a.id, pid: pidOf(a.contact_id), patient: (a.contact_id == null && phNameOf(a)) ? phNameOf(a) : nameOf(a.contact_id), dateISO: (a.starts_at || "").slice(0,10), label: fmtWhen(a.starts_at),
       physio: pracName[a.practitioner_id] || "\u2014", status: a.status || "pending", type: "Appointment", loc: "Liverpool clinic",
       /* Same detail fields as MY_APPTS (29 Nov 2026) so the Appointments
          page rows can open the full appointment detail: type name,
@@ -9871,7 +9879,7 @@ function rebuildUnproc(lists){
   else {
     host.innerHTML = pend.slice(0, unprocShowN).map(function(a){
       var p = a.contact_id != null ? PATIENTS[String(a.contact_id)] : null;
-      var nm = p ? esc(p.name) : "No contact linked";
+      var nm = p ? esc(p.name) : (phNameOf(a) ? esc(phNameOf(a)) : "No contact linked");
       var main = p ? '<div class="cell-main">' + nm + "</div>" : '<div class="cell-main" style="font-weight:600">' + nm + "</div>";
       var attrs = p ? ' class="list-row clickable" data-patient="' + a.contact_id + '"' : ' class="list-row"';
       return "<div" + attrs + ' style="grid-template-columns:1.5fr 1.2fr 1.2fr .8fr"><div>' + main + '</div><div class="cell-sub">' + fmtWhen(a.starts_at) + '</div><div class="cell-sub">' + esc(pracName[a.practitioner_id] || "") + '</div><div style="text-align:right"><button class="btn small primary proc-btn" data-appt-id="' + a.id + '">Mark processed</button></div></div>';
