@@ -10442,7 +10442,8 @@ function applyLiveData(data){
   var pracName = {};
   (lists.practitioners || []).forEach(function(p){ pracName[p.practitioner_id] = cleanName(p.name); });
   var apptTypeName = {};
-  (lists.apptTypes || []).forEach(function(t){ apptTypeName[t.appointment_type_id] = cleanName(t.name); });
+  /* 23 Dec 2026 FX-168c (owner): keep "&" and apostrophes in appointment TYPE names. Only < > " are stripped; typeName is shown only via escHtml() (appointment detail "Type" rows), so this cannot inject markup. */
+  (lists.apptTypes || []).forEach(function(t){ apptTypeName[t.appointment_type_id] = String(t.name == null ? "" : t.name).replace(/[<>"]/g, "").trim(); });
   var contactName = {};
   /* + the contacts of the tasks NAMED to the signed-in physio (3 Dec
      2026), so such a task shows who it is about even when that person
