@@ -15,6 +15,7 @@ index.html as of live commit d69390a, so **diff index.html between da7ccc6 and m
 - Not yet owner-checked: FX-159 task detail shows only the task's own conversation, FX-138 High vs Urgent labels, FX-139 last activity (past only), FX-136 Discharged page, FX-133 START on Enquiries, FX-114 hold label.
 
 ## Commits (oldest last)
+- 2597726 FX-163: "Booked via" platform per booking - Appointments boxes (Phone incoming / Meta / Discharge / Website chat / Instagram / SMS / WhatsApp / PracticeHub) as list filters, "Booked via" on list rows + appointment detail; Enquiries AI chat split by platform; patient file labels Vapi rows Website chat / Instagram / SMS / WhatsApp (needs Supabase view vw_appointment_source = fm-physio-testing packs/FX163-booking-platform/FX163_1_VIEW.sql; without it chat bookings read "Chat (platform unknown)"; appointments select + fx163_ch/fx163_int, interactions select + fx160)
 - e3b0338 FX-159: task detail - "Conversation for this task" first (only the call/chat linked to the task, open by default); patient's other conversations behind a collapsed button; Team Tasks / My Tasks report panels hidden while a task detail is open (tasks select + interaction_id, correlation_id; interactions select + correlation_id)
 - 7ceb278 FX-158: patient file - one "Calls, chats & messages" list with transcript + recording inside each interaction
 - 5cb689a FX-157: show call/chat transcripts + recordings (stored on the interaction first, call_detail fallback)
