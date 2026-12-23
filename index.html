@@ -1249,7 +1249,8 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <button class="pill" data-appt="cancelled">Cancelled</button>
             <button class="pill" data-appt="missed">No-show</button>
           </div>
-          <button class="pill active" type="button" id="apptBoxClear" style="display:none" title="Clear the box filter">× <span id="apptBoxClearLabel"></span></button><!-- 23 Dec 2026 APPT-BOXES -->
+          <div class="pills" id="apptExtraPills"><button class="pill" type="button" data-appt-xbox="rescheduled">Rescheduled</button><button class="pill" type="button" data-appt-xbox="rebooked">Rebooked</button></div><!-- 23 Dec 2026 APPT-PILLS: same filters as the Rescheduled / Rebooked boxes -->
+           <button class="pill active" type="button" id="apptBoxClear" style="display:none" title="Clear the box filter">× <span id="apptBoxClearLabel"></span></button><!-- 23 Dec 2026 APPT-BOXES -->
           <span class="spacer"></span>
           <span class="cell-sub" id="apptCount"></span>
           <select class="select" id="physioFilter" aria-label="Filter by physiotherapist">
@@ -3232,6 +3233,24 @@ document.querySelectorAll("#apptPills .pill").forEach(function(b){
   });
 });
 document.getElementById("physioFilter").addEventListener("change", function(){ renderAppts(); });
+/* 23 Dec 2026 APPT-PILLS: Rescheduled / Rebooked as filter pills next to the status pills (owner). They use the same
+   box filter as the boxes; counts follow the physio dropdown. */
+(function(){
+  function xUpdate(){
+    var ph = document.getElementById("physioFilter").value, now = Date.now();
+    document.querySelectorAll("#apptExtraPills .pill").forEach(function(b){
+      var k = b.getAttribute("data-appt-xbox"), n = 0;
+      try { (APPOINTMENTS || []).forEach(function(a){ if (apptDateOk(a, k) && apptInBox(a, k, now) && (ph === "all" || a.physio === ph)) n++; }); } catch (e) { n = null; }
+      b.textContent = APPT_BOX_LABEL[k] + (n == null ? "" : " (" + fmtCount(n) + ")");
+      b.classList.toggle("active", APPT_BOX === k);
+    });
+  }
+  var base = renderAppts;
+  renderAppts = function(more){ base(more); try { xUpdate(); } catch (e) {} };
+  document.querySelectorAll("#apptExtraPills .pill").forEach(function(b){
+    b.addEventListener("click", function(){ setApptBox(b.getAttribute("data-appt-xbox"), APPT_BOX !== b.getAttribute("data-appt-xbox")); });
+  });
+})();
 /* 23 Dec 2026 APPT-BOXES: box clicks + Clear chip */
 document.querySelectorAll("#apptBoxes [data-appt-box]").forEach(function(b){
   b.addEventListener("click", function(){ setApptBox(b.getAttribute("data-appt-box")); });
