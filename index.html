@@ -566,6 +566,9 @@ body.locked .ml-drawer,body.locked .ml-scrim{display:none !important}
 .fx164-asked{font-size:13.5px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fx164-next{font-size:12.5px;color:var(--ink-2);margin-top:5px}
 .fx164-reach{margin-top:3px;font-size:11.5px} /* 23 Dec 2026 FX-164b: conversion of reachable enquiries */
+.fx169-given{font-size:12px;color:var(--ink-2);margin-top:3px;line-height:1.45} /* 23 Dec 2026 FX-169: name / number given by an unlinked caller (not verified) */
+.fx169-given .fx169-match{color:var(--amber-ink,#8a5a00)}
+.fx169-who{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--surface-2,#fafafa)}
 .fx164-detail{padding:6px 12px 16px;border-top:1px dashed var(--line);background:var(--surface)}
 .fx164-dh{font-weight:800;font-size:13px;margin:14px 0 6px}
 .fx164-facts{font-size:13px;line-height:1.55;color:var(--ink-2)}
@@ -1458,7 +1461,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <div class="list-card fx164-main">
               <div class="fx164-listhead">
                 <div class="pills" id="enqStatusPills" role="group" aria-label="Filter by status"></div>
-                <input type="search" id="enqSearch" class="select fx164-search" placeholder="Search a name…" aria-label="Search enquiries by name" autocomplete="off" spellcheck="false">
+                <input type="search" id="enqSearch" class="select fx164-search" placeholder="Search a name or last digits…" aria-label="Search enquiries by name, name given or the last digits of the number" autocomplete="off" spellcheck="false"><!-- 23 Dec 2026 FX-169: also the name given / last digits -->
               </div>
               <div id="enqShortcut"></div>
               <div id="enqList"></div>
@@ -5651,6 +5654,21 @@ var enqL2BkShowN = 60;
      Booked / enquiries; "of reachable" = Booked / (enquiries - Left no details).
    - A lost reason found only by the word "NHS" in the AI summary is shown as
      "Booked elsewhere / NHS (from summary)" (possible – check the conversation).
+   23 Dec 2026 FX-169 (owner-approved): an unlinked conversation (no contact – the caller
+   was never verified, so by design it is NOT attached to a patient, FX-153 shared phones)
+   shows what the caller gave: "Name given: <name> (not verified)" and the number masked
+   ("Number given …804"; "Caller ID …804" when the call's own number is saved). Sources,
+   best first: metadata caller_name / from_number / ghl_contact_id (structured; none saved
+   yet), else the AI summary with conservative patterns ("Caller <First Last> (", "Caller
+   gave name …", "identified himself as …", "name was …", "Contact: …"; 2–3 capitalised
+   words only; a number only next to the name or after number / phone / caller / contact).
+   "Possible match: <patient> – not verified" when the number (E.164) is the phone_e164 of
+   exactly ONE contact (or the GHL contact id matches exactly one contact); 2+ -> "Number
+   shared by N patients", 0 -> nothing. The row is NEVER merged into the patient: it stays
+   its own unlinked row in every count. Status: an unlinked row WITH a number (or a GHL
+   contact) is no longer "Left no details" (staff can call back) -> the normal rules
+   (In follow-up / Needs a person / Lost); a name alone keeps "Left no details". Search
+   also finds the name given and the last digits of the number.
    Missing pieces degrade: no Meta lead list -> the automation's Meta rows are used;
    no vw_appointment_source -> bookings come from the contact's appointments + the
    conversation outcome. Nothing is written by this block. */
@@ -5730,7 +5748,8 @@ function fx164Touches(raw){
     if (!ch) return;
     out.push({ kind: "int", id: "int-" + x.id, intId: x.id, ch: ch, ts: x.created_at, ms: fx164Ms(x.created_at),
       pid: x.contact_id == null ? null : String(x.contact_id), outcome: String(x.outcome || ""), summary: fx164Clean(x.summary || ""),
-      corr: String(x.correlation_id || ""), ref: ref, prov: prov });
+      corr: String(x.correlation_id || ""), ref: ref, prov: prov,
+      cname: x.fx169_cname || "", from: x.fx169_from || "", ghl: x.fx169_ghl || "" }); /* 23 Dec 2026 FX-169: structured caller details (null today) */
   });
   if (leads) leads.forEach(function(l0){
     if (!l0) return;
@@ -5784,6 +5803,13 @@ function fx164Index(raw){
     }
   });
   (raw.contacts || []).forEach(function(c){ if (c && c.id != null) ix.contact[String(c.id)] = c; });
+  /* 23 Dec 2026 FX-169: contacts by normalised phone / GHL contact id (for "Possible match"). */
+  ix.byPhone = {}; ix.byGhl = {};
+  (raw.contacts || []).forEach(function(c){
+    if (!c || c.id == null) return;
+    var p = fx169E164(c.phone_e164); if (p) push(ix.byPhone, p, String(c.id));
+    if (c.ghl_contact_id) push(ix.byGhl, String(c.ghl_contact_id).trim(), String(c.id));
+  });
   raw._idx = ix;
   return ix;
 }
@@ -5811,6 +5837,96 @@ function fx164BookCh(e, ints, ix){
   if (!e.appt && e.lead && e.lead.status === "Booked by AI") return "meta";
   return null;
 }
+/* ===== 23 Dec 2026 FX-169: what an unlinked caller / visitor gave (not verified) ===== */
+/* A phone number in E.164 (+44…) or null. UK national 0… (11 digits), 44…, 00…, +… */
+function fx169E164(v){
+  var s0 = String(v == null ? "" : v).trim(); if (!s0) return null;
+  var d = s0.replace(/\D/g, ""); if (!d) return null;
+  if (/^\s*\+/.test(s0)) { /* already international */ }
+  else if (d.indexOf("00") === 0) d = d.slice(2);
+  else if (d.charAt(0) === "0" && d.length === 11) d = "44" + d.slice(1);
+  else if (d.length === 10 && d.charAt(0) === "7") d = "44" + d;
+  else if (!(d.indexOf("44") === 0 && d.length === 12)) return null;
+  if (d.length < 10 || d.length > 15) return null;
+  if (d.indexOf("44") === 0 && d.length !== 12) return null;
+  return "+" + d;
+}
+function fx169Mask(p){ var d = String(p || "").replace(/\D/g, ""); return d.length >= 3 ? "\u2026" + d.slice(-3) : ""; }
+var FX169_NAME = "([A-Z][A-Za-z\u2019'\\-]+(?: [A-Z][A-Za-z\u2019'\\-]+){1,2})(?=\\s*(?:[,.;:()]|$)|\\s+[a-z])";
+var FX169_NAME_RX = [
+  new RegExp("\\b(?:Caller|Visitor)\\s*:?\\s+" + FX169_NAME),
+  new RegExp("\\bContact\\s*:\\s*" + FX169_NAME),
+  new RegExp("\\b(?:[Gg]ave|[Pp]rovided|[Ll]eft)\\s+(?:(?:their|his|her|the)\\s+)?(?:own\\s+)?name\\s*(?:as\\s+)?\\(?\\s*" + FX169_NAME),
+  new RegExp("\\b(?:identified|introduced)\\s+(?:(?:himself|herself|themselves|themself)\\s+)?as\\s+" + FX169_NAME),
+  new RegExp("\\bname (?:was|is)\\s+" + FX169_NAME),
+  new RegExp("^(?:New )?[Pp]atient\\s+" + FX169_NAME)
+];
+var FX169_STOP = { The: 1, A: 1, An: 1, New: 1, Patient: 1, Unknown: 1, Caller: 1, Visitor: 1, Clinic: 1, Team: 1, NHS: 1, AI: 1, Admin: 1, Physio: 1, Mr: 1, Mrs: 1, Ms: 1, Miss: 1, Dr: 1, No: 1, Not: 1 };
+function fx169NameOk(n){
+  var w = String(n || "").split(" ");
+  if (w.length < 2 || w.length > 3) return false;
+  if (FX169_STOP[w[0]]) return false;
+  return w.every(function(x){ return x.length >= 2 && x !== "Patient" && x !== "Caller" && x !== "Clinic" && x !== "NHS" && x !== "AI"; });
+}
+/* The name the caller gave, from the AI summary (conservative), or "". */
+function fx169NameFromSummary(sum){
+  var s = String(sum || "").replace(/\s+/g, " ").trim();
+  for (var i = 0; i < FX169_NAME_RX.length; i++){
+    var m = FX169_NAME_RX[i].exec(s);
+    if (m && fx169NameOk(m[1])) return { name: m[1], at: m.index + m[0].length };
+  }
+  return null;
+}
+/* A number given in the AI summary: only right after the name given, or after
+   number / phone / mobile / tel / caller / contact (so another person's number is not taken). */
+function fx169PhoneFromSummary(sum, nm){
+  var s = String(sum || "").replace(/\s+/g, " ");
+  var rx = /(\+\s?\d[\d \-]{8,16}\d|\b0\d[\d \-]{8,12}\d)/g, m;
+  while ((m = rx.exec(s))){
+    var p = fx169E164(m[1]); if (!p) continue;
+    var before = s.slice(Math.max(0, m.index - 45), m.index);
+    var nearName = nm && nm.at != null && m.index >= nm.at && m.index - nm.at <= 12;
+    if (!nearName && /\b(?:clinic|clinic's|our|us|we|reception|office|team|NHS|GP|surgery|hospital|111|999)\b/i.test(before)) continue; /* the clinic's / NHS number, not the caller's */
+    if (nearName || /\b(?:number|phone|mobile|tel|caller|contact)\b/i.test(before)) return p;
+  }
+  return null;
+}
+/* Everything shown for an unlinked conversation. ix = fx164Index. */
+function fx169Given(t, ix){
+  var g = { name: "", nameSrc: "", phone: null, phoneSrc: "", masked: "", ghl: "", matchPid: null, shared: 0 };
+  if (!t || t.kind !== "int") return g;
+  var cn = String(t.cname || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+  var nm = null;
+  if (cn && cn.length <= 60){ g.name = cn; g.nameSrc = "details"; }
+  else { nm = fx169NameFromSummary(t.summary); if (nm){ g.name = nm.name; g.nameSrc = "summary"; } }
+  var cid = fx169E164(t.from);
+  if (cid){ g.phone = cid; g.phoneSrc = "callerid"; }
+  else { var sp = fx169PhoneFromSummary(t.summary, nm); if (sp){ g.phone = sp; g.phoneSrc = "summary"; } }
+  g.masked = fx169Mask(g.phone);
+  var gid = String(t.ghl || "").trim();
+  [t.ref, t.corr].forEach(function(r){ r = String(r || ""); if (!gid && r.indexOf("ghl-contact:") === 0) gid = r.slice(12).split(":")[0].trim(); });
+  g.ghl = gid;
+  var ids = [];
+  if (g.phone && ix.byPhone) (ix.byPhone[g.phone] || []).forEach(function(i){ if (ids.indexOf(i) < 0) ids.push(i); });
+  if (!ids.length && gid && ix.byGhl) (ix.byGhl[gid] || []).forEach(function(i){ if (ids.indexOf(i) < 0) ids.push(i); });
+  if (ids.length === 1) g.matchPid = ids[0];
+  else if (ids.length > 1) g.shared = ids.length;
+  return g;
+}
+function fx169MatchName(pid){ var p = (typeof enqPatient === "function") ? enqPatient(pid) : null; return (p && p.name) || ("Patient " + pid); }
+/* The list's "What they asked" column shows phone numbers masked too (the opened conversation has the full text). */
+function fx169MaskText(t){
+  return String(t || "").replace(/(\+\s?\d[\d \-]{8,16}\d|\b0\d[\d \-]{8,12}\d)/g, function(m){ return fx169E164(m) ? fx169Mask(m) : m; });
+}
+/* One-line summary for the list row (escaped by the caller). */
+function fx169GivenLines(g){
+  var out = [];
+  if (g.phone) out.push((g.phoneSrc === "callerid" ? "Caller ID " : "Number given ") + g.masked);
+  if (g.matchPid != null) out.push("Possible match: " + fx169MatchName(g.matchPid) + " \u2013 not verified");
+  else if (g.shared > 1) out.push((g.phone ? "Number" : "GHL contact") + " shared by " + g.shared + " patients");
+  return out;
+}
+/* ===== end 23 Dec 2026 FX-169 helpers ===== */
 /* One enquiry (a person, or one unknown caller / visitor) from its touches in range. */
 function fx164Finish(g, ix, bookedInt){
   var first = g.touches[0], fms = first.ms || 0;
@@ -5859,6 +5975,9 @@ function fx164Finish(g, ix, bookedInt){
   e.tasks = tasks;
   e.openTasks = tasks.filter(function(t){ return FX164_OPEN_TASK[String(t.status || "")] === 1; });
   /* Status */
+  /* 23 Dec 2026 FX-169: name / number given by an unlinked caller (not verified; never attached) */
+  e.given = (g.pid == null && !leadT.length && first.kind === "int") ? fx169Given(first, ix) : null;
+  e.reachable = !!(e.given && (e.given.phone || e.given.ghl));
   var dnc = !!(c && c.dnc) || ints.some(function(t){ return t.outcome === "dnc" || t.outcome === "reply_opt_out"; }) || !!(e.lead && e.lead.status === "Do not contact");
   var human = ints.filter(function(t){ return FX164_HUMAN[t.outcome] === 1; });
   var lostWhy = null;
@@ -5869,7 +5988,7 @@ function fx164Finish(g, ix, bookedInt){
   else if (e.openTasks.length || (e.lead && e.lead.status === "Needs a human call") || (human.length && !tasks.length)){ e.st = "person"; e.human = human; }
   else if (lostWhy){ e.st = "lost"; e.why = lostWhy; }
   else if (e.lead && e.lead.status === "Spoke to lead"){ e.st = "lost"; e.why = "Spoke to us \u2013 did not book"; }
-  else if (g.pid == null && !e.lead){ e.st = "nodetails"; e.why = "Left no details"; } /* 23 Dec 2026 FX-164b: was Lost "No contact details" */
+  else if (g.pid == null && !e.lead && !e.reachable){ e.st = "nodetails"; e.why = "Left no details"; } /* 23 Dec 2026 FX-164b: was Lost "No contact details". 23 Dec 2026 FX-169: a number (or GHL contact) given -> staff can call back -> normal statuses; a name alone stays here */
   else e.st = "follow";
   /* Name */
   if (g.pid != null) e.name = enqPatient(g.pid).name || "Patient";
@@ -5908,13 +6027,15 @@ function fx164NextStep(e){
     if (e.human && e.human.length) return "AI asked for a person: " + humanize(e.human[0].outcome).toLowerCase() + " \u2013 no task found";
     return "Needs a person";
   }
-  if (e.st === "nodetails") return "No name or number left \u2013 nobody to follow up"; /* 23 Dec 2026 FX-164b */
+  if (e.st === "nodetails") return (e.given && e.given.name ? "Name only, no number \u2013 nobody to call back" : "No name or number left \u2013 nobody to follow up"); /* 23 Dec 2026 FX-164b. 23 Dec 2026 FX-169: name given, no number */
   if (e.st === "lost"){
     if (e.why === FX164_NHS_POSSIBLE) return "Possible \u2013 the AI summary mentions the NHS (check the conversation)";
     return e.why;
   }
   if (e.lead) return fx164Clean(e.lead.whats_happening || e.lead.status || "In AI follow-up");
   if (e.tasks.length) return "Task done \u2013 not booked yet";
+  if (e.given && e.given.phone) return "Not booked yet \u2013 call back on the number given (" + e.given.masked + ", not verified)"; /* 23 Dec 2026 FX-169 */
+  if (e.given && e.given.ghl) return "Not booked yet \u2013 reply in GHL (contact not verified)"; /* 23 Dec 2026 FX-169 */
   return "Not booked yet \u2013 follow up";
 }
 /* All enquiries in the date range (both tabs). allDates = ignore the date filter. */
@@ -5948,7 +6069,8 @@ function fx164DefsHTML(){
     + '<li><b>Enquiry</b> = a person who contacted the clinic in the selected dates: a call to the AI phone line, a Meta lead form (Mona), a website chat, an Instagram, SMS or WhatsApp message, or a referral. Each person is counted <b>once</b> (so the channel buttons add up to All): under the channel they used <b>first</b> in these dates \u2013 or, if they <b>booked</b>, under the channel the booking came from (the same as \u201cBooked via\u201d on Appointments: phone, Meta (Mona), website chat, Instagram, SMS, WhatsApp; a booking made by staff in PracticeHub or on a discharge call keeps the first channel). The row then says \u201cFirst contact: \u2026\u201d. Someone we have no details for (unknown caller / visitor) is counted once per conversation. Calls and texts the clinic makes (Mona\u2019s follow-up calls, discharge and reactivation calls) are not enquiries \u2013 they are in AI usage &amp; costs below.</li>'
     + '<li><b>New patient</b> = no appointment on record before that first contact. <b>Existing patient</b> = had one.</li>'
     + '<li><b>Booked</b> = an appointment was booked for them (by the AI or by staff) within 14 days after the first contact, or an appointment is linked to their conversation, or the conversation was marked booked.</li>'
-    + '<li><b>Needs a person</b> = not booked and an open staff task is linked to them, or the AI asked for a person (callback, clinical concern, complaint\u2026) and no task was found. <b>Lost</b> = asked not to be contacted, gave a reason (price, no reply, times, booked elsewhere / NHS, feeling better), or spoke to Mona and did not book. \u201cBooked elsewhere / NHS (from summary)\u201d = the AI summary only mentions the NHS \u2013 possible, check the conversation. <b>Left no details</b> = an unknown caller / visitor who never gave a name or number and gave no other reason \u2013 nobody can follow up, so they are not Lost and not Still open. <b>In follow-up</b> = everyone else.</li>'
+    + '<li><b>Needs a person</b> = not booked and an open staff task is linked to them, or the AI asked for a person (callback, clinical concern, complaint\u2026) and no task was found. <b>Lost</b> = asked not to be contacted, gave a reason (price, no reply, times, booked elsewhere / NHS, feeling better), or spoke to Mona and did not book. \u201cBooked elsewhere / NHS (from summary)\u201d = the AI summary only mentions the NHS \u2013 possible, check the conversation. <b>Left no details</b> = an unknown caller / visitor who left no number (a name alone is not enough to call back) and gave no other reason \u2013 nobody can follow up, so they are not Lost and not Still open. <b>In follow-up</b> = everyone else.</li>'
+    + '<li><b>Name given / Number given (not verified)</b> = what an unknown caller said in the call (from the call details, or from the AI summary). The conversation is <b>not</b> attached to a patient because the caller was not verified (shared phones), and it stays its own row in every count. A caller who gave a number is not \u201cLeft no details\u201d (staff can call back): they are In follow-up, Needs a person or Lost by the rules above. <b>Possible match</b> = the number is on exactly one patient file (\u201cNumber shared by N patients\u201d when more than one) \u2013 check before acting. The search box also finds the name given and the last digits of the number.</li>'
     + '<li><b>Still open</b> = In follow-up + Needs a person. <b>Conversion</b> = Booked \u00f7 all enquiries; <b>of reachable</b> = Booked \u00f7 (enquiries \u2212 Left no details). Overview \u201cLost leads\u201d = Lost (new patients, all dates; Left no details not included). Times are UK time.</li>'
     + '</ul>';
 }
@@ -5981,6 +6103,20 @@ function fx164DetailHTML(e){
     html += '<div class="fx164-dh">Referral</div><div class="fx164-facts"><div><b>Referred by:</b> ' + escHtml(e.ref.referred_by || "\u2014") + ' ' + rs + '</div>'
       + (e.ref.detail ? '<div>' + escHtml(e.ref.detail) + '</div>' : '') + '</div>'
       + '<div class="fx164-actions"><button class="btn small" type="button" data-fx164-goto="referrals">Check referrals (Valid / Not valid)</button></div>';
+  }
+  /* 23 Dec 2026 FX-169: what the unlinked caller gave (not verified) */
+  if (e.given && (e.given.name || e.given.phone || e.given.ghl)){
+    var gv = e.given, gl = [];
+    if (gv.name) gl.push('<div><b>Name given:</b> ' + escHtml(gv.name) + ' <span class="tag grey">not verified</span>' + (gv.nameSrc === "summary" ? ' <span class="cell-sub">(from the AI summary)</span>' : '') + '</div>');
+    if (gv.phone) gl.push('<div><b>' + (gv.phoneSrc === "callerid" ? "Caller ID" : "Number given") + ':</b> ' + escHtml(gv.masked) + (gv.phoneSrc === "summary" ? ' <span class="cell-sub">(from the AI summary)</span>' : '') + '</div>');
+    if (gv.ghl && !gv.phone) gl.push('<div><b>GHL contact:</b> on the conversation</div>');
+    if (gv.matchPid != null) gl.push('<div><b>Possible match:</b> ' + escHtml(fx169MatchName(gv.matchPid)) + ' <span class="tag amber">not verified</span></div>');
+    else if (gv.shared > 1) gl.push('<div><b>' + (gv.phone ? "Number" : "GHL contact") + ' shared by ' + gv.shared + ' patients</b> \u2013 no match shown</div>');
+    else if (gv.phone) gl.push('<div>No patient file has this number.</div>');
+    html += '<div class="fx164-dh">Who contacted us (not verified)</div><div class="fx164-facts fx169-who">' + gl.join("")
+      + '<div class="cell-sub" style="margin-top:4px">Not attached to a patient file: the caller was not verified (shared phones). Check who it is before acting.</div>'
+      + (gv.matchPid != null ? '<div class="fx164-actions"><button class="btn small" type="button" data-patient-link="' + escHtml(gv.matchPid) + '" data-fx169-match="1" title="Possible match only \u2013 not verified">Open patient file (possible match \u2013 not verified)</button></div>' : '')
+      + '</div>';
   }
   html += '<div class="fx164-dh">Conversation' + (convs.length === 1 ? "" : "s") + ' in these dates' + (convs.length ? ' (' + convs.length + ')' : '') + '</div>';
   if (convs.length){
@@ -6022,11 +6158,19 @@ function fx164RowHTML(e){
   if (e.firstCh && e.firstCh !== e.ch) sub.push("First contact: " + fx164ChLabel(e.firstCh)); /* 23 Dec 2026 FX-164b: booked person shown under the booking channel */
   if (also.length) sub.push("Also: " + also.join(", "));
   if (nConv > 1) sub.push(nConv + " contacts");
+  /* 23 Dec 2026 FX-169: unlinked row -> "Name given: … (not verified)", masked number, possible match */
+  var gv = e.given, mainTxt = escHtml(e.name), givenHtml = "";
+  if (gv && gv.name) mainTxt = 'Name given: ' + escHtml(gv.name) + ' <span class="tag grey" title="The caller was not verified">not verified</span>';
+  if (gv){
+    var gls = fx169GivenLines(gv);
+    if (gv.name) gls.unshift(e.name);
+    if (gls.length) givenHtml = '<div class="fx169-given" data-fx169-given="1">' + gls.map(function(x){ return /^Possible match/.test(x) ? '<span class="fx169-match">' + escHtml(x) + '</span>' : escHtml(x); }).join(" \u00b7 ") + '</div>';
+  }
   var row = '<div class="fx164-row" role="button" tabindex="0" data-fx164-row="' + escHtml(e.key) + '" aria-expanded="' + (open ? "true" : "false") + '">'
-    + '<div><div class="cell-main">' + escHtml(e.name) + (e.lead && e.lead.test_mode ? ' <span class="tag amber">Test</span>' : '') + '</div>' + (sub.length ? '<div class="cell-sub">' + escHtml(sub.join(" \u00b7 ")) + '</div>' : '') + '</div>'
+    + '<div><div class="cell-main">' + mainTxt + (e.lead && e.lead.test_mode ? ' <span class="tag amber">Test</span>' : '') + '</div>' + givenHtml + (sub.length ? '<div class="cell-sub">' + escHtml(sub.join(" \u00b7 ")) + '</div>' : '') + '</div>'
     + '<div><span class="fx164-chan">' + (FX164_ICO[e.ch] || "") + escHtml(fx164ChLabel(e.ch)) + '</span></div>'
     + '<div class="cell-sub" style="color:var(--ink-2)">' + escHtml(ukWhenLabel(e.ts) || "") + '</div>'
-    + '<div class="fx164-asked fx164-c-asked">' + escHtml(e.asked || "\u2014") + '</div>'
+    + '<div class="fx164-asked fx164-c-asked">' + escHtml(fx169MaskText(e.asked) || "\u2014") + '</div>' /* 23 Dec 2026 FX-169: numbers masked in the list */
     + '<div class="fx164-c-status"><span class="tag ' + sd.tag + '">' + sd.label + '</span><div class="fx164-next">' + escHtml(e.next || "") + '</div></div>'
     + '<span class="fx164-chev" aria-hidden="true">\u25B8</span>'
     + '</div>';
@@ -6094,7 +6238,7 @@ function renderEnquiries(){
 function fx164RenderList(rows){
   var listEl = document.getElementById("enqList"); if (!listEl) return;
   var q = String(FX164.q || "").trim().toLowerCase();
-  var list = rows.filter(function(e){ return (FX164.st === "all" || e.st === FX164.st) && (!q || String(e.name || "").toLowerCase().indexOf(q) >= 0); })
+  var list = rows.filter(function(e){ return (FX164.st === "all" || e.st === FX164.st) && (!q || fx169Search(e, q)); })
     .slice().sort(function(a, b){ return (b.ms || 0) - (a.ms || 0); });
   var shown = Math.min(list.length, FX164.shown || FX164_PAGE);
   var autos = [];
@@ -6113,6 +6257,19 @@ function fx164RenderList(rows){
     loadCommsInto(a.hostId, a.c);
     var r = listEl.querySelector('[data-comms-host="' + a.hostId + '"]'); if (r) r.setAttribute("aria-expanded", "true");
   });
+}
+/* 23 Dec 2026 FX-169: search = name, or the name given, or the last digits of the number given (3 or more digits). */
+function fx169Search(e, q){
+  if (String(e.name || "").toLowerCase().indexOf(q) >= 0) return true;
+  var gv = e.given; if (!gv) return false;
+  if (gv.name && gv.name.toLowerCase().indexOf(q) >= 0) return true;
+  var qd = q.replace(/[\s()\-+.\u2026]/g, "");
+  if (gv.phone && /^\d{3,}$/.test(qd)){
+    var pd = gv.phone.replace(/\D/g, "");
+    if (pd.slice(-qd.length) === qd) return true;
+    if (qd.charAt(0) === "0" && qd.length > 4 && pd.slice(-(qd.length - 1)) === qd.slice(1)) return true;
+  }
+  return false;
 }
 function fx164RenderShortcut(){
   var el = document.getElementById("enqShortcut"); if (!el) return;
@@ -9404,7 +9561,7 @@ function fetchAll(){
        Missing view / refused read -> null -> the platform comes from source_channel (+ the optional stamp); chat bookings then read "Chat (platform unknown)". */
     gated(["appointments","my-appointments","enquiries"], function(){ return fetchViewRows("vw_appointment_source","appointment_id,booking_platform_key,booking_platform,interaction_id,interaction_channel","appointment_id").then(function(d){ lists.apptSource = d; }).catch(function(){ lists.apptSource = null; }); }, function(d){ lists.apptSource = null; }),
     gated(["appointments","unprocessed"], function(){ return listAll("ph_patient_names","practicehub_patient_id,full_name",null,true).then(function(d){ lists.phNames = d; }).catch(function(){ lists.phNames = []; }); }, function(d){ lists.phNames = d; }),
-    gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id,correlation_id,fx160:metadata->>fx160_source","created_at",false) /* 23 Dec 2026 FX-159: + correlation_id; + Team Tasks / Complaints (their task detail shows the task's conversation). 23 Dec 2026 FX-163: + fx160 (saved by WF-FX160-001 -> its channel is the conversation's platform) */.then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
+    gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id,correlation_id,fx160:metadata->>fx160_source,fx169_cname:metadata->>caller_name,fx169_from:metadata->>from_number,fx169_ghl:metadata->>ghl_contact_id","created_at",false) /* 23 Dec 2026 FX-169: + caller_name / from_number / ghl_contact_id from metadata (structured caller details; null when not saved). 23 Dec 2026 FX-159: + correlation_id; + Team Tasks / Complaints (their task detail shows the task's conversation). 23 Dec 2026 FX-163: + fx160 (saved by WF-FX160-001 -> its channel is the conversation's platform) */.then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
     /* Meta speed-to-lead leads (3 Dec 2026) — one row per lead from the
        Supabase function fn_meta_stl_leads (it reads the view
        dashboard_meta_stl_leads and answers owner + admin logins only).
