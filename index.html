@@ -3363,6 +3363,7 @@ function taskOverdue(a){
 function urgentSignals(t){
   var s = [];
   if(t.priority==="urgent") s.push("Priority: urgent");
+  if(t.priority==="high") s.push("Priority: high"); /* 23 Dec 2026 FX-138: high still sorts first / counts as before, but is labelled High */
   var h = ageHours(t.createdISO);
   if(h>24) s.push("Open "+h+"h (&gt;24h)");
   if(taskOverdue(t)) s.push("Past due");
@@ -3371,6 +3372,14 @@ function urgentSignals(t){
 /* Urgent-first ordering for the merged Open lists (30 Nov 2026): urgent
    rows pin to the top of the SAME list, stable within each group — a
    task renders once, never in a separate Urgent panel. */
+/* 23 Dec 2026 FX-138: the "Urgent" badge is only for priority urgent or a
+   red-flag task (metadata.red_flag); priority high gets its own "High"
+   label. Ordering and the Urgent tab still use urgentSignals (unchanged). */
+function taskSaysUrgent(t){ return !!t && (t.priority === "urgent" || rfTaskFlag(t.metadata)); }
+function taskPrioBadge(t){
+  if (taskSaysUrgent(t)) return badgeHTML("urgent");
+  return (t && t.priority === "high") ? '<span class="prio high">High</span>' : "";
+}
 function urgentFirstCmp(x, y){ return (urgentSignals(y).length ? 1 : 0) - (urgentSignals(x).length ? 1 : 0); }
 function sortUrgentFirst(list){ return list.slice().sort(urgentFirstCmp); }
 /* Row renderer with the shared Mark done + outcome markup: Mark done button,
@@ -4602,7 +4611,7 @@ document.addEventListener("keydown", function(e){
    elsewhere) — carries its ADMIN_ACTIONS index so Mark done hits the
    same task object the other lists use. */
 function adminBottomRowHTML(a){
-  var prio = a.priority === "urgent" ? badgeHTML("urgent") : "";
+  var prio = taskPrioBadge(a); /* 23 Dec 2026 FX-138 */
   var link = a.pid ? ' \u00b7 <button class="link-btn" style="padding:0;min-height:0" data-patient-link="' + a.pid + '">Patient file</button>' : " \u00b7 No contact linked";
   var btn = a.done
     ? '<button class="btn small done-state" disabled>Done \u2713</button>'
@@ -8640,7 +8649,8 @@ function myTaskRowHTML(a, idx, kind){
   var badge = a.done ? badgeHTML("done") : (taskOverdue(a) ? badgeHTML("overdue") : '<span class="tag grey">Open</span>');
   /* Same urgentSignals rule as Admin Today — the badge is what makes
      urgency visible in the main list below the Urgent section. */
-  if (urgentSignals(a).length) badge += ' ' + badgeHTML("urgent");
+  var prioB = taskPrioBadge(a); /* 23 Dec 2026 FX-138: was urgentSignals (high, >24h open and past due all said Urgent) */
+  if (prioB) badge += ' ' + prioB;
   badge = taskExtraBadges(a) + badge;
   if (rfTaskFlag(a.metadata)) badge = RF_TAG + ' ' + badge;
   var opts = '<option value="">Choose outcome</option>' + outcomeOptions().map(function(o){ return '<option'+(a.outcome===o?" selected":"")+'>'+o+'</option>'; }).join("");
@@ -9136,14 +9146,14 @@ function applyLiveData(data){
         createdAt: t.created_at || "",
         doneISO: londonISO(t.completed_at || t.created_at || "") || (t.completed_at || t.created_at || "").slice(0,10),
         dueISO: dueISO, slaOverdue: null,
-        priority: (t.priority === "urgent" || t.priority === "high") ? "urgent" : "normal",
+        priority: t.priority === "urgent" ? "urgent" : (t.priority === "high" ? "high" : "normal"), /* 23 Dec 2026 FX-138: "high" stays "high" (was shown as Urgent) */
         done: t.status !== "open", outcome: "", custom: "", metadata: t.metadata || {},
         savedOutcome: (t.metadata && t.metadata.outcome) ? String(t.metadata.outcome) : "",
         action: stripMarkup(humanize(t.task_type || "Task")), why: stripMarkup(trunc(t.title || "", 170)),
         t: stripMarkup(t.title || ""), type: stripMarkup(t.task_type || ""), typeLabel: humanize(t.task_type || "Task"),
         st: t.status === "open" ? "Open" : (t.status === "completed" ? "Done" : (t.status === "cancelled" ? "Cancelled" : humanize(t.status || ""))),
         p: (t.priority === "high" || t.priority === "urgent") ? "high" : (t.priority === "low" ? "low" : "med"),
-        prioLabel: (t.priority === "high" || t.priority === "urgent") ? "High" : (t.priority === "low" ? "Low" : "Medium"),
+        prioLabel: t.priority === "urgent" ? "Urgent" : (t.priority === "high" ? "High" : (t.priority === "low" ? "Low" : "Medium")), /* 23 Dec 2026 FX-138 */
         due: t.due_at ? fmtDay(t.due_at) : "", createdLabel: fmtWhen(t.created_at),
         completedLabel: t.completed_at ? fmtWhen(t.completed_at) : "",
         slaLabel: "",
@@ -9386,13 +9396,13 @@ function applyLiveData(data){
       status: (t.status === "open" && slaOverdue) ? "overdue" : "today",
       slaOverdue: slaOverdue,
       dueLabel: fmtDay(dueRaw), dueISO: dueISO, doneISO: doneISO, createdISO: createdISO,
-      priority: (t.priority === "urgent" || t.priority === "high") ? "urgent" : "normal",
+      priority: t.priority === "urgent" ? "urgent" : (t.priority === "high" ? "high" : "normal"), /* 23 Dec 2026 FX-138: "high" stays "high" (was shown as Urgent) */
       carried: t.status === "open" && createdISO === isoAdd(TODAY_ISO, -1), done: t.status !== "open", outcome: "", custom: "", metadata: t.metadata || {},
       action: stripMarkup(humanize(t.task_type || "Task")), why: stripMarkup(trunc(t.title || "", 170)),
       t: stripMarkup(t.title || ""), type: stripMarkup(t.task_type || ""), typeLabel: humanize(t.task_type || "Task"),
       st: t.status === "open" ? "Open" : (t.status === "completed" ? "Done" : (t.status === "cancelled" ? "Cancelled" : humanize(t.status || ""))),
       p: (t.priority === "high" || t.priority === "urgent") ? "high" : (t.priority === "low" ? "low" : "med"),
-      prioLabel: (t.priority === "high" || t.priority === "urgent") ? "High" : (t.priority === "low" ? "Low" : "Medium"),
+      prioLabel: t.priority === "urgent" ? "Urgent" : (t.priority === "high" ? "High" : (t.priority === "low" ? "Low" : "Medium")), /* 23 Dec 2026 FX-138 */
       due: t.due_at ? fmtDay(t.due_at) : "", createdLabel: fmtWhen(t.created_at),
       completedLabel: t.completed_at ? fmtWhen(t.completed_at) : "",
       slaLabel: (slaRow && slaRow.sla_due_at) ? fmtWhen(slaRow.sla_due_at) : "",
@@ -9434,8 +9444,8 @@ function applyLiveData(data){
       slaLabel: (slaRow && slaRow.sla_due_at) ? fmtWhen(slaRow.sla_due_at) : "", slaOverdue: slaOverdue,
       receivedLabel: md.received_at ? fmtWhen(md.received_at) : "",
       promisedLabel: md.promised_contact_by ? fmtWhen(md.promised_contact_by) : "",
-      priority: (t.priority === "urgent" || t.priority === "high") ? "urgent" : "normal",
-      prioLabel: (t.priority === "high" || t.priority === "urgent") ? "High" : (t.priority === "low" ? "Low" : "Medium"),
+      priority: t.priority === "urgent" ? "urgent" : (t.priority === "high" ? "high" : "normal"), /* 23 Dec 2026 FX-138: "high" stays "high" (was shown as Urgent) */
+      prioLabel: t.priority === "urgent" ? "Urgent" : (t.priority === "high" ? "High" : (t.priority === "low" ? "Low" : "Medium")), /* 23 Dec 2026 FX-138 */
       p: (t.priority === "high" || t.priority === "urgent") ? "high" : (t.priority === "low" ? "low" : "med"),
       done: t.status !== "open", outcome: "", custom: "",
       savedOutcome: (md.outcome != null && md.outcome !== "") ? String(md.outcome) : "",
@@ -9781,7 +9791,7 @@ function applyLiveData(data){
           t: stripMarkup(trunc(t.title || "", 110)), type: stripMarkup(t.task_type || ""), typeLabel: humanize(t.task_type || "Task"),
           st: t.status === "open" ? "Open" : (t.status === "completed" ? "Done" : (t.status === "cancelled" ? "Cancelled" : humanize(t.status || ""))),
           p: t.priority === "high" || t.priority === "urgent" ? "high" : (t.priority === "low" ? "low" : "med"),
-          prioLabel: t.priority === "high" || t.priority === "urgent" ? "High" : (t.priority === "low" ? "Low" : "Medium"),
+          prioLabel: t.priority === "urgent" ? "Urgent" : (t.priority === "high" ? "High" : (t.priority === "low" ? "Low" : "Medium")), /* 23 Dec 2026 FX-138 */
           due: t.due_at ? fmtDay(t.due_at) : "",
           dueISO: londonISO(t.due_at || t.created_at || "") || (t.due_at || t.created_at || "").slice(0,10),
           doneISO: londonISO(t.completed_at || "") || (t.completed_at || "").slice(0,10),
