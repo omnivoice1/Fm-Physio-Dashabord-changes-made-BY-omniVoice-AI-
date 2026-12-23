@@ -3805,7 +3805,10 @@ function urgentSignals(t){
 /* 23 Dec 2026 FX-138: the "Urgent" badge is only for priority urgent or a
    red-flag task (metadata.red_flag); priority high gets its own "High"
    label. Ordering still uses urgentSignals; since 23 Dec (owner) the Urgent tabs and counts use taskSaysUrgent too, so the tab matches the label. */
-function taskSaysUrgent(t){ return !!t && (t.priority === "urgent" || rfTaskFlag(t.metadata)); }
+function taskSaysUrgent(t){ if (!t) return false; var m = t.metadata || {};
+  /* 23 Dec 2026 (owner): the treating physio's COPY of a red-flag task also counts as urgent (copy_of_task_id + a red-flag copy_reason). */
+  var rfCopy = !!(m.copy_of_task_id && /red\s*flag/i.test(String(m.copy_reason || "")));
+  return t.priority === "urgent" || rfTaskFlag(m) || rfCopy; }
 function taskPrioBadge(t){
   if (taskSaysUrgent(t)) return badgeHTML("urgent");
   return (t && t.priority === "high") ? '<span class="prio high">High</span>' : "";
