@@ -9653,7 +9653,12 @@ function fetchAll(){
        physio's own practitioner_id; fetchMyWork derives the patient
        list and tasks server-side (see helpers above). */
     gated(["my-appointments"], function(){ return fetchMyAppts(); }, function(d){ lists.myAppts = d; }),
-    gated(["my-appointments","appointments"], function(){ return listQ("practicehub_appointment_types","appointment_type_id,name",null,false,50).then(function(d){ lists.apptTypes = d; }).catch(function(){ lists.apptTypes = []; }); }, function(d){ lists.apptTypes = d; }),
+    /* 23 Dec 2026 FX-168b: appointment-type names — every row (listAll pages
+       1000 at a time; no ordering: the table has no "id" column), not the
+       first 50. WF-PH-005 now keeps the copy current (65 PracticeHub types,
+       ids up to 69), so a type beyond the 50th row (e.g. 67) shows its name
+       instead of "—". */
+    gated(["my-appointments","appointments"], function(){ return listAll("practicehub_appointment_types","appointment_type_id,name",null,true).then(function(d){ lists.apptTypes = d; }).catch(function(){ lists.apptTypes = []; }); }, function(d){ lists.apptTypes = d; }),
     gated(["my-patients","my-tasks"], function(){ return fetchMyWork(); }, function(d){ lists.myPatientIds = d.ids || []; lists.myContacts = d.contacts || []; lists.myTasks = d.tasks || []; }),
     /* Same gate as fetchMyWork: the named list replaces what fetchMyWork's
        tasks used to feed (My Tasks, the bell, the Overview tiles). */
