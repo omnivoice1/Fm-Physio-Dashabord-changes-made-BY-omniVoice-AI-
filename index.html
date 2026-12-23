@@ -1718,7 +1718,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div class="toolbar" id="myTaskPillsBar"><select class="select" id="myTaskKindSelect" aria-label="Filter by type" hidden></select><div class="pills" id="myTaskPills"></div></div>
         <div class="panel" id="myTaskOpenPanel" style="margin-bottom:22px">
           <div class="panel-head"><h3 id="myTaskOpenHead">Open tasks</h3><span class="cell-sub" id="myTaskOpenSub">Urgent rows sit at the top of this list</span></div>
-          <div class="action-head"><span>Complete</span><span>Status</span><span>Patient</span><span>Action</span><span>Why</span><span>Opened</span><span>Outcome</span></div>
+          <div class="action-head"><span>Assign to</span><span>Status</span><span>Patient</span><span>Action</span><span>Why</span><span>Opened</span><span>Outcome</span></div>
           <div id="myTaskRows"></div>
           <div class="empty-note hidden-row" id="myTaskEmpty">No pending tasks.</div>
         </div>
@@ -1745,7 +1745,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div class="toolbar"><div class="pills" id="teamTaskPills"></div><span class="spacer"></span><select class="select" id="teamTaskPhysioFilter" aria-label="Filter by physio or team"><option value="all">All</option></select></div>
         <div class="panel" id="teamTaskOpenPanel" style="margin-bottom:22px">
           <div class="panel-head"><h3 id="teamTaskOpenHead">Open tasks</h3><span class="cell-sub" id="teamTaskOpenSub">Urgent rows sit at the top of this list</span></div>
-          <div class="action-head"><span>Complete</span><span>Status</span><span>Patient</span><span>Action</span><span>Why</span><span>Opened</span><span>Outcome</span></div>
+          <div class="action-head"><span>Assign to</span><span>Status</span><span>Patient</span><span>Action</span><span>Why</span><span>Opened</span><span>Outcome</span></div>
           <div id="teamTaskRows"></div>
           <div class="empty-note hidden-row" id="teamTaskEmpty">No pending tasks.</div>
         </div>
@@ -2275,6 +2275,8 @@ function taskDetailRows(t, patientName){
      data, so nothing here claims a journey or a current holder. */
   /* Fee / refund decision buttons (9 Dec 2026) — see fmDecisionBlock at the end of the file. */
   if (typeof window.fmDecisionBlock === "function") { try { rows += window.fmDecisionBlock(t); } catch(_e) {} }
+  /* Assign task (16 Dec 2026) — see fmAssignBlock at the end of the file. */
+  if (typeof window.fmAssignBlock === "function") { try { rows += window.fmAssignBlock(t); } catch(_e) {} }
   var evs = (typeof TASK_EVENTS_BY_ID !== "undefined" && TASK_EVENTS_BY_ID[String(t.id)]) ? TASK_EVENTS_BY_ID[String(t.id)] : [];
   rows += '<div style="margin-top:14px"><div style="font-weight:800;font-size:13px;margin-bottom:6px">History</div>';
   if (!evs.length){
@@ -7179,6 +7181,7 @@ var SB_KEY = "sb_publishable_cKCSzxwdh01c7PlPJOQ5Iw_kaRWKTXb";
 var sb = null;
 try { if (window.supabase && window.supabase.createClient) sb = window.supabase.createClient(SB_URL, SB_KEY); } catch(e){ sb = null; }
 window.__fmSb = sb; /* read-only use by the metrics panels below */
+window.fmRefreshLive = function(){ try { fetchLive(false); } catch(_e) {} }; /* assign block refresh (16 Dec 2026) */
 
 var gate = document.getElementById("authGate");
 var views = {
@@ -11480,7 +11483,7 @@ window.applyLiveData = applyLiveData;
   /* page -> list of sections. mgr:true = owner/admin only (the database also enforces this). */
   var CFG = {
     "owner-overview": [
-      { id:"mxTaskMetrics", title:"Task totals", sub:"all tasks", view:"dashboard_task_metrics", kind:"kpi", cols:["open_tasks","overdue_tasks","unassigned_tasks","urgent_open_tasks","completed_tasks","avg_completion_seconds"] },
+      { id:"mxTaskMetrics", title:"Task totals", sub:"all tasks", kind:"kpi", cols:["open_tasks","overdue_tasks","unassigned_tasks","urgent_open_tasks","completed_tasks","avg_completion_seconds"], compute: computeTaskTotals },
       { id:"mxNotDone", title:"Past escalation time", sub:"not completed after the escalation deadline", view:"dashboard_not_completed", cols:["summary","task_type","assigned_person","priority","created_at","hours_past_escalation"], limit:50 },
       { id:"mxProf", title:"Professional enquiries", sub:"owner only", view:"dashboard_professional_inquiries", cols:["received_at","inquiry_details","about_patient","channel","status","assigned_to","completed_at"], limit:50, mgr:true },
       { id:"mxAlerts", title:"Open alerts", sub:"operational alerts", view:"dashboard_alert_feed", cols:["occurred_at","severity","title","summary","status","linked_task_title"], order:"occurred_at", limit:30, mgr:true }
@@ -11499,7 +11502,7 @@ window.applyLiveData = applyLiveData;
     ],
     "enquiries": [
       { id:"mxChannels", title:"Conversations by channel", sub:"last 500 conversations", view:"dashboard_interaction_feed", select:"channel,provider,status,outcome,ai_outcome_tag,duration_seconds,cost_minor_units", order:"started_at", limit:500, transform:byChannel, cols:["channel","conversations","booked","handed_to_staff","failed","total_seconds","cost_minor_units"], mgr:true },
-      { id:"mxJourney", title:"Patient journey counts", sub:"all time, last 30 days, previous 30 days", view:"dashboard_journey_metrics", cols:["label","category","all_time_count","current_30d_count","previous_30d_count","last_event_at"], order:"ordinal", asc:true, limit:100, mgr:true }
+      { id:"mxJourney", title:"Patient journey counts", sub:"all time, last 30 days, previous 30 days", cols:["label","category","all_time_count","current_30d_count","previous_30d_count","last_event_at"], limit:100, mgr:true, compute: computeJourney }
     ],
     "cancellations": [
       { id:"mxRecovery", title:"Recovery follow-ups by type", view:"vw_recovery_by_category", cols:["display_name","total_patients","still_active","completed","suppressed","cancelled","replied_with_reason"], mgr:true },
@@ -11518,11 +11521,112 @@ window.applyLiveData = applyLiveData;
       { id:"mxAutomation", title:"Automations, last 30 days", view:"dashboard_automation_readiness", cols:["display_name","channel","enabled","runs_30d","blocked_30d","failed_30d","avg_speed_to_lead_seconds","last_run_at","configuration_status"], mgr:true },
       { id:"mxFeed", title:"Latest AI conversations", view:"dashboard_interaction_feed", select:"started_at,patient_name,channel,provider,intent,outcome,ai_outcome_tag,duration_seconds,cost_minor_units,summary", order:"started_at", limit:50, cols:["started_at","patient_name","channel","provider","intent","outcome","ai_outcome_tag","duration_seconds","cost_minor_units","summary"], mgr:true },
       { id:"mxMessages", title:"Texts sent", view:"messages", select:"sent_at,channel,direction,status,template_key,body_redacted", order:"created_at", limit:50, cols:["sent_at","channel","direction","status","template_key","body_redacted"], mgr:true },
-      { id:"mxDead", title:"Failed jobs waiting", view:"dead_letters", select:"created_at,source_workflow,operation,classification,status,attempts,error_code", isnull:"resolved_at", order:"created_at", limit:50, cols:["created_at","source_workflow","operation","classification","status","attempts","error_code"], mgr:true }
+      { id:"mxDead", title:"Jobs needing attention", view:"dead_letters", select:"created_at,source_workflow,operation,classification,status,attempts,error_code", isnull:"resolved_at", order:"created_at", limit:50, cols:["created_at","source_workflow","operation","classification","status","attempts","error_code"], mgr:true }
     ]
   };
 
   var loaded = {};
+  /* Counts computed from source tables (10 Dec 2026) — the views
+     dashboard_task_metrics / dashboard_journey_metrics count wrong
+     (overdue needs a due date most tasks don't have; journey rows
+     exist only where the triggers wrote them), so these two panels
+     count from the tables the dashboard already trusts. */
+  function mxPageAll(sb, table, cols, orderCol){
+    var out = [], from = 0;
+    function page(){
+      var q = sb.from(table).select(cols);
+      if (orderCol) q = q.order(orderCol, { ascending: true });
+      return q.range(from, from + 999).then(function(r){
+        if (r.error) throw r.error;
+        var d = r.data || [];
+        out = out.concat(d);
+        if (d.length === 1000) { from += 1000; return page(); }
+        return out;
+      });
+    }
+    return page();
+  }
+  function mxBucket(rows, dateFn, d30s, dPrevs){
+    var c = { all: 0, c30: 0, p30: 0, last: null };
+    rows.forEach(function(x){
+      var ds = dateFn(x) || "";
+      c.all++;
+      var d = String(ds).slice(0, 10);
+      if (d >= d30s) c.c30++;
+      else if (d >= dPrevs) c.p30++;
+      if (ds && (!c.last || String(ds) > String(c.last))) c.last = ds;
+    });
+    return c;
+  }
+  /* Task totals — overdue is SLA-based (open AND older than the type's
+     escalation_minutes), the same rule the dashboard's own Escalated
+     flag uses. The old view counted due_at < now() and missed every
+     task with no due date. */
+  function computeTaskTotals(sb){
+    return Promise.all([
+      mxPageAll(sb, "tasks", "id,task_type,status,priority,created_at,completed_at,assigned_to", "id"),
+      sb.from("task_sla_rules").select("task_type,escalation_minutes").then(function(r){ if (r.error) throw r.error; return r.data || []; })
+    ]).then(function(parts){
+      var tasks = parts[0], rules = {};
+      parts[1].forEach(function(x){ rules[String(x.task_type)] = Number(x.escalation_minutes) || 0; });
+      var now = Date.now(), open = 0, overdue = 0, unassigned = 0, urgent = 0, done = 0, compMs = 0, compN = 0;
+      tasks.forEach(function(t){
+        var st = String(t.status || "");
+        if (st === "completed") {
+          done++;
+          if (t.completed_at && t.created_at) { compMs += (new Date(t.completed_at).getTime() - new Date(t.created_at).getTime()); compN++; }
+          return;
+        }
+        if (st !== "open" && st !== "in_progress" && st !== "snoozed") return;
+        open++;
+        if (!t.assigned_to) unassigned++;
+        if (String(t.priority || "") === "urgent") urgent++;
+        var esc = rules[String(t.task_type)] || 0;
+        if (esc > 0 && t.created_at && (now - new Date(t.created_at).getTime()) > esc * 60000) overdue++;
+      });
+      return [{ open_tasks: open, overdue_tasks: overdue, unassigned_tasks: unassigned, urgent_open_tasks: urgent, completed_tasks: done, avg_completion_seconds: compN ? Math.round(compMs / compN / 1000) : null }];
+    });
+  }
+  /* Patient journey counts — base counts come from journey_events (the
+     same rows the old view counted, right for most metrics). The rows
+     the triggers never wrote are counted from their source tables:
+     new enquiries + Meta from the dashboard's own ENQUIRIES list
+     (same isNew rule as the Enquiries page), package sales from
+     package_sales, discharges from sequence_instances. Google stays
+     0: Google leads live in Google Ads, not in Supabase. */
+  function computeJourney(sb){
+    var d30s = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    var dPrevs = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
+    return Promise.all([
+      sb.from("metric_definitions").select("metric_key,label,category,ordinal").order("ordinal", { ascending: true }).then(function(r){ if (r.error) throw r.error; return r.data || []; }),
+      mxPageAll(sb, "journey_events", "metric_key,occurred_at", "id"),
+      mxPageAll(sb, "package_sales", "sale_date", "sale_date"),
+      sb.from("sequence_instances").select("sequence_key,status,started_at,updated_at").ilike("sequence_key", "%discharge%").then(function(r){ if (r.error) throw r.error; return r.data || []; })
+    ]).then(function(parts){
+      var defs = parts[0], counts = {};
+      parts[1].forEach(function(e){
+        var k = String(e.metric_key || "");
+        if (!counts[k]) counts[k] = { all: 0, c30: 0, p30: 0, last: null };
+        var c = counts[k], d = String(e.occurred_at || "").slice(0, 10);
+        c.all++;
+        if (d >= d30s) c.c30++; else if (d >= dPrevs) c.p30++;
+        if (e.occurred_at && (!c.last || String(e.occurred_at) > String(c.last))) c.last = e.occurred_at;
+      });
+      var enq = (typeof ENQUIRIES !== "undefined" && ENQUIRIES) || [];
+      if (enq.length) {
+        var fresh = enq.filter(function(x){ return x.isNew; });
+        counts["new_enquiry"] = mxBucket(fresh, function(x){ return x.date; }, d30s, dPrevs);
+        counts["enquiry_meta"] = mxBucket(fresh.filter(function(x){ return x.src === "mastl"; }), function(x){ return x.date; }, d30s, dPrevs);
+      }
+      counts["physio_package_sale"] = mxBucket(parts[2], function(x){ return x.sale_date; }, d30s, dPrevs);
+      counts["discharged_completed"] = mxBucket(parts[3].filter(function(x){ return String(x.status || "") === "completed"; }), function(x){ return x.updated_at || x.started_at; }, d30s, dPrevs);
+      counts["discharged_dropped"] = mxBucket(parts[3].filter(function(x){ return String(x.status || "") === "cancelled"; }), function(x){ return x.updated_at || x.started_at; }, d30s, dPrevs);
+      return defs.map(function(d){
+        var c = counts[String(d.metric_key)] || { all: 0, c30: 0, p30: 0, last: null };
+        return { label: d.label, category: d.category, all_time_count: c.all, current_30d_count: c.c30, previous_30d_count: c.p30, last_event_at: c.last };
+      });
+    });
+  }
   function load(page){
     var list = CFG[page], sb = client();
     if (!list || !sb) return;
@@ -11535,14 +11639,7 @@ window.applyLiveData = applyLiveData;
     var items = list.filter(function(c){ return !c.mgr || isMgr(); });
     wrap.innerHTML = items.map(function(c){ return panel(c.id, c.title, c.sub, '<div class="mx-note">Loading…</div>'); }).join("");
     items.forEach(function(c){
-      var q = sb.from(c.view).select(c.select || "*");
-      if (c.filter) q = q.eq(c.filter[0], c.filter[1]);
-      if (c.gt) q = q.gt(c.gt[0], c.gt[1]);
-      if (c.inList) q = q.in(c.inList[0], c.inList[1]);
-      if (c.isnull) q = q.is(c.isnull, null);
-      if (c.order) q = q.order(c.order, { ascending: !!c.asc, nullsFirst: false });
-      q = q.limit(c.limit || 200);
-      q.then(function(res){
+      function render(res){
         var el = document.getElementById(c.id); if (!el) return;
         var body;
         if (res.error) body = '<div class="mx-note">Not available for your login.</div>';
@@ -11553,7 +11650,19 @@ window.applyLiveData = applyLiveData;
           if (!c.transform && rows.length >= (c.limit || 200)) body += '<div class="mx-note mx-more">Showing the latest ' + rows.length + '.</div>';
         }
         el.innerHTML = '<div class="panel-head"><h3>' + e(c.title) + '</h3><span class="cell-sub">' + e(c.sub || "") + '</span></div>' + body;
-      });
+      }
+      if (typeof c.compute === "function") {
+        Promise.resolve().then(function(){ return c.compute(sb); }).then(function(rows){ render({ data: rows || [] }); }).catch(function(){ render({ error: true }); });
+        return;
+      }
+      var q = sb.from(c.view).select(c.select || "*");
+      if (c.filter) q = q.eq(c.filter[0], c.filter[1]);
+      if (c.gt) q = q.gt(c.gt[0], c.gt[1]);
+      if (c.inList) q = q.in(c.inList[0], c.inList[1]);
+      if (c.isnull) q = q.is(c.isnull, null);
+      if (c.order) q = q.order(c.order, { ascending: !!c.asc, nullsFirst: false });
+      q = q.limit(c.limit || 200);
+      q.then(render);
     });
   }
   var orig = window.showPage;
@@ -11649,6 +11758,649 @@ window.applyLiveData = applyLiveData;
     });
   }
   var n = 0, t = setInterval(function(){ n++; if (window.__fmSb && window.ACCESS && ACCESS.loaded) { clearInterval(t); loadFees(); try { loadPayIssues(); loadConversion(); } catch(_) {} } else if (n > 120) clearInterval(t); }, 1000);
+})();
+</script>
+<script>
+/* Assign task (16 Dec 2026) — owner, admin and physio assign tasks to
+   each other: pass an existing task to someone, or create a new task
+   for someone. Backend: fn_reassign_task owns the permission rule and
+   the reassign log; the naming triggers stamp
+   metadata.assigned_role/assigned_label from the assignee, so queues
+   and the With flag move together. The staff picker reads
+   staff_members (needs the SELECT grant in
+   assign-task-backend-2026-12-16.sql). Self-contained block like the
+   fee/refund decisions block; core scripts untouched except two
+   one-line hooks (fmAssignBlock in taskDetailRows, fmRefreshLive). */
+(function(){
+  "use strict";
+  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function access(){ return window.ACCESS || {}; }
+  function client(){ return window.__fmSb || null; }
+  function refresh(){ try { if (typeof window.fmRefreshLive === "function") window.fmRefreshLive(); } catch(_){} }
+  function fmtDate(iso){
+    if (!iso) return "";
+    var d = new Date(iso); if (isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" });
+  }
+
+  /* ---------- staff picker data ---------- */
+  var staffCache = null;
+  function loadStaff(){
+    if (staffCache) return Promise.resolve(staffCache);
+    var c = client(); if (!c) return Promise.reject(new Error("Not connected. Refresh and try again."));
+    return c.from("staff_members")
+      .select("id,display_name,clinic_role,notification_label,practitioner_id")
+      .eq("active", true).order("display_name")
+      .then(function(r){
+        if (r.error) throw new Error("Staff list is not available yet — the backend update may not have run.");
+        staffCache = (r.data || []).filter(function(s){ return s.clinic_role !== "technical"; });
+        return staffCache;
+      });
+  }
+  function groupStaff(staff){
+    var order = [["owner","Owner"],["admin","Admin"],["physio","Physios"]];
+    return order.map(function(g){
+      return { role:g[0], label:g[1], people:(staff || []).filter(function(s){ return s.clinic_role === g[0]; }) };
+    }).filter(function(g){ return g.people.length; });
+  }
+  function pickerHTML(staff, currentLabel, attr){
+    var a = attr || "data-fm-assign-to";
+    return groupStaff(staff).map(function(g){
+      return '<div class="fm-asg-group">' + e(g.label) + '</div>' + g.people.map(function(s){
+        var cur = !!currentLabel && (s.notification_label === currentLabel || s.display_name === currentLabel);
+        return '<button type="button" class="fm-asg-person' + (cur ? " is-cur" : "") + '" ' + a + '="' + e(s.id) + '" data-fm-assign-name="' + e(s.display_name) + '"><span>' + e(s.display_name) + '</span>' + (cur ? '<span class="fm-asg-cur">Current</span>' : "") + '</button>';
+      }).join("");
+    }).join("");
+  }
+  /* Who may assign this task from a list row: owner/admin any open
+     task; a physio only a task named to them (backend rule). */
+  function canAssignItem(a, me){
+    if (!a || a.id == null || a.done) return false;
+    if (typeof window.taskIsOpen === "function" && !window.taskIsOpen(a)) return false;
+    if (me.role === "owner" || me.role === "admin") return true;
+    var label = a.metadata && a.metadata.assigned_label;
+    return !!label && !!me.practitionerName && label === me.practitionerName;
+  }
+  function confirmHTML(title, name){
+    return '<div class="fm-asg-confirm"><div>Assign <b>' + e(title) + '</b> to <b>' + e(name) + '</b>?</div></div>';
+  }
+  function buildInsert(form, person, me, nowMs, rand){
+    return {
+      correlation_id: "manual:" + nowMs + ":" + rand,
+      task_type: "manual_task",
+      title: form.title,
+      reason: form.note || null,
+      priority: form.priority || "normal",
+      status: "open",
+      assigned_to: person.id,
+      department: person.clinic_role,
+      due_at: form.due || null,
+      metadata: {
+        manual: true,
+        created_by_user_id: me.userId || null,
+        created_by_name: me.displayName || "",
+        note: form.note || ""
+      }
+    };
+  }
+
+  /* ---------- assign section inside task detail ---------- */
+  window.fmAssignBlock = function(t){
+    if (!t || t.id == null) return "";
+    var md = t.metadata || {};
+    var open = (typeof window.taskIsOpen === "function") ? window.taskIsOpen(t) : (t.st === "Open");
+    var who = (typeof window.taskNamedPerson === "function") ? window.taskNamedPerson(md) : (md.assigned_label || "");
+    var html = '<div class="fm-asg"><h4>Assign</h4>';
+    html += '<div class="fm-asg-now">' + (who ? 'Currently with <b>' + e(who) + '</b>' : 'Not assigned to anyone yet') + '</div>';
+    if (md.created_by_name) html += '<div class="fm-asg-sub">Created by ' + e(md.created_by_name) + '</div>';
+    if (open){
+      html += '<div class="fm-asg-row"><input class="fm-asg-reason" type="text" maxlength="300" placeholder="Reason (optional)">'
+        + '<button type="button" class="btn small" data-fm-assign-open="' + e(t.id) + '" data-fm-assign-cur="' + e(md.assigned_label || "") + '">Assign to…</button></div>'
+        + '<div class="fm-asg-picker" hidden></div>';
+    }
+    html += '<div class="fm-asg-msg" role="status"></div></div>';
+    return html;
+  };
+
+  function friendlyError(msg){
+    var m = String(msg || "");
+    if (/only pass on your own/i.test(m)) return "You can only pass on your own tasks.";
+    if (/unknown staff/i.test(m)) return "That person is not on the staff list any more. Refresh and try again.";
+    if (/task not found/i.test(m)) return "This task no longer exists. Refresh and try again.";
+    if (/not allowed/i.test(m)) return "Your account cannot assign tasks.";
+    return m || "Something went wrong. Try again.";
+  }
+
+  /* ---------- modal (new task + created-task detail) ---------- */
+  var overlay = null;
+  function ensureOverlay(){
+    if (overlay) return overlay;
+    overlay = document.createElement("div");
+    overlay.className = "fm-asg-overlay";
+    overlay.hidden = true;
+    overlay.innerHTML = '<div class="fm-asg-card" role="dialog" aria-modal="true"><div class="fm-asg-card-head"><h3 class="fm-asg-card-title"></h3><button type="button" class="btn small" data-fm-close>Close</button></div><div class="fm-asg-card-body"></div></div>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener("click", function(ev){
+      if (ev.target === overlay || (ev.target.closest && ev.target.closest("[data-fm-close]"))){
+        if (pendingOutcome) cancelOutcome();
+        overlay.hidden = true;
+      }
+    });
+    return overlay;
+  }
+  function openModal(title, bodyHTML){
+    var o = ensureOverlay();
+    o.querySelector(".fm-asg-card-title").textContent = title;
+    o.querySelector(".fm-asg-card-body").innerHTML = bodyHTML;
+    o.hidden = false;
+    return o;
+  }
+  function newTaskFormHTML(staff){
+    var opts = groupStaff(staff).map(function(g){
+      return '<optgroup label="' + e(g.label) + '">' + g.people.map(function(s){
+        return '<option value="' + e(s.id) + '">' + e(s.display_name) + '</option>';
+      }).join("") + '</optgroup>';
+    }).join("");
+    return '<label class="fm-asg-label">Task</label>'
+      + '<input class="fm-asg-input" id="fmNewTitle" type="text" maxlength="200" placeholder="What needs doing?">'
+      + '<label class="fm-asg-label">Assign to</label>'
+      + '<select class="fm-asg-input" id="fmNewAssignee">' + opts + '</select>'
+      + '<label class="fm-asg-label">Note (optional)</label>'
+      + '<textarea class="fm-asg-input" id="fmNewNote" rows="3" maxlength="1000" placeholder="Any detail they need"></textarea>'
+      + '<div class="fm-asg-two"><div><label class="fm-asg-label">Priority</label>'
+      + '<select class="fm-asg-input" id="fmNewPriority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>'
+      + '<div><label class="fm-asg-label">Due date (optional)</label>'
+      + '<input class="fm-asg-input" id="fmNewDue" type="date"></div></div>'
+      + '<div class="fm-asg-msg" id="fmNewMsg" role="status"></div>'
+      + '<div class="fm-asg-row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" data-fm-close>Cancel</button>'
+      + '<button type="button" class="btn primary" data-fm-create-task>Create task</button></div>';
+  }
+
+  /* ---------- tasks I assigned (popup, 16 Dec 2026) ----------
+     Work I gave to someone else: open ones with who holds them,
+     completed ones with who completed them, when, and the outcome.
+     Outcome fields are written by the dashboard's Mark done save
+     (metadata.outcome / outcome_by / outcome_at). */
+  var createdRows = [];
+  function createdRowHTML(r){
+    var md = r.metadata || {};
+    if (r.status === "completed"){
+      var by = md.outcome_by ? "Completed by " + md.outcome_by : "Completed";
+      var when = md.outcome_at ? fmtDate(md.outcome_at) : (r.completed_at ? fmtDate(r.completed_at) : "");
+      var out = md.outcome ? " · Outcome: " + md.outcome : "";
+      return '<button type="button" class="fm-asg-created-row" data-fm-created-open="' + e(r.id) + '">'
+        + '<span class="fm-asg-created-title">' + e(r.title) + '</span>'
+        + '<span class="fm-asg-created-meta">' + e(by) + (when ? " · " + e(when) : "") + e(out) + '</span></button>';
+    }
+    if (r.status === "cancelled"){
+      return '<button type="button" class="fm-asg-created-row" data-fm-created-open="' + e(r.id) + '">'
+        + '<span class="fm-asg-created-title">' + e(r.title) + '</span>'
+        + '<span class="fm-asg-created-meta">Cancelled</span></button>';
+    }
+    var who = md.assigned_label === "Admin" ? "Monique" : (md.assigned_label || "—");
+    return '<button type="button" class="fm-asg-created-row" data-fm-created-open="' + e(r.id) + '">'
+      + '<span class="fm-asg-created-title">' + e(r.title) + '</span>'
+      + '<span class="fm-asg-created-meta">Assigned to ' + e(who) + ' · Open' + (r.created_at ? ' · ' + e(fmtDate(r.created_at)) : "") + '</span></button>';
+  }
+  function myAssignedHTML(rows){
+    var open = rows.filter(function(x){ return x.status === "open" || x.status === "in_progress" || x.status === "snoozed"; });
+    var done = rows.filter(function(x){ return x.status === "completed" || x.status === "cancelled"; });
+    var html = '<div class="fm-asg-group" style="padding-left:2px">Open</div>'
+      + (open.length ? open.map(createdRowHTML).join("") : '<div class="empty-note">No open tasks assigned by you.</div>')
+      + '<div class="fm-asg-group" style="padding-left:2px;margin-top:14px">Completed</div>'
+      + (done.length ? done.map(createdRowHTML).join("") : '<div class="empty-note">Nothing completed yet.</div>');
+    return html;
+  }
+  function openMyAssigned(){
+    var c = client(), me = access();
+    openModal("Tasks I assigned", '<div class="empty-note">Loading…</div>');
+    if (!c || !me.userId){
+      openModal("Tasks I assigned", '<div class="empty-note">Not connected. Refresh and try again.</div>');
+      return;
+    }
+    /* Real rows only, fetched fresh on every open: tasks I created
+       AND existing tasks I assigned to someone (last_assigned_by
+       stamp), plus older reassignments from the task history.
+       Completed means status=completed in Supabase — nothing here
+       is cached or guessed. */
+    var cols = "id,title,task_type,status,priority,created_at,due_at,completed_at,metadata,reason,department";
+    var byId = {};
+    function collect(rows){ (rows || []).forEach(function(r){ byId[String(r.id)] = r; }); }
+    var q1 = c.from("tasks").select(cols).eq("metadata->>created_by_user_id", me.userId)
+      .order("created_at", { ascending:false }).limit(30)
+      .then(function(r){ if (!r.error) collect(r.data); });
+    var q2 = c.from("tasks").select(cols).eq("metadata->>last_assigned_by_user_id", me.userId)
+      .order("created_at", { ascending:false }).limit(30)
+      .then(function(r){ if (!r.error) collect(r.data); });
+    var q3 = c.from("task_events").select("task_id")
+      .eq("event_type", "reassigned").eq("actor_user_id", me.userId).limit(100)
+      .then(function(r){
+        if (r.error || !r.data || !r.data.length) return null;
+        var ids = [];
+        r.data.forEach(function(ev){ if (!byId[String(ev.task_id)]) ids.push(ev.task_id); });
+        if (!ids.length) return null;
+        return c.from("tasks").select(cols).in("id", ids).then(function(r2){
+          if (!r2.error) collect(r2.data);
+        });
+      }).catch(function(){ return null; });
+    Promise.all([q1, q2, q3]).then(function(){
+      createdRows = Object.keys(byId).map(function(k){ return byId[k]; });
+      createdRows.sort(function(x, y){ return (x.created_at || "") < (y.created_at || "") ? 1 : -1; });
+      createdRows = createdRows.slice(0, 30);
+      openModal("Tasks I assigned", myAssignedHTML(createdRows));
+    }).catch(function(){
+      openModal("Tasks I assigned", '<div class="empty-note">Could not load your assigned tasks.</div>');
+    });
+  }
+  function loadCreated(){ /* panel removed 16 Dec 2026 — popup fetches fresh on open */ }
+
+  /* ---------- clicks ---------- */
+  document.addEventListener("click", function(ev){
+    var el = ev.target && ev.target.closest ? ev.target : null;
+    if (!el) return;
+
+    var openBtn = el.closest("[data-fm-assign-open]");
+    if (openBtn){
+      var box = openBtn.closest(".fm-asg"), picker = box.querySelector(".fm-asg-picker"), msg = box.querySelector(".fm-asg-msg");
+      if (!picker.hidden){ picker.hidden = true; return; }
+      picker.hidden = false;
+      picker.innerHTML = '<div class="empty-note">Loading staff…</div>';
+      loadStaff().then(function(staff){
+        picker.innerHTML = pickerHTML(staff, openBtn.getAttribute("data-fm-assign-cur") || "");
+      }).catch(function(err){ picker.innerHTML = '<div class="empty-note">' + e(err.message) + '</div>'; });
+      return;
+    }
+
+    var personBtn = el.closest("[data-fm-assign-to]");
+    if (personBtn){
+      /* Confirm first (16 Dec 2026): choosing a person never assigns
+         straight away — Assign / Cancel decides. */
+      var box2 = personBtn.closest(".fm-asg");
+      var picker2 = box2.querySelector(".fm-asg-picker");
+      var name2 = personBtn.getAttribute("data-fm-assign-name");
+      picker2.innerHTML = confirmHTML("this task", name2)
+        + '<div class="fm-asg-row" style="justify-content:flex-end"><button type="button" class="btn small" data-fm-assign-back>Cancel</button>'
+        + '<button type="button" class="btn small primary" data-fm-assign-confirm="' + e(personBtn.getAttribute("data-fm-assign-to")) + '" data-fm-assign-name="' + e(name2) + '">Assign</button></div>';
+      return;
+    }
+
+    if (el.closest("[data-fm-assign-back]")){
+      var boxB = el.closest(".fm-asg");
+      var openBtnB = boxB.querySelector("[data-fm-assign-open]");
+      var pickerB = boxB.querySelector(".fm-asg-picker");
+      pickerB.innerHTML = '<div class="empty-note">Loading staff…</div>';
+      loadStaff().then(function(staff){
+        pickerB.innerHTML = pickerHTML(staff, openBtnB.getAttribute("data-fm-assign-cur") || "");
+      }).catch(function(err){ pickerB.innerHTML = '<div class="empty-note">' + e(err.message) + '</div>'; });
+      return;
+    }
+
+    var confirmBtn = el.closest("[data-fm-assign-confirm]");
+    if (confirmBtn){
+      var boxC = confirmBtn.closest(".fm-asg");
+      var openBtnC = boxC.querySelector("[data-fm-assign-open]");
+      var msgC = boxC.querySelector(".fm-asg-msg");
+      var reasonElC = boxC.querySelector(".fm-asg-reason");
+      var cC = client();
+      if (!cC){ msgC.textContent = "Not connected. Refresh and try again."; return; }
+      confirmBtn.disabled = true;
+      msgC.textContent = "Assigning…";
+      cC.rpc("fn_reassign_task", {
+        p_task_id: Number(openBtnC.getAttribute("data-fm-assign-open")),
+        p_to_staff: confirmBtn.getAttribute("data-fm-assign-confirm"),
+        p_reason: reasonElC ? reasonElC.value : ""
+      }).then(function(r){
+        if (r.error){
+          msgC.textContent = "Not saved: " + friendlyError(r.error.message);
+          confirmBtn.disabled = false;
+          return;
+        }
+        var nameC = confirmBtn.getAttribute("data-fm-assign-name");
+        msgC.innerHTML = "<b>Assigned to " + e(nameC) + ".</b>";
+        var nowElC = boxC.querySelector(".fm-asg-now");
+        if (nowElC) nowElC.innerHTML = "Currently with <b>" + e(nameC) + "</b>";
+        boxC.querySelector(".fm-asg-picker").hidden = true;
+        refresh(); loadCreated();
+      });
+      return;
+    }
+
+    if (el.closest("[data-fm-my-assigned]")){
+      openMyAssigned();
+      return;
+    }
+
+    if (el.closest("[data-fm-new-task]")){
+      openModal("New task", '<div class="empty-note">Loading staff…</div>');
+      loadStaff().then(function(staff){
+        var o = openModal("New task", newTaskFormHTML(staff));
+        var title = o.querySelector("#fmNewTitle"); if (title) title.focus();
+      }).catch(function(err){
+        openModal("New task", '<div class="empty-note">' + e(err.message) + '</div>');
+      });
+      return;
+    }
+
+    if (el.closest("[data-fm-create-task]")){
+      var o2 = ensureOverlay();
+      var titleEl = o2.querySelector("#fmNewTitle"), asgEl = o2.querySelector("#fmNewAssignee"),
+          noteEl = o2.querySelector("#fmNewNote"), priEl = o2.querySelector("#fmNewPriority"),
+          dueEl = o2.querySelector("#fmNewDue"), msgEl = o2.querySelector("#fmNewMsg"),
+          btn = o2.querySelector("[data-fm-create-task]");
+      var title = (titleEl.value || "").trim();
+      if (!title){ msgEl.textContent = "Write the task first."; titleEl.focus(); return; }
+      var c2 = client();
+      if (!c2){ msgEl.textContent = "Not connected. Refresh and try again."; return; }
+      btn.disabled = true; msgEl.textContent = "Creating…";
+      loadStaff().then(function(staff){
+        var person = null;
+        staff.forEach(function(s){ if (s.id === asgEl.value) person = s; });
+        if (!person) throw new Error("Choose who this task is for.");
+        var due = dueEl.value ? new Date(dueEl.value + "T17:00:00").toISOString() : null;
+        var payload = buildInsert(
+          { title:title, note:(noteEl.value || "").trim(), priority:priEl.value, due:due },
+          person, access(), Date.now(), Math.random().toString(36).slice(2, 10));
+        return c2.from("tasks").insert(payload).select("id").then(function(r){
+          if (r.error) throw new Error(friendlyError(r.error.message));
+          return person;
+        });
+      }).then(function(person){
+        openModal("New task", '<div class="fm-asg-done"><b>Task created</b> and assigned to <b>' + e(person.display_name) + '</b>. It is in their list now.</div>'
+          + '<div class="fm-asg-row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn primary" data-fm-close>Done</button></div>');
+        refresh(); loadCreated();
+      }).catch(function(err){
+        btn.disabled = false;
+        msgEl.textContent = "Not saved: " + err.message;
+      });
+      return;
+    }
+
+    var createdBtn = el.closest("[data-fm-created-open]");
+    if (createdBtn){
+      var row = null;
+      createdRows.forEach(function(r){ if (String(r.id) === createdBtn.getAttribute("data-fm-created-open")) row = r; });
+      if (!row) return;
+      var item = {
+        id: row.id, t: row.title, title: row.title, type: row.task_type, typeLabel: "Manual task",
+        st: row.status === "open" ? "Open" : String(row.status || "").replace(/_/g, " "),
+        metadata: row.metadata || {}, reason: row.reason || "", department: row.department || "",
+        due: row.due_at ? fmtDate(row.due_at) : "", createdLabel: fmtDate(row.created_at),
+        p: row.priority || "normal", prioLabel: String(row.priority || "normal").replace(/^./, function(ch){ return ch.toUpperCase(); }),
+        pid: null
+      };
+      var body;
+      try { body = window.taskDetailRows(item, "—"); }
+      catch(_){ body = '<div class="empty-note">' + e(row.title) + '</div>'; }
+      openModal("Task detail", body);
+      return;
+    }
+
+    if (el.closest("[data-fm-outcome-cancel]")){
+      cancelOutcome();
+      return;
+    }
+
+    if (el.closest("[data-fm-outcome-confirm]")){
+      var po = pendingOutcome;
+      pendingOutcome = null;
+      if (overlay) overlay.hidden = true;
+      if (po && po.row){
+        var mdBtn = po.row.querySelector(".task-done");
+        if (mdBtn) mdBtn.click();
+      }
+      return;
+    }
+
+    var modalPerson = el.closest("[data-fm-modal-assign-to]");
+    if (modalPerson && pendingRowTask){
+      var pTitle = pendingRowTask.action ? (pendingRowTask.action + (pendingRowTask.why ? " — " + pendingRowTask.why : "")) : (pendingRowTask.title || "this task");
+      var pName = modalPerson.getAttribute("data-fm-assign-name");
+      var pickerM = document.getElementById("fmRowPicker");
+      if (pickerM){
+        pickerM.innerHTML = confirmHTML(pTitle, pName)
+          + '<input class="fm-asg-reason" id="fmRowReason" type="text" maxlength="300" placeholder="Reason (optional)" style="width:100%;margin-top:10px">'
+          + '<div class="fm-asg-row" style="justify-content:flex-end"><button type="button" class="btn small" data-fm-modal-back>Cancel</button>'
+          + '<button type="button" class="btn small primary" data-fm-modal-confirm="' + e(modalPerson.getAttribute("data-fm-modal-assign-to")) + '" data-fm-assign-name="' + e(pName) + '">Assign</button></div>';
+      }
+      return;
+    }
+
+    if (el.closest("[data-fm-modal-back]") && pendingRowTask){
+      openRowAssign(pendingRowTask);
+      return;
+    }
+
+    var modalConfirm = el.closest("[data-fm-modal-confirm]");
+    if (modalConfirm && pendingRowTask){
+      var msgM = document.getElementById("fmRowMsg");
+      var reasonM = document.getElementById("fmRowReason");
+      var cM = client();
+      if (!cM){ if (msgM) msgM.textContent = "Not connected. Refresh and try again."; return; }
+      modalConfirm.disabled = true;
+      if (msgM) msgM.textContent = "Assigning…";
+      cM.rpc("fn_reassign_task", {
+        p_task_id: Number(pendingRowTask.id),
+        p_to_staff: modalConfirm.getAttribute("data-fm-modal-confirm"),
+        p_reason: reasonM ? reasonM.value : ""
+      }).then(function(r){
+        if (r.error){
+          if (msgM) msgM.textContent = "Not saved: " + friendlyError(r.error.message);
+          modalConfirm.disabled = false;
+          return;
+        }
+        var nameM = modalConfirm.getAttribute("data-fm-assign-name");
+        openModal("Assign task", '<div class="fm-asg-done"><b>Assigned to ' + e(nameM) + '.</b> The task is in their list now.</div>'
+          + '<div class="fm-asg-row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn primary" data-fm-close>Done</button></div>');
+        pendingRowTask = null;
+        refresh(); loadCreated();
+      });
+      return;
+    }
+  });
+
+  /* ---------- assign from the task list row (16 Dec 2026) ----------
+     A small Assign button on every open task row in Admin Today,
+     My Tasks and Team Tasks — assign where you see the task, no
+     searching for it again. Buttons are injected after each render
+     (MutationObserver), resolving the row's task from the same lists
+     the page renders from. */
+  var pendingRowTask = null;
+  function rowItem(row){
+    var adminId = row.getAttribute("data-admin-task");
+    if (adminId != null){
+      var found = null;
+      (window.ADMIN_ACTIONS || []).forEach(function(a){ if (String(a.id) === String(adminId)) found = a; });
+      return found;
+    }
+    var kind = row.getAttribute("data-action-kind");
+    var idx = parseInt(row.getAttribute("data-action-idx"), 10);
+    var list = kind === "team" ? window.TT_TASKS : window.MY_TASKS;
+    return (list && list[idx]) || null;
+  }
+  function injectRowButtons(){
+    var me = access();
+    if (!me.loaded) return;
+    ["adminAllTasks","myTaskRows","teamTaskRows"].forEach(function(cid){
+      var host = document.getElementById(cid);
+      if (!host) return;
+      host.querySelectorAll(".act-custom").forEach(function(inp){
+        if (inp.placeholder !== "Or type an outcome, press Enter") inp.placeholder = "Or type an outcome, press Enter";
+      });
+      host.querySelectorAll(".task-row, .action-row").forEach(function(row){
+        if (row.querySelector("[data-fm-row-assign]")) return;
+        var a = rowItem(row);
+        if (!canAssignItem(a, me)) return;
+        /* Assign takes Mark done's place (16 Dec 2026, user decision):
+           completing now happens by choosing an outcome + confirm
+           popup. The Mark done button stays in the DOM, hidden, so
+           the confirm popup can click it and reuse the exact save
+           path the button always used. */
+        var markDone = row.querySelector(".task-done");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn small primary fm-asg-rowbtn";
+        btn.setAttribute("data-fm-row-assign", String(a.id));
+        btn.textContent = "Assign to";
+        if (markDone && markDone.parentNode){
+          markDone.style.display = "none";
+          markDone.parentNode.insertBefore(btn, markDone);
+        } else {
+          row.appendChild(btn);
+        }
+      });
+    });
+  }
+  /* Outcome confirm popup (16 Dec 2026): choosing an outcome in a
+     task list asks first, then clicks the row's own Mark done button
+     so the save path is unchanged. Cancel puts the dropdown back. */
+  var pendingOutcome = null;
+  function outcomeConfirmHTML(outcome){
+    return '<div class="fm-asg-confirm">Mark this task done?<div style="margin-top:6px">Outcome: <b>' + e(outcome) + '</b></div></div>';
+  }
+  function inTaskList(el){
+    return !!(el && el.closest && el.closest("#adminAllTasks, #myTaskRows, #teamTaskRows"));
+  }
+  function openOutcomeConfirm(row, outcome, sel){
+    pendingOutcome = { row: row, sel: sel || null };
+    openModal("Confirm", outcomeConfirmHTML(outcome)
+      + '<div class="fm-asg-row" style="justify-content:flex-end"><button type="button" class="btn small" data-fm-outcome-cancel>Cancel</button>'
+      + '<button type="button" class="btn small primary" data-fm-outcome-confirm>Mark done</button></div>');
+  }
+  function cancelOutcome(){
+    if (pendingOutcome && pendingOutcome.sel){
+      pendingOutcome.sel.value = "";
+      pendingOutcome.sel.dispatchEvent(new Event("change", { bubbles:true }));
+    }
+    pendingOutcome = null;
+    if (overlay) overlay.hidden = true;
+  }
+  document.addEventListener("change", function(ev){
+    var sel = ev.target && ev.target.closest ? ev.target.closest(".act-outcome") : null;
+    if (!sel || !inTaskList(sel) || !sel.value) return;
+    var row = sel.closest(".task-row, .action-row");
+    if (row) openOutcomeConfirm(row, sel.value, sel);
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key !== "Enter") return;
+    var inp = ev.target && ev.target.closest ? ev.target.closest(".act-custom") : null;
+    if (!inp || !inTaskList(inp)) return;
+    var text = (inp.value || "").trim();
+    if (!text) return;
+    ev.preventDefault();
+    var row = inp.closest(".task-row, .action-row");
+    if (row) openOutcomeConfirm(row, text, null);
+  });
+  function openRowAssign(a){
+    pendingRowTask = a;
+    var md = a.metadata || {};
+    var who = (typeof window.taskNamedPerson === "function") ? window.taskNamedPerson(md) : (md.assigned_label || "");
+    var title = a.action ? (a.action + (a.why ? " — " + a.why : "")) : (a.title || a.t || "Task");
+    openModal("Assign task",
+      '<div class="fm-asg-now"><b>' + e(title) + '</b></div>'
+      + '<div class="fm-asg-sub">' + (who ? "Currently with " + e(who) : "Not assigned to anyone yet") + '</div>'
+      + '<div class="fm-asg-picker" id="fmRowPicker"><div class="empty-note">Loading staff…</div></div>'
+      + '<div class="fm-asg-msg" id="fmRowMsg" role="status"></div>');
+    loadStaff().then(function(staff){
+      var p = document.getElementById("fmRowPicker");
+      if (p) p.innerHTML = pickerHTML(staff, md.assigned_label || "", "data-fm-modal-assign-to");
+    }).catch(function(err){
+      var p = document.getElementById("fmRowPicker");
+      if (p) p.innerHTML = '<div class="empty-note">' + e(err.message) + '</div>';
+    });
+  }
+  /* Capture phase: the row button must never open the task detail. */
+  document.addEventListener("click", function(ev){
+    var btn = ev.target && ev.target.closest ? ev.target.closest("[data-fm-row-assign]") : null;
+    if (!btn) return;
+    ev.preventDefault(); ev.stopPropagation();
+    var row = btn.closest(".task-row, .action-row");
+    var a = row ? rowItem(row) : null;
+    if (a) openRowAssign(a);
+  }, true);
+
+  /* ---------- page injection: New task buttons + created panel ---------- */
+  function inject(){
+    ["page-admin-today","page-my-tasks","page-team-tasks"].forEach(function(pid){
+      var page = document.getElementById(pid);
+      if (!page) return;
+      var head = page.querySelector(".page-head");
+      if (!head) return;
+      if (!page.querySelector("[data-fm-my-assigned]")){
+        var mine = document.createElement("button");
+        mine.type = "button"; mine.className = "btn"; mine.setAttribute("data-fm-my-assigned", "1");
+        mine.textContent = "Tasks I assigned";
+        head.appendChild(mine);
+      }
+      if (!page.querySelector("[data-fm-new-task]")){
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.className = "btn primary"; btn.setAttribute("data-fm-new-task", "1");
+        btn.textContent = "+ New task";
+        head.appendChild(btn);
+      }
+    });
+  }
+  function injectStyle(){
+    if (document.getElementById("fmAssignStyle")) return;
+    var st = document.createElement("style");
+    st.id = "fmAssignStyle";
+    st.textContent = [
+      ".fm-asg{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius-s);padding:14px;background:var(--surface-3)}",
+      ".fm-asg h4{margin:0 0 6px;font-size:13px;font-weight:800}",
+      ".fm-asg-now{font-size:13px}",
+      ".fm-asg-sub{font-size:12px;color:var(--muted);margin-top:2px}",
+      ".fm-asg-row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}",
+      ".fm-asg-reason{flex:1;min-width:160px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);padding:8px 12px;font:inherit;font-size:14px}",
+      ".fm-asg-picker{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}",
+      ".fm-asg-group{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 14px 4px}",
+      ".fm-asg-person{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--line);padding:11px 14px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}",
+      ".fm-asg-person:first-of-type{border-top:none}",
+      ".fm-asg-person:hover{background:var(--teal-soft)}",
+      ".fm-asg-person.is-cur{color:var(--teal-ink)}",
+      ".fm-asg-cur{font-size:11px;font-weight:800;color:var(--teal-ink);background:var(--teal-soft);border-radius:999px;padding:2px 8px}",
+      ".fm-asg-msg{font-size:13px;margin-top:8px;min-height:18px}",
+      ".fm-asg-overlay{position:fixed;inset:0;background:rgba(20,18,15,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;z-index:200;overflow:auto}",
+      ".fm-asg-overlay[hidden]{display:none}",
+      ".fm-asg-card{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);width:100%;max-width:520px;padding:20px}",
+      ".fm-asg-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}",
+      ".fm-asg-card-title{margin:0;font-size:20px}",
+      ".fm-asg-label{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}",
+      ".fm-asg-input{width:100%;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);padding:10px 12px;font:inherit;font-size:14px}",
+      ".fm-asg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}",
+      ".fm-asg-done{font-size:14px}",
+      ".fm-asg-created-row{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--line);padding:11px 2px;font:inherit;cursor:pointer;color:var(--ink)}",
+      ".fm-asg-created-row:first-child{border-top:none}",
+      ".fm-asg-created-title{font-weight:700;font-size:14px}",
+      ".fm-asg-created-meta{font-size:12px;color:var(--muted);white-space:nowrap}",
+      ".task-row .fm-asg-rowbtn{flex:none}",
+      ".fm-asg-confirm{font-size:14px;padding:14px}"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+  if (typeof document !== "undefined" && document.head){
+    injectStyle();
+    var tries = 0;
+    var timer = setInterval(function(){
+      tries++;
+      if (client() && access().loaded){ inject(); injectRowButtons(); }
+      if (tries > 60 || document.querySelector("[data-fm-new-task]")) clearInterval(timer);
+    }, 1000);
+    /* Task lists re-render on refresh/filter — keep row buttons on. */
+    if (typeof MutationObserver !== "undefined"){
+      var injecting = false;
+      var observer = new MutationObserver(function(){
+        if (injecting) return;
+        injecting = true;
+        try { injectRowButtons(); } catch(_){}
+        injecting = false;
+      });
+      ["adminAllTasks","myTaskRows","teamTaskRows"].forEach(function(cid){
+        var host = document.getElementById(cid);
+        if (host) observer.observe(host, { childList:true });
+      });
+    }
+  }
+
+  window.fmAssign = { groupStaff:groupStaff, pickerHTML:pickerHTML, buildInsert:buildInsert, friendlyError:friendlyError, canAssignItem:canAssignItem, confirmHTML:confirmHTML, outcomeConfirmHTML:outcomeConfirmHTML, myAssignedHTML:myAssignedHTML };
 })();
 </script>
 </body>
