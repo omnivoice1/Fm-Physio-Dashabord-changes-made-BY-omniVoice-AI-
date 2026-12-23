@@ -204,6 +204,32 @@ h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:600;line-height:1.15;m
 .list-row:last-child{border-bottom:0}
 .list-row.clickable{cursor:pointer;border-radius:6px}
 .list-row.clickable:hover{background:var(--surface-3)}
+/* 23 Dec 2026 FX-158 — the one patient "Calls, chats & messages" list */
+.pcomms-subhead{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+.pcomms-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 7px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);font-size:12px;font-weight:800;vertical-align:middle;margin-left:4px}
+.pcomms-item{border-bottom:1px solid var(--line)}
+.pcomms-item:last-child{border-bottom:0}
+.pcomms-row{display:flex;gap:12px;align-items:flex-start;padding:11px 6px;cursor:pointer;border-radius:6px}
+.pcomms-row:hover,.pcomms-row:focus-visible{background:var(--surface-3)}
+.pcomms-row[aria-expanded="true"]{background:var(--surface-3)}
+.pcomms-ico{flex:none;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--ink-2);margin-top:1px}
+.pcomms-ico.pcomms-call{background:var(--teal-soft);color:var(--teal-ink)}
+.pcomms-ico.pcomms-chat{background:var(--blue-bg);color:var(--blue)}
+.pcomms-ico.pcomms-text{background:var(--violet-bg);color:var(--violet)}
+.pcomms-main{flex:1;min-width:0}
+.pcomms-top{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.pcomms-title{font-weight:800;font-size:14px}
+.pcomms-meta{font-size:12.5px;color:var(--muted);font-weight:600}
+.pcomms-sum{font-size:13px;color:var(--ink-2);margin-top:3px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcomms-row[aria-expanded="true"] .pcomms-sum{display:block;-webkit-line-clamp:unset;overflow:visible}
+.pcomms-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.pcomms-when{font-size:12.5px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.pcomms-hint{font-size:12px;color:var(--teal-ink);font-weight:700;white-space:nowrap}
+.pcomms-chev{display:inline-block;transition:transform .15s}
+.pcomms-row[aria-expanded="true"] .pcomms-chev{transform:rotate(90deg)}
+.pcomms-detail{margin:0 6px 12px 48px;padding:10px 12px;border-left:3px solid var(--teal-soft);background:var(--surface)}
+.chip.active{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+@media (max-width:640px){.pcomms-row{flex-wrap:wrap}.pcomms-side{flex-basis:100%;flex-direction:row;justify-content:space-between;padding-left:42px}.pcomms-detail{margin-left:6px}}
 /* Enquiries by source — the row that currently filters the page
    (29 Nov 2026 table-as-filter): same accent treatment as the
    selected KPI / journey step. */
@@ -2335,19 +2361,17 @@ function commsForContact(pid){
   return (typeof CONVERSATIONS !== "undefined" ? CONVERSATIONS : []).filter(function(c){ return String(c.pid) === String(pid); }).sort(function(a, b){ return (a.ts || "") < (b.ts || "") ? 1 : ((a.ts || "") > (b.ts || "") ? -1 : 0); });
 }
 function commsRowHTML(c, hostPrefix){
-  var label = (c.kind === "voice" ? "Call" : "Chat") + " · " + (c.provider || "") + " · " + (c.when || "");
-  var dur = (c.kind === "voice" && c.duration) ? " · " + fmtDur(c.duration) : "";
+  var med = commsMedium(c); /* 23 Dec 2026 FX-158: Retell chats are stored as channel "voice" — label by reference */
+  var label = med.label + " · " + (c.provider || "") + " · " + (c.when || "");
+  var dur = (med.key === "call" && c.duration) ? " · " + fmtDur(c.duration) : "";
   var sum = c.summary ? '<div style="color:var(--muted);font-weight:400">' + escHtml(c.summary) + '</div>' : "";
   var tag = c.tagLabel ? '<div class="cell-sub">' + escHtml(c.tagLabel) + '</div>' : "";
   return '<div class="list-row clickable" data-comms-toggle="' + c.id + '" data-comms-host="' + hostPrefix + c.id + '" role="button" tabindex="0" title="Open transcript / recording"><div><div class="cell-main">' + escHtml(label) + dur + '</div>' + tag + sum + '</div></div>'
     + '<div id="' + hostPrefix + c.id + '" hidden></div>';
 }
 function commsSectionHTML(t){
-  var list = commsForContact(t.pid);
-  var html = '<div style="margin-top:14px"><div style="font-weight:800;font-size:13px;margin-bottom:6px">Calls &amp; chats</div>';
-  if (!list.length) return html + '<div class="empty-note">No calls or chats on file for this patient.</div></div>';
-  html += list.map(function(c){ return commsRowHTML(c, "comms-task-"); }).join("");
-  return html + '</div>';
+  /* 23 Dec 2026 FX-158: the same one list as the patient file. */
+  return patientCommsSectionHTML(t.pid, { prefix: "comms-task-", bare: true, empty: "No calls, chats or messages on file for this patient." });
 }
 /* 23 Dec 2026 FX-157 — transcripts + recordings were never shown: the
    ai-costs function has no "call_detail" action ("Unknown action", 400),
@@ -2484,24 +2508,176 @@ document.addEventListener("click", function(e){
   if (!t || !t.closest) return;
   var row = t.closest("[data-comms-toggle]");
   if (!row) return;
-  toggleCommsDetail(row.getAttribute("data-comms-toggle"), row.getAttribute("data-comms-host"));
+  commsToggleRow(row);
 });
-/* Patient file Call history + Chat history panels (29 Nov 2026) — two
-   separate sections below the History panel, each newest first. Rows
-   are the same shared comms rows as the task detail (same toggle, same
-   on-demand transcript / player). */
-function patientCommsSectionsHTML(pid){
-  var list = commsForContact(pid);
-  function section(title, kind, emptyText, prefix){
-    var rows = list.filter(function(c){ return c.kind === kind; });
-    var html = '<div class="panel" style="margin-top:14px"><h3>' + title + '</h3>';
-    if (!rows.length) return html + '<div class="empty-note">' + emptyText + '</div></div>';
-    html += rows.map(function(c){ return commsRowHTML(c, prefix); }).join("");
-    return html + '</div>';
-  }
-  return section("Call history", "voice", "No calls on file.", "comms-call-")
-    + section("Chat history", "web", "No chats on file.", "comms-chat-");
+/* 23 Dec 2026 FX-158: the row says whether it is open (aria-expanded
+   drives the chevron + full summary), and Enter / Space open a row
+   that is a div, not a button. */
+function commsToggleRow(row){
+  var hostId = row.getAttribute("data-comms-host");
+  toggleCommsDetail(row.getAttribute("data-comms-toggle"), hostId);
+  var host = document.getElementById(hostId);
+  if (row.hasAttribute("aria-expanded")) row.setAttribute("aria-expanded", (host && !host.hidden) ? "true" : "false");
 }
+document.addEventListener("keydown", function(e){
+  if (e.key !== "Enter" && e.key !== " ") return;
+  var t = e.target;
+  if (!t || !t.getAttribute || t.tagName === "BUTTON" || !t.hasAttribute("data-comms-toggle")) return;
+  e.preventDefault();
+  commsToggleRow(t);
+});
+/* 23 Dec 2026 FX-158 — ONE "Calls, chats & messages" list (owner: the
+   patient file showed a History timeline with "Interaction — …" rows
+   AND separate Call history / Chat history panels — the same
+   interactions twice, split for no reason, and the transcript /
+   recording was not inside the interaction). Now every interaction for
+   the patient (Retell calls in/out, Retell + Vapi chats, GHL texts,
+   automation call requests) is listed ONCE, newest first, in UK time
+   (Europe/London), with its type, direction, provider, duration, AI
+   outcome and summary; clicking the row opens THAT interaction's
+   transcript + recording in place (the FX-157 fetchCallDetail /
+   commsDetailHTML path, via the one delegated data-comms-toggle
+   listener). Deduplicated by interaction id and by provider reference.
+   Used by the owner's patient file, the physio's own patient file,
+   the appointment detail and the task detail — one renderer.
+   Rows were mislabelled before: Retell chats are stored with channel
+   "voice" (provider_interaction_id "chat_…"), so the old Call history
+   listed chats as calls. commsMedium() reads the reference prefix. */
+var PCOMMS_STATE = {};
+var PCOMMS_PAGE = 20;
+var PCOMMS_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+var PCOMMS_ICO = {
+  call: PCOMMS_SVG + '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+  chat: PCOMMS_SVG + '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  text: PCOMMS_SVG + '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>'
+};
+function ukWhenLabel(ts){
+  if (!ts) return "";
+  try {
+    var d = new Date(ts); if (isNaN(d.getTime())) return "";
+    var o = {};
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).forEach(function(p){ o[p.type] = p.value; });
+    return o.weekday + " " + o.day + " " + o.month + " " + o.year + " \u00b7 " + o.hour + ":" + o.minute;
+  } catch(e){ return (typeof fmtWhen === "function") ? fmtWhen(ts) : String(ts); }
+}
+function commsMedium(c){
+  var prov = String((c && c.provider) || "").toLowerCase();
+  var ref = String((c && c.callId) || "");
+  var ch = String((c && c.channel) || "").toLowerCase();
+  if (prov === "assistant") return { key: "call", label: "Call request" };
+  if (ch === "whatsapp") return { key: "text", label: "WhatsApp" };
+  if (prov === "ghl" || ch === "sms") return { key: "text", label: "Text message" };
+  if (/^chat_/.test(ref) || prov === "vapi" || ch === "web" || ch === "chat") return { key: "chat", label: "Chat" };
+  if (ch === "voice" || /^call_/.test(ref) || (c && c.kind === "voice")) return { key: "call", label: "Call" };
+  return { key: "chat", label: "Chat" };
+}
+function commsProviderLabel(c){
+  var prov = String((c && c.provider) || "").toLowerCase();
+  if (prov === "retell") return "Retell AI";
+  if (prov === "vapi") return "Vapi";
+  if (prov === "ghl") return "GHL";
+  if (prov === "assistant") return "Automation";
+  return (c && c.provider) || "";
+}
+function commsDirLabel(c, m){
+  var d = String((c && c.dir) || "").toLowerCase();
+  if (d === "inbound") return m.key === "text" ? "Received" : "Incoming";
+  if (d === "outbound") return m.key === "text" ? "Sent" : "Outgoing";
+  return "";
+}
+function patientCommsList(pid){
+  var seenId = {}, seenRef = {};
+  return commsForContact(pid).filter(function(c){
+    if (!c || seenId[c.id]) return false;
+    seenId[c.id] = 1;
+    if (c.callId){
+      var k = String(c.provider || "").toLowerCase() + "|" + c.callId;
+      if (seenRef[k]) return false;
+      seenRef[k] = 1;
+    }
+    return true;
+  });
+}
+function pcommsRowHTML(c, hostPrefix){
+  var m = commsMedium(c);
+  var dir = commsDirLabel(c, m);
+  var title = m.label + (dir ? " \u00b7 " + dir : "");
+  var meta = [commsProviderLabel(c)];
+  if (m.key === "call" && c.duration) meta.push(fmtDur(c.duration));
+  var tag = c.tagLabel ? ' <span class="tag ' + escHtml(c.tagCls || "blue") + '">' + escHtml(c.tagLabel) + '</span>' : "";
+  var hint = m.key === "text" ? "Details" : (m.key === "call" ? "Transcript & recording" : "Transcript");
+  var hostId = hostPrefix + c.id;
+  return '<div class="pcomms-item">'
+    + '<div class="pcomms-row" data-comms-toggle="' + escHtml(c.id) + '" data-comms-host="' + escHtml(hostId) + '" role="button" tabindex="0" aria-expanded="false" title="Open transcript / recording">'
+    + '<span class="pcomms-ico pcomms-' + m.key + '" aria-hidden="true">' + PCOMMS_ICO[m.key] + '</span>'
+    + '<div class="pcomms-main"><div class="pcomms-top"><span class="pcomms-title">' + escHtml(title) + '</span><span class="pcomms-meta">' + escHtml(meta.filter(Boolean).join(" \u00b7 ")) + '</span>' + tag + '</div>'
+    + (c.summary ? '<div class="pcomms-sum">' + escHtml(c.summary) + '</div>' : '')
+    + '</div>'
+    + '<div class="pcomms-side"><span class="pcomms-when">' + escHtml(ukWhenLabel(c.ts) || c.when || "") + '</span><span class="pcomms-hint">' + hint + ' <span class="pcomms-chev">\u25B8</span></span></div>'
+    + '</div>'
+    + '<div class="pcomms-detail" id="' + escHtml(hostId) + '" hidden></div>'
+    + '</div>';
+}
+function pcommsListHTML(key){
+  var st = PCOMMS_STATE[key];
+  if (!st) return "";
+  var all = patientCommsList(st.pid);
+  var counts = { all: all.length, call: 0, chat: 0, text: 0 };
+  all.forEach(function(c){ counts[commsMedium(c).key]++; });
+  if (!all.length) return '<div class="empty-note">' + escHtml(st.empty || "No calls, chats or messages on file for this patient.") + '</div>';
+  var f = (st.filter && counts[st.filter]) ? st.filter : "all";
+  var rows = f === "all" ? all : all.filter(function(c){ return commsMedium(c).key === f; });
+  var html = "";
+  var kinds = [["all", "All"], ["call", "Calls"], ["chat", "Chats"], ["text", "Texts"]].filter(function(k){ return k[0] === "all" || counts[k[0]]; });
+  if (kinds.length > 2){
+    html += '<div class="chips pcomms-chips" style="margin:0 0 8px">' + kinds.map(function(k){
+      return '<button type="button" class="chip' + (f === k[0] ? ' active' : '') + '" data-pcomms-filter="' + k[0] + '" data-pcomms-key="' + escHtml(key) + '" aria-pressed="' + (f === k[0] ? 'true' : 'false') + '">' + k[1] + ' (' + counts[k[0]] + ')</button>';
+    }).join("") + '</div>';
+  }
+  var shown = Math.min(rows.length, st.shown || PCOMMS_PAGE);
+  html += rows.slice(0, shown).map(function(c){ return pcommsRowHTML(c, st.prefix); }).join("");
+  if (rows.length > shown){
+    html += '<div style="text-align:center;margin-top:10px"><button type="button" class="btn small" data-pcomms-more="' + escHtml(key) + '">Show ' + Math.min(PCOMMS_PAGE, rows.length - shown) + ' more (' + (rows.length - shown) + ' not shown)</button></div>';
+  }
+  return html;
+}
+/* opts: prefix (row host id prefix — unique per screen), title, empty,
+   bare (no panel wrapper: used inside the task-detail panel). */
+function patientCommsSectionHTML(pid, opts){
+  opts = opts || {};
+  var prefix = opts.prefix || "comms-pf-";
+  var key = "pcomms-" + prefix.replace(/[^a-z0-9-]/gi, "");
+  PCOMMS_STATE[key] = { pid: pid, prefix: prefix, filter: "all", shown: PCOMMS_PAGE, empty: opts.empty || "" };
+  var n = patientCommsList(pid).length;
+  var title = opts.title || "Calls, chats &amp; messages";
+  var head = opts.bare
+    ? '<div style="font-weight:800;font-size:13px;margin-bottom:4px">' + title + (n ? ' <span class="pcomms-count">' + n + '</span>' : '') + '</div>'
+    : '<h3>' + title + (n ? ' <span class="pcomms-count">' + n + '</span>' : '') + '</h3>';
+  var sub = n ? '<div class="pcomms-subhead">Every call, chat and text with this patient, newest first (UK time). Click one to see its transcript and play its recording.</div>' : '';
+  var body = '<div id="' + key + '">' + pcommsListHTML(key) + '</div>';
+  return opts.bare
+    ? '<div style="margin-top:14px">' + head + sub + body + '</div>'
+    : '<div class="panel" style="margin-top:14px">' + head + sub + body + '</div>';
+}
+function pcommsRerender(key){
+  var host = document.getElementById(key);
+  if (host) host.innerHTML = pcommsListHTML(key);
+}
+document.addEventListener("click", function(e){
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var fb = t.closest("[data-pcomms-filter]");
+  if (fb){
+    var k = fb.getAttribute("data-pcomms-key");
+    if (PCOMMS_STATE[k]){ PCOMMS_STATE[k].filter = fb.getAttribute("data-pcomms-filter"); PCOMMS_STATE[k].shown = PCOMMS_PAGE; pcommsRerender(k); }
+    return;
+  }
+  var mb = t.closest("[data-pcomms-more]");
+  if (mb){
+    var k2 = mb.getAttribute("data-pcomms-more");
+    if (PCOMMS_STATE[k2]){ PCOMMS_STATE[k2].shown = (PCOMMS_STATE[k2].shown || PCOMMS_PAGE) + PCOMMS_PAGE; pcommsRerender(k2); }
+  }
+});
 function openTaskDetail(patientId, taskIdx){
   var p = PATIENTS[patientId] || (window.EXTRA_PATIENTS||{})[patientId]; if(!p) return;
   var f = FILES[patientId] || {tasks:[]};
@@ -2586,11 +2762,9 @@ function closeMyApptDetail(){
    (the delegated data-comms-toggle listener handles the toggle, and
    fetchCallDetail runs on demand only). */
 function apptCallsHTML(a){
-  var html = '<div class="panel" style="margin-top:14px"><h3>Calls &amp; chats</h3>';
-  if (!a.pid) return html + '<div class="empty-note">No contact linked — calls can\u2019t be matched.</div></div>';
-  var list = commsForContact(a.pid);
-  if (!list.length) return html + '<div class="empty-note">No calls or chats recorded for this patient.</div></div>';
-  return html + list.map(function(c){ return commsRowHTML(c, "comms-appt-"); }).join("") + '</div>';
+  /* 23 Dec 2026 FX-158: the same one list as the patient file. */
+  if (!a.pid) return '<div class="panel" style="margin-top:14px"><h3>Calls, chats &amp; messages</h3><div class="empty-note">No contact linked — calls can\u2019t be matched.</div></div>';
+  return patientCommsSectionHTML(a.pid, { prefix: "comms-appt-", empty: "No calls, chats or messages recorded for this patient." });
 }
 /* Appointment detail — Deposit & follow-ups (1 Dec 2026). Deposits do
    NOT link to appointments in Supabase (payment_status metadata
@@ -2854,7 +3028,11 @@ function openPatient(id){
   if(p.dnc) tags += '<span class="tag dnc">Do Not Call</span>';
   if(p.takeover) tags += '<span class="tag amber">Human takeover</span>';
   if(!p.dnc && !p.takeover) tags += '<span class="tag blue">Active</span>';
-  var tl = p.history.map(function(h){
+  /* 23 Dec 2026 FX-158: the interactions are no longer in this
+     timeline — they are the ONE "Calls, chats & messages" list above it
+     (each with its own transcript + recording). This panel keeps the
+     appointments (and the "Contact created" line for an empty file). */
+  var tl = p.history.filter(function(h){ return !(h.convId && /^int-/.test(String(h.convId))); }).map(function(h){
     var inner = "";
     if(h.conv){
       var c = h.conv;
@@ -2883,8 +3061,8 @@ function openPatient(id){
     + '<div class="ph-stat"><div class="v num">'+p.interactions+'</div><div class="l">Calls / chats</div></div>'
     + '<div class="ph-stat"><div class="v num">'+p.openTasks+'</div><div class="l">Open tasks</div></div></div></div>'
     + rfPanelHTML(id, p)
-    + '<div class="panel"><h3>History</h3><div class="timeline">'+tl+'</div></div>'
-    + patientCommsSectionsHTML(id)
+    + patientCommsSectionHTML(id, { prefix: "comms-pf-" })
+    + '<div class="panel" style="margin-top:14px"><h3>Appointments</h3><div class="timeline">'+(tl || '<div class="empty-note">No appointments on file.</div>')+'</div></div>'
     + '<div id="inlineChat" style="margin-top:14px"></div>'
     + filePanels(id, p);
   document.querySelectorAll("#profileWrap .tl-item").forEach(function(item){
@@ -8890,11 +9068,9 @@ function renderMyPatientFile(cid, p, histRows){
       title: "Appointment — " + humanize(h.status || ""), brief: fmtWhen(h.starts_at) + " · " + (h.practitioner_name || "—"),
       detail: "Status: " + (h.status || "") + ".", conv: null });
   });
-  comms.forEach(function(c){
-    acts.push({ ts: c.ts || "", d: c.when || "",
-      dot: c.tagCls === "red" ? "red" : (c.tagCls === "green" ? "green" : "violet"),
-      title: "Interaction — " + (c.tagLabel || ""), brief: trunc(c.summary || "", 130), detail: c.summary || "", conv: c });
-  });
+  /* 23 Dec 2026 FX-158: interactions are not added here any more —
+     they are the ONE "Calls, chats & messages" list (transcript +
+     recording inside each row); this timeline keeps the appointments. */
   acts.sort(function(x, y){ return String(x.ts) < String(y.ts) ? 1 : (String(x.ts) > String(y.ts) ? -1 : 0); });
   var tl = acts.map(function(h){
     var inner = "";
@@ -8926,8 +9102,8 @@ function renderMyPatientFile(cid, p, histRows){
     + '<p class="foot-note" style="text-align:left">Package info isn\u2019t available to physios yet — the package records need a backend change (read access for physios + a patient link in the physio\u2019s own data).</p></div>';
   body.innerHTML = head
     + rfPanelHTML(cid, p)
-    + '<div class="panel"><h3>History</h3><div class="timeline">' + (tl || '<div class="empty-note">No history on file.</div>') + '</div></div>'
-    + patientCommsSectionsHTML(cid)
+    + patientCommsSectionHTML(cid, { prefix: "comms-mpf-" })
+    + '<div class="panel" style="margin-top:14px"><h3>Appointments</h3><div class="timeline">' + (tl || '<div class="empty-note">No appointments on file.</div>') + '</div></div>'
     + '<div class="grid-2eq" style="margin-top:14px"><div class="panel"><h3>Tasks</h3>' + taskRows + '</div>' + onFile + '</div>';
   body.querySelectorAll(".tl-item").forEach(function(item){
     var hd = item.querySelector(".tl-head");
@@ -9644,6 +9820,7 @@ function applyLiveData(data){
     var agent = prov === "vapi" ? "Inbound Chat Agent" : (prov === "retell" ? (x.direction === "outbound" ? "Outbound Voice Agent" : "Voice Agent") : (prov === "assistant" ? "Outbound Voice Agent" : humanize(x.provider || "Agent")));
     return { id: "int-" + x.id, intId: x.id, pid: pidOf(x.contact_id), agent: stripMarkup(agent), provider: stripMarkup(humanize(x.provider || "")),
       kind: x.channel === "voice" ? "voice" : "web", when: fmtWhen(x.created_at), ts: x.created_at || "",
+      channel: stripMarkup(x.channel || ""), dir: stripMarkup(x.direction || ""), /* 23 Dec 2026 FX-158 */
       callId: stripMarkup(x.provider_interaction_id || ""),
       tag: tagHtml(x.outcome), tagCls: outcomeTag(x.outcome), tagLabel: stripMarkup(humanize(x.outcome || "")), tagText: stripMarkup(x.outcome || ""), duration: callDurByInt[x.id] || 0,
       summary: stripMarkup(x.summary || ""), reason: "Not recorded", rec: "", tr: "", turns: [] };
