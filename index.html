@@ -3720,6 +3720,30 @@ var RF_TAG = badgeHTML("flag");
 /* 23 Dec 2026 FX-139: "last activity" / "last event" only counts things that
    have already happened — a booked appointment in the future is not activity. */
 function isPastTs(ts){ var t = Date.parse(ts || ""); return !isNaN(t) && t <= Date.now(); }
+/* 23 Dec 2026 FX-114: a clinical hold is labelled "(red flag)" by the hold
+   view even when the task that set it was a Level 2 clinical concern. The
+   label follows the task(s) raised for the same patient within 30 minutes
+   of the hold: red flag only if one of them is a red-flag task
+   (metadata.red_flag) or priority urgent; otherwise "(clinical concern)".
+   No matching task loaded -> the label is left exactly as Supabase wrote it. */
+function holdLabelFix(rows){
+  return (rows || []).map(function(r){
+    var lab = String((r && r.label) || "");
+    if (!/\(red flag\)/i.test(lab)) return r;
+    var since = Date.parse(r.since || ""), cid = r.contact_id == null ? "" : String(r.contact_id);
+    if (isNaN(since) || !cid) return r;
+    var pool = [].concat(ADMIN_ACTIONS, COMPLETED_TASKS, CANCELLED_TASKS, MY_TASKS, MY_TASKS_DONE, TT_TASKS, TT_TASKS_DONE, (FILES[cid] && FILES[cid].tasks) || []);
+    var near = pool.filter(function(t){
+      if (!t || String(t.pid) !== cid) return false;
+      var c = Date.parse(t.createdAt || ""); return !isNaN(c) && Math.abs(c - since) <= 30 * 60000;
+    });
+    if (!near.length) return r;
+    if (near.some(function(t){ return rfTaskFlag(t.metadata) || t.priority === "urgent" || t.prioLabel === "Urgent"; })) return r;
+    var c2 = {}; Object.keys(r).forEach(function(k){ c2[k] = r[k]; });
+    c2.label = lab.replace(/\(red flag\)/i, "(clinical concern)");
+    return c2;
+  });
+}
 function rfWhen(ts){
   if (!ts) return "";
   try { return new Date(ts).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
@@ -11583,7 +11607,7 @@ window.applyLiveData = applyLiveData;
     ],
     "patients": [
       { id:"mxActivity", title:"Patient activity", sub:"visits, no-shows, cancels, deposits, AI contact", view:"vw_patient_activity", select:"first_name,last_name,attended,no_show,cancellations,late_cancellations,reschedules,rebooks,ai_interactions,active_sequences,open_tasks,deposits_paid,deposits_pending,latest_deposit_status,dnc,last_journey_at", order:"last_journey_at", limit:100, cols:["first_name","last_name","attended","no_show","cancellations","late_cancellations","reschedules","rebooks","ai_interactions","active_sequences","open_tasks","deposits_paid","deposits_pending","latest_deposit_status","dnc","last_journey_at"] },
-      { id:"mxHolds", title:"Follow-ups paused", sub:"active holds per patient", view:"vw_contact_active_holds", cols:["contact_id","label","hold_type","since","reason","source","owner_only"], order:"since", limit:100 },
+      { id:"mxHolds", title:"Follow-ups paused", sub:"active holds per patient", view:"vw_contact_active_holds", cols:["contact_id","label","hold_type","since","reason","source","owner_only"], order:"since", limit:100, transform:function(rows){ return typeof holdLabelFix === "function" ? holdLabelFix(rows) : rows; } }, /* 23 Dec 2026 FX-114 */
       { id:"mxRefCounts", title:"Referrals by status", view:"dashboard_referral_counts", cols:["status","number_of_referrals"], mgr:true }
     ],
     "enquiries": [
