@@ -765,6 +765,17 @@ body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
 #apptTypeCard .appt-type-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px 4px;border-top:1px solid var(--line);margin-top:4px;font-size:12.5px;color:var(--muted)}
 #apptTypeCard .appt-type-foot .spacer{flex:1}
 @media (max-width:560px){#apptTypeCard .appt-type-row{grid-template-columns:minmax(0,1fr) 64px 56px;font-size:13px}}
+/* 23 Dec 2026 FX-172: Appointments list columns (Patient | Starts | Type | Physio | Visit | Status) + small wrapping tags */
+.fx172-grid{grid-template-columns:1.25fr .95fr 1.3fr .9fr 1fr 1.25fr}
+#apptList .appt-type-cell{font-size:13.5px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+#apptList .fx172-visit{font-size:13.5px;font-weight:700;color:var(--ink)}
+#apptList .fx172-visit.new{color:var(--teal-ink, var(--teal))}
+#apptList .fx172-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#apptList .fx172-tags .tag{min-height:20px;font-size:11.5px;padding:0 7px;white-space:normal;line-height:1.25}
+#apptList .fx172-quiet{font-size:12px;color:var(--muted)}
+#apptList .fx172-cx{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.35;overflow-wrap:anywhere}
+#apptList .fx172-cx b{color:var(--ink-2);font-weight:700}
+@media (max-width:900px){#apptList .list-row.fx172-grid{gap:4px}}
 .enq-src.enq-sub .cell-main{font-weight:600;font-size:13.5px;padding-left:18px;color:var(--ink-2)}
 .kpi .k-value.nodata{font-size:24px;margin-top:12px;color:var(--muted);white-space:nowrap}
 .needs-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--red-bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:22px}
@@ -1395,8 +1406,8 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           </select>
         </div>
         <div class="list-card">
-          <div class="list-head" style="grid-template-columns:1.4fr 1fr 1.1fr 1.2fr .7fr">
-            <span>Patient</span><span>Starts</span><span>Physio</span><span>Reason</span><span style="text-align:right">Status</span>
+          <div class="list-head fx172-grid"><!-- 23 Dec 2026 FX-172: Type gets its own column; the old Reason column became Visit (new / visit number + Booked via + deposit), the cancel reason moved under Status -->
+            <span>Patient</span><span>Starts</span><span>Type</span><span>Physio</span><span title="First on record = no earlier attended or booked appointment for this patient in the dashboard (data starts with the PracticeHub sync, 13 Dec 2026 - earlier visits are not counted). Visit #n = n-1 earlier appointments on record; cancelled ones and no-shows are not counted (same PracticeHub patient, else the same contact).">Visit</span><span>Status</span>
           </div>
           <div id="apptList"></div>
           <div class="load-more-row" id="apptMoreRow" style="display:none"><button class="btn" id="apptMoreBtn" type="button">Load more</button></div>
@@ -3052,18 +3063,25 @@ function openApptDetail(apptId){
   rows += kvRow("Patient", patCell);
   rows += kvRow("When", escHtml(a.label));
   if (a.endsLabel) rows += kvRow("Ends", escHtml(a.endsLabel));
+  /* 23 Dec 2026 FX-172: the same facts as the list - duration, location (when not the default), visit, moved / rebooked, deposit tag */
+  var fxDur = apptDurMin(a); if (fxDur) rows += kvRow("Duration", fxDur + " min");
+  if (a.loc && a.loc !== APPT_DEFAULT_LOC) rows += kvRow("Location", escHtml(a.loc));
   rows += kvRow("Status", escHtml(humanize(a.status)));
   rows += kvRow("Practitioner", escHtml(a.physio));
-  rows += kvRow("Type", escHtml(a.typeName));
+  rows += kvRow("Type", escHtml(apptTypeLabelOf(a))); /* 23 Dec 2026 FX-172: same label as the list ("Type <id>" / "No type", keeps "&") */
+  var fxVisit = apptVisitLabel(a);
+  rows += kvRow("Visit", fxVisit ? escHtml(fxVisit) + '<div class="cell-sub" style="margin-top:2px">' + escHtml(apptVisitRule()) + '</div>' : "No patient linked \u2014 earlier visits can\u2019t be counted");
   rows += kvRow("Booked via", bookPlatDetailHTML(a)); /* 23 Dec 2026 FX-163: was "Source" (the raw source_channel code) */
+  var fxRs = apptReschedOf(a); if (fxRs && fxRs.length) rows += kvRow("Rescheduled", "Moved from " + escHtml(apptUkWhen(fxRs[fxRs.length-1].from_start)));
+  var fxRb = APPT_REBOOK[String(a.id)]; if (fxRb) rows += kvRow("Rebooked", "After a " + (fxRb.status === "missed" ? "no-show" : "cancellation") + " \u00b7 " + escHtml(apptUkWhen(fxRb.startsAt)));
   if (a.ref) rows += kvRow("Reference", escHtml(a.ref));
-  if (a.status === "cancelled"){
-    rows += kvRow("Cancellation reason", escHtml(a.cancelReason || "—"));
-    if (a.cancelDate) rows += kvRow("Cancelled on", escHtml(a.cancelDate));
-    if (a.cancelCat) rows += kvRow("Cancellation category", escHtml(a.cancelCat));
-    if (a.cancelClass) rows += kvRow("Cancellation class", escHtml(a.cancelClass));
+  if (a.status === "cancelled" || a.status === "missed"){ /* 23 Dec 2026 FX-172: no-show rows too (the old list Reason column showed both) */
+    rows += kvRow(a.status === "missed" ? "No-show reason (as stored)" : "Cancellation reason", escHtml(a.cancelReason || "No reason given"));
+    if (a.cancelDate) rows += kvRow(a.status === "missed" ? "Recorded on" : "Cancelled on", escHtml(a.cancelDate));
+    if (a.cancelCat) rows += kvRow("Cancellation category", escHtml(humanize(a.cancelCat)));
+    if (a.cancelClass) rows += kvRow("Cancellation class", escHtml(a.cancelClass === "late" ? "Late cancellation" : (a.cancelClass === "not_late" ? "Not late" : humanize(a.cancelClass))));
   }
-  rows += kvRow("Deposit status", escHtml(a.deposit || "Not recorded"));
+  rows += kvRow("Deposit status", a.deposit ? apptDepositTag(a) : "Not recorded");
   rows += kvRow("Payment outcome", escHtml(a.charge || "Not recorded"));
   det.innerHTML = '<button class="btn" id="apptDetailBack" style="margin-bottom:16px">← Back to Appointments</button><div class="panel"><h3>Appointment detail</h3>' + rows + '</div>'
     + apptCallsHTML(a) + apptDepositHTML(a);
@@ -3529,6 +3547,106 @@ function apptReasonCell(status, reason){
   if (status === "cancelled" || status === "missed") return reason ? escHtml(reason) : "No reason given";
   return "—";
 }
+/* ===== 23 Dec 2026 FX-172: Appointments list columns =====
+   Owner: the type in its own column, and useful appointment facts in place
+   of the old Reason column (which showed cancel_reason on cancelled /
+   no-show rows, "No reason given" when empty, and "—" on every other row).
+   Supabase stores no notes / special request for an appointment, so the
+   columns use what IS stored:
+   - Starts: UK date · time + duration (ends_at - starts_at); location only
+     when it is not the default Liverpool clinic; Moved from / Rebooked tags.
+   - Visit: "First on record" = no earlier appointment for this patient in
+     the dashboard data that was attended or booked (cancelled and no-shows
+     are not counted); "Visit #n" = n-1 such earlier appointments. The data
+     only starts with the PracticeHub sync (13 Dec 2026; 290 of 447 rows would
+     read "New patient", incl. 82 patients first seen on a "Phase 1 follow-up"), so
+     the label says "First on record", not "New patient": the Type column
+     tells an assessment from a follow-up. Patient = the
+     PracticeHub patient id, else the contact (same key as FX-171). Then a
+     "Booked via" tag for AI bookings (FX-163; PracticeHub bookings show a
+     quiet "PracticeHub") and a deposit tag when deposit_status is set.
+   - Status: the status tag; on cancelled / no-show rows the reason as
+     stored (category, late cancellation, the text cut to 70 characters,
+     full text on hover, "No reason given" when empty) and the cancel date. */
+var APPT_VISIT = {};       /* appointment id -> { n: earlier visits, key } */
+var APPT_VISIT_SRC = null;
+var APPT_VISIT_FROM = "";  /* earliest created_at = when the sync started (for the rule note) */
+var APPT_DEFAULT_LOC = "Liverpool clinic";
+function apptCountsAsVisit(a){ return a && a.status !== "cancelled" && a.status !== "missed"; }
+function apptBuildVisits(){
+  if (APPT_VISIT_SRC === APPOINTMENTS) return;
+  APPT_VISIT_SRC = APPOINTMENTS; APPT_VISIT = {}; APPT_VISIT_FROM = "";
+  var byP = {};
+  APPOINTMENTS.forEach(function(a){
+    if (a.createdAt && (!APPT_VISIT_FROM || String(a.createdAt) < APPT_VISIT_FROM)) APPT_VISIT_FROM = String(a.createdAt);
+    var k = apptPatKey(a); if (!k || !a.startsAt) return;
+    (byP[k] = byP[k] || []).push(a);
+  });
+  Object.keys(byP).forEach(function(k){
+    var list = byP[k].slice().sort(function(x, y){
+      var tx = new Date(x.startsAt).getTime(), ty = new Date(y.startsAt).getTime();
+      return (tx - ty) || (Number(x.id) - Number(y.id)) || (String(x.id) < String(y.id) ? -1 : 1);
+    });
+    var seen = 0;
+    list.forEach(function(a){ APPT_VISIT[String(a.id)] = { n: seen, key: k }; if (apptCountsAsVisit(a)) seen++; });
+  });
+}
+function apptVisitOf(a){ apptBuildVisits(); return a ? (APPT_VISIT[String(a.id)] || null) : null; }
+function apptVisitLabel(a){ var v = apptVisitOf(a); return !v ? "" : (v.n === 0 ? "First on record" : "Visit #" + (v.n + 1)); }
+function apptVisitRule(){ return "Counted from the appointments in the dashboard" + (APPT_VISIT_FROM ? " (PracticeHub sync since " + apptShortDate(APPT_VISIT_FROM) + (String(APPT_VISIT_FROM).slice(0, 4) === String(TODAY_ISO || "").slice(0, 4) ? " " + String(APPT_VISIT_FROM).slice(0, 4) : "") + ")" : "") + ". First on record = no earlier attended or booked appointment for this patient; visits before the sync are not in the data, so the Type shows whether it is an assessment or a follow-up. Visit #n = n-1 earlier appointments on record; cancelled ones and no-shows are not counted."; }
+function apptDurMin(a){
+  if (!a || !a.startsAt || !a.endsAt) return null;
+  var m = Math.round((new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 60000);
+  return (isFinite(m) && m > 0) ? m : null;
+}
+function apptDepositTag(a){
+  var d = String((a && a.deposit) || "").toLowerCase().trim(); if (!d) return "";
+  var m = { paid: ["green", "Deposit paid"], pending: ["amber", "Deposit pending"], released: ["grey", "Deposit: slot released"], not_needed: ["grey", "No deposit needed"], waived: ["grey", "Deposit waived"], refunded: ["grey", "Deposit refunded"] }[d];
+  if (!m) m = ["grey", "Deposit: " + humanize(d)];
+  return '<span class="tag ' + m[0] + '">' + escHtml(m[1]) + '</span>';
+}
+function apptCut(s, n){ /* cut at a word boundary when one is near */
+  s = String(s || "").replace(/\s+/g, " ").trim(); if (s.length <= n) return s;
+  var c = s.slice(0, n - 1), sp = c.lastIndexOf(" ");
+  return (sp > n * 0.6 ? c.slice(0, sp) : c).replace(/[\s,.;:\-]+$/, "") + "\u2026";
+}
+function apptShortDate(ts){
+  var iso = apptUkISO(ts); if (!iso) return "";
+  var M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return (+iso.slice(8, 10)) + " " + M[+iso.slice(5, 7) - 1] + (iso.slice(0, 4) !== String(TODAY_ISO || "").slice(0, 4) ? " " + iso.slice(0, 4) : "");
+}
+/* Visit cell: visit label + Booked via + deposit tags. */
+function apptVisitCellHTML(a){
+  var lab = apptVisitLabel(a), v = apptVisitOf(a);
+  var html = lab ? '<div class="fx172-visit' + (v && v.n === 0 ? ' new' : '') + '" title="' + escHtml(apptVisitRule()) + '">' + escHtml(lab) + '</div>'
+    : '<div class="fx172-quiet" title="No PracticeHub patient or contact linked, so earlier visits can\u2019t be counted">No patient linked</div>';
+  var tags = "";
+  if (a.plat && a.plat !== "practicehub") tags += '<span class="tag blue">Booked via ' + escHtml(a.platLabel || bookPlatLabel(a.plat)) + '</span>';
+  else if (a.plat === "practicehub") tags += '<span class="fx172-quiet">PracticeHub</span>';
+  tags += apptDepositTag(a);
+  return html + (tags ? '<div class="fx172-tags">' + tags + '</div>' : "");
+}
+/* Cancel facts for cancelled / no-show rows (the old Reason column's job); "" for other rows. */
+function apptCancelInfoHTML(a){
+  if (!a || (a.status !== "cancelled" && a.status !== "missed")) return "";
+  var bits = [];
+  if (a.cancelCat && a.cancelCat !== "unknown") bits.push('<b>' + escHtml(humanize(a.cancelCat)) + '</b>');
+  if (a.cancelClass === "late") bits.push('<b>Late cancellation</b>');
+  var txt = String(a.reason || "").trim();
+  if (txt && a.cancelCat && txt.toLowerCase() === humanize(a.cancelCat).toLowerCase() && bits.length) txt = ""; /* reason text = the category word: shown once */
+  var reason = txt ? '<span title="' + escHtml(txt) + '">' + escHtml(apptCut(txt, 70)) + '</span>' : "No reason given";
+  var when = a.cancelAt ? (a.status === "missed" ? "Recorded " : "Cancelled ") + escHtml(apptShortDate(a.cancelAt)) : "";
+  if (!txt && bits.length && a.cancelCat && String(a.reason || "").trim()) reason = ""; /* category already says it */
+  return '<div class="fx172-cx">' + (bits.length ? bits.join(" \u00b7 ") : "") + (bits.length && reason ? '<br>' : "") + reason + (when ? '<br>' + when : "") + '</div>';
+}
+/* Starts cell: UK date · time, duration, location when not the default. */
+function apptStartsHTML(a){
+  var dm = apptDurMin(a), sub = [];
+  if (dm) sub.push(dm + " min");
+  if (a.loc && a.loc !== APPT_DEFAULT_LOC) sub.push(escHtml(a.loc));
+  return escHtml(a.label) + (sub.length ? '<br><span class="fx172-quiet">' + sub.join(" \u00b7 ") + '</span>' : "");
+}
+/* ===== end 23 Dec 2026 FX-172 helpers ===== */
 /* 23 Dec 2026: PracticeHub patient name for an appointment row with no linked contact (null when unknown). */
 var PH_NAMES = {};
 function phNameOf(r){ return (r && r.practicehub_patient_id != null && PH_NAMES[String(r.practicehub_patient_id)]) || null; }
@@ -3862,17 +3980,18 @@ function renderAppts(more){
     /* Reason column — shared rule (apptReasonCell): cancelled and missed
        rows show the stored reason or "No reason given"; processed and
        pending rows show "—". */
-    var reasonCell = apptReasonCell(a.status, a.reason);
+    /* 23 Dec 2026 FX-172: the Reason column is gone - cancelled / no-show rows keep their reason, under Status (apptCancelInfoHTML) */
     /* 23 Dec 2026 APPT-BOXES: moved-from / rebooked-after facts under the start time (UK time) */
     var extra = "";
     var rsh = apptReschedOf(a);
-    if (rsh && rsh.length) extra += '<br><span class="tag amber">Moved from '+escHtml(apptUkWhen(rsh[rsh.length-1].from_start))+'</span>';
+    if (rsh && rsh.length) extra += '<span class="tag amber">Moved from '+escHtml(apptUkWhen(rsh[rsh.length-1].from_start))+'</span>';
     var rbk = APPT_REBOOK[String(a.id)];
-    if (rbk) extra += '<br><span class="tag green">Rebooked after '+(rbk.status === "missed" ? "no-show" : "cancellation")+' · '+escHtml(apptUkWhen(rbk.startsAt))+'</span>';
-    if (a.plat && a.plat !== "practicehub") extra += '<br><span class="tag blue">Booked via '+escHtml(a.platLabel || bookPlatLabel(a.plat))+'</span>'; /* 23 Dec 2026 FX-163 */
-    html += '<div class="list-row'+attrs+' style="grid-template-columns:1.4fr 1fr 1.1fr 1.2fr .7fr">'
-      + '<div class="cell-main">'+nm+'</div><div class="cell-sub">'+a.label+'<br><span class="appt-type-tag">'+escHtml(apptTypeLabelOf(a))+'</span> · '+a.loc+extra+'</div>' /* 23 Dec 2026 FX-171: the appointment type (was the word "Appointment") */
-      + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div class="cell-sub">'+reasonCell+'</div><div style="text-align:right">'+statusTag[a.status]+'</div></div>';
+    if (rbk) extra += '<span class="tag green">Rebooked after '+(rbk.status === "missed" ? "no-show" : "cancellation")+' · '+escHtml(apptUkWhen(rbk.startsAt))+'</span>';
+    /* 23 Dec 2026 FX-172: Patient | Starts (date · time, duration) | Type | Physio | Visit (+ Booked via, deposit) | Status (+ cancel reason). FX-163 Booked via tag moved to Visit. */
+    html += '<div class="list-row fx172-grid'+attrs+'>'
+      + '<div class="cell-main">'+nm+'</div><div class="cell-sub">'+apptStartsHTML(a)+(extra ? '<div class="fx172-tags">'+extra+'</div>' : '')+'</div>'
+      + '<div class="appt-type-cell"><span class="appt-type-tag">'+escHtml(apptTypeLabelOf(a))+'</span></div>' /* 23 Dec 2026 FX-171 type name, own column since FX-172 */
+      + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div>'+apptVisitCellHTML(a)+'</div><div>'+(statusTag[a.status] || '<span class="tag grey">'+escHtml(humanize(a.status))+'</span>')+apptCancelInfoHTML(a)+'</div></div>';
   });
   wrap.innerHTML = html;
   document.getElementById("apptEmpty").classList.toggle("hidden-row", shown>0);
@@ -10788,6 +10907,7 @@ function applyLiveData(data){
       typeLabel: a.appointment_type_id == null ? "No type" : (apptTypeName[a.appointment_type_id] || ("Type " + a.appointment_type_id)),
       phPid: a.practicehub_patient_id == null ? "" : String(a.practicehub_patient_id),
       endsLabel: a.ends_at ? apptUkWhen(a.ends_at) : "", /* 23 Dec 2026 APPT-BOXES: UK time */
+      endsAt: a.ends_at || "", cancelAt: a.cancel_date || "", createdAt: a.created_at || "", /* 23 Dec 2026 FX-172: raw end (duration), raw cancel date (short date under Status), row created (= when the PracticeHub sync first saw it) */
       source: a.source_channel || "",
       cancelReason: a.cancel_reason || "", cancelDate: a.cancel_date ? fmtWhen(a.cancel_date) : "",
       cancelCat: a.cancel_reason_category || "", cancelClass: a.cancellation_class || "",
