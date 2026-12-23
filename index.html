@@ -11550,9 +11550,9 @@ window.applyLiveData = applyLiveData;
     if (/seconds$/.test(k) && !isNaN(Number(v))) { var s = Math.round(Number(v)); return Math.floor(s/60) + "m " + (s%60) + "s"; }
     return e(String(v).slice(0, 200));
   }
-  function table(rows, cols){
+  function table(rows, cols, labels){
     if (!rows.length) return '<div class="mx-note">No data yet.</div>';
-    var h = '<div class="mx-tw"><table class="mx-t"><thead><tr>' + cols.map(function(c){ return '<th>' + e(label(c)) + '</th>'; }).join("") + '</tr></thead><tbody>';
+    var h = '<div class="mx-tw"><table class="mx-t"><thead><tr>' + cols.map(function(c){ return '<th>' + e((labels && labels[c]) || label(c)) + '</th>'; }).join("") + '</tr></thead><tbody>';
     rows.forEach(function(r){ h += '<tr>' + cols.map(function(c){ return '<td>' + fmt(c, r[c]) + '</td>'; }).join("") + '</tr>'; });
     return h + '</tbody></table></div>';
   }
@@ -11611,6 +11611,9 @@ window.applyLiveData = applyLiveData;
     ],
     "patients": [
       { id:"mxActivity", title:"Patient activity", sub:"visits, no-shows, cancels, deposits, AI contact", view:"vw_patient_activity", select:"first_name,last_name,attended,no_show,cancellations,late_cancellations,reschedules,rebooks,ai_interactions,active_sequences,open_tasks,deposits_paid,deposits_pending,latest_deposit_status,dnc,last_journey_at", order:"last_journey_at", limit:100, cols:["first_name","last_name","attended","no_show","cancellations","late_cancellations","reschedules","rebooks","ai_interactions","active_sequences","open_tasks","deposits_paid","deposits_pending","latest_deposit_status","dnc","last_journey_at"] },
+      /* 23 Dec 2026 CL-147: attendance for every PracticeHub patient with appointments (view vw_patient_attendance, F3a_2_VIEW.sql),
+         not only the patients linked to a contact. Missing view / failed read -> "not available yet", the page keeps working. */
+      { id:"mxAttend", title:"Attendance (all patients)", sub:"every PracticeHub patient with appointments: attended, no-shows, cancelled, upcoming", compute: computeAttendance, all:true, search:"patient", searchHint:"Search a patient name…", errNote:"Attendance for all patients is not available yet.", cols:["patient","attended","no_shows","cancelled","upcoming","last_visit","next_appointment","main_physio"], labels:{ patient:"Patient", attended:"Attended", no_shows:"No-shows", cancelled:"Cancelled", upcoming:"Upcoming", last_visit:"Last visit", next_appointment:"Next appointment", main_physio:"Main physio" } },
       { id:"mxHolds", title:"Follow-ups paused", sub:"active holds per patient", view:"vw_contact_active_holds", cols:["contact_id","label","hold_type","since","reason","source","owner_only"], order:"since", limit:100, transform:function(rows){ return typeof holdLabelFix === "function" ? holdLabelFix(rows) : rows; } }, /* 23 Dec 2026 FX-114 */
       { id:"mxRefCounts", title:"Referrals by status", view:"dashboard_referral_counts", cols:["status","number_of_referrals"], mgr:true }
     ],
@@ -11741,6 +11744,21 @@ window.applyLiveData = applyLiveData;
       });
     });
   }
+  /* 23 Dec 2026 CL-147: attendance per PracticeHub patient. The view has no "id" column, so it is paged with
+     mxPageAll ordered by practicehub_patient_id (one row per patient = stable paging), then sorted by name here.
+     Last visit is the latest attended appointment in the past (the view never gives a future date). */
+  function attDate(v){
+    if (!v) return "";
+    var d = new Date(v); if (isNaN(d)) return "";
+    return d.toLocaleString("en-GB", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+  }
+  function computeAttendance(sb){
+    return mxPageAll(sb, "vw_patient_attendance", "practicehub_patient_id,patient_name,contact_id,attended,no_shows,cancellations,upcoming,last_visit,next_appointment,main_physio", "practicehub_patient_id").then(function(rows){
+      return rows.map(function(r){
+        return { patient: r.patient_name || ("Patient " + r.practicehub_patient_id), attended: Number(r.attended) || 0, no_shows: Number(r.no_shows) || 0, cancelled: Number(r.cancellations) || 0, upcoming: Number(r.upcoming) || 0, last_visit: attDate(r.last_visit), next_appointment: attDate(r.next_appointment), main_physio: r.main_physio || "" };
+      }).sort(function(a, b){ return String(a.patient).localeCompare(String(b.patient), "en-GB", { sensitivity:"base" }); });
+    });
+  }
   function load(page){
     var list = CFG[page], sb = client();
     if (!list || !sb) return;
@@ -11756,14 +11774,28 @@ window.applyLiveData = applyLiveData;
       function render(res){
         var el = document.getElementById(c.id); if (!el) return;
         var body;
-        if (res.error) body = '<div class="mx-note">Not available for your login.</div>';
+        var rows = [];
+        if (res.error) body = '<div class="mx-note">' + e(c.errNote || "Not available for your login.") + '</div>';
         else {
-          var rows = res.data || [];
+          rows = res.data || [];
           if (c.transform) rows = c.transform(rows);
-          body = c.kind === "kpi" ? kpis(rows[0], c.cols) : table(rows, c.cols);
-          if (!c.transform && rows.length >= (c.limit || 200)) body += '<div class="mx-note mx-more">Showing the latest ' + rows.length + '.</div>';
+          body = c.kind === "kpi" ? kpis(rows[0], c.cols) : table(rows, c.cols, c.labels);
+          if (!c.transform && !c.all && rows.length >= (c.limit || 200)) body += '<div class="mx-note mx-more">Showing the latest ' + rows.length + '.</div>';
+        }
+        /* 23 Dec 2026 CL-147: optional name search over the loaded rows (c.search = the column to match) */
+        if (c.search && !res.error && rows.length) {
+          body = '<div class="toolbar" style="margin:4px 0 10px"><input type="search" class="select mx-search" placeholder="' + e(c.searchHint || "Search…") + '" aria-label="' + e(c.searchHint || "Search") + '" autocomplete="off" spellcheck="false" style="min-width:220px;font-weight:500"><span class="cell-sub mx-count">' + rows.length + ' patients</span></div><div class="mx-body">' + body + '</div>';
         }
         el.innerHTML = '<div class="panel-head"><h3>' + e(c.title) + '</h3><span class="cell-sub">' + e(c.sub || "") + '</span></div>' + body;
+        if (c.search && !res.error && rows.length) {
+          var inp = el.querySelector(".mx-search"), out = el.querySelector(".mx-body"), cnt = el.querySelector(".mx-count");
+          if (inp && out) inp.addEventListener("input", function(){
+            var q = String(inp.value || "").trim().toLowerCase();
+            var shown = q ? rows.filter(function(r){ return String(r[c.search] || "").toLowerCase().indexOf(q) >= 0; }) : rows;
+            out.innerHTML = shown.length ? table(shown, c.cols, c.labels) : '<div class="mx-note">No patient matches “' + e(inp.value) + '”.</div>';
+            if (cnt) cnt.textContent = (q ? shown.length + " of " : "") + rows.length + " patients";
+          });
+        }
       }
       if (typeof c.compute === "function") {
         Promise.resolve().then(function(){ return c.compute(sb); }).then(function(rows){ render({ data: rows || [] }); }).catch(function(){ render({ error: true }); });
