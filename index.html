@@ -565,6 +565,7 @@ body.locked .ml-drawer,body.locked .ml-scrim{display:none !important}
 .fx164-chan svg{width:15px;height:15px;flex:none;color:var(--teal-deep)}
 .fx164-asked{font-size:13.5px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fx164-next{font-size:12.5px;color:var(--ink-2);margin-top:5px}
+.fx164-reach{margin-top:3px;font-size:11.5px} /* 23 Dec 2026 FX-164b: conversion of reachable enquiries */
 .fx164-detail{padding:6px 12px 16px;border-top:1px dashed var(--line);background:var(--surface)}
 .fx164-dh{font-weight:800;font-size:13px;margin:14px 0 6px}
 .fx164-facts{font-size:13px;line-height:1.55;color:var(--ink-2)}
@@ -1235,7 +1236,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <div class="rows">
               <div class="row-item" data-goto="enquiries" id="ovNewRow"><div class="row-main"><div class="row-title">New patients</div><div class="row-sub" id="ovNewSub">New contacts</div></div><div class="row-side"><div class="t num" id="ovNewPatients">—</div></div></div>
               <div class="row-item" data-goto="appointments" data-goto-appt-box="attended" id="ovAttendedRow"><!-- 23 Dec 2026 APPT-BOXES: opens Appointments with the Attended box selected (was Progress) --><div class="row-main"><div class="row-title">Attended appointments</div><div class="row-sub" id="ovAttendedSub"></div></div><div class="row-side"><div class="t num" id="ovAttended">—</div></div></div>
-              <div class="row-item" data-goto="enquiries" id="ovLostRow"><div class="row-main"><div class="row-title">Lost leads</div><div class="row-sub">New enquiries lost · all dates</div></div><div class="row-side"><div class="t num" id="ovLost">—</div></div></div>
+              <div class="row-item" data-goto="enquiries" id="ovLostRow"><div class="row-main"><div class="row-title">Lost leads</div><div class="row-sub" id="ovLostSub">New enquiries lost · all dates · not counting left no details</div></div><div class="row-side"><div class="t num" id="ovLost">—</div></div></div>
             </div>
           </div>
 
@@ -5634,6 +5635,22 @@ var enqL2BkShowN = 60;
    Still open = In follow-up + Needs a person. Conversion = Booked / enquiries.
    Data: FX164_RAW (set by applyLiveData from lists already loaded: interactions, the
    Meta lead list, referrals, appointments, vw_appointment_source, tasks, contacts).
+   23 Dec 2026 FX-164b (owner-approved follow-up):
+   - BOOKED CREDIT GOES TO THE BOOKING CHANNEL. A booked person is counted under the
+     channel the booking came from: the booking appointment's platform (vw_appointment_source,
+     same as Appointments "Booked via", FX-163) – Phone – incoming -> Phone, Phone – Meta
+     (Mona) -> Meta leads, Website chat / Instagram / SMS / WhatsApp -> the same; when the
+     appointment's platform is not known (or no appointment matched) the AI conversation
+     that booked it (outcome appointment_booked) decides; a Meta lead "Booked by AI" ->
+     Meta leads. Booked in PracticeHub (staff) and Phone – discharge keep the first-contact
+     channel. The row then shows "First contact: <channel>". Not-booked people stay under
+     their first-contact channel. Each person is still counted once (buttons add up to All).
+   - LEFT NO DETAILS (new status, was Lost "No contact details"): not booked, no contact
+     linked, no Meta lead, and no other reason (DNC / lost reason / open task). Not in
+     Still open, not in Lost (Overview "Lost leads" = Lost only). Conversion stays
+     Booked / enquiries; "of reachable" = Booked / (enquiries - Left no details).
+   - A lost reason found only by the word "NHS" in the AI summary is shown as
+     "Booked elsewhere / NHS (from summary)" (possible – check the conversation).
    Missing pieces degrade: no Meta lead list -> the automation's Meta rows are used;
    no vw_appointment_source -> bookings come from the contact's appointments + the
    conversation outcome. Nothing is written by this block. */
@@ -5669,11 +5686,16 @@ var FX164_ST = [
   { key: "booked", label: "Booked", tag: "green" },
   { key: "follow", label: "In follow-up", tag: "blue" },
   { key: "person", label: "Needs a person", tag: "red" },
-  { key: "lost", label: "Lost", tag: "amber" }
+  { key: "lost", label: "Lost", tag: "amber" },
+  { key: "nodetails", label: "Left no details", tag: "grey" } /* 23 Dec 2026 FX-164b */
 ];
 var FX164_HUMAN = { callback_required: 1, clinical_escalation: 1, complaint: 1, refund_requested: 1, identity_verification_failed: 1, booking_verification_failed: 1, booking_unavailable: 1, package_service_concern: 1 };
 var FX164_OPEN_TASK = { open: 1, in_progress: 1, snoozed: 1 };
-var FX164_LOST_ORDER = ["Asked not to be contacted", "No reply", "Price", "Times didn't suit", "Booked elsewhere / NHS", "Feeling better", "Spoke to us \u2013 did not book", "No contact details"];
+var FX164_LOST_ORDER = ["Asked not to be contacted", "No reply", "Price", "Times didn't suit", "Booked elsewhere / NHS", "Booked elsewhere / NHS (from summary)", "Feeling better", "Spoke to us \u2013 did not book"]; /* 23 Dec 2026 FX-164b: "No contact details" is now its own status (Left no details) */
+var FX164_NHS_POSSIBLE = "Booked elsewhere / NHS (from summary)";
+/* 23 Dec 2026 FX-164b: booking platform (FX-163 key) -> enquiry channel. Not listed (Booked in
+   PracticeHub = staff, Phone – discharge) -> the person keeps their first-contact channel. */
+var FX164_BOOK_CH = { phone_inbound: "phone", phone_meta: "meta", web: "web", instagram: "instagram", sms: "sms", whatsapp: "whatsapp", chat_unknown: "chat_unknown" };
 function fx164ChDef(k){ for (var i = 0; i < FX164_CH.length; i++) if (FX164_CH[i].key === k) return FX164_CH[i]; return null; }
 function fx164ChLabel(k){ var d = fx164ChDef(k); return d ? d.label : "Other"; }
 function fx164StDef(k){ for (var i = 0; i < FX164_ST.length; i++) if (FX164_ST[i].key === k) return FX164_ST[i]; return FX164_ST[1]; }
@@ -5734,7 +5756,7 @@ function fx164Touches(raw){
 }
 function fx164Index(raw){
   if (raw._idx) return raw._idx;
-  var ix = { apptByPid: {}, apptByInt: {}, taskByPid: {}, taskByIid: {}, taskByCorr: {}, taskById: {}, contact: {} };
+  var ix = { apptByPid: {}, apptByInt: {}, taskByPid: {}, taskByIid: {}, taskByCorr: {}, taskById: {}, contact: {}, viewByAppt: {} };
   function push(map, k, v){ k = String(k); var a = map[k] || (map[k] = []); if (a.indexOf(v) < 0) a.push(v); }
   var apptById = {};
   (raw.appts || []).forEach(function(a){
@@ -5744,6 +5766,7 @@ function fx164Index(raw){
     if (a.fx163_int != null && /^\d+$/.test(String(a.fx163_int))) push(ix.apptByInt, a.fx163_int, a); /* FX-163 optional stamp */
   });
   (raw.apptSource || []).forEach(function(v){
+    if (v && v.appointment_id != null) ix.viewByAppt[String(v.appointment_id)] = v; /* 23 Dec 2026 FX-164b: booking platform per appointment */
     if (!v || v.interaction_id == null) return;
     var a = apptById[String(v.appointment_id)]; if (a) push(ix.apptByInt, v.interaction_id, a);
   });
@@ -5766,13 +5789,33 @@ function fx164Index(raw){
 }
 function fx164LostWhy(t){
   var r = (typeof enqLostReason === "function") ? enqLostReason({ outcome: humanize(t.outcome || ""), reason: t.summary || "" }) : null;
+  /* 23 Dec 2026 FX-164b: matched only by the word "NHS" (e.g. "asked about NHS physio") -> a possible reason, labelled as such. */
+  if (r === "Booked elsewhere / NHS"){
+    var x = (humanize(t.outcome || "") + " " + (t.summary || "")).toLowerCase();
+    if (x.indexOf("another clinic") < 0 && x.indexOf("booked elsewhere") < 0) r = FX164_NHS_POSSIBLE;
+  }
   return r;
+}
+/* 23 Dec 2026 FX-164b: the channel a booked person's booking came from, or null (= keep the
+   first-contact channel). 1) the booking appointment's platform (vw_appointment_source /
+   FX-163 rule); 2) when that is unknown (Chat – platform unknown) or no appointment matched:
+   the AI conversation that booked (outcome appointment_booked); 3) Meta lead "Booked by AI". */
+function fx164BookCh(e, ints, ix){
+  var k = null;
+  if (e.appt && typeof bookPlatOf === "function") k = bookPlatOf(e.appt, ix.viewByAppt[String(e.appt.id)]);
+  if (k && k !== "chat_unknown") return FX164_BOOK_CH[k] || null;
+  var bt = null;
+  ints.forEach(function(t){ if (!bt && t.outcome === "appointment_booked") bt = t; });
+  if (bt) return bt.ch;
+  if (k === "chat_unknown") return "chat_unknown";
+  if (!e.appt && e.lead && e.lead.status === "Booked by AI") return "meta";
+  return null;
 }
 /* One enquiry (a person, or one unknown caller / visitor) from its touches in range. */
 function fx164Finish(g, ix, bookedInt){
   var first = g.touches[0], fms = first.ms || 0;
   var w0 = fms - FX164_MARGIN_MS, w1 = fms + FX164_BOOK_MS;
-  var e = { key: g.key, pid: g.pid, touches: g.touches, ch: first.ch, ts: first.ts, ms: fms, chans: [] };
+  var e = { key: g.key, pid: g.pid, touches: g.touches, ch: first.ch, firstCh: first.ch, bookCh: null, ts: first.ts, ms: fms, chans: [] };
   g.touches.forEach(function(t){ if (e.chans.indexOf(t.ch) < 0) e.chans.push(t.ch); });
   var ints = g.touches.filter(function(t){ return t.kind === "int"; });
   var leadT = g.touches.filter(function(t){ return t.kind === "lead"; });
@@ -5800,6 +5843,8 @@ function fx164Finish(g, ix, bookedInt){
   var leadBooked = !!(e.lead && e.lead.status === "Booked by AI");
   e.appt = cand.length ? cand[0] : null;
   e.booked = !!(cand.length || outcomeBooked || leadBooked);
+  /* 23 Dec 2026 FX-164b: a booked person is counted under the booking channel */
+  if (e.booked){ e.bookCh = fx164BookCh(e, ints, ix); if (e.bookCh) e.ch = e.bookCh; }
   /* Tasks (FX-159 link, the Meta lead's tasks, or the contact's tasks in the same window) */
   var tasks = [];
   function addT(t){ if (t && tasks.indexOf(t) < 0) tasks.push(t); }
@@ -5824,7 +5869,7 @@ function fx164Finish(g, ix, bookedInt){
   else if (e.openTasks.length || (e.lead && e.lead.status === "Needs a human call") || (human.length && !tasks.length)){ e.st = "person"; e.human = human; }
   else if (lostWhy){ e.st = "lost"; e.why = lostWhy; }
   else if (e.lead && e.lead.status === "Spoke to lead"){ e.st = "lost"; e.why = "Spoke to us \u2013 did not book"; }
-  else if (g.pid == null && !e.lead){ e.st = "lost"; e.why = "No contact details"; }
+  else if (g.pid == null && !e.lead){ e.st = "nodetails"; e.why = "Left no details"; } /* 23 Dec 2026 FX-164b: was Lost "No contact details" */
   else e.st = "follow";
   /* Name */
   if (g.pid != null) e.name = enqPatient(g.pid).name || "Patient";
@@ -5863,8 +5908,9 @@ function fx164NextStep(e){
     if (e.human && e.human.length) return "AI asked for a person: " + humanize(e.human[0].outcome).toLowerCase() + " \u2013 no task found";
     return "Needs a person";
   }
+  if (e.st === "nodetails") return "No name or number left \u2013 nobody to follow up"; /* 23 Dec 2026 FX-164b */
   if (e.st === "lost"){
-    if (e.why === "No contact details") return "No contact details \u2013 nobody to follow up";
+    if (e.why === FX164_NHS_POSSIBLE) return "Possible \u2013 the AI summary mentions the NHS (check the conversation)";
     return e.why;
   }
   if (e.lead) return fx164Clean(e.lead.whats_happening || e.lead.status || "In AI follow-up");
@@ -5893,17 +5939,17 @@ function fx164EverChannels(){
 }
 function fx164Pct(b, t){ return t ? Math.round(b / t * 100) + "%" : "\u2014"; }
 function fx164Count(rows){
-  var n = { all: rows.length, booked: 0, follow: 0, person: 0, lost: 0 };
+  var n = { all: rows.length, booked: 0, follow: 0, person: 0, lost: 0, nodetails: 0 }; /* 23 Dec 2026 FX-164b: + nodetails */
   rows.forEach(function(e){ n[e.st]++; });
   return n;
 }
 function fx164DefsHTML(){
   return '<ul>'
-    + '<li><b>Enquiry</b> = a person who contacted the clinic in the selected dates: a call to the AI phone line, a Meta lead form (Mona), a website chat, an Instagram, SMS or WhatsApp message, or a referral. Each person is counted <b>once</b>, under the channel they used <b>first</b> in these dates (so the channel buttons add up to All). Someone we have no details for (unknown caller / visitor) is counted once per conversation. Calls and texts the clinic makes (Mona\u2019s follow-up calls, discharge and reactivation calls) are not enquiries \u2013 they are in AI usage &amp; costs below.</li>'
+    + '<li><b>Enquiry</b> = a person who contacted the clinic in the selected dates: a call to the AI phone line, a Meta lead form (Mona), a website chat, an Instagram, SMS or WhatsApp message, or a referral. Each person is counted <b>once</b> (so the channel buttons add up to All): under the channel they used <b>first</b> in these dates \u2013 or, if they <b>booked</b>, under the channel the booking came from (the same as \u201cBooked via\u201d on Appointments: phone, Meta (Mona), website chat, Instagram, SMS, WhatsApp; a booking made by staff in PracticeHub or on a discharge call keeps the first channel). The row then says \u201cFirst contact: \u2026\u201d. Someone we have no details for (unknown caller / visitor) is counted once per conversation. Calls and texts the clinic makes (Mona\u2019s follow-up calls, discharge and reactivation calls) are not enquiries \u2013 they are in AI usage &amp; costs below.</li>'
     + '<li><b>New patient</b> = no appointment on record before that first contact. <b>Existing patient</b> = had one.</li>'
     + '<li><b>Booked</b> = an appointment was booked for them (by the AI or by staff) within 14 days after the first contact, or an appointment is linked to their conversation, or the conversation was marked booked.</li>'
-    + '<li><b>Needs a person</b> = not booked and an open staff task is linked to them, or the AI asked for a person (callback, clinical concern, complaint\u2026) and no task was found. <b>Lost</b> = asked not to be contacted, gave a reason (price, no reply, times, booked elsewhere, feeling better), spoke to Mona and did not book, or left no contact details. <b>In follow-up</b> = everyone else.</li>'
-    + '<li><b>Still open</b> = In follow-up + Needs a person. <b>Conversion</b> = Booked \u00f7 enquiries. Times are UK time.</li>'
+    + '<li><b>Needs a person</b> = not booked and an open staff task is linked to them, or the AI asked for a person (callback, clinical concern, complaint\u2026) and no task was found. <b>Lost</b> = asked not to be contacted, gave a reason (price, no reply, times, booked elsewhere / NHS, feeling better), or spoke to Mona and did not book. \u201cBooked elsewhere / NHS (from summary)\u201d = the AI summary only mentions the NHS \u2013 possible, check the conversation. <b>Left no details</b> = an unknown caller / visitor who never gave a name or number and gave no other reason \u2013 nobody can follow up, so they are not Lost and not Still open. <b>In follow-up</b> = everyone else.</li>'
+    + '<li><b>Still open</b> = In follow-up + Needs a person. <b>Conversion</b> = Booked \u00f7 all enquiries; <b>of reachable</b> = Booked \u00f7 (enquiries \u2212 Left no details). Overview \u201cLost leads\u201d = Lost (new patients, all dates; Left no details not included). Times are UK time.</li>'
     + '</ul>';
 }
 function fx164ConvOf(intId){
@@ -5970,9 +6016,10 @@ function fx164DetailHTML(e){
 }
 function fx164RowHTML(e){
   var sd = fx164StDef(e.st), open = !!FX164.open[e.key];
-  var also = e.chans.filter(function(k){ return k !== e.ch; }).map(fx164ChLabel);
+  var also = e.chans.filter(function(k){ return k !== e.ch && k !== e.firstCh; }).map(fx164ChLabel);
   var nConv = e.touches.length;
   var sub = [];
+  if (e.firstCh && e.firstCh !== e.ch) sub.push("First contact: " + fx164ChLabel(e.firstCh)); /* 23 Dec 2026 FX-164b: booked person shown under the booking channel */
   if (also.length) sub.push("Also: " + also.join(", "));
   if (nConv > 1) sub.push(nConv + " contacts");
   var row = '<div class="fx164-row" role="button" tabindex="0" data-fx164-row="' + escHtml(e.key) + '" aria-expanded="' + (open ? "true" : "false") + '">'
@@ -6014,11 +6061,13 @@ function renderEnquiries(){
   var kpis = [
     { l: enqTab === "new" ? "New enquiries" : "Enquiries \u00b7 existing patients", v: n.all, sub: chName + " \u00b7 " + rangeText() },
     { l: "Booked", v: n.booked, sub: "appointment booked after the enquiry" },
-    { l: "Conversion", v: fx164Pct(n.booked, n.all), sub: n.booked + " of " + n.all + " booked" },
+    { l: "Conversion", v: fx164Pct(n.booked, n.all), sub: n.booked + " of " + n.all + " booked",
+      sub2: "Of reachable enquiries: " + fx164Pct(n.booked, n.all - n.nodetails) + " (" + n.booked + " of " + (n.all - n.nodetails) + "; " + n.nodetails + " left no details)" }, /* 23 Dec 2026 FX-164b */
     { l: "Still open", v: n.follow + n.person, sub: n.person + " need a person \u00b7 " + n.follow + " in follow-up" }
   ];
   kpiEl.innerHTML = kpis.map(function(k, i){
-    return '<div class="kpi" data-fx164-kpi="' + i + '"><div class="k-label">' + escHtml(k.l) + '</div><div class="k-value num">' + k.v + '</div><div class="k-sub">' + escHtml(k.sub) + '</div></div>';
+    return '<div class="kpi" data-fx164-kpi="' + i + '"><div class="k-label">' + escHtml(k.l) + '</div><div class="k-value num">' + k.v + '</div><div class="k-sub">' + escHtml(k.sub) + '</div>'
+      + (k.sub2 ? '<div class="k-sub fx164-reach" data-fx164-reach="1">' + escHtml(k.sub2) + '</div>' : '') + '</div>';
   }).join("");
   var defs = document.getElementById("enqDefsBody"); if (defs && !defs.innerHTML) defs.innerHTML = fx164DefsHTML();
   /* Status chips */
@@ -6092,6 +6141,8 @@ function fx164RenderWhy(rows, n){
     + '<div class="fx164-why-sec">Lost \u00b7 ' + n.lost + '</div>'
     + (keys.length ? keys.map(function(k){ return bar(k, lostBy[k], "var(--teal-deep)", null); }).join("") : '<div class="cell-sub">None lost in these dates.</div>')
     + (n.lost ? '<div style="margin-top:6px"><button class="link-btn" type="button" data-fx164-st="lost" style="padding:0;min-height:0">Show the lost enquiries \u2192</button></div>' : '')
+    + '<div class="fx164-why-sec">Left no details \u00b7 ' + n.nodetails + '</div>' /* 23 Dec 2026 FX-164b */
+    + bar("No name or number", n.nodetails, "var(--ink-2)", "nodetails")
     + '<div class="fx164-why-links">'
     + (window.META_LEADS_ON ? '<button class="link-btn" type="button" data-fx164-goto="mastl">Meta speed-to-lead \u2013 Mona\u2019s view \u2192</button>' : '')
     + '<button class="link-btn" type="button" data-fx164-goto="referrals">Referral checks' + (toCheck ? ' \u00b7 ' + toCheck + ' to check' : '') + ' \u2192</button>'
@@ -6140,6 +6191,10 @@ function fx164Bind(){
 /* Overview "Lost leads" uses the same definition (new patients, all dates). */
 function fx164LostAllDates(){
   return fx164Build(true).filter(function(e){ return e.isNew && e.st === "lost"; }).length;
+}
+/* 23 Dec 2026 FX-164b: new enquirers who left no name or number (all dates) – shown in the Overview subtitle, not counted as Lost. */
+function fx164NoDetailsAllDates(){
+  return fx164Build(true).filter(function(e){ return e.isNew && e.st === "nodetails"; }).length;
 }
 /* ================= end 23 Dec 2026 FX-164 ================= */
 function openEnqSource(key){
@@ -11336,6 +11391,7 @@ function updateLiveTotals(counts, lists){
   setText("ooNewPatientsSub", "New contacts \u00b7 " + (lp2 ? lp2.mon + " " + lp2.year : ""));
   var lost = (typeof fx164LostAllDates === "function") ? fx164LostAllDates() : ENQUIRIES.filter(function(e){ return !e.booked; }).length; /* 23 Dec 2026 FX-164: the Enquiries page "Lost" (new patients, all dates) */
   setText("ovLost", fmtNum(lost));
+  if (typeof fx164NoDetailsAllDates === "function") setText("ovLostSub", "New enquiries lost \u00b7 all dates \u00b7 not counting " + fmtNum(fx164NoDetailsAllDates()) + " who left no details"); /* 23 Dec 2026 FX-164b */
   setText("unprocTotal", fmtNum(counts.apptsPending) + " pending in total");
   var overdue = ADMIN_ACTIONS.filter(function(a){ return !a.done && taskOverdue(a); }).length;
   var dueToday = ADMIN_ACTIONS.filter(function(a){ return !a.done && a.dueISO === TODAY_ISO; }).length;
