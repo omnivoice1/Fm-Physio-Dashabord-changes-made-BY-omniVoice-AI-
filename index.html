@@ -552,7 +552,8 @@ body.locked .ml-drawer,body.locked .ml-scrim{display:none !important}
    cards, but with its OWN class names (dx-) so neither depends on the
    other. Every sentence on a card is written in Supabase (view
    dashboard_discharge_patients) and printed as-is. */
-.dx-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:22px}
+.dx-kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:14px;margin-bottom:22px} /* 23 Dec 2026 FX-136: 7th card "With open tasks" */
+#dcOldKpis[hidden]{display:none} /* 23 Dec 2026 FX-136: .kpis{display:grid} kept the old (stale) KPI row visible under the cards */
 .dx-row{display:block;padding:16px 4px;border-bottom:1px solid var(--line)}
 .dx-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .dx-now{font-size:14.5px;font-weight:700;margin:10px 0 12px}
@@ -5753,12 +5754,60 @@ function dxNameHtml(r){
     ? '<button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+escHtml(String(r.contact_id))+'">'+nm+'</button>'
     : '<span class="cell-main">'+nm+'</span>';
 }
+/* 23 Dec 2026 FX-136: the steps of the latest follow-up and when it really
+   began (its first discharge call; the follow-up's first step if no call). */
+function dxLatestStart(r){
+  var g = dxRuns(r), first = null;
+  g.latest.forEach(function(t){ if (t && t.type === "call" && t.at && (!first || Date.parse(t.at) < Date.parse(first))) first = t.at; });
+  if (!first) g.latest.forEach(function(t){ if (t && t.at && (!first || Date.parse(t.at) < Date.parse(first))) first = t.at; });
+  return { g: g, start: first };
+}
+/* 23 Dec 2026 FX-136: a text reply only counts for this follow-up when it
+   came AFTER the follow-up's first call. Supabase's "replied" is the
+   patient's latest reply of any time (a START sent for another flow
+   before this follow-up began was shown as a discharge reply). */
+function dxReplied(r){
+  var v = r.replied || "";
+  if (!/^yes/i.test(v)) return v;
+  var ls = dxLatestStart(r), ms = Date.parse(ls.start || "");
+  if (isNaN(ms)) return v;
+  var after = false, before = null;
+  (Array.isArray(r.timeline) ? r.timeline : []).forEach(function(t){
+    if (!t || t.type !== "reply" || !t.at) return;
+    var ta = Date.parse(t.at); if (isNaN(ta)) return;
+    if (ta >= ms) after = true;
+    else if (!before || ta > Date.parse(before.at)) before = t;
+  });
+  if (after) return v;
+  return "No reply in this follow-up" + (before && before.when_uk ? " (the text reply on " + before.when_uk + " came before it started)" : "");
+}
+/* 23 Dec 2026 FX-136: discharge texts of the latest follow-up that were held
+   back, with the reason Supabase wrote on the step ("Text 1 not sent – …"). */
+function dxHeldTexts(r){
+  var g = dxRuns(r), n = 0, why = {};
+  g.latest.forEach(function(t){
+    if (!t || t.type !== "text") return;
+    var m = /\bnot sent\b\s*(?:[–-]\s*(.+))?$/i.exec(String(t.line || ""));
+    if (!m) return;
+    n++;
+    why[(m[1] || "reason not recorded").trim()] = 1;
+  });
+  return n ? (n + (n === 1 ? " text" : " texts") + " held back – " + Object.keys(why).join("; ")) : "";
+}
+/* 23 Dec 2026 FX-136: open staff task for THIS follow-up — the same test
+   Supabase uses for "Needs a human call": a hand-off step in the latest
+   follow-up whose task is still open. */
+function dxHasOpenTask(r){
+  return dxRuns(r).latest.some(function(t){ return t && t.type === "escalation" && /still open\s*$/i.test(String(t.then || "")); });
+}
 function dxFactsHtml(r){
   function f(k, v){ return '<div><span class="dx-k">'+k+'</span><span class="dx-v">'+escHtml(v || "—")+'</span></div>'; }
+  var held = dxHeldTexts(r); /* 23 Dec 2026 FX-136 */
   return '<div class="dx-facts">'
     + f("Contacted", (r.contacted || "") + (r.contact_summary ? " – " + r.contact_summary : ""))
+    + (held ? f("Texts held back", held) : "")
     + f("Picked up the call", r.picked_up)
-    + f("Replied", r.replied)
+    + f("Replied", dxReplied(r))
     + f("Booked again", r.booked_again)
     + f("Passed to", r.escalated_to)
     + f("Next step", r.next_step)
@@ -5797,7 +5846,8 @@ function renderDischargeCards(wrap){
     {l:"In AI follow-up", v:n["In AI follow-up"] || 0},
     {l:"Needs a human call", v:n["Needs a human call"] || 0},
     {l:"Spoke to patient", v:n["Spoke to patient"] || 0},
-    {l:"Not contacted", v:n["Not contacted"] || 0}
+    {l:"Not contacted", v:n["Not contacted"] || 0},
+    {l:"With open tasks", v:rows.filter(dxHasOpenTask).length} /* 23 Dec 2026 FX-136: counted per patient and follow-up */
   ];
   var head = '<div class="dx-kpis">' + kpis.map(function(k){ return '<div class="kpi"><div class="k-label">'+k.l+'</div><div class="k-value num">'+k.v+'</div></div>'; }).join("") + '</div>';
   var list;
