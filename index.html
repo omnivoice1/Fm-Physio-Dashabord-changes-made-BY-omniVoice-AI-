@@ -538,6 +538,50 @@ body.locked .ml-drawer,body.locked .ml-scrim{display:none !important}
 .nb-bucket.clickable{cursor:pointer;border-radius:8px}
 .nb-bucket.clickable:hover{background:var(--surface-2)}
 .nb-t-grid{grid-template-columns:1.15fr .9fr 1fr .55fr .75fr 1.6fr .85fr}
+/* 23 Dec 2026 FX-164: Enquiries & Leads – channel buttons, one enquiry list, "Why not booked" side panel, collapsed AI usage */
+.fx164-defs{margin:-8px 0 16px;font-size:13px;color:var(--ink-2)}
+.fx164-defs>summary{cursor:pointer;font-weight:700;color:var(--teal-deep);font-size:13px}
+.fx164-defs ul{margin:8px 0 0;padding-left:18px;line-height:1.5}
+.fx164-defs li{margin:3px 0}
+.fx164-chans{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.fx164-ch{display:inline-flex;align-items:center;gap:7px;min-height:38px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);border-radius:99px;padding:6px 14px;font:700 13.5px/1.1 inherit;cursor:pointer}
+.fx164-ch svg{width:16px;height:16px;flex:none}
+.fx164-ch .fx164-n{font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--ink);border-radius:99px;padding:2px 8px;font-size:12.5px}
+.fx164-ch.on{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.fx164-ch.on .fx164-n{background:rgba(255,255,255,.22);color:#fff}
+.fx164-ch.zero{opacity:.62}
+.fx164-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start;margin-bottom:18px}
+.fx164-listhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 2px 10px}
+.fx164-search{min-width:200px;font-weight:500}
+.fx164-short{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 2px 10px;font-size:13px;color:var(--ink-2)}
+.fx164-head,.fx164-row{display:grid;grid-template-columns:minmax(140px,1.15fr) minmax(110px,.8fr) minmax(110px,.8fr) minmax(0,2fr) minmax(150px,1.3fr) 16px;gap:12px;align-items:start}
+.fx164-head{padding:8px 8px;font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;border-top:1px solid var(--line)}
+.fx164-row{padding:12px 8px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
+.fx164-row:hover{background:var(--surface-3)}
+.fx164-row[aria-expanded="true"]{background:var(--teal-soft)}
+.fx164-row .fx164-chev{color:var(--muted);transition:transform .15s}
+.fx164-row[aria-expanded="true"] .fx164-chev{transform:rotate(90deg)}
+.fx164-chan{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:13px}
+.fx164-chan svg{width:15px;height:15px;flex:none;color:var(--teal-deep)}
+.fx164-asked{font-size:13.5px;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fx164-next{font-size:12.5px;color:var(--ink-2);margin-top:5px}
+.fx164-detail{padding:6px 12px 16px;border-top:1px dashed var(--line);background:var(--surface)}
+.fx164-dh{font-weight:800;font-size:13px;margin:14px 0 6px}
+.fx164-facts{font-size:13px;line-height:1.55;color:var(--ink-2)}
+.fx164-facts b{color:var(--ink)}
+.fx164-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fx164-task{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.fx164-why h3{margin:0 0 4px}
+.fx164-why .nb-bucket{grid-template-columns:1fr 70px 30px;gap:8px}
+.fx164-why-sec{font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:14px 0 4px}
+.fx164-why-links{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.fx164-why-links .link-btn{text-align:left;padding:0;min-height:0}
+.fx164-usage{margin:6px 0 10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px}
+.fx164-usage>summary{cursor:pointer;list-style-position:outside}
+.fx164-usage .fx164-usage-t{font-weight:800;font-size:16px}
+.fx164-usage .mx-wrap{margin-top:14px}
+@media (max-width:1100px){.fx164-grid{grid-template-columns:1fr}}
+@media (max-width:860px){.fx164-head{display:none}.fx164-row{grid-template-columns:1fr 1fr}.fx164-row .fx164-chev{display:none}.fx164-row>.fx164-c-asked,.fx164-row>.fx164-c-status{grid-column:1/-1}}
 @media (max-width:860px){.nb-t-grid{grid-template-columns:1fr !important}.nb-bucket{grid-template-columns:118px 1fr 26px}}
 
 /* Admin Today */
@@ -1191,7 +1235,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <div class="rows">
               <div class="row-item" data-goto="enquiries" id="ovNewRow"><div class="row-main"><div class="row-title">New patients</div><div class="row-sub" id="ovNewSub">New contacts</div></div><div class="row-side"><div class="t num" id="ovNewPatients">—</div></div></div>
               <div class="row-item" data-goto="appointments" data-goto-appt-box="attended" id="ovAttendedRow"><!-- 23 Dec 2026 APPT-BOXES: opens Appointments with the Attended box selected (was Progress) --><div class="row-main"><div class="row-title">Attended appointments</div><div class="row-sub" id="ovAttendedSub"></div></div><div class="row-side"><div class="t num" id="ovAttended">—</div></div></div>
-              <div class="row-item" data-goto="enquiries" id="ovLostRow"><div class="row-main"><div class="row-title">Lost leads</div><div class="row-sub">Enquiries not booked</div></div><div class="row-side"><div class="t num" id="ovLost">—</div></div></div>
+              <div class="row-item" data-goto="enquiries" id="ovLostRow"><div class="row-main"><div class="row-title">Lost leads</div><div class="row-sub">New enquiries lost · all dates</div></div><div class="row-side"><div class="t num" id="ovLost">—</div></div></div>
             </div>
           </div>
 
@@ -1246,7 +1290,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">DNAs</div><div class="k-value num" id="ooDna">—</div><div class="k-sub" id="ooDnaSub">All time</div></button>
           <!-- 23 Dec 2026: "Average spend per appointment" removed (owner) - no payment data source -->
           <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Late cancellation fees</div><div class="k-value nodata" id="ooLateFees">No data yet</div><div class="k-sub">No payment data yet</div></button>
-          <button class="kpi kpi-link" data-goto="enquiries"><div class="k-label">Lost leads</div><div class="k-value num" id="ooLost">—</div><div class="k-sub">Enquiries not booked</div></button>
+          <button class="kpi kpi-link" data-goto="enquiries"><div class="k-label">Lost leads</div><div class="k-value num" id="ooLost">—</div><div class="k-sub">New enquiries lost · all dates</div></button>
           <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Payment issues</div><div class="k-value nodata" id="ooPayIssues">No data yet</div><div class="k-sub">No payment data yet</div></button>
           <button class="kpi kpi-link" data-goto="complaints"><div class="k-label">Refunds</div><div class="k-value num" id="ooCompRef2">—</div><div class="k-sub">All time</div></button>
         </div>
@@ -1396,9 +1440,8 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="btn ovBackBtn" id="ovBackEnquiriesBtn" data-back-page="enquiries" type="button" hidden>← Back to Overview</button>
         </div>
 
+        <!-- 23 Dec 2026 FX-164: one list of enquiries, one definition (KPIs, channel buttons and list count the same rows). See the FX-164 block in the script. -->
         <div id="enqLevel1">
-          <div class="kpis-5" id="enqKpis"></div>
-
           <div class="toolbar">
             <div class="pills" id="enqTabs">
               <button class="pill active" data-enqtab="new">New patients</button>
@@ -1407,24 +1450,28 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <span class="spacer"></span>
             <span class="cell-sub" id="enqRangeNote"></span>
           </div>
-          <h3 style="font-size:19px;margin:0 0 6px">Enquiries by source</h3>
-          <p style="font-size:13.5px;color:var(--muted);margin:0 0 12px" id="enqTableNote">New patients</p>
-          <div class="list-card" style="margin-bottom:14px">
-            <div class="list-head" style="grid-template-columns:1.6fr .6fr .6fr .6fr .8fr 24px">
-              <span>Source</span><span>Enquiries</span><span>Booked</span><span>Not booked</span><span style="text-align:right">Conversion</span><span></span>
+          <div class="kpis" id="enqKpis"></div>
+          <details class="fx164-defs" id="enqDefs"><summary>How these numbers are counted</summary><div id="enqDefsBody"></div></details>
+          <div class="fx164-chans" id="enqChannels" role="group" aria-label="Filter by channel"></div>
+          <div class="fx164-grid">
+            <div class="list-card fx164-main">
+              <div class="fx164-listhead">
+                <div class="pills" id="enqStatusPills" role="group" aria-label="Filter by status"></div>
+                <input type="search" id="enqSearch" class="select fx164-search" placeholder="Search a name…" aria-label="Search enquiries by name" autocomplete="off" spellcheck="false">
+              </div>
+              <div id="enqShortcut"></div>
+              <div id="enqList"></div>
             </div>
-            <div id="enqSources"></div>
+            <aside class="panel fx164-why" id="enqWhy" aria-label="Why not booked"></aside>
           </div>
-          <div class="grid-2eq" id="enqBoxesRow" style="margin-bottom:14px">
-            <div class="panel" id="enqNotBookedBox"></div>
-            <div class="panel" id="enqLostBox"></div>
-          </div>
-          <div class="toolbar"><span class="cell-sub">Outcome</span><select class="select" id="enqOutcomeSelect" aria-label="Filter by outcome"></select></div>
-          <div class="list-card" id="enqNotBookedTable" style="margin-bottom:14px"></div>
+          <details class="fx164-usage" id="enqUsage">
+            <summary><span class="fx164-usage-t">AI usage &amp; costs</span> <span class="cell-sub">every AI call and chat by channel · not filtered by the buttons above</span></summary>
+            <div class="mx-wrap" id="mx-enquiries"></div>
+          </details>
         </div>
 
         <div id="enqLevel2" hidden>
-          <button class="btn" id="enqBack" style="margin-bottom:16px">← All sources</button>
+          <button class="btn" id="enqBack" style="margin-bottom:16px">← Back to Enquiries</button>
           <div id="enqSrcWrap"></div>
         </div>
       </section>
@@ -4711,6 +4758,7 @@ var ADMIN_KPI_SHOW_N = 60;
 function resetStatusFilters(){
   try {
     adminTaskFilter = "open"; adminTypeFilter = "all"; enqOutcomeFilter = "all"; enqBucketFilter = "all"; enqSourceFilter = "all";
+    if (typeof FX164 !== "undefined"){ FX164.ch = "all"; FX164.st = "all"; FX164.q = ""; FX164.shown = FX164_PAGE; } /* 23 Dec 2026 FX-164 */
     cxTypeFilter = "all"; cxPhysioFilter = "all"; crStatusFilter = "all";
     if (typeof myTaskFilter !== "undefined") myTaskFilter = "open";
     if (typeof myTaskKindFilter !== "undefined") myTaskKindFilter = "all";
@@ -5547,243 +5595,553 @@ function enqTopic(e){
   if(t.indexOf("cancelled")!==-1) return "Rebooking after cancellation";
   return e.outcome;
 }
-function renderNotBooked(tabbed){
-  /* Layout (30 Nov 2026): two side-by-side boxes above the table —
-     "Enquiries not booked" (buckets) + "Lost reasons" — then the
-     Outcome toolbar, then the not-booked table on its own. One render
-     path keeps boxes, counts and table in sync on every filter change. */
-  var box = document.getElementById("enqNotBookedBox"); if(!box) return;
-  var lostBox = document.getElementById("enqLostBox"); if(!lostBox) return;
-  var tableWrap = document.getElementById("enqNotBookedTable"); if(!tableWrap) return;
-  var nb = (tabbed||[]).filter(function(e){ return !e.booked; }).slice().sort(function(a,b){ return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
-  /* Outcome + source filters are applied upstream (renderEnquiries
-     narrows `tabbed`); nb here is already the filtered not-booked set.
-     Bucket counts below come from that filtered set, as before. */
-  var counts = {ai:0, human:0, lost:0, dnc:0};
-  nb.forEach(function(e){ counts[enqBucket(e)]++; });
-  /* Bucket filter — applied AFTER the counts above, so the bucket
-     numbers stay live with tab/range/outcome (like the outcome chips'
-     counts come from the pre-filter set). Clicking a bucket filters
-     the table + lost reasons box; clicking it again restores All. */
-  if (enqBucketFilter !== "all") nb = nb.filter(function(e){ return enqBucket(e) === enqBucketFilter; });
-  var maxB = Math.max(counts.ai, counts.human, counts.lost, counts.dnc, 1);
-  var bucketsHtml = NB_BUCKETS.map(function(b){
-    var w = Math.round(counts[b.key]/maxB*100);
-    var sel = (enqBucketFilter === b.key);
-    return '<div class="nb-bucket clickable" role="button" tabindex="0" title="Show only '+b.label+'" data-bucket="'+b.key+'"'+(sel?' style="background:var(--teal-soft)"':'')+'><span class="nb-lab">'+b.label+'</span><span class="nb-track"><i class="nb-fill" style="width:'+w+'%;background:'+b.color+'"></i></span><span class="nb-num num">'+counts[b.key]+'</span></div>';
-  }).join("");
-  var tableHtml;
-  if(!nb.length){
-    var bDef = null;
-    if (enqBucketFilter !== "all") NB_BUCKETS.forEach(function(b){ if (b.key === enqBucketFilter) bDef = b; });
-    tableHtml = bDef
-      ? '<div class="empty-note">No ' + bDef.label + ' enquiries in this range.</div>'
-      : (enqOutcomeFilter === "all" || enqOutcomeFilter === "__booked__"
-        ? '<div class="empty-note">Everyone in this range booked — nothing waiting.</div>'
-        : '<div class="empty-note">No enquiries with this outcome in this range.</div>');
-  } else {
-    tableHtml = '<div class="list-head nb-t-grid"><span>Name</span><span>Source</span><span>Enquired about</span><span>Attempts</span><span>Last contact</span><span>Reason</span><span>Next step</span></div>'
-      + nb.slice(0, nbShowN).map(function(e){
-        var p = enqPatient(e.pid);
-        var s = enqSourceDef(e.src);
-        return '<div class="list-row nb-t-grid'+(e.lead ? ' ml-click" data-ml-open="'+escHtml(e.id)+'" role="button" tabindex="0" title="Open full activity' : '')+'">'
-          + '<div>'+(e.lead && !e.pid ? '<span class="cell-main">'+escHtml(enqName(e))+'</span>' : '<button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(e.lead ? enqName(e) : p.name)+'</button>')+(e.lead && e.lead.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+fmtISO(e.date)+'</div></div>'
-          + '<div style="font-weight:600;font-size:13.5px">'+(s ? s.name : escHtml(e.src))+(e.src === "chat" ? '<div class="cell-sub">'+escHtml(enqPlatLabel(e))+'</div>' : '')+'</div>' /* 23 Dec 2026 FX-163: platform */
-          + '<div style="font-size:13.5px">'+escHtml(enqTopic(e))+'</div>'
-          + '<div class="num" style="font-weight:700">'+enqAttempts(e)+'</div>'
-          + '<div style="font-size:13.5px">'+enqLastContact(e)+'</div>'
-          + '<div class="cell-sub" style="color:var(--ink-2)">'+escHtml(e.reason)+'</div>'
-          + '<div>'+NB_STEP[enqBucket(e)]+'</div></div>';
-      }).join("");
-    var shownNb = Math.min(nbShowN, nb.length);
-    tableHtml += '<div class="load-more-row"><span class="cell-sub">Showing ' + shownNb + ' of ' + nb.length + '</span>' + (nb.length > nbShowN ? ' <button class="btn" id="nbMore">Load more · ' + (nb.length - nbShowN) + ' more</button>' : '') + '</div>';
-  }
-  var lostCounts = {}; NB_LOST.forEach(function(k){ lostCounts[k] = 0; });
-  nb.forEach(function(e){ var r = enqLostReason(e); if(r) lostCounts[r]++; });
-  var maxL = 1; NB_LOST.forEach(function(k){ if(lostCounts[k] > maxL) maxL = lostCounts[k]; });
-  var lostHtml = NB_LOST.map(function(k){
-    var w = Math.round(lostCounts[k]/maxL*100);
-    return '<div class="nb-bucket"><span class="nb-lab">'+k+'</span><span class="nb-track"><i class="nb-fill" style="width:'+w+'%;background:var(--teal-deep)"></i></span><span class="nb-num num">'+lostCounts[k]+'</span></div>';
-  }).join("");
-  box.innerHTML = '<div class="panel-head"><h3>Enquiries not booked</h3><span class="cell-sub num">'+nb.length+' not booked</span></div>'
-    + '<p class="nb-note">A lead is marked lost after 3 attempts with no reply, or when they say no.</p>'
-    + bucketsHtml;
-  lostBox.innerHTML = '<div class="panel-head"><h3>Lost reasons</h3></div>'
-    + lostHtml
-    + '<p class="nb-note" style="margin:12px 0 0">Lost leads get one more message after 30 days before they&rsquo;re closed.</p>';
-  tableWrap.innerHTML = tableHtml;
-  bindPatientClicks(tableWrap);
-  var nmb = document.getElementById("nbMore");
-  if(nmb) nmb.addEventListener("click", function(){ nbShowN += 60; renderEnquiries(); });
-  /* Bucket bars are clickable filters — same row toggles back to All. */
-  box.querySelectorAll("[data-bucket]").forEach(function(el){
-    el.addEventListener("click", function(){
-      var k = el.getAttribute("data-bucket");
-      enqBucketFilter = (enqBucketFilter === k) ? "all" : k;
-      renderEnquiries();
-    });
-    el.addEventListener("keydown", function(e){
-      if (e.key === "Enter"){ e.preventDefault(); var k2 = el.getAttribute("data-bucket"); enqBucketFilter = (enqBucketFilter === k2) ? "all" : k2; renderEnquiries(); }
-    });
-  });
-}
-var nbShowN = 60;
-/* Enquiries Level 2 lists — each capped at 60 with Load more
-   (29 Nov 2026). */
+/* Enquiries Level 2 lists (Meta speed-to-lead + Referrals views) — each
+   capped at 60 with Load more (29 Nov 2026). */
 var enqL2NbShowN = 60;
 var enqL2BkShowN = 60;
-/* 23 Dec 2026 FX-163: the AI chat assistant answers the website, Instagram,
-   SMS and WhatsApp - one sub-row per platform under "AI chat assistant"
-   (counts in the current tab / range / outcome). A row click filters the
-   page to that platform (click again to clear), like the source rows.
-   "Chat (platform unknown)" only shows when it has rows. */
-function enqChatPlatRowsHTML(){
-  return ENQ_CHAT_PLATS.map(function(pk){
-    var key = "chat:" + pk, rows = enqFiltered(key);
-    if (pk === "chat_unknown" && !rows.length && enqSourceFilter !== key) return "";
-    if (String(enqSourceFilter).indexOf("chat:") === 0 && enqSourceFilter !== key) return "";
-    var bk = rows.filter(function(e){ return e.booked; }).length;
-    var conv = rows.length ? Math.round(bk/rows.length*100) : null;
-    var sel = (key === enqSourceFilter) ? " sel" : "";
-    return '<div class="list-row clickable enq-src enq-sub' + sel + '" data-src="' + key + '" title="Filter by ' + escHtml(CHAT_PLAT_LABEL[pk]) + '" style="grid-template-columns:1.6fr .6fr .6fr .6fr .8fr 24px">'
-      + '<div><div class="cell-main">\u21b3 ' + escHtml(CHAT_PLAT_LABEL[pk]) + '</div></div>'
-      + '<div class="num" style="font-weight:700">' + rows.length + '</div>'
-      + '<div class="num">' + bk + '</div>'
-      + '<div class="num">' + (rows.length - bk) + '</div>'
-      + '<div class="num" style="text-align:right">' + (conv === null ? "\u2014" : conv + "%") + '</div>'
-      + '<span></span></div>';
-  }).join("");
+/* ================= 23 Dec 2026 FX-164: Enquiries & Leads redesign =================
+   Owner (23 Dec): "the Enquiries page looks strange – clicking a source doesn't tell
+   me what came from WhatsApp". The old page counted different things in different
+   panels (Total enquiries = interactions whose summary says "New patient", Booked via
+   AI = every booked interaction in both tabs, the not-booked table = interactions …),
+   so its numbers disagreed. Now there is ONE list of enquiries and every number on
+   the page (KPIs, channel buttons, status chips, "Why not booked", the list) counts
+   the rows of that one list:
+   - ENQUIRY = a person who contacted the clinic in the selected dates: a call / Retell
+     chat to the AI phone line, a Meta lead (lead form – Mona), a website chat, an
+     Instagram / SMS / WhatsApp conversation (Vapi, saved by WF-FX160-001, channel =
+     platform), an inbound text in GHL, or a referral (public.referrals). One row per
+     person (contact); a conversation with no contact linked is its own row ("Unknown
+     caller / visitor"). The row's channel = the channel of the person's FIRST contact
+     in the dates, so the channel buttons add up to All. Calls the clinic makes (Mona's
+     follow-up calls, discharge / reactivation calls, outbound texts) are not enquiries;
+     they are in "AI usage & costs".
+   - NEW patient = no appointment on record before that first contact (none starting
+     before it, none booked more than an hour before it). EXISTING = had one.
+   - BOOKED = an appointment for the person was booked (AI or staff) from 1 hour before
+     to 14 days after the first contact, or an appointment is linked to one of their
+     conversations (vw_appointment_source, FX-163), or a conversation is marked booked
+     (AI outcome / "Booked via admin task"), or the Meta lead status is "Booked by AI".
+   - NEEDS A PERSON = not booked and an open staff task is linked to the person
+     (tasks.interaction_id / correlation_id = FX-159 link, or the contact's task created
+     in the same window), or the Meta lead says "Needs a human call", or the AI asked
+     for a human (callback, clinical concern, complaint, refund …) and no task exists.
+   - LOST = not booked and: asked not to be contacted (DNC / STOP), a lost reason in the
+     conversation (price, no reply, times didn't suit, booked elsewhere / NHS, feeling
+     better), a Meta lead that spoke to Mona and did not book, or no contact details
+     (nobody can follow up).
+   - IN FOLLOW-UP = everyone else (known person, not booked, nothing waiting on staff).
+   Still open = In follow-up + Needs a person. Conversion = Booked / enquiries.
+   Data: FX164_RAW (set by applyLiveData from lists already loaded: interactions, the
+   Meta lead list, referrals, appointments, vw_appointment_source, tasks, contacts).
+   Missing pieces degrade: no Meta lead list -> the automation's Meta rows are used;
+   no vw_appointment_source -> bookings come from the contact's appointments + the
+   conversation outcome. Nothing is written by this block. */
+var FX164_RAW = null;
+var FX164 = { ch: "all", st: "all", q: "", shown: 20, open: {} };
+var FX164_PAGE = 20;
+var FX164_MARGIN_MS = 60 * 60 * 1000;
+var FX164_BOOK_MS = 14 * 86400000;
+var FX164_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+var FX164_ICO = {
+  phone: FX164_SVG + '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+  meta: FX164_SVG + '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  web: FX164_SVG + '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/><path d="M8 14h8"/></svg>',
+  instagram: FX164_SVG + '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8"/></svg>',
+  sms: FX164_SVG + '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>',
+  whatsapp: FX164_SVG + '<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1-1.2 2 .9c-.3 1.2-1.2 1.8-2.3 1.8C10.8 15.5 8.5 13.2 8.5 10.8c0-1.1.6-2 1.8-2.3l.9 2z"/></svg>',
+  chat_unknown: FX164_SVG + '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  referral: FX164_SVG + '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>'
+};
+/* Channel buttons. A button whose channel has no enquiry on any date is hidden,
+   except WhatsApp (being connected – owner). */
+var FX164_CH = [
+  { key: "phone", label: "Phone", hint: "Calls (and Retell chats) to the AI phone line" },
+  { key: "meta", label: "Meta leads", hint: "Facebook / Instagram lead forms – Mona calls and texts them" },
+  { key: "web", label: "Website chat", hint: "The AI chat on the website (Vapi)" },
+  { key: "instagram", label: "Instagram", hint: "Instagram messages answered by the AI chat (Vapi)" },
+  { key: "sms", label: "SMS", hint: "Texts answered by the AI chat (Vapi), or received in GHL" },
+  { key: "whatsapp", label: "WhatsApp", hint: "WhatsApp messages answered by the AI chat (Vapi) – being connected", always: true },
+  { key: "chat_unknown", label: "Chat (platform unknown)", hint: "AI chats whose platform is not saved yet" },
+  { key: "referral", label: "Referrals", hint: "Referrals recorded in Supabase" }
+];
+var FX164_ST = [
+  { key: "booked", label: "Booked", tag: "green" },
+  { key: "follow", label: "In follow-up", tag: "blue" },
+  { key: "person", label: "Needs a person", tag: "red" },
+  { key: "lost", label: "Lost", tag: "amber" }
+];
+var FX164_HUMAN = { callback_required: 1, clinical_escalation: 1, complaint: 1, refund_requested: 1, identity_verification_failed: 1, booking_verification_failed: 1, booking_unavailable: 1, package_service_concern: 1 };
+var FX164_OPEN_TASK = { open: 1, in_progress: 1, snoozed: 1 };
+var FX164_LOST_ORDER = ["Asked not to be contacted", "No reply", "Price", "Times didn't suit", "Booked elsewhere / NHS", "Feeling better", "Spoke to us \u2013 did not book", "No contact details"];
+function fx164ChDef(k){ for (var i = 0; i < FX164_CH.length; i++) if (FX164_CH[i].key === k) return FX164_CH[i]; return null; }
+function fx164ChLabel(k){ var d = fx164ChDef(k); return d ? d.label : "Other"; }
+function fx164StDef(k){ for (var i = 0; i < FX164_ST.length; i++) if (FX164_ST[i].key === k) return FX164_ST[i]; return FX164_ST[1]; }
+function fx164Ms(ts){ var t = Date.parse(ts || ""); return isNaN(t) ? null : t; }
+function fx164Clean(s){ return String(s == null ? "" : s).replace(/[<>]/g, ""); }
+/* Calendar date in Europe/London (the clinic's date) for the date filter. */
+function fx164Day(ts){
+  if (!ts) return "";
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ts)); }
+  catch(e){ return String(ts).slice(0, 10); }
+}
+/* Every enquiry "touch" (a contact from the person), oldest first. Cached on the raw object. */
+function fx164Touches(raw){
+  if (!raw) return [];
+  if (raw._touches) return raw._touches;
+  var out = [];
+  var leads = Array.isArray(raw.metaLeads) ? raw.metaLeads : null;
+  var leadInt = {};
+  if (leads) leads.forEach(function(l){ (Array.isArray(l && l.timeline) ? l.timeline : []).forEach(function(t){ if (t && t.interaction_id != null) leadInt[String(t.interaction_id)] = 1; }); });
+  (raw.interactions || []).forEach(function(x){
+    if (!x || !x.created_at) return;
+    var prov = String(x.provider || "").toLowerCase(), dir = String(x.direction || "").toLowerCase();
+    var ref = String(x.provider_interaction_id || ""), isMeta = ref.indexOf("meta-stl-") === 0;
+    /* With the Meta lead list loaded, the lead row stands for Mona's calls, texts,
+       the lead's replies and the automation's pre-call checks (same rule as before). */
+    if (leads && (isMeta || leadInt[String(x.id)] === 1 || prov === "assistant")) return;
+    var ch = null;
+    if (prov === "vapi") ch = chatPlatOfInteraction(x.channel, x.fx160, x.created_at);
+    else if (prov === "retell") ch = dir === "outbound" ? null : "phone";
+    else if (prov === "assistant") ch = "meta";
+    else if (prov === "ghl") ch = dir === "inbound" ? (isMeta ? "meta" : "sms") : null;
+    if (!ch) return;
+    out.push({ kind: "int", id: "int-" + x.id, intId: x.id, ch: ch, ts: x.created_at, ms: fx164Ms(x.created_at),
+      pid: x.contact_id == null ? null : String(x.contact_id), outcome: String(x.outcome || ""), summary: fx164Clean(x.summary || ""),
+      corr: String(x.correlation_id || ""), ref: ref, prov: prov });
+  });
+  if (leads) leads.forEach(function(l0){
+    if (!l0) return;
+    var l = (typeof mlStartFix === "function") ? mlStartFix(l0) : l0;
+    var ts = l.latest_enquiry_at || l.last_contact_at || "";
+    if (!ts) return;
+    var ints = [], tids = [];
+    (Array.isArray(l.timeline) ? l.timeline : []).forEach(function(t){
+      if (t && t.interaction_id != null && ints.indexOf(String(t.interaction_id)) < 0) ints.push(String(t.interaction_id));
+      if (t && t.task_id != null && t.task_id !== "" && tids.indexOf(String(t.task_id)) < 0) tids.push(String(t.task_id));
+    });
+    out.push({ kind: "lead", id: "ml-" + l.ghl_contact_id, ch: "meta", ts: ts, ms: fx164Ms(ts), pid: l.contact_id == null ? null : String(l.contact_id),
+      lead: l, leadInts: ints, leadTasks: tids, outcome: "", summary: "" });
+  });
+  (raw.referrals || []).forEach(function(r){
+    if (!r || !r.created_at) return;
+    out.push({ kind: "ref", id: "ref-" + r.id, ch: "referral", ts: r.created_at, ms: fx164Ms(r.created_at),
+      pid: r.contact_id == null ? null : String(r.contact_id), refRow: r, outcome: "", summary: "" });
+  });
+  out.sort(function(a, b){ return (a.ms || 0) - (b.ms || 0) || (a.id < b.id ? -1 : 1); });
+  raw._touches = out;
+  return out;
+}
+function fx164Index(raw){
+  if (raw._idx) return raw._idx;
+  var ix = { apptByPid: {}, apptByInt: {}, taskByPid: {}, taskByIid: {}, taskByCorr: {}, taskById: {}, contact: {} };
+  function push(map, k, v){ k = String(k); var a = map[k] || (map[k] = []); if (a.indexOf(v) < 0) a.push(v); }
+  var apptById = {};
+  (raw.appts || []).forEach(function(a){
+    if (!a || a.id == null) return;
+    apptById[String(a.id)] = a;
+    if (a.contact_id != null) push(ix.apptByPid, a.contact_id, a);
+    if (a.fx163_int != null && /^\d+$/.test(String(a.fx163_int))) push(ix.apptByInt, a.fx163_int, a); /* FX-163 optional stamp */
+  });
+  (raw.apptSource || []).forEach(function(v){
+    if (!v || v.interaction_id == null) return;
+    var a = apptById[String(v.appointment_id)]; if (a) push(ix.apptByInt, v.interaction_id, a);
+  });
+  (raw.tasks || []).forEach(function(t){
+    if (!t || t.id == null) return;
+    ix.taskById[String(t.id)] = t;
+    if (t.contact_id != null) push(ix.taskByPid, t.contact_id, t);
+    if (t.interaction_id != null) push(ix.taskByIid, t.interaction_id, t);
+    /* FX-159 link: the task's correlation id as stored, then without its trailing ":suffix" parts. */
+    var k = String(t.correlation_id || "").trim();
+    while (k.length >= 8){
+      push(ix.taskByCorr, k, t);
+      var cut = k.lastIndexOf(":"); if (cut < 0) break;
+      k = k.slice(0, cut);
+    }
+  });
+  (raw.contacts || []).forEach(function(c){ if (c && c.id != null) ix.contact[String(c.id)] = c; });
+  raw._idx = ix;
+  return ix;
+}
+function fx164LostWhy(t){
+  var r = (typeof enqLostReason === "function") ? enqLostReason({ outcome: humanize(t.outcome || ""), reason: t.summary || "" }) : null;
+  return r;
+}
+/* One enquiry (a person, or one unknown caller / visitor) from its touches in range. */
+function fx164Finish(g, ix, bookedInt){
+  var first = g.touches[0], fms = first.ms || 0;
+  var w0 = fms - FX164_MARGIN_MS, w1 = fms + FX164_BOOK_MS;
+  var e = { key: g.key, pid: g.pid, touches: g.touches, ch: first.ch, ts: first.ts, ms: fms, chans: [] };
+  g.touches.forEach(function(t){ if (e.chans.indexOf(t.ch) < 0) e.chans.push(t.ch); });
+  var ints = g.touches.filter(function(t){ return t.kind === "int"; });
+  var leadT = g.touches.filter(function(t){ return t.kind === "lead"; });
+  var refT = g.touches.filter(function(t){ return t.kind === "ref"; });
+  e.lead = leadT.length ? leadT[leadT.length - 1].lead : null;
+  e.leadId = leadT.length ? leadT[leadT.length - 1].id : null;
+  e.ref = refT.length ? refT[0].refRow : null;
+  var c = g.pid != null ? ix.contact[g.pid] : null;
+  var appts = g.pid != null ? (ix.apptByPid[g.pid] || []) : [];
+  /* New vs existing: any appointment on record before the first contact. */
+  e.isNew = !appts.some(function(a){
+    var s = fx164Ms(a.starts_at), cr = fx164Ms(a.created_at);
+    return (s != null && s < fms) || (cr != null && cr < w0);
+  });
+  /* Booked */
+  var cand = [];
+  function addA(a){ if (a && cand.indexOf(a) < 0) cand.push(a); }
+  var intIds = [];
+  ints.forEach(function(t){ intIds.push(String(t.intId)); });
+  leadT.forEach(function(t){ (t.leadInts || []).forEach(function(i){ if (intIds.indexOf(i) < 0) intIds.push(i); }); });
+  intIds.forEach(function(i){ (ix.apptByInt[i] || []).forEach(addA); });
+  appts.forEach(function(a){ var cr = fx164Ms(a.created_at); if (cr != null && cr >= w0 && cr <= w1) addA(a); });
+  cand.sort(function(a, b){ return (fx164Ms(a.created_at) || fx164Ms(a.starts_at) || 0) - (fx164Ms(b.created_at) || fx164Ms(b.starts_at) || 0); });
+  var outcomeBooked = ints.some(function(t){ return t.outcome === "appointment_booked" || bookedInt[String(t.intId)] === 1; });
+  var leadBooked = !!(e.lead && e.lead.status === "Booked by AI");
+  e.appt = cand.length ? cand[0] : null;
+  e.booked = !!(cand.length || outcomeBooked || leadBooked);
+  /* Tasks (FX-159 link, the Meta lead's tasks, or the contact's tasks in the same window) */
+  var tasks = [];
+  function addT(t){ if (t && tasks.indexOf(t) < 0) tasks.push(t); }
+  ints.forEach(function(t){
+    (ix.taskByIid[String(t.intId)] || []).forEach(addT);
+    if (t.corr) (ix.taskByCorr[t.corr] || []).forEach(addT);
+    if (t.ref) (ix.taskByCorr[t.ref] || []).forEach(addT);
+  });
+  leadT.forEach(function(t){ (t.leadTasks || []).forEach(function(id){ addT(ix.taskById[id]); }); });
+  if (g.pid != null) (ix.taskByPid[g.pid] || []).forEach(function(t){ var cr = fx164Ms(t.created_at); if (cr != null && cr >= w0 && cr <= w1) addT(t); });
+  tasks.sort(function(a, b){ return (fx164Ms(b.created_at) || 0) - (fx164Ms(a.created_at) || 0); });
+  e.tasks = tasks;
+  e.openTasks = tasks.filter(function(t){ return FX164_OPEN_TASK[String(t.status || "")] === 1; });
+  /* Status */
+  var dnc = !!(c && c.dnc) || ints.some(function(t){ return t.outcome === "dnc" || t.outcome === "reply_opt_out"; }) || !!(e.lead && e.lead.status === "Do not contact");
+  var human = ints.filter(function(t){ return FX164_HUMAN[t.outcome] === 1; });
+  var lostWhy = null;
+  ints.forEach(function(t){ if (!lostWhy) lostWhy = fx164LostWhy(t); });
+  e.why = "";
+  if (e.booked) e.st = "booked";
+  else if (dnc){ e.st = "lost"; e.why = "Asked not to be contacted"; }
+  else if (e.openTasks.length || (e.lead && e.lead.status === "Needs a human call") || (human.length && !tasks.length)){ e.st = "person"; e.human = human; }
+  else if (lostWhy){ e.st = "lost"; e.why = lostWhy; }
+  else if (e.lead && e.lead.status === "Spoke to lead"){ e.st = "lost"; e.why = "Spoke to us \u2013 did not book"; }
+  else if (g.pid == null && !e.lead){ e.st = "lost"; e.why = "No contact details"; }
+  else e.st = "follow";
+  /* Name */
+  if (g.pid != null) e.name = enqPatient(g.pid).name || "Patient";
+  else if (e.lead) e.name = e.lead.patient_name || "Name not given";
+  else e.name = first.ch === "phone" ? "Unknown caller" : (first.ch === "referral" ? "Referral \u2013 no contact linked" : "Unknown visitor");
+  /* What they asked: the first conversation's AI summary, else the lead / referral text */
+  var asked = "";
+  for (var i = 0; i < g.touches.length && !asked; i++){
+    var t = g.touches[i];
+    if (t.kind === "int" && t.summary) asked = t.summary;
+    else if (t.kind === "lead") asked = [t.lead.enquired_about, t.lead.whats_happening].filter(Boolean).join(" \u2013 ");
+    else if (t.kind === "ref") asked = "Referral" + (t.refRow.referred_by ? " from " + t.refRow.referred_by : "") + (t.refRow.detail ? " \u2013 " + t.refRow.detail : "");
+  }
+  e.asked = fx164Clean(asked);
+  e.next = fx164NextStep(e);
+  return e;
+}
+function fx164NextStep(e){
+  if (e.st === "booked"){
+    if (e.appt){
+      var when = ukWhenLabel(e.appt.starts_at) || "";
+      var cx = String(e.appt.status || "") === "cancelled" ? " \u00b7 later cancelled" : "";
+      var via = (typeof bookPlatOf === "function") ? " \u00b7 booked via " + bookPlatLabel(bookPlatOf(e.appt, (typeof APPT_PLAT_VIEW !== "undefined" && APPT_PLAT_VIEW) ? APPT_PLAT_VIEW[String(e.appt.id)] : undefined)) : "";
+      return "Appointment " + when + cx + via;
+    }
+    if (e.lead && e.lead.status === "Booked by AI") return "Mona booked an appointment on the call";
+    return "Marked booked on the conversation (appointment not matched yet)";
+  }
+  if (e.st === "person"){
+    if (e.openTasks.length){
+      var t = e.openTasks[0];
+      var tt = fx164Clean(t.title || ""); if (tt.length > 80) tt = tt.slice(0, 79) + "\u2026";
+      return "Open task: " + (tt || humanize(t.task_type || "task")) + (e.openTasks.length > 1 ? " (+" + (e.openTasks.length - 1) + " more)" : "");
+    }
+    if (e.lead && e.lead.status === "Needs a human call") return fx164Clean(e.lead.whats_happening || "Needs a human call");
+    if (e.human && e.human.length) return "AI asked for a person: " + humanize(e.human[0].outcome).toLowerCase() + " \u2013 no task found";
+    return "Needs a person";
+  }
+  if (e.st === "lost"){
+    if (e.why === "No contact details") return "No contact details \u2013 nobody to follow up";
+    return e.why;
+  }
+  if (e.lead) return fx164Clean(e.lead.whats_happening || e.lead.status || "In AI follow-up");
+  if (e.tasks.length) return "Task done \u2013 not booked yet";
+  return "Not booked yet \u2013 follow up";
+}
+/* All enquiries in the date range (both tabs). allDates = ignore the date filter. */
+function fx164Build(allDates){
+  var raw = FX164_RAW; if (!raw) return [];
+  var touches = fx164Touches(raw), ix = fx164Index(raw);
+  var bookedInt = {};
+  (typeof ENQUIRIES !== "undefined" ? ENQUIRIES : []).forEach(function(x){ if (x && x.booked && /^q\d+$/.test(String(x.id))) bookedInt[String(x.id).slice(1)] = 1; }); /* "Booked via admin task" */
+  var groups = {}, order = [];
+  touches.forEach(function(t){
+    if (!allDates && !inRange(fx164Day(t.ts))) return;
+    var k = t.pid != null ? "c" + t.pid : t.id;
+    if (!groups[k]){ groups[k] = { key: k, pid: t.pid, touches: [] }; order.push(k); }
+    groups[k].touches.push(t);
+  });
+  return order.map(function(k){ return fx164Finish(groups[k], ix, bookedInt); });
+}
+function fx164EverChannels(){
+  var raw = FX164_RAW, seen = {};
+  if (raw) fx164Touches(raw).forEach(function(t){ seen[t.ch] = 1; });
+  return seen;
+}
+function fx164Pct(b, t){ return t ? Math.round(b / t * 100) + "%" : "\u2014"; }
+function fx164Count(rows){
+  var n = { all: rows.length, booked: 0, follow: 0, person: 0, lost: 0 };
+  rows.forEach(function(e){ n[e.st]++; });
+  return n;
+}
+function fx164DefsHTML(){
+  return '<ul>'
+    + '<li><b>Enquiry</b> = a person who contacted the clinic in the selected dates: a call to the AI phone line, a Meta lead form (Mona), a website chat, an Instagram, SMS or WhatsApp message, or a referral. Each person is counted <b>once</b>, under the channel they used <b>first</b> in these dates (so the channel buttons add up to All). Someone we have no details for (unknown caller / visitor) is counted once per conversation. Calls and texts the clinic makes (Mona\u2019s follow-up calls, discharge and reactivation calls) are not enquiries \u2013 they are in AI usage &amp; costs below.</li>'
+    + '<li><b>New patient</b> = no appointment on record before that first contact. <b>Existing patient</b> = had one.</li>'
+    + '<li><b>Booked</b> = an appointment was booked for them (by the AI or by staff) within 14 days after the first contact, or an appointment is linked to their conversation, or the conversation was marked booked.</li>'
+    + '<li><b>Needs a person</b> = not booked and an open staff task is linked to them, or the AI asked for a person (callback, clinical concern, complaint\u2026) and no task was found. <b>Lost</b> = asked not to be contacted, gave a reason (price, no reply, times, booked elsewhere, feeling better), spoke to Mona and did not book, or left no contact details. <b>In follow-up</b> = everyone else.</li>'
+    + '<li><b>Still open</b> = In follow-up + Needs a person. <b>Conversion</b> = Booked \u00f7 enquiries. Times are UK time.</li>'
+    + '</ul>';
+}
+function fx164ConvOf(intId){
+  var id = "int-" + intId, f = null;
+  (typeof CONVERSATIONS !== "undefined" ? CONVERSATIONS : []).forEach(function(c){ if (c.id === id) f = c; });
+  return f;
+}
+function fx164SafeKey(k){ return String(k).replace(/[^a-z0-9-]/gi, "_"); }
+function fx164DetailHTML(e){
+  var sk = fx164SafeKey(e.key), prefix = "fx164-" + sk + "-";
+  var html = '<div class="fx164-detail" id="fx164-det-' + sk + '">';
+  /* Conversations in the date range, oldest first (the first one is the enquiry). */
+  var ids = [];
+  e.touches.forEach(function(t){
+    if (t.kind === "int" && ids.indexOf(String(t.intId)) < 0) ids.push(String(t.intId));
+    if (t.kind === "lead") (t.leadInts || []).forEach(function(i){ if (ids.indexOf(i) < 0) ids.push(i); });
+  });
+  var convs = ids.map(fx164ConvOf).filter(Boolean);
+  var firstAuto = null;
+  if (e.lead){
+    html += '<div class="fx164-dh">Meta lead</div><div class="fx164-facts">'
+      + (e.lead.enquired_about ? '<div><b>Enquired about:</b> ' + escHtml(e.lead.enquired_about) + '</div>' : '')
+      + '<div><b>Now:</b> ' + escHtml(e.lead.whats_happening || e.lead.status || "") + '</div>'
+      + (e.lead.contacted ? '<div><b>Contacted:</b> ' + escHtml(e.lead.contacted + (e.lead.contact_summary ? " \u2013 " + e.lead.contact_summary : "")) + '</div>' : '')
+      + '</div><div class="fx164-actions"><button class="btn small" type="button" data-ml-open="' + escHtml(e.leadId) + '">Full activity (step by step)</button></div>';
+  }
+  if (e.ref){
+    var rs = e.ref.status === "valid" ? '<span class="tag green">Valid</span>' : (e.ref.status === "notvalid" ? '<span class="tag red">Not valid</span>' : '<span class="tag amber">To check</span>');
+    html += '<div class="fx164-dh">Referral</div><div class="fx164-facts"><div><b>Referred by:</b> ' + escHtml(e.ref.referred_by || "\u2014") + ' ' + rs + '</div>'
+      + (e.ref.detail ? '<div>' + escHtml(e.ref.detail) + '</div>' : '') + '</div>'
+      + '<div class="fx164-actions"><button class="btn small" type="button" data-fx164-goto="referrals">Check referrals (Valid / Not valid)</button></div>';
+  }
+  html += '<div class="fx164-dh">Conversation' + (convs.length === 1 ? "" : "s") + ' in these dates' + (convs.length ? ' (' + convs.length + ')' : '') + '</div>';
+  if (convs.length){
+    html += '<div class="pcomms-subhead">UK time, oldest first. The first one is open with its transcript and recording; click another to open it.</div>';
+    html += convs.slice(0, 10).map(function(c){ return pcommsRowHTML(c, prefix); }).join("");
+    if (convs.length > 10) html += '<div class="cell-sub" style="margin-top:8px">' + (convs.length - 10) + ' more \u2013 open the patient file to see them all.</div>';
+    firstAuto = convs[0];
+  } else {
+    html += '<div class="empty-note" style="padding:10px">' + (e.ref ? "No call or chat \u2013 this enquiry is a referral." : "No saved call or chat for this enquiry.") + '</div>';
+  }
+  /* Tasks */
+  if (e.tasks.length){
+    html += '<div class="fx164-dh">Tasks for this enquiry (' + e.tasks.length + ')</div>';
+    html += e.tasks.slice(0, 5).map(function(t){
+      var open = FX164_OPEN_TASK[String(t.status || "")] === 1;
+      return '<div class="fx164-task"><span>' + escHtml(humanize(t.task_type || "Task")) + (t.title ? ' \u2013 ' + escHtml(fx164Clean(t.title).slice(0, 90)) : '') + ' \u00b7 #' + escHtml(String(t.id)) + ' \u00b7 ' + escHtml(ukWhenLabel(t.created_at) || "") + ' <span class="tag ' + (open ? "amber" : "grey") + '">' + (open ? "Open" : escHtml(humanize(t.status || ""))) + '</span></span>'
+        + '<button class="btn small" type="button" data-fx164-task="' + escHtml(String(t.id)) + '">Open task</button></div>';
+    }).join("");
+    if (e.tasks.length > 5) html += '<div class="cell-sub" style="margin-top:6px">' + (e.tasks.length - 5) + ' more on the patient file.</div>';
+  }
+  /* Actions */
+  var acts = [];
+  if (e.pid != null) acts.push('<button class="btn small primary" type="button" data-patient-link="' + escHtml(e.pid) + '">Open patient file</button>');
+  var firstInt = null;
+  e.touches.forEach(function(t){ if (!firstInt && t.kind === "int") firstInt = t; });
+  if (!e.booked && firstInt && (typeof ACCESS === "undefined" || ACCESS.isOwner || ACCESS.role === "admin")){
+    acts.push('<button class="btn small" type="button" data-book-enq="q' + escHtml(String(firstInt.intId)) + '" title="Records the outcome on the first conversation only \u2013 no appointment is created">Booked via admin task</button>');
+  }
+  if (acts.length) html += '<div class="fx164-actions">' + acts.join("") + '</div>';
+  html += '<div class="fx164-msg cell-sub" role="status" style="margin-top:8px"></div>';
+  html += '</div>';
+  return { html: html, auto: firstAuto ? { hostId: prefix + firstAuto.id, c: firstAuto } : null };
+}
+function fx164RowHTML(e){
+  var sd = fx164StDef(e.st), open = !!FX164.open[e.key];
+  var also = e.chans.filter(function(k){ return k !== e.ch; }).map(fx164ChLabel);
+  var nConv = e.touches.length;
+  var sub = [];
+  if (also.length) sub.push("Also: " + also.join(", "));
+  if (nConv > 1) sub.push(nConv + " contacts");
+  var row = '<div class="fx164-row" role="button" tabindex="0" data-fx164-row="' + escHtml(e.key) + '" aria-expanded="' + (open ? "true" : "false") + '">'
+    + '<div><div class="cell-main">' + escHtml(e.name) + (e.lead && e.lead.test_mode ? ' <span class="tag amber">Test</span>' : '') + '</div>' + (sub.length ? '<div class="cell-sub">' + escHtml(sub.join(" \u00b7 ")) + '</div>' : '') + '</div>'
+    + '<div><span class="fx164-chan">' + (FX164_ICO[e.ch] || "") + escHtml(fx164ChLabel(e.ch)) + '</span></div>'
+    + '<div class="cell-sub" style="color:var(--ink-2)">' + escHtml(ukWhenLabel(e.ts) || "") + '</div>'
+    + '<div class="fx164-asked fx164-c-asked">' + escHtml(e.asked || "\u2014") + '</div>'
+    + '<div class="fx164-c-status"><span class="tag ' + sd.tag + '">' + sd.label + '</span><div class="fx164-next">' + escHtml(e.next || "") + '</div></div>'
+    + '<span class="fx164-chev" aria-hidden="true">\u25B8</span>'
+    + '</div>';
+  var det = open ? fx164DetailHTML(e) : null;
+  return { html: row + (det ? det.html : ""), auto: det ? det.auto : null };
 }
 function renderEnquiries(){
-  var kpiEl = document.getElementById("enqKpis"); if(!kpiEl) return;
-  /* Page-level filters — source + outcome — narrow the WHOLE level-1
-     view (KPIs, tab counts, source table, not-booked section). Each
-     filter's chip counts come from the set filtered by the OTHER
-     filter, never by itself. The "New patients" KPI is a month fact
-     from FIRST_APPT (no source/outcome on it) and stays unfiltered. */
-  var inTabRange = ENQUIRIES.filter(function(e){ return inRange(e.date) && enqInTab(e); });
-  /* Outcome chips first: their top 5 comes from the source-filtered
-     set, so the top list is fresh before enqOutcomeMatch runs. */
-  var ocBase = inTabRange.filter(enqSourceMatch);
-  var oc = topOutcomes(ocBase.filter(function(e){ return !e.booked; }), 5, function(e){ return e.outcome || "—"; });
-  enqOutcomeTop = oc.top;
-  var bookedN = ocBase.filter(function(e){ return e.booked; }).length;
-  if (enqOutcomeFilter !== "all" && enqOutcomeFilter !== "__other__" && enqOutcomeFilter !== "__booked__" && oc.top.indexOf(enqOutcomeFilter) === -1) enqOutcomeFilter = "all";
-  if (enqOutcomeFilter === "__other__" && oc.other === 0) enqOutcomeFilter = "all";
-  var ocDefs = [{key:"all", label:"All"}];
-  var ocCounts = { all: ocBase.length };
-  if (bookedN > 0){ ocDefs.push({key:"__booked__", label:"Booked"}); ocCounts["__booked__"] = bookedN; }
-  oc.top.forEach(function(k){ ocDefs.push({key:k, label:k}); ocCounts[k] = oc.counts[k]; });
-  if (oc.other > 0){ ocDefs.push({key:"__other__", label:"Other"}); ocCounts["__other__"] = oc.other; }
-  /* The source filter now lives on the table rows themselves (row click
-     toggles it) — the old chips row was removed 29 Nov 2026, so no chip
-     definitions are built here any more. */
-  var all = ENQUIRIES.filter(function(e){ return inRange(e.date) && enqSourceMatch(e) && enqOutcomeMatch(e); });
-  var newC = all.filter(function(e){ return e.isNew; }).length;
-  var exC = all.length - newC;
-  var tabbed = all.filter(enqInTab);
-  var booked = tabbed.filter(function(e){ return e.booked; }).length;
-  var total = tabbed.length;
-  /* One "booked" definition everywhere: an appointment booked from an AI
-     interaction. With no filter this headline counts every enquiry in
-     range (both tabs), so it matches the AI Agents page total; with a
-     source/outcome filter it counts only the filtered set. */
-  var bookedAll = all.filter(function(e){ return e.booked; }).length;
-  var b = rangeBounds(); var endISO = b ? b[1] : TODAY_ISO; var mk = endISO.slice(0,7);
-  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  var mLabel = MONTHS[parseInt(mk.slice(5,7),10)-1] + " " + mk.slice(0,4);
-  var npm = Object.keys(FIRST_APPT).filter(function(k){ return FIRST_APPT[k] && FIRST_APPT[k].slice(0,7)===mk; }).length;
-  var kpis = [
-    {l:"Total enquiries", v:total, sub:newC+" new · "+exC+" existing in range"},
-    {l:"Booked via AI", v:bookedAll, sub:"Appointments booked from an AI interaction · all enquiries in range"},
-    {l:"Conversion rate", v:enqPct(booked, total), sub:enqTab==="new" ? "new patients" : "existing patients"},
-    {l:"Not booked", v:total-booked, sub:"in range"},
-    {l:"New patients · "+mLabel, v:npm}
-  ];
-  kpiEl.innerHTML = kpis.map(function(k){
-    return '<div class="kpi"><div class="k-label">'+k.l+'</div><div class="k-value num">'+k.v+'</div>'+(k.sub?'<div class="k-sub">'+k.sub+'</div>':'')+'</div>';
-  }).join("");
-  document.querySelector('#enqTabs [data-enqtab="new"]').textContent = "New patients · " + newC;
-  document.querySelector('#enqTabs [data-enqtab="existing"]').textContent = "Existing patients · " + exC;
-  document.getElementById("enqRangeNote").textContent = rangeText();
-  document.getElementById("enqTableNote").textContent = enqTab==="new" ? "New patients" : "Existing patients";
-  var html = ENQ_SOURCES.filter(function(s){ return enqSourceFilter === "all" || s.key === enqSourceFilter || (s.key === "chat" && String(enqSourceFilter).indexOf("chat:") === 0); }).map(function(s){
-    var rows = enqFiltered(s.key);
-    var bk = rows.filter(function(e){ return e.booked; }).length;
-    var conv = rows.length ? Math.round(bk/rows.length*100) : null;
-    /* Row click toggles the source filter on Level 1 (click again
-       clears it); the chevron still drills down to Level 2. The
-       selected row carries .sel so the active filter stays visible,
-       and it re-derives from enqSourceFilter on every render — so the
-       clicked source row stays highlighted. */
-    var sel = (s.key === enqSourceFilter) ? " sel" : "";
-    return '<div class="list-row clickable enq-src' + sel + '" data-src="'+s.key+'" title="Filter by this source" style="grid-template-columns:1.6fr .6fr .6fr .6fr .8fr 24px">'
-      + '<div><div class="cell-main">'+s.name+'</div></div>'
-      + '<div class="num" style="font-weight:800">'+rows.length+'</div>'
-      + '<div class="num">'+bk+'</div>'
-      + '<div class="num">'+(rows.length-bk)+'</div>'
-      + '<div class="num'+(conv!==null && conv<25 ? " pct-low" : "")+'" style="text-align:right;font-weight:800">'+(conv===null ? "—" : conv+"%")+'</div>'
-      + CHEV + '</div>'
-      + (s.key === "chat" ? enqChatPlatRowsHTML() : ""); /* 23 Dec 2026 FX-163 */
-  }).join("");
-  if (enqSourceFilter === "all") {
-  html += ENQ_NODATA.map(function(s){
-    return '<div class="list-row clickable enq-src" data-src="'+s.key+'" title="View enquiries" style="grid-template-columns:1.6fr .6fr .6fr .6fr .8fr 24px">'
-      + '<div><div class="cell-main">'+s.name+'</div><div class="cell-sub">'+s.note+'</div></div>'
-      + '<div class="num" style="color:var(--muted)">—</div>'
-      + '<div class="num" style="color:var(--muted)">—</div>'
-      + '<div class="num" style="color:var(--muted)">—</div>'
-      + '<div class="num" style="text-align:right;color:var(--muted)">—</div>'
-      + CHEV + '</div>';
-  }).join("");
-  /* Referrals row — live from Supabase (REFERRALS), not GHL. The middle
-     column shows how many still need checking; Valid is the positive
-     outcome, so it sits where "Booked" sits for the AI sources. */
-  (function(){
-    var refs = REFERRALS || [];
-    var toCheck = refs.filter(function(r){ return r.status==="pending"; }).length;
-    var valid = refs.filter(function(r){ return r.status==="valid"; }).length;
-    var conv = refs.length ? Math.round(valid/refs.length*100) : null;
-    var sub = refs.length ? (toCheck + " to check · in Supabase") : "In Supabase · none yet";
-    html += '<div class="list-row clickable enq-src" data-src="referrals" title="View referrals" style="grid-template-columns:1.6fr .6fr .6fr .6fr .8fr 24px">'
-      + '<div><div class="cell-main">Referrals</div><div class="cell-sub">'+sub+'</div></div>'
-      + '<div class="num" style="font-weight:800">'+refs.length+'</div>'
-      + '<div class="num">'+valid+'</div>'
-      + '<div class="num">'+(refs.length-valid)+'</div>'
-      + '<div class="num" style="text-align:right;font-weight:800">'+(conv===null ? "—" : conv+"%")+'</div>'
-      + CHEV + '</div>';
-  })();
+  var kpiEl = document.getElementById("enqKpis"); if (!kpiEl) return;
+  var all = fx164Build(false);
+  var newN = all.filter(function(e){ return e.isNew; }).length, exN = all.length - newN;
+  var tabbed = all.filter(function(e){ return enqTab === "new" ? e.isNew : !e.isNew; });
+  var nt = document.querySelector('#enqTabs [data-enqtab="new"]'); if (nt) nt.textContent = "New patients \u00b7 " + newN;
+  var et = document.querySelector('#enqTabs [data-enqtab="existing"]'); if (et) et.textContent = "Existing patients \u00b7 " + exN;
+  var rn = document.getElementById("enqRangeNote"); if (rn) rn.textContent = rangeText();
+  /* Channel buttons (counts = this tab + dates) */
+  var ever = fx164EverChannels();
+  var chN = {};
+  tabbed.forEach(function(e){ chN[e.ch] = (chN[e.ch] || 0) + 1; });
+  var shownCh = FX164_CH.filter(function(d){ return d.always || ever[d.key] || chN[d.key] || FX164.ch === d.key; });
+  if (FX164.ch !== "all" && !fx164ChDef(FX164.ch)) FX164.ch = "all";
+  var chEl = document.getElementById("enqChannels");
+  if (chEl){
+    chEl.innerHTML = '<button type="button" class="fx164-ch' + (FX164.ch === "all" ? " on" : "") + '" data-fx164-ch="all" aria-pressed="' + (FX164.ch === "all") + '">All <span class="fx164-n">' + tabbed.length + '</span></button>'
+      + shownCh.map(function(d){
+        var n = chN[d.key] || 0, on = FX164.ch === d.key;
+        return '<button type="button" class="fx164-ch' + (on ? " on" : "") + (n ? "" : " zero") + '" data-fx164-ch="' + d.key + '" aria-pressed="' + on + '" title="' + escHtml(d.hint) + '">' + (FX164_ICO[d.key] || "") + escHtml(d.label) + ' <span class="fx164-n">' + n + '</span></button>';
+      }).join("");
   }
-  var wrap = document.getElementById("enqSources");
-  wrap.innerHTML = html;
-  wrap.querySelectorAll("[data-src]").forEach(function(row){
-    var key = row.getAttribute("data-src");
-    /* Chevron (>) drills down to Level 2; stopPropagation so it does
-       not also toggle the filter. The .chev guard is for the test
-       harness fake DOM, which has no real children. */
-    var chev = row.querySelector(".chev");
-    if (chev) chev.addEventListener("click", function(ev){ ev.stopPropagation(); openEnqSource(key); });
-    row.addEventListener("click", function(){ enqSrcRowClick(key); });
+  var rows = FX164.ch === "all" ? tabbed : tabbed.filter(function(e){ return e.ch === FX164.ch; });
+  var n = fx164Count(rows);
+  var chName = FX164.ch === "all" ? "All channels" : fx164ChLabel(FX164.ch);
+  var kpis = [
+    { l: enqTab === "new" ? "New enquiries" : "Enquiries \u00b7 existing patients", v: n.all, sub: chName + " \u00b7 " + rangeText() },
+    { l: "Booked", v: n.booked, sub: "appointment booked after the enquiry" },
+    { l: "Conversion", v: fx164Pct(n.booked, n.all), sub: n.booked + " of " + n.all + " booked" },
+    { l: "Still open", v: n.follow + n.person, sub: n.person + " need a person \u00b7 " + n.follow + " in follow-up" }
+  ];
+  kpiEl.innerHTML = kpis.map(function(k, i){
+    return '<div class="kpi" data-fx164-kpi="' + i + '"><div class="k-label">' + escHtml(k.l) + '</div><div class="k-value num">' + k.v + '</div><div class="k-sub">' + escHtml(k.sub) + '</div></div>';
+  }).join("");
+  var defs = document.getElementById("enqDefsBody"); if (defs && !defs.innerHTML) defs.innerHTML = fx164DefsHTML();
+  /* Status chips */
+  var stEl = document.getElementById("enqStatusPills");
+  if (stEl){
+    stEl.innerHTML = [{ key: "all", label: "All" }].concat(FX164_ST).map(function(d){
+      var on = FX164.st === d.key;
+      return '<button type="button" class="pill' + (on ? " active" : "") + '" data-fx164-st="' + d.key + '" aria-pressed="' + on + '">' + d.label + ' (' + (d.key === "all" ? n.all : n[d.key]) + ')</button>';
+    }).join("");
+  }
+  /* Search + list */
+  var sEl = document.getElementById("enqSearch");
+  if (sEl){
+    if (sEl.value !== FX164.q && document.activeElement !== sEl) sEl.value = FX164.q;
+    sEl.oninput = function(){ FX164.q = sEl.value; FX164.shown = FX164_PAGE; fx164RenderList(rows); };
+  }
+  fx164RenderList(rows);
+  fx164RenderShortcut();
+  fx164RenderWhy(rows, n);
+  fx164Bind();
+  if (enqSrc) renderEnqLevel2();
+  if (ML_DRAWER) renderMetaDrawer();
+}
+function fx164RenderList(rows){
+  var listEl = document.getElementById("enqList"); if (!listEl) return;
+  var q = String(FX164.q || "").trim().toLowerCase();
+  var list = rows.filter(function(e){ return (FX164.st === "all" || e.st === FX164.st) && (!q || String(e.name || "").toLowerCase().indexOf(q) >= 0); })
+    .slice().sort(function(a, b){ return (b.ms || 0) - (a.ms || 0); });
+  var shown = Math.min(list.length, FX164.shown || FX164_PAGE);
+  var autos = [];
+  var html;
+  if (!list.length){
+    html = '<div class="empty-note">' + (q ? "No enquiry matches \u201c" + escHtml(FX164.q) + "\u201d." : (rows.length ? "No enquiries with this status." : "No enquiries " + (FX164.ch === "all" ? "" : "from " + escHtml(fx164ChLabel(FX164.ch)) + " ") + "in these dates.")) + '</div>';
+  } else {
+    html = '<div class="fx164-head"><span>Name</span><span>Channel</span><span>First contact</span><span>What they asked</span><span>Status \u00b7 next step</span><span></span></div>'
+      + list.slice(0, shown).map(function(e){ var r = fx164RowHTML(e); if (r.auto) autos.push(r.auto); return r.html; }).join("");
+    html += '<div class="load-more-row"><span class="cell-sub">Showing ' + shown + ' of ' + list.length + '</span>' + (list.length > shown ? ' <button class="btn" type="button" data-fx164-more="1">Show more \u00b7 ' + Math.min(FX164_PAGE, list.length - shown) + '</button>' : '') + '</div>';
+  }
+  listEl.innerHTML = html;
+  bindPatientClicks(listEl);
+  autos.forEach(function(a){
+    if (typeof loadCommsInto !== "function" || !document.getElementById(a.hostId)) return;
+    loadCommsInto(a.hostId, a.c);
+    var r = listEl.querySelector('[data-comms-host="' + a.hostId + '"]'); if (r) r.setAttribute("aria-expanded", "true");
   });
-  renderOutcomeSelect(ocDefs, ocCounts);
-  renderNotBooked(tabbed);
-  if(enqSrc) renderEnqLevel2();
-  if(ML_DRAWER) renderMetaDrawer();
 }
-/* Level-2 scroll restore (1 Dec 2026) uses the shared
-   saveDetailScroll / restoreDetailScroll helpers now — the old
-   per-page scroll variable did the same job; one mechanism for
-   every detail close. */
-/* Table-row click on "Enquiries by source" (29 Nov 2026): the row
-   itself toggles the source filter on Level 1 (click again clears
-   it); the chevron still drills down to Level 2. Google ads and
-   Referrals have no ENQUIRIES rows to filter, so their rows stay
-   drill-down-only. */
-function enqSrcRowClick(key){
-  if (key === "googleads" || key === "referrals"){ openEnqSource(key); return; }
-  enqSourceFilter = (enqSourceFilter === key) ? "all" : key;
-  renderEnquiries();
+function fx164RenderShortcut(){
+  var el = document.getElementById("enqShortcut"); if (!el) return;
+  var h = "";
+  if (FX164.ch === "meta" && window.META_LEADS_ON) h = '<div class="fx164-short">Mona\u2019s calls and texts for each Meta lead, step by step: <button class="btn small" type="button" data-fx164-goto="mastl">Open the Meta speed-to-lead view</button></div>';
+  else if (FX164.ch === "referral") h = '<div class="fx164-short">Mark referrals Valid / Not valid: <button class="btn small" type="button" data-fx164-goto="referrals">Open the referral checks</button></div>';
+  el.innerHTML = h;
 }
+function fx164RenderWhy(rows, n){
+  var el = document.getElementById("enqWhy"); if (!el) return;
+  var notB = rows.filter(function(e){ return e.st !== "booked"; });
+  var lostBy = {};
+  rows.forEach(function(e){ if (e.st === "lost"){ var k = e.why || "Other"; lostBy[k] = (lostBy[k] || 0) + 1; } });
+  var keys = FX164_LOST_ORDER.filter(function(k){ return lostBy[k]; }).concat(Object.keys(lostBy).filter(function(k){ return FX164_LOST_ORDER.indexOf(k) < 0; }));
+  var max = 1; keys.forEach(function(k){ if (lostBy[k] > max) max = lostBy[k]; });
+  function bar(label, v, color, st){
+    var w = Math.round(v / Math.max(1, notB.length) * 100);
+    return '<div class="nb-bucket' + (st ? ' clickable' : '') + '"' + (st ? ' role="button" tabindex="0" data-fx164-st="' + st + '" title="Show only ' + escHtml(label) + '"' + (FX164.st === st ? ' style="background:var(--teal-soft)"' : '') : '') + '><span class="nb-lab">' + escHtml(label) + '</span><span class="nb-track"><i class="nb-fill" style="width:' + w + '%;background:' + color + '"></i></span><span class="nb-num num">' + v + '</span></div>';
+  }
+  var refs = (typeof REFERRALS !== "undefined" && REFERRALS) ? REFERRALS : [];
+  var toCheck = refs.filter(function(r){ return r.status === "pending"; }).length;
+  el.innerHTML = '<h3>Why not booked</h3><div class="cell-sub">' + notB.length + ' of ' + n.all + ' not booked \u00b7 ' + escHtml(FX164.ch === "all" ? "all channels" : fx164ChLabel(FX164.ch)) + '</div>'
+    + '<div class="fx164-why-sec">Still open</div>'
+    + bar("Needs a person", n.person, "var(--red-dot)", "person")
+    + bar("In follow-up", n.follow, "var(--teal)", "follow")
+    + '<div class="fx164-why-sec">Lost \u00b7 ' + n.lost + '</div>'
+    + (keys.length ? keys.map(function(k){ return bar(k, lostBy[k], "var(--teal-deep)", null); }).join("") : '<div class="cell-sub">None lost in these dates.</div>')
+    + (n.lost ? '<div style="margin-top:6px"><button class="link-btn" type="button" data-fx164-st="lost" style="padding:0;min-height:0">Show the lost enquiries \u2192</button></div>' : '')
+    + '<div class="fx164-why-links">'
+    + (window.META_LEADS_ON ? '<button class="link-btn" type="button" data-fx164-goto="mastl">Meta speed-to-lead \u2013 Mona\u2019s view \u2192</button>' : '')
+    + '<button class="link-btn" type="button" data-fx164-goto="referrals">Referral checks' + (toCheck ? ' \u00b7 ' + toCheck + ' to check' : '') + ' \u2192</button>'
+    + '</div>';
+}
+/* Task link: the same detail screens the notification bell opens (by role). */
+function fx164OpenTask(id, msgEl){
+  var sid = String(id), found = null, done = false;
+  (ADMIN_ACTIONS || []).forEach(function(a){ if (String(a.id) === sid && !a.done) found = a; });
+  (COMPLETED_TASKS || []).concat(CANCELLED_TASKS || []).forEach(function(a){ if (String(a.id) === sid) done = true; });
+  fromOverviewPage = null;
+  if (ACCESS.isOwner && found){ showPage("owner-overview"); openOwnerTaskDetail(found.id); return; }
+  if ((found || done) && canAccessPage("admin-today")){ showPage("admin-today"); openAdminTaskDetail(sid); return; }
+  var tt = (TT_TASKS || []).concat(TT_TASKS_DONE || [], TT_TASKS_CANCELLED || []).some(function(a){ return String(a.id) === sid; });
+  if (tt && canAccessPage("team-tasks")){ showPage("team-tasks"); openTeamTaskDetail(sid); return; }
+  if (msgEl) msgEl.textContent = "Task #" + sid + " is not available for your login.";
+}
+function fx164Bind(){
+  var page = document.getElementById("enqLevel1");
+  if (!page || page.fx164Bound) return;
+  page.fx164Bound = true;
+  function toggleRow(row){
+    var k = row.getAttribute("data-fx164-row");
+    if (FX164.open[k]) delete FX164.open[k]; else FX164.open[k] = 1;
+    renderEnquiries();
+  }
+  page.addEventListener("click", function(ev){
+    var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+    var b;
+    if ((b = t.closest("[data-fx164-ch]"))){ var k = b.getAttribute("data-fx164-ch"); FX164.ch = (FX164.ch === k && k !== "all") ? "all" : k; FX164.shown = FX164_PAGE; renderEnquiries(); return; }
+    if ((b = t.closest("[data-fx164-st]"))){ var s = b.getAttribute("data-fx164-st"); FX164.st = (FX164.st === s && s !== "all") ? "all" : s; FX164.shown = FX164_PAGE; renderEnquiries(); var l = document.getElementById("enqList"); if (b.closest("#enqWhy") && l && l.scrollIntoView) l.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if ((b = t.closest("[data-fx164-more]"))){ FX164.shown += FX164_PAGE; renderEnquiries(); return; }
+    if ((b = t.closest("[data-fx164-goto]"))){ openEnqSource(b.getAttribute("data-fx164-goto")); return; }
+    if ((b = t.closest("[data-fx164-task]"))){ var det = b.closest(".fx164-detail"); fx164OpenTask(b.getAttribute("data-fx164-task"), det ? det.querySelector(".fx164-msg") : null); return; }
+    if (t.closest(".fx164-detail")) return; /* conversation rows, patient link, admin action: their own handlers */
+    var row = t.closest("[data-fx164-row]");
+    if (row) toggleRow(row);
+  });
+  page.addEventListener("keydown", function(ev){
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var t = ev.target; if (!t || !t.getAttribute) return;
+    if (t.hasAttribute("data-fx164-row")){ ev.preventDefault(); toggleRow(t); return; }
+    if (t.hasAttribute("data-fx164-st") && t.tagName !== "BUTTON"){ ev.preventDefault(); t.click(); }
+  });
+}
+/* Overview "Lost leads" uses the same definition (new patients, all dates). */
+function fx164LostAllDates(){
+  return fx164Build(true).filter(function(e){ return e.isNew && e.st === "lost"; }).length;
+}
+/* ================= end 23 Dec 2026 FX-164 ================= */
 function openEnqSource(key){
   saveDetailScroll();
   enqSrc = key;
@@ -8882,7 +9240,7 @@ function fetchAll(){
 
   var lists = {};
   var TASK_COLS = "id,contact_id,task_type,title,status,priority,created_at,due_at,completed_at,metadata,reason,department,interaction_id,correlation_id"; /* 23 Dec 2026 FX-159: + interaction_id, correlation_id (task -> its conversation) */
-  var APPT_COLS = "id,contact_id,practitioner_id,appointment_type_id,practicehub_appointment_id,status,starts_at,ends_at,source_channel,cancel_reason,cancel_date,cancel_reason_category,cancellation_class,deposit_status,charge_outcome,practicehub_patient_id,fx163_ch:metadata->>fx163_booking_channel,fx163_int:metadata->>fx163_interaction_id"; /* 23 Dec 2026 FX-163: + the optional booking-platform stamp (FX163_2; null when not installed) */
+  var APPT_COLS = "id,contact_id,practitioner_id,appointment_type_id,practicehub_appointment_id,status,starts_at,ends_at,source_channel,cancel_reason,cancel_date,cancel_reason_category,cancellation_class,deposit_status,charge_outcome,practicehub_patient_id,fx163_ch:metadata->>fx163_booking_channel,fx163_int:metadata->>fx163_interaction_id,created_at"; /* 23 Dec 2026 FX-164: + created_at (Enquiries: booked after the enquiry / existing patient). 23 Dec 2026 FX-163: + the optional booking-platform stamp (FX163_2; null when not installed) */
   /* Per-page data gating — a list is only fetched when at least one
      page that uses it is allowed for the signed-in user. A hidden
      page's data is never requested at all. The gate is canAccessPage,
@@ -8980,8 +9338,8 @@ function fetchAll(){
   }
   var listJobs = [
     gated(["patients","overview","owner-overview","enquiries","dnc","admin-today"], function(){ return listAll("contacts","id,first_name,last_name,email,phone_e164,dnc,human_takeover,ghl_contact_id,practicehub_patient_id,created_at,red_flag:metadata->red_flag_state","created_at",false).then(function(d){ lists.contacts = d; }); }, function(d){ lists.contacts = d; }),
-    gated(["admin-today","overview","owner-overview","team-tasks","complaints"], function(){ return listAll("tasks",TASK_COLS,"created_at",false).then(function(d){ lists.tasks = d; }); }, function(d){ lists.tasks = d; }),
-    gated(["appointments","overview","owner-overview","admin-today","unprocessed","patients","cancellations","performance","progress"], function(){ return listAll("appointments",APPT_COLS,"starts_at",false).then(function(d){ lists.appts = d; }); }, function(d){ lists.appts = d; }),
+    gated(["admin-today","overview","owner-overview","team-tasks","complaints","enquiries"], function(){ return listAll("tasks",TASK_COLS,"created_at",false).then(function(d){ lists.tasks = d; }); }, function(d){ lists.tasks = d; }),
+    gated(["appointments","overview","owner-overview","admin-today","unprocessed","patients","cancellations","performance","progress","enquiries"], function(){ return listAll("appointments",APPT_COLS,"starts_at",false).then(function(d){ lists.appts = d; }); }, function(d){ lists.appts = d; }),
     /* 23 Dec 2026: PracticeHub names for appointments with no linked contact (table ph_patient_names, filled by the n8n names job;
        read access for signed-in staff: managers all, a physio only their own patients). A failed read just keeps "No contact linked". No order column: the table has no "id" for listAll's tie-break. */
     /* 23 Dec 2026 APPT-BOXES: reschedule log for the Appointments "Rescheduled" box. Table created by
@@ -8989,7 +9347,7 @@ function fetchAll(){
     gated(["appointments"], function(){ return listAll("appointment_reschedules","id,appointment_id,practicehub_appointment_id,from_start,to_start,recorded_at","recorded_at",true).then(function(d){ lists.apptResched = d; }).catch(function(){ lists.apptResched = null; }); }, function(d){ lists.apptResched = null; }),
     /* 23 Dec 2026 FX-163: booking platform per appointment (view public.vw_appointment_source, packs/FX163-booking-platform).
        Missing view / refused read -> null -> the platform comes from source_channel (+ the optional stamp); chat bookings then read "Chat (platform unknown)". */
-    gated(["appointments","my-appointments"], function(){ return fetchViewRows("vw_appointment_source","appointment_id,booking_platform_key,booking_platform,interaction_id,interaction_channel","appointment_id").then(function(d){ lists.apptSource = d; }).catch(function(){ lists.apptSource = null; }); }, function(d){ lists.apptSource = null; }),
+    gated(["appointments","my-appointments","enquiries"], function(){ return fetchViewRows("vw_appointment_source","appointment_id,booking_platform_key,booking_platform,interaction_id,interaction_channel","appointment_id").then(function(d){ lists.apptSource = d; }).catch(function(){ lists.apptSource = null; }); }, function(d){ lists.apptSource = null; }),
     gated(["appointments","unprocessed"], function(){ return listAll("ph_patient_names","practicehub_patient_id,full_name",null,true).then(function(d){ lists.phNames = d; }).catch(function(){ lists.phNames = []; }); }, function(d){ lists.phNames = d; }),
     gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id,correlation_id,fx160:metadata->>fx160_source","created_at",false) /* 23 Dec 2026 FX-159: + correlation_id; + Team Tasks / Complaints (their task detail shows the task's conversation). 23 Dec 2026 FX-163: + fx160 (saved by WF-FX160-001 -> its channel is the conversation's platform) */.then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
     /* Meta speed-to-lead leads (3 Dec 2026) — one row per lead from the
@@ -10233,6 +10591,9 @@ function applyLiveData(data){
       lastContactLabel: l.last_contact_at ? ukWhen(l.last_contact_at) : "", lead: l });
   });
   window.META_LEADS_ON = !!metaLeads;
+  /* 23 Dec 2026 FX-164: the raw rows the Enquiries & Leads page builds its one enquiry list from (see the FX-164 block, script 2). */
+  FX164_RAW = { interactions: lists.interactions || [], metaLeads: metaLeads, referrals: lists.referrals || [], appts: lists.appts || [],
+    apptSource: Array.isArray(lists.apptSource) ? lists.apptSource : [], tasks: lists.tasks || [], contacts: lists.contacts || [] };
 
   /* Tasks -> admin actions, complaints/refunds, completed, cancelled.
      Completed = status "completed" ONLY; cancelled tasks go to their
@@ -10973,7 +11334,7 @@ function updateLiveTotals(counts, lists){
   setText("ooNewPatients", fmtNum(newThisMonth));
   var lp2 = dparts(TODAY_ISO);
   setText("ooNewPatientsSub", "New contacts \u00b7 " + (lp2 ? lp2.mon + " " + lp2.year : ""));
-  var lost = ENQUIRIES.filter(function(e){ return !e.booked; }).length;
+  var lost = (typeof fx164LostAllDates === "function") ? fx164LostAllDates() : ENQUIRIES.filter(function(e){ return !e.booked; }).length; /* 23 Dec 2026 FX-164: the Enquiries page "Lost" (new patients, all dates) */
   setText("ovLost", fmtNum(lost));
   setText("unprocTotal", fmtNum(counts.apptsPending) + " pending in total");
   var overdue = ADMIN_ACTIONS.filter(function(a){ return !a.done && taskOverdue(a); }).length;
@@ -12370,10 +12731,19 @@ window.applyLiveData = applyLiveData;
     return Object.keys(by).map(function(k){ var p = by[k]; var t = p.done_on_time + p.done_late; p.on_time_rate = t ? Math.round(p.done_on_time / t * 100) + "%" : "—"; return p; })
       .sort(function(a, b){ return b.overdue - a.overdue || b.given - a.given; });
   }
+  /* 23 Dec 2026 FX-164: readable channel name for the AI usage table. */
+  function fx164UsageLabel(r){
+    var ch = String(r.channel || "").toLowerCase(), pr = String(r.provider || "").toLowerCase(), dir = String(r.direction || "").toLowerCase();
+    if (pr === "retell") return (ch !== "voice" || /^chat_/.test(String(r.provider_interaction_id || ""))) ? "Phone agent chats (Retell)" : (dir === "outbound" ? "Phone \u2013 outgoing calls (Retell)" : "Phone \u2013 AI line (Retell)");
+    if (pr === "vapi") return ({ web: "Website chat (Vapi)", instagram: "Instagram (Vapi)", sms: "SMS (Vapi)", whatsapp: "WhatsApp (Vapi)" })[ch] || "Chat (Vapi)";
+    if (pr === "ghl") return dir === "inbound" ? "Texts received (GHL)" : "Texts sent (GHL)";
+    if (pr === "assistant") return "Call requests (automation)";
+    return (ch || "other") + (pr ? " (" + pr + ")" : "");
+  }
   function byChannel(rows){
     var by = {};
     rows.forEach(function(r){
-      var k = (r.channel || "other") + " / " + (r.provider || "");
+      var k = fx164UsageLabel(r); /* 23 Dec 2026 FX-164: was "voice / retell", "web / vapi" */
       var p = by[k] || (by[k] = { channel:k, conversations:0, booked:0, handed_to_staff:0, failed:0, total_seconds:0, cost_minor_units:0 });
       p.conversations++;
       var o = String((r.ai_outcome_tag || "") + " " + (r.outcome || "")).toLowerCase();
@@ -12409,14 +12779,16 @@ window.applyLiveData = applyLiveData;
       { id:"mxRefCounts", title:"Referrals by status", view:"dashboard_referral_counts", cols:["status","number_of_referrals"], mgr:true }
     ],
     "enquiries": [
-      { id:"mxChannels", title:"Conversations by channel", sub:"last 500 conversations", view:"dashboard_interaction_feed", select:"channel,provider,status,outcome,ai_outcome_tag,duration_seconds,cost_minor_units", order:"started_at", limit:500, transform:byChannel, cols:["channel","conversations","booked","handed_to_staff","failed","total_seconds","cost_minor_units"], mgr:true },
-      { id:"mxJourney", title:"Patient journey counts", sub:"all time, last 30 days, previous 30 days", cols:["label","category","all_time_count","current_30d_count","previous_30d_count","last_event_at"], limit:100, mgr:true, compute: computeJourney }
+      /* 23 Dec 2026 FX-164: readable channel names + column labels; the page shows it collapsed under "AI usage & costs" (costs stay visible, owner decision D-03).
+         "Patient journey counts" moved to Progress (same panel, unchanged). */
+      { id:"mxChannels", title:"AI conversations by channel", sub:"last 500 conversations · cost in USD as billed", view:"dashboard_interaction_feed", select:"channel,provider,direction,provider_interaction_id,status,outcome,ai_outcome_tag,duration_seconds,cost_minor_units", order:"started_at", limit:500, transform:byChannel, cols:["channel","conversations","booked","handed_to_staff","failed","total_seconds","cost_minor_units"], labels:{ channel:"Channel", conversations:"Conversations", booked:"Booked", handed_to_staff:"Passed to staff", failed:"Failed", total_seconds:"Talk time", cost_minor_units:"Cost" }, mgr:true }
     ],
     "cancellations": [
       { id:"mxRecovery", title:"Recovery follow-ups by type", view:"vw_recovery_by_category", cols:["display_name","total_patients","still_active","completed","suppressed","cancelled","replied_with_reason"], mgr:true },
       { id:"mxTouch", title:"Follow-up progress per patient", view:"vw_patient_touchpoints", cols:["first_name","last_name","sequence_name","status","current_stage","touchpoints_sent","touchpoints","reply_reason","updated_at"], order:"updated_at", limit:100 }
     ],
     "progress": [
+      { id:"mxJourney", title:"Patient journey counts", sub:"all time, last 30 days, previous 30 days", cols:["label","category","all_time_count","current_30d_count","previous_30d_count","last_event_at"], limit:100, mgr:true, compute: computeJourney }, /* 23 Dec 2026 FX-164: moved here from Enquiries & Leads */
       { id:"mxPkgHealth", title:"Package data check", view:"vw_package_pipeline_health", kind:"kpi", cols:["last_inventory","inventory_stale","uncaptured_sales","blank_sellers","any_problem"], mgr:true },
       { id:"mxPackages", title:"Packages and visits left", view:"dashboard_packages", cols:["patient_name","package_name","price","visits","visits_left","balance","start_date","stop_date","derived_physio_name"], limit:400, mgr:true },
       { id:"mxCoverage", title:"Package or pay-as-you-go", view:"dashboard_patient_coverage", cols:["patient_name","coverage_status","active_package_count","total_visits_left","total_balance_owed"], limit:400, mgr:true },
