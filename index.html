@@ -1191,7 +1191,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">Rebook rate</div><div class="k-value num" id="ooRebookRate">—</div><div class="k-sub" id="ooRebookRateSub">—</div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">Cancel no rebook</div><div class="k-value num" id="ooCancelNoRebook">—</div><div class="k-sub" id="ooCancelNoRebookSub">—</div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">DNAs</div><div class="k-value num" id="ooDna">—</div><div class="k-sub" id="ooDnaSub">All time</div></button>
-          <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Average spend per appointment</div><div class="k-value nodata">No data yet</div><div class="k-sub">No payment data yet</div></button>
+          <!-- 23 Dec 2026: "Average spend per appointment" removed (owner) - no payment data source -->
           <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Late cancellation fees</div><div class="k-value nodata" id="ooLateFees">No data yet</div><div class="k-sub">No payment data yet</div></button>
           <button class="kpi kpi-link" data-goto="enquiries"><div class="k-label">Lost leads</div><div class="k-value num" id="ooLost">—</div><div class="k-sub">Enquiries not booked</div></button>
           <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Payment issues</div><div class="k-value nodata" id="ooPayIssues">No data yet</div><div class="k-sub">No payment data yet</div></button>
@@ -1262,7 +1262,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       <!-- ======== PATIENTS ======== -->
       <section class="page" id="page-patients">
         <div class="page-head">
-          <div><h2>Patients</h2></div>
+          <div><h2>Patients</h2><p><a href="#mxAttend" onclick="var t=document.getElementById('mxAttend'); if(t){t.scrollIntoView({behavior:'smooth'}); return false;}">Attendance for all patients ↓</a></p></div><!-- 23 Dec 2026 CL-147: link to the attendance table at the bottom of the page -->
           <button class="btn ovBackBtn" id="ovBackPatientsBtn" data-back-page="patients" type="button" hidden>← Back to Overview</button>
         </div>
         <div class="toolbar">
@@ -10077,6 +10077,13 @@ function rebuildTaskPanels(lists){
 
 function latestMonthRow(monthly){
   if (!monthly || !monthly.length) return null;
+  /* 23 Dec 2026: the monthly rows run into future months (bookings already in the diary), so the
+     last row was e.g. Feb 2027 with 0 attended. Use the latest month that has started. */
+  var nowYm = new Date().toISOString().slice(0, 7);
+  for (var i = monthly.length - 1; i >= 0; i--) {
+    var ym = String((monthly[i] && monthly[i].report_month) || "").slice(0, 7);
+    if (ym && ym <= nowYm) return monthly[i];
+  }
   return monthly[monthly.length - 1];
 }
 function updateLiveTotals(counts, lists){
