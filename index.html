@@ -776,6 +776,9 @@ body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
 #apptList .fx172-cx{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.35;overflow-wrap:anywhere}
 #apptList .fx172-cx b{color:var(--ink-2);font-weight:700}
 @media (max-width:900px){#apptList .list-row.fx172-grid{gap:4px}}
+/* 23 Dec 2026 FX-173: PracticeHub appointment note (owner/admins + the treating physio only) */
+.fx173-note{font-size:12.5px;font-weight:400;color:var(--muted);margin-top:4px;line-height:1.35;overflow-wrap:anywhere}
+.fx173-note-full{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;text-align:left}
 .enq-src.enq-sub .cell-main{font-weight:600;font-size:13.5px;padding-left:18px;color:var(--ink-2)}
 .kpi .k-value.nodata{font-size:24px;margin-top:12px;color:var(--muted);white-space:nowrap}
 .needs-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--red-bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:22px}
@@ -2974,6 +2977,7 @@ function openMyApptDetail(apptId){
   rows += kvRow("Practitioner", escHtml(a.practitioner));
   rows += kvRow("Type", escHtml(a.typeName));
   rows += kvRow("Booked via", bookPlatDetailHTML(a)); /* 23 Dec 2026 FX-163: was "Source" (the raw source_channel code) */
+  rows += apptNoteDetailRows(a); /* 23 Dec 2026 FX-173: full PracticeHub note + cancel note (owner/admins + treating physio only) */
   if (a.ref) rows += kvRow("Reference", escHtml(a.ref));
   if (a.status === "cancelled"){
     rows += kvRow("Cancellation reason", escHtml(a.cancelReason || "—"));
@@ -3072,6 +3076,7 @@ function openApptDetail(apptId){
   var fxVisit = apptVisitLabel(a);
   rows += kvRow("Visit", fxVisit ? escHtml(fxVisit) + '<div class="cell-sub" style="margin-top:2px">' + escHtml(apptVisitRule()) + '</div>' : "No patient linked \u2014 earlier visits can\u2019t be counted");
   rows += kvRow("Booked via", bookPlatDetailHTML(a)); /* 23 Dec 2026 FX-163: was "Source" (the raw source_channel code) */
+  rows += apptNoteDetailRows(a); /* 23 Dec 2026 FX-173: full PracticeHub note + cancel note (owner/admins + treating physio only; others: no row) */
   var fxRs = apptReschedOf(a); if (fxRs && fxRs.length) rows += kvRow("Rescheduled", "Moved from " + escHtml(apptUkWhen(fxRs[fxRs.length-1].from_start)));
   var fxRb = APPT_REBOOK[String(a.id)]; if (fxRb) rows += kvRow("Rebooked", "After a " + (fxRb.status === "missed" ? "no-show" : "cancellation") + " \u00b7 " + escHtml(apptUkWhen(fxRb.startsAt)));
   if (a.ref) rows += kvRow("Reference", escHtml(a.ref));
@@ -3647,6 +3652,46 @@ function apptStartsHTML(a){
   return escHtml(a.label) + (sub.length ? '<br><span class="fx172-quiet">' + sub.join(" \u00b7 ") + '</span>' : "");
 }
 /* ===== end 23 Dec 2026 FX-172 helpers ===== */
+/* ===== 23 Dec 2026 FX-173: PracticeHub appointment notes =====
+   The booking note ("note" - AI bookings write "Patient note: ... / Call summary: ...") and the cancel note, copied from
+   PracticeHub by the appointment poll into a locked table. Read ONLY through fn_appointment_notes(ids): the server returns
+   notes only to the owner, admins and the appointment's treating physio; everyone else gets no rows, so nothing is shown
+   (no placeholder). Notes can hold clinical details: always escaped, never put in a title / tooltip. */
+var APPT_NOTES = {}, apptNotesSeq = 0, apptNotesUser = null;
+function apptNotesOf(a){ return (a && APPT_NOTES[String(a.id)]) || null; }
+function apptNoteShort(s){ s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > 80 ? s.slice(0, 79).replace(/\s+$/, "") + "\u2026" : s; }
+function apptNoteListHTML(a){ var n = apptNotesOf(a); return (n && n.note) ? '<div class="fx173-note">Note: ' + escHtml(apptNoteShort(n.note)) + '</div>' : ""; }
+function apptNoteDetailRows(a){
+  var n = apptNotesOf(a), r = ""; if (!n) return "";
+  if (n.note) r += kvRow("PracticeHub note", '<div class="fx173-note-full">' + escHtml(n.note) + '</div>');
+  if (n.cancel) r += kvRow("PracticeHub cancel note", '<div class="fx173-note-full">' + escHtml(n.cancel) + '</div>');
+  return r;
+}
+function apptNotesRefresh(){
+  try { if (typeof renderAppts === "function") renderAppts(true); } catch(e){}
+  try { if (typeof renderMyAppts === "function") renderMyAppts(); } catch(e){}
+}
+function loadApptNotes(client){
+  client = client || window.__fmSb;
+  var seq = ++apptNotesSeq, uid = (typeof ACCESS !== "undefined" && ACCESS) ? ACCESS.userId : null;
+  if (uid !== apptNotesUser){ APPT_NOTES = {}; apptNotesUser = uid; } /* another login: never show the previous user's notes */
+  var seen = {}, ids = [];
+  (APPOINTMENTS || []).concat(MY_APPTS || []).forEach(function(a){ var n = Number(a && a.id); if (n > 0 && Math.floor(n) === n && !seen[n]){ seen[n] = true; ids.push(n); } });
+  if (!client || typeof client.rpc !== "function" || !ids.length){ APPT_NOTES = {}; return Promise.resolve(0); }
+  var chunks = []; for (var i = 0; i < ids.length; i += 1000) chunks.push(ids.slice(i, i + 1000));
+  return Promise.all(chunks.map(function(c){ return client.rpc("fn_appointment_notes", { ids: c }).then(function(r){ if (r.error) throw r.error; return Array.isArray(r.data) ? r.data : []; }); }))
+    .then(function(parts){
+      if (seq !== apptNotesSeq) return 0;
+      var m = {};
+      parts.forEach(function(rows){ rows.forEach(function(r){
+        var note = r && r.ph_note ? String(r.ph_note).trim() : "", cx = r && r.ph_cancel_note ? String(r.ph_cancel_note).trim() : "";
+        if (r && r.appointment_id != null && (note || cx)) m[String(r.appointment_id)] = { note: note, cancel: cx };
+      }); });
+      APPT_NOTES = m; apptNotesRefresh(); return Object.keys(m).length;
+    })
+    .catch(function(){ if (seq === apptNotesSeq){ APPT_NOTES = {}; apptNotesRefresh(); } return 0; });
+}
+/* ===== end 23 Dec 2026 FX-173 ===== */
 /* 23 Dec 2026: PracticeHub patient name for an appointment row with no linked contact (null when unknown). */
 var PH_NAMES = {};
 function phNameOf(r){ return (r && r.practicehub_patient_id != null && PH_NAMES[String(r.practicehub_patient_id)]) || null; }
@@ -3990,7 +4035,7 @@ function renderAppts(more){
     /* 23 Dec 2026 FX-172: Patient | Starts (date · time, duration) | Type | Physio | Visit (+ Booked via, deposit) | Status (+ cancel reason). FX-163 Booked via tag moved to Visit. */
     html += '<div class="list-row fx172-grid'+attrs+'>'
       + '<div class="cell-main">'+nm+'</div><div class="cell-sub">'+apptStartsHTML(a)+(extra ? '<div class="fx172-tags">'+extra+'</div>' : '')+'</div>'
-      + '<div class="appt-type-cell"><span class="appt-type-tag">'+escHtml(apptTypeLabelOf(a))+'</span></div>' /* 23 Dec 2026 FX-171 type name, own column since FX-172 */
+      + '<div class="appt-type-cell"><span class="appt-type-tag">'+escHtml(apptTypeLabelOf(a))+'</span>'+apptNoteListHTML(a)+'</div>' /* 23 Dec 2026 FX-171 type name, own column since FX-172. 23 Dec 2026 FX-173: + short PracticeHub note (only when fn_appointment_notes returned it) */
       + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div>'+apptVisitCellHTML(a)+'</div><div>'+(statusTag[a.status] || '<span class="tag grey">'+escHtml(humanize(a.status))+'</span>')+apptCancelInfoHTML(a)+'</div></div>';
   });
   wrap.innerHTML = html;
@@ -10039,7 +10084,7 @@ function renderMyAppts(){
   rows.innerHTML = '<div class="list-head" style="grid-template-columns:1.4fr 1.1fr 1.2fr .7fr"><span>Patient</span><span>When</span><span>Reason</span><span style="text-align:right">Status</span></div>'
     + list.slice(0, myApptShowN).map(function(a){
     var tag = a.status === "processed" ? "green" : (a.status === "cancelled" ? "red" : (a.status === "missed" ? "amber" : "blue"));
-    return '<div class="list-row clickable" data-my-appt="' + a.id + '" role="button" tabindex="0" title="Open appointment detail" style="grid-template-columns:1.4fr 1.1fr 1.2fr .7fr"><div class="cell-main">' + escHtml(a.patient) + '</div><div class="cell-sub">' + escHtml(a.label) + '</div><div class="cell-sub">' + apptReasonCell(a.status, a.cancelReason) + '</div><div style="text-align:right"><span class="tag ' + tag + '">' + escHtml(humanize(a.status)) + '</span></div></div>';
+    return '<div class="list-row clickable" data-my-appt="' + a.id + '" role="button" tabindex="0" title="Open appointment detail" style="grid-template-columns:1.4fr 1.1fr 1.2fr .7fr"><div class="cell-main">' + escHtml(a.patient) + '</div><div class="cell-sub">' + escHtml(a.label) + apptNoteListHTML(a) + '</div><div class="cell-sub">' + apptReasonCell(a.status, a.cancelReason) + '</div><div style="text-align:right"><span class="tag ' + tag + '">' + escHtml(humanize(a.status)) + '</span></div></div>';
   }).join("") + (list.length > myApptShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + apptShown + ' of ' + list.length + '</span> <button class="btn" id="myApptMore">Load more · ' + (list.length - myApptShowN) + ' more</button></div>' : "");
   rows.querySelectorAll("[data-my-appt]").forEach(function(el){
     el.addEventListener("click", function(){ openMyApptDetail(el.getAttribute("data-my-appt")); });
@@ -12077,6 +12122,7 @@ function fetchLive(first){
     applyLiveData(data);
     try { applyDateFilter(); } catch(e){}
     applying = false;
+    try { if (typeof loadApptNotes === "function") loadApptNotes(sb); } catch(e){} /* 23 Dec 2026 FX-173: PracticeHub notes, after the lists exist (server decides who gets them) */
     var firstLoad = !liveLoaded;
     liveLoaded = true;
     if (bootTimer){ clearTimeout(bootTimer); bootTimer = null; }
