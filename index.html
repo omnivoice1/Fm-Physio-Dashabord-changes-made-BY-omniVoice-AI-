@@ -16282,10 +16282,100 @@ html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-ra
   #perfList .list-row > div:first-child{grid-column:1 / -1}
   #perfList .list-row > div[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:1px}
 }
+/* 24 Dec 2026 FX-188 - phones: lists whose header row is hidden showed bare numbers ("4 / 0 / 6 / 2 / 0 / 0" under a
+   name). Each number now carries its column name (same wording as the header) and they sit in a small grid. */
+@media (max-width:860px){
+  #patientList > .list-row,#progMonthTable > .list-row,#progPhysioRows > .list-row{gap:8px 12px}
+  #patientList > .list-row{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  #progMonthTable > .list-row{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  #progPhysioRows > .list-row{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
+  #patientList > .list-row > :first-child,#progMonthTable > .list-row > :first-child,#progPhysioRows > .list-row > :first-child{grid-column:1 / -1}
+  #patientList > .list-row > :nth-child(n+2),#progMonthTable > .list-row > :nth-child(n+2),#progPhysioRows > .list-row > :nth-child(n+2){text-align:left !important}
+  #patientList > .list-row > :nth-child(n+2)::before,#progMonthTable > .list-row > :nth-child(n+2)::before,#progPhysioRows > .list-row > :nth-child(n+2)::before{display:block;font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:1px;white-space:nowrap}
+  #patientList > .list-row > :nth-child(2)::before{content:"Appointments"}
+  #patientList > .list-row > :nth-child(3)::before{content:"Calls / chats"}
+  #patientList > .list-row > :nth-child(4)::before{content:"Open tasks"}
+  #patientList > .list-row > :nth-child(5)::before{content:"Last activity"}
+  #patientList > .list-row > :nth-child(6)::before{content:"Package / PAYG"}
+  #patientList > .list-row > :nth-child(7)::before{content:"Cancellations"}
+  #patientList > .list-row > :nth-child(8)::before{content:"No-shows"}
+  #patientList > .list-row > :nth-child(9)::before{content:"Reschedules"}
+  #progMonthTable > .list-row > :nth-child(2)::before{content:"Booked"}
+  #progMonthTable > .list-row > :nth-child(3)::before{content:"Attended"}
+  #progMonthTable > .list-row > :nth-child(4)::before{content:"Cancelled"}
+  #progMonthTable > .list-row > :nth-child(5)::before{content:"No-shows"}
+  #progMonthTable > .list-row > :nth-child(6)::before{content:"Rebooked"}
+  #progPhysioRows > .list-row > :nth-child(2)::before{content:"Attended"}
+  #progPhysioRows > .list-row > :nth-child(3)::before{content:"Cancelled"}
+  #progPhysioRows > .list-row > :nth-child(4)::before{content:"No-shows"}
+  #progPhysioRows > .list-row > :nth-child(5)::before{content:"Patients"}
+  /* three short columns fit a phone: keep the header and the columns */
+  #progRevenueBody > .list-head,#pkgPanel .list-head{display:grid}
+  #progRevenueBody > .list-row,#pkgPanel .list-row{grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr) minmax(0,.9fr) !important}
+  #ooPendingList > .list-row{grid-template-columns:minmax(0,1fr) auto auto !important;gap:12px}
+}
+/* 24 Dec 2026 FX-188 - phones: two boxes per row - a label on two lines pushed its number below the number of the box
+   next to it. Every box label gets room for two lines, so the numbers in a row line up. */
+@media (max-width:560px){.kpi .k-label{line-height:1.35;min-height:2.7em}}
+/* 24 Dec 2026 FX-188 - phones: the top bar was 20 px wider than the screen (the bell was cut off and every page could be
+   dragged sideways). */
+@media (max-width:560px){
+  .topbar{gap:8px;padding:10px 12px}
+  .topbar .theme-btn{padding:7px 11px}
+}
+/* 24 Dec 2026 FX-188 - phones: the sticky date bar took ~230 px (three rows of pills + the note) on every page. The date
+   pills now sit in one row that scrolls sideways inside the bar, "Date range" stays next to them. */
+@media (max-width:560px){
+  .datebar{padding:8px 12px;gap:6px 8px;flex-wrap:wrap}
+  .datebar .db-label{display:none}
+  #datePills{flex:1 1 0 !important;min-width:0;flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:6px !important;padding:1px 0}
+  #datePills::-webkit-scrollbar{display:none}
+  #datePills .pill,.datebar #rangeBtn{flex:none;padding:6px 12px;font-size:13px;white-space:nowrap}
+  .datebar .db-range{font-size:12px}
+  .fx180-datenote{font-size:12px;flex:1 1 100%;order:5}
+  .datebar .db-range{order:6}
+}
+/* 24 Dec 2026 FX-188 - phones: filter rows - dropdowns share the width two per line, search boxes take a full line (they
+   used to float right one by one with gaps, and "All appointment types" ran past the card edge). */
+@media (max-width:560px){
+  .toolbar .spacer{display:none}
+  .toolbar > select,.toolbar > .select:not(input){flex:1 1 calc(50% - 5px);min-width:0;max-width:100%}
+  .toolbar > input[type="search"],.toolbar > input.select{flex:1 1 100%;min-width:0 !important;max-width:none !important;width:100%}
+}
+/* 24 Dec 2026 FX-188 - phones: Overview "Appointments - last 3 months" numbers ran 48 px past the card. */
+@media (max-width:560px){
+  .ov-trend-row{grid-template-columns:72px minmax(0,1fr) auto;gap:8px}
+  .ov-trend-row > *{min-width:0}
+  .ov-trend-row .tag{white-space:normal}
+  .ov-trend-nums{font-size:12px}
+}
+/* 24 Dec 2026 FX-188 - phones: Overview AI agents card - the agent name column was squeezed to nothing. */
+@media (max-width:560px){
+  .row-item.ai-row,.ai-cols-head{grid-template-columns:minmax(0,1fr) 40px 44px 50px 58px;column-gap:6px}
+  .ai-num{font-size:13.5px}
+}
+/* 24 Dec 2026 FX-188 - phones: Appointments "By appointment type" header - APPOINTMENTS ran into PATIENTS. */
+@media (max-width:560px){
+  #apptTypeCard .appt-type-row{grid-template-columns:minmax(0,1fr) 92px 62px}
+  #apptTypeCard .appt-type-hd .tc{font-size:11px;letter-spacing:0}
+  #apptSrcBoxes .kpi .k-label{font-size:11px}
+}
 /* 24 Dec 2026 FX-188 - Users & Access list: a long name ran over the e-mail column. It now stops at its column with
    "..." (the row's hover text "Open <name>" and the side panel show the full name). */
 .fx179-uname > span:last-child{min-width:0;overflow:hidden}
 .fx179-uname b,.fx179-uname small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 24 Dec 2026 FX-188 - touch screens: small controls get a finger-sized target (>= 36 px). Name links inside list rows
+   keep their look; an invisible area above / below the text takes the tap. */
+@media (pointer:coarse){
+  .list-row .link-btn.cell-main,.dx-row .link-btn.cell-main,button.link-btn[data-patient-link],button.link-btn[data-physio],button.link-btn[data-fx164-goto]{position:relative}
+  .list-row .link-btn.cell-main::after,.dx-row .link-btn.cell-main::after,button.link-btn[data-patient-link]::after,button.link-btn[data-physio]::after,button.link-btn[data-fx164-goto]::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
+  .fx184-ctl .ref-btn,.fx184-fee .ref-btn,.ref-btn{min-height:36px}
+  .fx184-ctl .fx184-amt{min-height:36px}
+  .fx184-undo{min-height:36px}
+  .dx-hist > summary,.ml-hist > summary,.fx164-defs > summary{padding-top:8px;padding-bottom:8px}
+  #apptTypeCard button.appt-type-row{min-height:40px}
+  .nb-bucket.clickable{min-height:40px}
+}
 </style>
 </body>
 </html>
