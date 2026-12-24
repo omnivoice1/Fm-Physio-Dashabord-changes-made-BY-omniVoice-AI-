@@ -2280,7 +2280,7 @@ var ALL_PAGE_KEYS = PAGE_DEFS.map(function(p){ return p.key; });
    Overview is not grantable either (2 Dec 2026) — every user gets
    their own role-scoped Overview automatically, so it is not a tick
    anywhere and never counts in the "Can see N of M pages" totals. */
-var GRANTABLE_PAGE_KEYS = ALL_PAGE_KEYS.filter(function(k){ return k !== "ai" && k !== "team-tasks" && k !== "overview"; });
+var GRANTABLE_PAGE_KEYS = ALL_PAGE_KEYS.filter(function(k){ return k !== "ai" && k !== "team-tasks" && k !== "overview" && k !== "performance"; }); /* 24 Dec 2026 merge: Physio performance is Stuart's login only (PHYSIO-PERF) - not a tick */
 /* Session access state — filled after login from admin_users +
    user_page_access by the live-data script. Until loaded, nothing is
    gated (the login gate covers the screen anyway). */
@@ -12602,7 +12602,7 @@ function userAllowedPages(u){
   return out;
 }
 function pageChecksHTML(namePrefix, allowedSet, disabled, excludeKeys, disabledKeys){
-  return PAGE_DEFS.filter(function(p){ return !excludeKeys || excludeKeys.indexOf(p.key) === -1; }).map(function(p){
+  return PAGE_DEFS.filter(function(p){ return p.key !== "performance" && (!excludeKeys || excludeKeys.indexOf(p.key) === -1); }).map(function(p){ /* 24 Dec 2026 merge: no "Physio Performance" tick (Stuart's login only) */
     var checked = allowedSet && allowedSet.has(p.key) ? " checked" : "";
     var dis = (disabled || (disabledKeys && disabledKeys.indexOf(p.key) !== -1)) ? " disabled" : "";
     return '<label class="page-check"><input type="checkbox" name="' + namePrefix + '" value="' + p.key + '"' + checked + dis + ' />' + esc(p.label) + '</label>';
@@ -12992,7 +12992,7 @@ function renderUsersList(users){
     var addedLine = addedISO ? '<div class="uc-added">Added on ' + esc(fmtISO(addedISO)) + '</div>' : "";
     var physioName = fx179PhysioName(u.practitioner_id);
     var grantableN = GRANTABLE_PAGE_KEYS.length - 2 - (isAdmin ? 0 : 1);
-    var pagesTxt = isOwner ? "All pages" : (allowed.size + " of " + grantableN + " pages");
+    var pagesTxt = isOwner ? "All pages" : ((allowed.size - (allowed.has("performance") ? 1 : 0)) + " of " + grantableN + " pages"); /* 24 Dec 2026 merge: a stale performance tick is not counted */
     fx179Rows.push('<button type="button" class="fx179-urow' + (isActive ? '' : ' inactive') + '" data-user-open="' + idx + '" aria-haspopup="dialog" title="Open ' + name + '">'
       + '<span class="fx179-uname"><span class="fx179-av" aria-hidden="true">' + esc(fx179Initials(u.display_name || u.name || u.email || "?")) + '</span><span><b>' + name + '</b>' + (addedISO ? '<small>Added ' + esc(fmtISO(addedISO)) + '</small>' : '') + '</span></span>'
       + '<span class="fx179-uemail" data-label="E-mail">' + esc(fx179MaskEmail(u.email)) + '</span>'
@@ -13977,6 +13977,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       if (!c || c.hidden || c.value == null){ if (box) box.style.display = "none"; return; }
       if (box){ box.style.display = ""; box.title = c.sub + " \u00b7 " + c.note; }
       setBox("ooConv", c.value + "%", c.sub);
+      try { if (window.AUDITA && typeof window.AUDITA.renderOwnerFold === "function") window.AUDITA.renderOwnerFold(); } catch(_) {} /* 24 Dec 2026 merge: the box lives in the Overview owner fold */
     }, function(){ if (box) box.style.display = "none"; });
   }
   window.ppLoadConversion = loadConversion; /* 24 Dec 2026 PHYSIO-PERF: tests / a later refresh can draw the box again */
@@ -17403,6 +17404,7 @@ body.t3-on #dateBar{display:none}
         lockSet("ovNewSub", "First visits \u00b7 " + label + ncl); lockSet("ooNewPatientsSub", "First visits \u00b7 " + label + ncl);
         [$("ovNewPatients"), $("ooNewPatients")].forEach(function(el){ if (el) el.title = "First real visit in PracticeHub this month (phone calls and test patients left out) \u2013 the Progress definition"; });
       }
+      try { if (window.AUDITA && typeof window.AUDITA.renderOverviewKpis === "function") window.AUDITA.renderOverviewKpis(); } catch(_) {} /* 24 Dec 2026 merge: the month values show in the AUDIT-A Overview boxes */
     }
     if (S.att && S.att.mk === mk) paint(S.att.v);
     /* FIX-2: the number on screen stays until the Progress row arrives (before TASKS3_3 it stays, labelled) - never a "—" */
@@ -22768,6 +22770,7 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
       var r = m.getBoundingClientRect(); if (r.right > window.innerWidth - 8 && !m.classList.contains("right")) m.classList.add("right");
       /* never past the bottom of the screen: the menu scrolls inside (it keeps at least 200 px; then the page scrolls) */
       if (getComputedStyle(m).position !== "fixed"){ m.style.maxHeight = ""; var room = window.innerHeight - m.getBoundingClientRect().top - 12; if (room < m.getBoundingClientRect().height) m.style.maxHeight = Math.max(200, Math.floor(room)) + "px"; }
+      if (getComputedStyle(m).position !== "fixed"){ var ovf = m.getBoundingClientRect().bottom - (window.innerHeight - 8); if (ovf > 0 && window.scrollBy) window.scrollBy(0, Math.ceil(ovf)); } /* 24 Dec 2026 merge: the whole menu on screen (AUDIT-A's taller date bar at 1024 px) */
     } catch(_){}
     if (focus){ var f = m.querySelector('[aria-checked="true"]') || m.querySelector(".t10-mi"); if (f) try { f.focus(); } catch(_){} }
   }
@@ -23267,6 +23270,8 @@ body.aa-nodate #dateBar{display:none}
 /* ---------- 4. ONE KPI box everywhere = the Progress v3 box (same classes, sizes and motion; ≤ 4 per page) ---------- */
 .aa-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin:0 0 var(--sp-4)}
 .aa-kpis.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.aa-kpis.n6{grid-template-columns:repeat(3,minmax(0,1fr))} /* 24 Dec 2026 merge: owner fold + the PHYSIO-PERF conversion box */
+.aa-kpis .aa-mo{color:var(--text-3)} /* 24 Dec 2026 merge: the Progress month line in the Cancel + no-show box */
 .aa-kpis .t3-kpi{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4) var(--sp-3) var(--sp-3);display:flex;flex-direction:column;min-height:168px;min-width:0;text-align:left;border:0;color:inherit;font:inherit;cursor:pointer;animation:dsRise .45s var(--aa-ease) both;animation-delay:calc(var(--i,0) * 70ms)}
 .aa-kpis .t3-kpi:hover{box-shadow:0 1px 2px rgba(43,38,30,.05),0 6px 20px rgba(43,38,30,.09)}
 .aa-kpis .t3-kpi:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
@@ -23523,7 +23528,7 @@ body.aa-nodate #dateBar{display:none}
   #page-enquiries.aa-on .fx164-head > span:nth-child(3),#page-enquiries.aa-on .fx164-row > div:nth-child(3){display:none !important}
 }
 @media (max-width:860px){
-  .aa-kpis,.aa-kpis.n5{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+  .aa-kpis,.aa-kpis.n5,.aa-kpis.n6{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)} /* 24 Dec 2026 merge: + n6 */
   .aa-kpis .t3-kpi{min-height:148px;padding:var(--sp-3)}
   .aa-kpis .t3-k-val{font-size:24px;line-height:32px}
   .aa-card{padding:var(--sp-3)}
@@ -24043,8 +24048,36 @@ body.aa-nodate #dateBar{display:none}
       { k: "conv", name: "Booked from enquiries", value: e1.length ? pct(bk1, e1.length) : null, fmt: function(v){ return Math.round(v) + "%"; }, title: bk1 + " of " + e1.length + " new enquiries booked" + (reach ? "; " + pct(bk1, reach) + "% of those who left details" : ""), line: e1.length ? e(num(bk1) + " of " + num(e1.length)) + (e0.length ? " \u00b7 " + cmpLine(pct(bk1, e1.length), pct(bk0, e0.length), P.prevLabel, false, true) : "") : "", spark: [], go: function(){ go("enquiries"); } },
       { k: "cnp", name: "Cancel + no-show", value: live && cur.cnp != null ? Math.round(cur.cnp) : null, fmt: function(v){ return Math.round(v) + "%"; }, title: num(cur.can) + " cancelled (" + num(cur.late) + " late) \u00b7 " + num(cur.dna) + " no-shows of " + num(cur.due) + " due, " + P.label, line: live ? e(num(cur.can) + " cancelled \u00b7 " + num(cur.dna) + " no-show" + (cur.dna === 1 ? "" : "s")) : "", spark: daySeries(spanB, function(d){ var s = apptStats([d, d]); return s.due ? (s.can + s.dna) / s.due * 100 : null; }), partial: true, go: function(){ go("cancellations"); } }
     ];
-    kpis($("aaOvKpis"), defs, "ov");
+    /* 24 Dec 2026 merge: TASKS-10's REVIEW-9 M1 / OV-NEW month values (the Progress month row, "Dec 2026 so far") used to sit in
+       #kpiCanc / #kpiDna / #ovNewPatients (and Owner Overview #ooDna / #ooNewPatients), which AUDIT-A hides. They land here: the
+       Cancel + no-show box gets the month line, and "New patients" (first visits = Progress) is a 5th box. Only when the Progress row
+       is there (data-t3-src="progress", owner / admin logins) - before that the 4 boxes stay as they are. */
+    var MO = mergeMonthVals();
+    if (MO){
+      var cb = defs[3];
+      if (MO.can != null || MO.dna != null){
+        var mtxt = MO.label + ": " + [MO.can != null ? num(MO.can) + " cancelled" : "", MO.dna != null ? num(MO.dna) + " no-show" + (MO.dna === 1 ? "" : "s") : ""].filter(Boolean).join(" \u00b7 ");
+        cb.title += " \u00b7 " + mtxt + " (Progress month row, test patients and phone calls left out)";
+        cb.line = (cb.line ? cb.line + "<br>" : "") + '<span class="aa-mo" data-merge-month="cnp">' + e(mtxt) + '</span>';
+      }
+      if (MO.np != null) defs.push({ k: "newp", name: "New patients", value: MO.np, title: MO.npTitle || "First real visit in PracticeHub this month (phone calls and test patients left out) \u2013 the Progress definition", line: e(MO.npLine || ("First visits \u00b7 " + MO.label)), spark: [], go: function(){ go("progress"); } });
+    }
+    var kh = $("aaOvKpis"); if (kh) kh.classList.toggle("n5", defs.length === 5);
+    kpis(kh, defs, "ov");
   }
+  /* 24 Dec 2026 merge: read the Progress-owned (locked) month values TASKS-10 paints into the hidden Overview / Owner Overview boxes */
+  function mergeMonthVals(){
+    var src = function(id){ var x = $(id); return x && x.getAttribute("data-t3-src") === "progress" ? x : null; };
+    var n = function(x){ if (!x) return null; var t = String(x.textContent || "").replace(/,/g, "").trim(); return /^\d+$/.test(t) ? +t : null; };
+    var dna = src("kpiDna") || src("ooDna"), can = src("kpiCanc"), np = src("ovNewPatients") || src("ooNewPatients");
+    if (!dna && !can && !np) return null;
+    var lab = src("kpiDnaSub") || src("kpiCancSub") || src("ooDnaSub");
+    var label = lab ? String(lab.textContent || "").trim() : "";
+    if (!label){ var nl = src("ovNewSub") || src("ooNewPatientsSub"); var m = nl ? /([A-Z][a-z]{2} \d{4} so far)/.exec(nl.textContent || "") : null; label = m ? m[1] : "This month"; }
+    var nps = src("ovNewSub") || src("ooNewPatientsSub");
+    return { label: label, dna: n(dna), can: n(can), np: n(np), npLine: nps ? String(nps.textContent || "").trim() : "", npTitle: np ? np.title : "" };
+  }
+  AA.renderOverviewKpis = function(){ try { if ($("aaOvKpis") && A().role !== "physio" && (window.activePage || "overview") === "overview") ovKpis(); } catch(_){} }; /* 24 Dec 2026 merge */
   function ovChart(){
     var host = $("aaOvChart"); if (!host) return;
     var t = today(), P = ovPeriod(), start = P.all ? addDays(t, -20) : P.b[0];
@@ -24146,7 +24179,15 @@ body.aa-nodate #dateBar{display:none}
       else { d.value = v; d.fmt = c.pct ? function(x){ return Math.round(x) + "%"; } : ((c.gbp || /\u00a3/.test(s)) ? function(x){ return "\u00a3" + Math.round(x).toLocaleString("en-GB"); } : num); }
       return d;
     });
-    kpis($("aaOwnerKpis"), D, "owner");
+    /* 24 Dec 2026 merge: PHYSIO-PERF's "New patient to package conversion" (30-day rule, Stuart's login only) lived on the Owner Overview
+       page, now merged into this fold - shown here as a 6th box only when PHYSIO-PERF drew it (never "0%", hidden for any other login) */
+    var cvEl = $("ooConv"), cvBox = cvEl && cvEl.closest ? cvEl.closest(".kpi") : null, cvT = txt("ooConv");
+    if (cvBox && cvBox.style.display !== "none" && cvT != null && /%$/.test(cvT) && nOf(cvT) != null){
+      var cvSub = cvBox.querySelector(".k-sub"), cvS = cvSub ? String(cvSub.textContent || "").trim() : "";
+      D.push({ k: "conv", name: "New patient \u2192 package", value: nOf(cvT), fmt: function(x){ return Math.round(x) + "%"; }, title: cvBox.title || "New patient to package conversion", line: cvS ? e(cvS.length > 60 ? cvS.slice(0, 59) + "\u2026" : cvS) : "", spark: [], go: function(){ go(can("performance") ? "performance" : "progress"); } });
+    }
+    var okh = $("aaOwnerKpis"); if (okh){ okh.classList.toggle("n5", D.length === 5); okh.classList.toggle("n6", D.length === 6); }
+    kpis(okh, D, "owner");
     var peek = $("aaOwnerPeek"); if (peek) peek.textContent = D.filter(function(d){ return d.value != null; }).map(function(d){ return d.name + " " + d.fmt(d.value); }).slice(0, 3).join(" \u00b7 ");
   }
   function ovRender(){
@@ -24163,6 +24204,7 @@ body.aa-nodate #dateBar{display:none}
     var tn = $("dbOvTestNote"); if (tn) tn.classList.add("aa-gone");
   }
   AA.renderOverview = ovRender;
+  AA.renderOwnerFold = function(){ try { if ($("aaOwnerKpis")) ovOwner(); } catch(_){} }; /* 24 Dec 2026 merge */
 
   /* ---------------- 1. Appointments: 4 boxes + ONE Booked-via bar + tabs with counts + day-grouped one-line rows ---------------- */
   var TABS = [["all", "All"], ["toprocess", "To process"], ["upcoming", "Upcoming"], ["cancelled", "Cancelled"], ["missed", "No-show"], ["rebooked", "Rebooked"]];
@@ -27419,5 +27461,28 @@ body.pp-on #dateBar{display:none}
 })();
 </script>
 <!-- ===== end PHYSIO-PERF ===== -->
+<!-- ===== 24 Dec 2026 merge: glue between the four builds (packs/MERGE-24DEC/src/patch_merge.py) ===== -->
+<script id="merge-24dec-js">
+/* 24 Dec 2026 merge: window.openPatientPopup(id, {opener}) - AUDIT-B defines a minimal patient popup only when none exists; AUDIT-A
+   owns the full patient-file popup (openPatient -> showPage("patient") -> popup). The owner (the only login with the patient file)
+   gets AUDIT-A's popup; anyone else (a physio's My patients) keeps AUDIT-B's minimal popup. */
+(function(){
+  "use strict";
+  var fb = window.openPatientPopup;
+  window.openPatientPopup = function(id, o){
+    try {
+      var P = (window.PATIENTS || {})[id] || (window.EXTRA_PATIENTS || {})[id];
+      if (P && typeof window.openPatient === "function" && typeof canAccessPage === "function" && canAccessPage("patient") && window.AUDITA && window.AUDITA.openPatientPopup){
+        window.openPatient(id);
+        var bd = document.getElementById("aaBackdrop");
+        if (bd && !bd.hidden) return true;
+      }
+    } catch(_) {}
+    return typeof fb === "function" ? fb.apply(this, arguments) : false;
+  };
+  window.openPatientPopup.merge = true;
+  if (fb && fb.auditB) window.openPatientPopup.auditBFallback = fb;
+})();
+</script>
 </body>
 </html>
