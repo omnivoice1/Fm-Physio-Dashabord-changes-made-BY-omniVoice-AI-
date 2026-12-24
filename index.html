@@ -1106,6 +1106,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div class="nav-group-label">Clinic</div>
         <button class="nav-item" data-page="cancellations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>Cancellations &amp; DNA</button>
         <button class="nav-item" data-page="complaints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4"/><path d="M4 4h13l-2.5 4L17 12H4"/></svg>Complaints &amp; Refunds</button>
+        <button class="nav-item" data-page="referrals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Referrals<span class="nav-badge warn" id="navBadgeReferrals" style="display:none">0</span></button><!-- 24 Dec 2026 TASKS-2: referrals have their own page (owner + admin logins) -->
         <button class="nav-item" data-page="dnc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91"/><path d="m2 2 20 20"/></svg>Do Not Call<span class="nav-badge" id="liveBadgeDnc">—</span></button>
         <button class="nav-item" data-page="discharged"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>Discharged Patients</button>
         <button class="nav-item" data-page="performance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>Physio Performance</button>
@@ -1220,7 +1221,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="ns-item" data-goto="admin-today" id="nsOverdueBtn">Overdue tasks · <b class="num" id="nsOverdue">—</b></button>
           <button class="ns-item" data-goto="unprocessed" id="nsUnprocBtn">Unprocessed · <b class="num" id="nsUnproc">—</b></button>
           <button class="ns-item" data-goto="complaints" id="nsComplaintsBtn">Complaints &amp; refunds · <b class="num" id="nsComplaints">—</b> tasks</button>
-          <button class="ns-item" data-goto="patients" data-goto-anchor="referralsPanel" id="nsReferralsBtn">Referrals to check · <b class="num" id="nsReferrals">0</b></button>
+          <button class="ns-item" data-goto="referrals" id="nsReferralsBtn"><!-- 24 Dec 2026 TASKS-2: opens the Referrals page -->Referrals to check · <b class="num" id="nsReferrals">0</b></button>
           <button class="ns-item" data-goto="cancellations" data-fx184-golate="pending" id="nsLateFeesBtn">Late fees to check · <b class="num" id="nsLateFees">—</b></button><!-- 24 Dec 2026 FX-184 -->
           <button class="ns-item" data-goto="dnc" id="nsDncBtn">Do Not Call · <b class="num" id="nsDnc">—</b></button>
         </div>
@@ -1256,7 +1257,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <div class="panel-head"><h3>Patient alerts</h3></div>
             <div class="rows">
               <div class="row-item" data-goto="complaints" id="ovCompRow"><div class="row-main"><div class="row-title">Complaints &amp; refunds</div><div class="row-sub" id="ovCompSub">Complaints / refunds · all time</div></div><div class="row-side"><div class="t num" id="ovCompTasks">—</div><div class="row-sub">Tasks</div></div></div>
-              <div class="row-item" data-goto="patients" data-goto-anchor="referralsPanel" id="ovRefRow"><div class="row-main"><div class="row-title">Referrals to check</div><div class="row-sub" id="ovRefSub">From Supabase</div></div><div class="row-side"><div class="t num" id="ovRefCount">0</div></div></div>
+              <div class="row-item" data-goto="referrals" id="ovRefRow"><!-- 24 Dec 2026 TASKS-2 --><div class="row-main"><div class="row-title">Referrals to check</div><div class="row-sub" id="ovRefSub">From Supabase</div></div><div class="row-side"><div class="t num" id="ovRefCount">0</div></div></div>
               <div class="row-item" data-goto="dnc" id="ovDncRow"><div class="row-main"><div class="row-title">Do Not Call</div><div class="row-sub">Contacts flagged DNC</div></div><div class="row-side"><div class="t num" id="ovDnc">—</div></div></div>
             </div>
           </div>
@@ -1311,7 +1312,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" data-goto="team-tasks"><div class="k-label">Actions due today</div><div class="k-value num" id="ooDueToday">—</div><div class="k-sub">Admin actions due today</div></button>
           <button class="kpi kpi-link" data-goto="team-tasks"><div class="k-label">Waiting on physios</div><div class="k-value num" id="ooWaiting">—</div><div class="k-sub" id="ooWaitingSub">Open tasks linked to a physio</div></button>
           <button class="kpi kpi-link" data-goto="unprocessed"><div class="k-label">Unprocessed appointments</div><div class="k-value num" id="ooUnproc">—</div><div class="k-sub">Appointments pending</div></button>
-          <button class="kpi kpi-link" data-goto="patients" data-goto-anchor="referralsPanel"><div class="k-label">Referrals to check</div><div class="k-value num" id="ooRefCount">0</div><div class="k-sub" id="ooRefSub">From Supabase</div></button>
+          <button class="kpi kpi-link" data-goto="referrals" id="ooRefBtn"><!-- 24 Dec 2026 TASKS-2 --><div class="k-label">Referrals to check</div><div class="k-value num" id="ooRefCount">0</div><div class="k-sub" id="ooRefSub">From Supabase</div></button>
           <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Payment issues</div><div class="k-value nodata" id="ooPayIssues">No data yet</div><div class="k-sub">No payment data yet</div></button>
         </div>
         <h3 class="fx179-group fx181-ooh">Patients &amp; appointments</h3>
@@ -1449,10 +1450,10 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <option value="all">All physios</option><!-- 23 Dec 2026 FX-180: no hard-coded names - filled from the live physio list (rebuildPhysioFilters) -->
           </select>
         </div>
-        <div class="panel" id="referralsPanel" style="margin-bottom:22px">
-          <div class="panel-head"><h3>Referrals to check</h3><span class="cell-sub" id="refSummary"></span></div>
-          <p class="nb-note">Flagged by the AI agents when a patient says someone referred them. Check the referral credit, then mark valid or not.</p>
-          <div id="refList"></div>
+        <div class="panel t2-patlink" id="referralsPanel"><!-- 24 Dec 2026 TASKS-2: referrals moved to their own page (sidebar Clinic -> Referrals) -->
+          <b>Referrals:</b> <span id="patRefLinkN">0 to check</span> <span class="t2-patlink-sub" id="patRefLinkSub"></span>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn small" type="button" data-goto="referrals" id="patRefLinkBtn">Open Referrals &rarr;</button>
         </div>
         <div class="list-card">
           <div class="list-head pat-head" style="grid-template-columns:1.4fr 1.05fr 1fr .85fr 1fr 1.35fr 1.1fr .8fr .95fr">
@@ -1628,6 +1629,29 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       </section>
 
       <!-- ======== DISCHARGED PATIENTS ======== -->
+      <section class="page" id="page-referrals"><!-- 24 Dec 2026 TASKS-2: Referrals page (rendered by the TASKS-2 block) -->
+        <div class="page-head">
+          <div><h2>Referrals</h2><p>Patients who said someone referred them. The AI flags it and creates a task for Admin; check the &pound;20 referral credit, then mark it Valid or Not valid. Every decision keeps who decided and when.</p></div>
+        </div>
+        <div class="t2-setup" id="t2Setup" hidden></div>
+        <div class="kpis fx179-kpis" id="t2Kpis"></div>
+        <div class="toolbar fx179-filters">
+          <select class="select" id="t2State" aria-label="Filter by state"><option value="all">All states</option><option value="pending">To check</option><option value="valid">Valid</option><option value="notvalid">Not valid</option></select>
+          <input type="search" class="select" id="t2Search" placeholder="Search a patient, referrer, task #&hellip;" aria-label="Search referrals" autocomplete="off" spellcheck="false" />
+          <span class="spacer"></span>
+          <span class="cell-sub">Dates: the date filter at the top (Decided = by decision date)</span>
+        </div>
+        <div class="panel fx179-sec" id="t2PendingSec">
+          <div class="fx179-sec-head"><div><h3>To check <span class="tag amber" id="t2PendingN">0</span></h3><p class="fx179-what">Waiting for Valid / Not valid, oldest first &ndash; always every date (it is work still to do).</p></div><span class="fx179-period">All dates</span></div>
+          <div id="t2PendingList"></div>
+        </div>
+        <div class="panel fx179-sec" id="t2DecidedSec">
+          <div class="fx179-sec-head"><div><h3>Decided <span class="tag" id="t2DecidedN">0</span></h3><p class="fx179-what">Valid and Not valid, newest decision first: who decided and when, the referral task (opened / completed) and the history of changes.</p></div><span class="fx179-period" id="t2RangeChip">All dates</span></div>
+          <div id="t2DecidedList"></div>
+          <div class="t2-out" id="t2DecidedOut"></div>
+        </div>
+      </section>
+
       <section class="page" id="page-discharged">
         <div class="page-head">
           <div><h2>Discharged Patients</h2><p>Patients discharged from treatment and the automatic follow-up that tries to bring them back: calls, texts, replies and whether they booked again. Click a box to filter; click a card for every step.</p></div>
@@ -2218,6 +2242,9 @@ function canAccessPage(id){
      sit before the owner early-return, like admin-today. */
   if(ACCESS.isOwner && (id==="my-appointments" || id==="my-patients")) return false;
   if(id==="team-tasks") return ACCESS.isOwner;
+  /* 24 Dec 2026 TASKS-2: Referrals (Valid / Not valid) - owner and admin logins by role, like Admin Today: the AI sends the
+     referral task to Admin, the owner decides too. Not a grantable page (not in PAGE_DEFS), so a stale tick can never open it. */
+  if(id==="referrals") return !!ACCESS.isOwner || ACCESS.role === "admin";
   if(ACCESS.isOwner) return true;
   /* Global Patients / Progress — and the patient file itself
      ("patient") — are owner-only (30 Nov 2026): the admin has no
@@ -2402,7 +2429,7 @@ var SLA_RULES = null;
 var APPOINTMENTS = [];
 
 /* ================= NAVIGATION ================= */
-var pages = ["overview","my-appointments","my-patients","my-tasks","team-tasks","owner-overview","admin-today","appointments","unprocessed","patients","progress","enquiries","cancellations","complaints","discharged","performance","payments","waiting-list","ai","dnc","patient","physio","users","denied"];
+var pages = ["overview","my-appointments","my-patients","my-tasks","team-tasks","owner-overview","admin-today","appointments","unprocessed","patients","progress","enquiries","cancellations","complaints","referrals" /* 24 Dec 2026 TASKS-2 */,"discharged","performance","payments","waiting-list","ai","dnc","patient","physio","users","denied"];
 var lastPage = "overview";
 var activePage = "overview";
 var returnPage = "overview";
@@ -3616,45 +3643,11 @@ renderPatients("all","");
 var REFERRALS = [];
 
 function renderReferrals(){
-  var wrap = document.getElementById("refList"); if(!wrap) return;
-  var rows = REFERRALS || [];
-  var toCheck = rows.filter(function(r){ return r.status==="pending"; }).length;
-  var valid = rows.filter(function(r){ return r.status==="valid"; }).length;
-  var notValid = rows.filter(function(r){ return r.status==="notvalid"; }).length;
-  var sum = rows.length + " referrals · " + toCheck + " to check";
-  if(valid) sum += " · " + valid + " valid";
-  if(notValid) sum += " · " + notValid + " not valid";
-  document.getElementById("refSummary").textContent = sum;
-  /* Keep every "Referrals to check" counter in step with Supabase —
-     Overview, Owner Overview and the Needs attention strip all read
-     from the same referrals table, never a hardcoded 0. */
-  var nsRef = document.getElementById("nsReferrals"); if(nsRef) nsRef.textContent = toCheck;
-  var ovRefCount = document.getElementById("ovRefCount"); if(ovRefCount) ovRefCount.textContent = toCheck;
-  var ovRefSub = document.getElementById("ovRefSub"); if(ovRefSub) ovRefSub.textContent = sum + " · in Supabase";
-  var ooRefCount = document.getElementById("ooRefCount"); if(ooRefCount) ooRefCount.textContent = toCheck;
-  var ooRefSub = document.getElementById("ooRefSub"); if(ooRefSub) ooRefSub.textContent = sum + " · in Supabase";
-  if(!rows.length){
-    wrap.innerHTML = '<div class="empty-note">No referrals yet</div>';
-    return;
-  }
-  wrap.innerHTML = rows.map(function(r, i){
-    var pid = r.contact_id != null ? String(r.contact_id) : null;
-    var p = pid ? PATIENTS[pid] : null;
-    var name = p ? p.name : "No contact linked";
-    var nameHtml = pid
-      ? '<button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+pid+'">'+escHtml(name)+'</button>'
-      : '<span class="cell-main">'+escHtml(name)+'</span>';
-    var vCls = "ref-btn valid" + (r.status==="valid" ? " on" : "") + (r.status==="notvalid" ? " off" : "");
-    var nCls = "ref-btn notvalid" + (r.status==="notvalid" ? " on" : "") + (r.status==="valid" ? " off" : "");
-    return '<div class="list-row ref-grid">'
-      + '<div>'+nameHtml+'<div class="cell-sub">'+escHtml(r.detail || "")+'</div></div>'
-      + '<div style="font-size:14px">Referred by '+escHtml(r.referred_by || "")+'</div>'
-      + '<div class="ref-actions"><button class="'+vCls+'" data-ref="'+i+'" data-verdict="valid">Valid</button><button class="'+nCls+'" data-ref="'+i+'" data-verdict="notvalid">Not valid</button></div></div>';
-  }).join("");
-  bindPatientClicks(wrap);
-  /* Valid / Not valid clicks are handled by the delegated save-control
-     listener in the live-data script — bound once on document, so they
-     survive every re-render of this list. */
+  /* 24 Dec 2026 TASKS-2: referrals moved off the Patients page to their own page (sidebar Clinic -> Referrals). Every
+     counter (Overview strip + Patient alerts row, Owner Overview box, sidebar badge, Patients link) and the page itself are
+     rendered by window.tasks2RenderAll (TASKS-2 block) from ONE definition: to check = status pending (all dates);
+     valid / not valid = decided in the selected dates. Before the block loads this does nothing. */
+  if (typeof window.tasks2RenderAll === "function"){ try { window.tasks2RenderAll(); } catch(_t2){} }
 }
 renderReferrals();
 
@@ -5188,6 +5181,7 @@ function rerenderPageFilters(pg){
     else if (pg === "my-tasks" && typeof renderMyTasks === "function") renderMyTasks();
     else if (pg === "team-tasks" && typeof renderTeamTasks === "function") renderTeamTasks();
     else if (pg === "users" && typeof window.refreshUsersDateFilter === "function") window.refreshUsersDateFilter();
+    else if (pg === "referrals" && typeof window.tasks2RenderPage === "function") window.tasks2RenderPage(); /* 24 Dec 2026 TASKS-2 */
   } catch (e) { /* never break navigation */ }
 }
 function renderAdmin(){
@@ -5852,7 +5846,7 @@ var ENQ_NODATA = [
 /* Referrals live in Supabase (public.referrals, loaded into REFERRALS) —
    not in GHL. Counts below come from that table; the full list with
    Valid / Not valid is on Patients → Referrals to check. */
-var ENQ_REFERRAL = {key:"referrals", name:"Referrals", where:"Referrals live in Supabase — see Patients → Referrals to check"};
+var ENQ_REFERRAL = {key:"referrals", name:"Referrals", where:"Referrals live in Supabase — Valid / Not valid on the Referrals page"}; /* 24 Dec 2026 TASKS-2 */
 /* isNew: the interaction summary itself says "New patient". booked = the stored
    outcome is appointment_booked; it also flips to true when the "Booked via admin
    task" action is used — the row leaves the not-booked list and counts recompute. */
@@ -6801,10 +6795,10 @@ function renderEnqLevel2(){
     }).join("") : '<div class="empty-note">No referrals yet — referrals added in Supabase will appear here.</div>';
     wrap.innerHTML = '<div class="page-head"><div><h2 style="font-size:24px">Referrals</h2><p>Live in Supabase · '+tabLabel+' · '+rangeText()+'</p></div></div>'
       + '<div class="kpis">' + rKpis.map(function(k){ return '<div class="kpi"><div class="k-label">'+k.l+'</div><div class="k-value num">'+k.v+'</div></div>'; }).join("") + '</div>'
-      + '<div class="list-card" style="margin-bottom:16px"><div style="padding:16px 4px 4px"><h3 style="font-size:18px">All referrals</h3><p class="nb-note" style="margin-top:6px">Mark Valid / Not valid on Patients → Referrals to check.</p></div>' + rList + '</div>'
-      + '<button class="btn primary" id="refGotoPatients" type="button">Open Patients → Referrals to check</button>';
+      + '<div class="list-card" style="margin-bottom:16px"><div style="padding:16px 4px 4px"><h3 style="font-size:18px">All referrals</h3><p class="nb-note" style="margin-top:6px">Mark Valid / Not valid on the Referrals page (who decided, when, the task and the history are there).</p></div>' + rList + '</div>'
+      + '<button class="btn primary" id="refGotoPatients" type="button">Open Referrals</button>'; /* 24 Dec 2026 TASKS-2 */
     var rBtn = document.getElementById("refGotoPatients");
-    if(rBtn) rBtn.addEventListener("click", function(){ fromOverviewPage = null; enqSrc = null; document.getElementById("enqLevel2").hidden = true; document.getElementById("enqLevel1").style.display = ""; showPage("patients"); });
+    if(rBtn) rBtn.addEventListener("click", function(){ fromOverviewPage = null; enqSrc = null; document.getElementById("enqLevel2").hidden = true; document.getElementById("enqLevel1").style.display = ""; showPage(canAccessPage("referrals") ? "referrals" : "patients"); rerenderPageFilters("referrals"); }); /* 24 Dec 2026 TASKS-2 */
     return;
   }
   if(s.note){
@@ -8281,6 +8275,7 @@ function applyDateFilter(){
   renderComplaints();
   renderDischarged();
   renderPayments();
+  if (typeof renderReferrals === "function") renderReferrals(); /* 24 Dec 2026 TASKS-2: valid / not valid in the selected dates */
   /* The four My pages (2 Dec 2026): the date pills were ignored here —
      Yesterday showed tasks opened today. Same guarded pattern as
      rerenderPageFilters: the renderers live in the live-data script
@@ -8565,7 +8560,7 @@ var OV_GATE_LINKS = [
   ["nsOverdueBtn", "admin-today", "my-tasks"],
   ["nsUnprocBtn", "unprocessed", "unprocessed"],
   ["nsComplaintsBtn", "complaints", "complaints"],
-  ["nsReferralsBtn", "patients", "patients"],
+  ["nsReferralsBtn", "referrals", "referrals"], /* 24 Dec 2026 TASKS-2 */
   ["nsDncBtn", "dnc", "dnc"],
   ["kpiApptsBtn", "appointments", "my-appointments"],
   ["kpiPatientsBtn", "patients", "my-patients"],
@@ -8580,7 +8575,7 @@ var OV_GATE_LINKS = [
   ["ovMyApptsTodayRow", "my-appointments", "my-appointments"],
   ["ovMyApptsUpcomingRow", "my-appointments", "my-appointments"],
   ["ovCompRow", "complaints", "complaints"],
-  ["ovRefRow", "patients", "patients"],
+  ["ovRefRow", "referrals", "referrals"], /* 24 Dec 2026 TASKS-2 */
   ["ovDncRow", "dnc", "dnc"],
   ["ovGrowthLink", "enquiries", "enquiries"],
   ["ovNewRow", "enquiries", "enquiries"],
@@ -8665,7 +8660,7 @@ function applyOverviewScope(){
   show("nsOverdueBtn", isAdmin || isPhysio);
   show("nsUnprocBtn", isOwner || isAdmin);
   show("nsComplaintsBtn", isOwner || isAdmin);
-  show("nsReferralsBtn", isOwner);
+  show("nsReferralsBtn", isOwner || isAdmin); /* 24 Dec 2026 TASKS-2: Referrals page = owner + admin */
   show("nsDncBtn", isOwner || isAdmin);
   /* KPI row. The Patients KPI links to the global Patients page, which
      is owner-only — the admin never sees it. The physio's KPIs relabel
@@ -8707,7 +8702,7 @@ function applyOverviewScope(){
      none of it. */
   show("ovPatientAlertsPanel", isOwner || isAdmin);
   show("ovCompRow", isOwner || isAdmin);
-  show("ovRefRow", isOwner);
+  show("ovRefRow", isOwner || isAdmin); /* 24 Dec 2026 TASKS-2 */
   show("ovDncRow", isOwner || isAdmin);
   /* Growth — the Attended row links to Progress (owner-only); the
      admin keeps the Enquiries rows, the physio keeps none of it. */
@@ -9742,6 +9737,7 @@ document.addEventListener("click", function(e){
   var t = e.target;
   if (!t || !t.closest) return;
   var refBtn = t.closest("[data-ref]");
+  if (refBtn && typeof window.tasks2Decide === "function"){ var r2 = (REFERRALS || [])[parseInt(refBtn.getAttribute("data-ref"), 10)]; if (r2) window.tasks2Decide(r2.id, refBtn.getAttribute("data-verdict"), false); return; } /* 24 Dec 2026 TASKS-2 */
   if (refBtn){
     var rows = REFERRALS || [];
     var r = rows[parseInt(refBtn.getAttribute("data-ref"), 10)];
@@ -10137,7 +10133,7 @@ function fetchAll(){
        AI Agents page. Cost is NULL on all rows, so this line is minutes
        only and never a second cost source. */
     gated(["ai","enquiries","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("calls","id,duration_seconds,interaction_id,provider_call_id","created_at",false).then(function(d){ lists.calls = d; }).catch(function(){ lists.calls = []; }); }, function(d){ lists.calls = d; }),
-    gated(["patients","enquiries","overview","owner-overview"], function(){ return listAll("referrals","id,contact_id,referred_by,detail,status,created_at","created_at",false).then(function(d){ lists.referrals = d; }); }, function(d){ lists.referrals = d; }),
+    gated(["patients","enquiries","overview","owner-overview","referrals"], function(){ var RC = "id,contact_id,referred_by,detail,status,created_at,decided_at,decided_by"; /* 24 Dec 2026 TASKS-2: + who / when; metadata = history (after the TASKS-2 SQL) */ return listAll("referrals", RC + ",metadata", "created_at", false).catch(function(err){ if (err && (err.code === "42703" || /metadata/.test(String(err.message || "")))) return listAll("referrals", RC, "created_at", false); throw err; }).then(function(d){ lists.referrals = d; }); }, function(d){ lists.referrals = d; }),
     gated(["performance","progress","overview","owner-overview"], function(){ return listQ("dashboard_monthly_performance","report_month,attended,no_shows,cancellations,bookings","report_month",true,12) /* 23 Dec 2026 FX-179: + bookings for Progress */.then(function(d){ lists.monthly = d; }); }, function(d){ lists.monthly = d; }),
     gated(["patients","discharged","cancellations"], function(){ return listAll("sequence_instances","id,contact_id,sequence_key,status,current_stage,started_at,created_at","created_at",false).then(function(d){ lists.sequences = d; }); }, function(d){ lists.sequences = d; }),
     /* Recovery-sequence definitions (display names + stage plans) and
@@ -11937,6 +11933,7 @@ function applyLiveData(data){
   rebuildUnprocByPhysio(lists, counts);
   rebuildAdminDncMini(lists.contacts || []);
   rebuildTaskPanels(lists);
+  if (typeof window.tasks2Index === "function"){ try { window.tasks2Index(lists); } catch(_t2){} } /* 24 Dec 2026 TASKS-2: referral tasks (opened / completed) */
   REFERRALS = lists.referrals || [];
   renderReferrals();
   /* New-task notifications (2 Dec 2026): diff the freshly built lists
@@ -13730,6 +13727,8 @@ window.renderTeamTasks = renderTeamTasks;
    entry point, so the CONTACT_PHYSIO derivation + queue split are
    testable as real code, not copies. */
 window.applyLiveData = applyLiveData;
+/* 24 Dec 2026 TASKS-2: for the Referrals page (TASKS-2 block) - the save toast, the live refresh and the old Mark done path */
+window.tasks2Live = { toast: showToast, refresh: function(){ fetchLive(false); }, doneDirect: saveTaskDoneDirect };
 /* 23 Dec 2026 FX-180: for the FX-180 block and Physio Performance (script 2) - month helpers + Unprocessed re-render */
 window.fx179MonthState = fx179MonthState; window.fx179DefaultMonth = fx179DefaultMonth;
 window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lists) rebuildUnproc(LIVE.lists); else if (window.__fx180LastData) rebuildUnproc(window.__fx180LastData.lists); };
@@ -15567,6 +15566,397 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 @media (min-width:900px){ .tasks1-sec-sub{flex-basis:auto} }
 .notif-row-origin{display:block;font-size:12px;color:var(--muted,#6b6b6b);margin-top:2px}
 .notif-row.closed .notif-row-main{color:var(--muted,#6b6b6b)}
+</style>
+<!-- ===== 24 Dec 2026 TASKS-2 ===== -->
+<script>
+/* ================= 24 Dec 2026 TASKS-2 - Referrals page (Valid / Not valid with history) =================
+   Owner request 24 Dec: referrals do not belong on the Patients page; a Valid click "went nowhere" - the row stayed in the
+   same list, it was not counted, there was no history (a second click overwrote the first), no link to its task (when it
+   came in / when it was done) and the decider was stored as an e-mail.
+   Now: sidebar Clinic -> "Referrals" (owner + admin logins): To check first (who, referred by, detail, when it came in, its
+   task with the time it was opened), then Decided (Valid / Not valid) with who decided (display name, never an e-mail),
+   when, the task's completed time and the full history; counts per state and for the selected dates; filters (state,
+   search; the date bar at the top). Changing a decision asks first ("Change decision from Valid to Not valid?").
+   One definition for every counter: To check = status pending (all dates, it is waiting work); Valid / Not valid "in the
+   selected dates" = decided in the date range (decided_at).
+   Server side (owner SQL packs/TASKS-2/sql/TASKS2_1_CHANGE.sql): fn_referral_decide keeps the history, writes the display
+   name and closes the referral task. Before that SQL runs the page saves the old way (direct write - now with the display
+   name - and the task is closed through the TASKS-1 path) and says that the history is not kept yet. */
+(function(){
+  "use strict";
+  var T2 = window.TASKS2 = { tasks: [], byId: {}, rpc: null, rights: null, probing: false, ui: { state: "all", q: "", open: {}, confirm: null }, busy: {}, msg: {} };
+  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function cleanName(n){ var s = String(n == null ? "" : n).replace(/\s+-\s+(owner|admin|physio|user)\s*$/i, "").trim(); return s === "Admin" ? "Monique (Admin)" : s; }
+  function when(iso){
+    if (!iso) return "";
+    var d = new Date(iso); if (isNaN(d.getTime())) return "";
+    try { return d.toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+    catch(_){ return String(iso).slice(0, 16).replace("T", " "); }
+  }
+  function ukDay(iso){
+    if (!iso) return "";
+    var d = new Date(iso); if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+    try { return d.toLocaleDateString("en-CA", { timeZone: "Europe/London" }); } catch(_){ return String(iso).slice(0, 10); }
+  }
+  function ms(iso){ var t = iso ? new Date(iso).getTime() : NaN; return isNaN(t) ? null : t; }
+  function acc(){ return window.ACCESS || {}; }
+  function myName(){ return cleanName(acc().displayName || "") || "Staff login"; }
+  function inR(iso){ return (typeof window.inRange === "function") ? window.inRange(ukDay(iso)) : true; }
+  function rText(){ return (typeof window.rangeText === "function") ? window.rangeText() : "All dates"; }
+  function isRefTask(t){ var md = (t && t.metadata) || {}; return md.subtype === "referral" || md.request_type === "referral" || /^Referral:\s*verify/i.test(String((t && t.title) || "")); }
+  function stateOf(r){ return r && r.status === "valid" ? "valid" : (r && r.status === "notvalid" ? "notvalid" : "pending"); }
+  var LABEL = { pending: "To check", valid: "Valid", notvalid: "Not valid" };
+  window.tasks2CanSee = function(){ var a = acc(); return !a.loaded || !!a.isOwner || a.role === "admin"; };
+
+  /* ---------- the referral tasks the page loaded (owner / admin lists) ---------- */
+  window.tasks2Index = function(lists){
+    var seen = {}, out = [];
+    ["tasks","myNamedTasks","myTasks"].forEach(function(k){
+      var L = lists && lists[k]; if (!Array.isArray(L)) return;
+      L.forEach(function(t){ if (!t || t.id == null || seen[t.id] || !isRefTask(t)) return; seen[t.id] = 1; out.push(t); });
+    });
+    T2.tasks = out; T2.byId = {}; out.forEach(function(t){ T2.byId[String(t.id)] = t; });
+  };
+  /* The referral's task: the link stored by the TASKS-2 SQL, else the referral task of the same patient created with it
+     (the referral row is made by a database trigger in the same moment as the task). */
+  window.tasks2LinkedTask = function(r){
+    if (!r) return null;
+    var md = r.metadata || {};
+    if (md.linked_task_id != null && T2.byId[String(md.linked_task_id)]) return T2.byId[String(md.linked_task_id)];
+    var rc = ms(r.created_at); if (rc == null || r.contact_id == null) return md.linked_task_id != null ? { id: md.linked_task_id, missing: true } : null;
+    var best = null, bd = null;
+    T2.tasks.forEach(function(t){
+      if (String(t.contact_id) !== String(r.contact_id)) return;
+      var tc = ms(t.created_at); if (tc == null) return;
+      var diff = tc - rc; if (diff < -600000 || diff > 60000) return;
+      var ad = Math.abs(diff); if (bd == null || ad < bd || (ad === bd && t.id < best.id)){ best = t; bd = ad; }
+    });
+    return best || (md.linked_task_id != null ? { id: md.linked_task_id, missing: true } : null);
+  };
+  function otherTasks(r, rows){
+    var linked = {}; (rows || []).forEach(function(x){ var t = window.tasks2LinkedTask(x); if (t) linked[String(t.id)] = 1; });
+    return T2.tasks.filter(function(t){ return String(t.contact_id) === String(r.contact_id) && !linked[String(t.id)]; });
+  }
+  window.tasks2DecidedBy = function(r){
+    if (!r) return "";
+    var md = r.metadata || {};
+    if (md.decided_by_name) return cleanName(md.decided_by_name);
+    var d = String(r.decided_by || "").trim(); if (!d) return "";
+    if (d.indexOf("@") < 0) return cleanName(d);
+    var a = acc();
+    if (a.email && d.toLowerCase() === String(a.email).toLowerCase() && a.displayName) return cleanName(a.displayName);
+    return "a staff login"; /* never show the e-mail */
+  };
+  function history(r){ var h = (r && r.metadata && r.metadata.decision_history); return Array.isArray(h) ? h : []; }
+
+  /* ---------- one definition for every counter ---------- */
+  window.tasks2Counts = function(){
+    var rows = window.REFERRALS || [], c = { total: rows.length, pending: 0, valid: 0, notvalid: 0, validInRange: 0, notvalidInRange: 0, cameInRange: 0, range: rText() };
+    rows.forEach(function(r){
+      var s = stateOf(r); c[s]++;
+      if (inR(r.created_at)) c.cameInRange++;
+      if (s === "valid" && r.decided_at && inR(r.decided_at)) c.validInRange++;
+      if (s === "notvalid" && r.decided_at && inR(r.decided_at)) c.notvalidInRange++;
+    });
+    return c;
+  };
+  function setText(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; }
+
+  /* Called by renderReferrals() (every data load, every date change): every counter + the Patients link + the page. */
+  window.tasks2RenderAll = function(){
+    var c = window.tasks2Counts();
+    var sub = c.validInRange + " valid \u00b7 " + c.notvalidInRange + " not valid \u00b7 " + c.range;
+    setText("nsReferrals", c.pending);
+    setText("ovRefCount", c.pending); setText("ovRefSub", sub);
+    setText("ooRefCount", c.pending); setText("ooRefSub", sub);
+    var nb = document.getElementById("navBadgeReferrals");
+    if (nb){ nb.textContent = c.pending; nb.style.display = c.pending ? "" : "none"; }
+    setText("patRefLinkN", c.pending + " to check");
+    setText("patRefLinkSub", c.valid + " valid \u00b7 " + c.notvalid + " not valid (all dates)");
+    window.tasks2RenderPage();
+  };
+
+  /* ---------- the Referrals page ---------- */
+  function taskLine(r){
+    var t = window.tasks2LinkedTask(r);
+    if (!t) return '<div class="t2-task t2-none">No task found for this referral</div>';
+    if (t.missing) return '<div class="t2-task">Task #' + e(t.id) + ' (not in your lists)</div>';
+    var md = t.metadata || {}, st = t.status === "completed" ? "Done" : (t.status === "cancelled" ? "Cancelled" : "Open");
+    var h = '<div class="t2-task"><button type="button" class="link-btn" data-t2-task="' + e(t.id) + '">Task #' + e(t.id) + '</button>'
+      + ' \u00b7 ' + e(cleanName(md.assigned_label) || "\u2014")
+      + ' \u00b7 <span class="t2-k">opened</span> ' + e(when(t.created_at) || "\u2014")
+      + ' \u00b7 ' + (t.status === "completed" ? '<span class="tag green">Done</span> <span class="t2-k">completed</span> ' + e(when(t.completed_at) || "\u2014") + (md.outcome_by ? ' by ' + e(cleanName(String(md.outcome_by).replace(/@.*/, "")) || "a staff login") : '')
+                                                : (t.status === "cancelled" ? '<span class="tag">Cancelled</span>' : '<span class="tag amber">' + st + '</span>'))
+      + '</div>';
+    return h;
+  }
+  function chan(r){ var t = window.tasks2LinkedTask(r); var c = t && !t.missing && t.metadata ? t.metadata.channel : ""; return c === "call" ? "phone call" : (c === "message" ? "message / chat" : (c ? String(c) : "")); }
+  function nameCell(r){
+    var pid = r.contact_id != null ? String(r.contact_id) : null;
+    var p = pid && window.PATIENTS ? window.PATIENTS[pid] : null;
+    var nm = p ? p.name : (pid ? "Patient #" + pid : "No contact linked");
+    var link = pid && p && typeof window.canAccessPage === "function" && window.canAccessPage("patient");
+    return link ? '<button class="link-btn cell-main" type="button" style="padding:0;min-height:0;text-align:left" data-t2-patient="' + e(pid) + '">' + e(nm) + '</button>' : '<span class="cell-main">' + e(nm) + '</span>';
+  }
+  function referredBy(r){ var s = String(r.referred_by || "").trim(); return (!s || /^\(?to be confirmed\)?$/i.test(s)) ? "to be confirmed \u2013 see the note" : s; }
+  function canDecide(){ if (T2.rights && typeof T2.rights.can_decide === "boolean") return T2.rights.can_decide; var a = acc(); return !a.loaded || !!a.isOwner || a.role === "admin"; }
+  function buttons(r){
+    var s = stateOf(r), id = e(r.id);
+    if (!canDecide()) return '<div class="t2-acts"><span class="cell-sub">Only an owner or admin login can decide</span></div>';
+    if (T2.busy[r.id]) return '<div class="t2-acts"><span class="t2-saving">Saving\u2026</span></div>';
+    var v = 'ref-btn valid' + (s === "valid" ? " on" : ""), n = 'ref-btn notvalid' + (s === "notvalid" ? " on" : "");
+    var h = '<div class="t2-acts"><button type="button" class="' + v + '" data-t2-decide="valid" data-t2-ref="' + id + '"' + (s === "valid" ? ' aria-pressed="true"' : '') + '>Valid</button>'
+      + '<button type="button" class="' + n + '" data-t2-decide="notvalid" data-t2-ref="' + id + '"' + (s === "notvalid" ? ' aria-pressed="true"' : '') + '>Not valid</button>';
+    if (s !== "pending") h += '<button type="button" class="link-btn t2-undo" data-t2-decide="pending" data-t2-ref="' + id + '">Back to pending</button>';
+    return h + '</div>';
+  }
+  function confirmBox(r){
+    var c = T2.ui.confirm; if (!c || String(c.id) !== String(r.id)) return "";
+    return '<div class="t2-confirm" role="alertdialog" aria-label="Change decision"><span>Change decision from <b>' + e(LABEL[stateOf(r)]) + '</b> to <b>' + e(LABEL[c.to]) + '</b>?</span>'
+      + '<input type="text" class="select t2-note" maxlength="300" placeholder="Why? (optional, kept in the history)" aria-label="Why (optional)" />'
+      + '<button type="button" class="btn small primary" data-t2-confirm="' + e(r.id) + '">Change decision</button>'
+      + '<button type="button" class="btn small" data-t2-cancel="1">Keep ' + e(LABEL[stateOf(r)]) + '</button></div>';
+  }
+  function histBlock(r){
+    var h = history(r), open = !!T2.ui.open[r.id];
+    var btn = '<button type="button" class="link-btn t2-hist-btn" data-t2-hist="' + e(r.id) + '" aria-expanded="' + open + '">History' + (h.length ? ' (' + h.length + ')' : '') + (open ? ' \u25b4' : ' \u25be') + '</button>';
+    if (!open) return btn;
+    var body = h.length ? h.slice().reverse().map(function(x){
+      var from = x.from ? (LABEL[x.from] || x.from) + " \u2192 " : "";
+      return '<li>' + e(when(x.at) || "\u2014") + ' \u00b7 ' + e(cleanName(String(x.by || "").replace(/@.*/, "")) || "a staff login") + ' \u00b7 ' + e(from + (LABEL[x.to] || x.to || "")) + (x.note ? ' \u00b7 \u201c' + e(x.note) + '\u201d' : '') + (x.source && /before TASKS-2/.test(x.source) ? ' <span class="cell-sub">(earlier clicks were not stored)</span>' : (x.source === "direct" ? ' <span class="cell-sub">(saved by an older page)</span>' : '')) + '</li>';
+    }).join("") : '<li class="cell-sub">Only the last decision is stored' + (r.decided_at ? ': ' + e(LABEL[stateOf(r)]) + ' \u00b7 ' + e(when(r.decided_at)) + (window.tasks2DecidedBy(r) ? ' \u00b7 ' + e(window.tasks2DecidedBy(r)) : '') : '') + '. The full history starts once the one-time setup step (TASKS-2) has run.</li>';
+    return btn + '<ul class="t2-hist">' + body + '</ul>';
+  }
+  function rowHTML(r, rows){
+    var s = stateOf(r), others = otherTasks(r, rows);
+    var tag = s === "valid" ? '<span class="tag green">Valid</span>' : (s === "notvalid" ? '<span class="tag red">Not valid</span>' : '<span class="tag amber">To check</span>');
+    var dec = "";
+    if (s !== "pending"){
+      var by = window.tasks2DecidedBy(r);
+      dec = '<div class="t2-dec">' + tag + ' <span class="t2-k">decided by</span> ' + e(by || "\u2014") + ' \u00b7 ' + e(when(r.decided_at) || "\u2014") + '</div>';
+    }
+    var t = window.tasks2LinkedTask(r), openTask = t && !t.missing && t.status !== "completed" && t.status !== "cancelled";
+    var closeIt = (s !== "pending" && openTask && canDecide() && !T2.busy[r.id]) ? '<div class="t2-open-task">Task #' + e(t.id) + ' is still open \u2013 <button type="button" class="link-btn" data-t2-close="' + e(r.id) + '">close it with this decision</button></div>' : "";
+    var msg = T2.msg[r.id] ? '<div class="t2-msg' + (T2.msg[r.id].warn ? ' warn' : '') + '" role="status">' + e(T2.msg[r.id].text) + '</div>' : "";
+    return '<div class="list-row t2-row" data-t2-row="' + e(r.id) + '">'
+      + '<div class="t2-who">' + nameCell(r) + '<div class="cell-sub t2-detail">' + e(r.detail || "") + '</div></div>'
+      + '<div class="t2-meta"><div><span class="t2-k">Referred by</span> ' + e(referredBy(r)) + '</div>'
+      + '<div><span class="t2-k">Came in</span> ' + e(when(r.created_at) || "\u2014") + (chan(r) ? ' \u00b7 ' + e(chan(r)) : '') + ' \u00b7 <span class="cell-sub">#' + e(r.id) + '</span></div>'
+      + taskLine(r) + (others.length ? '<div class="cell-sub">Also for this patient: ' + others.map(function(o){ return '<button type="button" class="link-btn" data-t2-task="' + e(o.id) + '">task #' + e(o.id) + '</button>'; }).join(", ") + ' (same referral, no second row)</div>' : '')
+      + dec + (s !== "pending" || history(r).length ? histBlock(r) : '') + closeIt + '</div>'
+      + buttons(r) + '</div>' + confirmBox(r) + msg;
+  }
+  function matches(r){
+    var q = String(T2.ui.q || "").trim().toLowerCase(); if (!q) return true;
+    var p = r.contact_id != null && window.PATIENTS ? window.PATIENTS[String(r.contact_id)] : null, t = window.tasks2LinkedTask(r);
+    var hay = [p ? p.name : "", r.referred_by, r.detail, "#" + r.id, t ? "#" + t.id + " task " + t.id : "", window.tasks2DecidedBy(r), LABEL[stateOf(r)]].join(" ").toLowerCase();
+    return q.split(/\s+/).every(function(w){ return hay.indexOf(w) !== -1; });
+  }
+  window.tasks2RenderPage = function(){
+    var page = document.getElementById("page-referrals"); if (!page) return;
+    var rows = (window.REFERRALS || []).slice(), c = window.tasks2Counts(), st = T2.ui.state;
+    var kp = document.getElementById("t2Kpis");
+    if (kp){
+      var box = function(k, label, v, sub){ return '<button type="button" class="kpi kpi-link' + (st === k && k !== "all" ? ' fx181-on' : '') + '" data-t2-state="' + k + '" aria-pressed="' + (st === k) + '"><div class="k-label">' + e(label) + '</div><div class="k-value num">' + e(v) + '</div><div class="k-sub">' + e(sub) + '</div></button>'; };
+      kp.innerHTML = box("pending", "To check", c.pending, "waiting for Valid / Not valid \u00b7 all dates")
+        + box("valid", "Valid", c.validInRange, (c.range === "All dates" ? "all dates" : "decided " + c.range) + " \u00b7 " + c.valid + " in total")
+        + box("notvalid", "Not valid", c.notvalidInRange, (c.range === "All dates" ? "all dates" : "decided " + c.range) + " \u00b7 " + c.notvalid + " in total")
+        + box("all", "Came in", c.cameInRange, c.range + " \u00b7 " + c.total + " in total");
+    }
+    var sel = document.getElementById("t2State"); if (sel && sel.value !== st) sel.value = st;
+    setText("t2RangeChip", c.range);
+    var setup = document.getElementById("t2Setup");
+    if (setup){
+      setup.hidden = T2.rpc !== "missing";
+      setup.innerHTML = T2.rpc === "missing" ? '<b>One setup step is still needed (TASKS-2 SQL, run once by the owner).</b> Valid / Not valid still save, the name of who decided is shown and the referral task is closed \u2013 but until then a changed decision replaces the old one (no history).' : "";
+    }
+    var pend = rows.filter(function(r){ return stateOf(r) === "pending" && matches(r); }).sort(function(a, b){ return String(a.created_at || "") < String(b.created_at || "") ? -1 : 1; });
+    var dec = rows.filter(function(r){ var s = stateOf(r); return s !== "pending" && (st === "all" || st === s) && r.decided_at && inR(r.decided_at) && matches(r); })
+      .sort(function(a, b){ return String(a.decided_at || "") < String(b.decided_at || "") ? 1 : -1; });
+    var decOut = rows.filter(function(r){ var s = stateOf(r); return s !== "pending" && (st === "all" || st === s) && !(r.decided_at && inR(r.decided_at)) && matches(r); }).length;
+    var ps = document.getElementById("t2PendingSec"), ds = document.getElementById("t2DecidedSec");
+    if (ps) ps.style.display = (st === "all" || st === "pending") ? "" : "none";
+    if (ds) ds.style.display = (st === "pending") ? "none" : "";
+    setText("t2PendingN", pend.length); setText("t2DecidedN", dec.length);
+    var pl = document.getElementById("t2PendingList");
+    if (pl) pl.innerHTML = pend.length ? pend.map(function(r){ return rowHTML(r, rows); }).join("") : '<div class="empty-note">' + (T2.ui.q ? "No referral to check matches the search." : "Nothing to check \u2013 every referral has a decision.") + '</div>';
+    var dl = document.getElementById("t2DecidedList");
+    if (dl) dl.innerHTML = dec.length ? dec.map(function(r){ return rowHTML(r, rows); }).join("") : '<div class="empty-note">No ' + (st === "valid" ? "Valid " : (st === "notvalid" ? "Not valid " : "")) + 'decisions ' + e(c.range === "All dates" ? "yet" : "in " + c.range) + (T2.ui.q ? " that match the search" : "") + '.</div>';
+    setText("t2DecidedOut", decOut ? decOut + " more decided outside the selected dates \u2013 change the date filter at the top to see them." : "");
+    if (window.activePage === "referrals") probe();
+  };
+
+  /* ---------- server calls ---------- */
+  function client(){ return window.__fmSb || null; }
+  function missing(err){ var m = String((err && (err.message || err.hint)) || ""); return !!err && (err.code === "PGRST202" || err.code === "42883" || /Could not find the function|does not exist/i.test(m)); }
+  function friendly(m){ m = String(m || ""); var k = /^(?:ERROR:\s*)?TASKS2_[A-Z_]+:\s*(.*)$/.exec(m); return k ? k[1].charAt(0).toUpperCase() + k[1].slice(1) : (m || "Not saved \u2013 try again."); }
+  function probe(){
+    if (T2.rpc || T2.probing) return;
+    var c = client(), a = acc(); if (!c || !a.loaded) return;
+    T2.probing = true;
+    c.rpc("fn_referral_decide", { p_id: 0, p_status: "probe", p_note: null }).then(function(r){
+      T2.probing = false;
+      if (r && r.error){ T2.rpc = missing(r.error) ? "missing" : null; }
+      else { T2.rpc = "ok"; T2.rights = (r && r.data) || null; }
+      if (T2.rpc) window.tasks2RenderPage();
+    }, function(){ T2.probing = false; });
+  }
+  window.tasks2Probe = probe;
+  function findRef(id){ var x = null; (window.REFERRALS || []).forEach(function(r){ if (String(r.id) === String(id)) x = r; }); return x; }
+  function done(r, text, warn){
+    T2.busy[r.id] = false; T2.msg[r.id] = { text: text, warn: !!warn };
+    var L = window.tasks2Live || {};
+    if (typeof L.toast === "function") L.toast(text, !!warn);
+    window.tasks2RenderAll();
+    if (typeof L.refresh === "function"){ try { L.refresh(); } catch(_){} }
+  }
+  function fail(r, text){ T2.busy[r.id] = false; T2.msg[r.id] = { text: text, warn: true }; window.tasks2RenderPage(); }
+  function localApply(r, to, by, note){
+    var prev = stateOf(r), md = Object.assign({}, r.metadata || {});
+    r.status = to; r.decided_at = to === "pending" ? null : new Date().toISOString(); r.decided_by = to === "pending" ? null : by;
+    md.decided_by_name = to === "pending" ? null : by;
+    if (T2.rpc === "ok"){ md.decision_history = history(r).concat([{ at: new Date().toISOString(), from: prev, to: to, by: by, note: note || null, source: "dashboard" }]); }
+    r.metadata = md;
+  }
+  function closeTaskOld(t, outcome){
+    /* before the TASKS-2 SQL: the TASKS-1 path (fn_task_complete, else the old direct update) */
+    if (!t || t.missing || t.status === "completed" || t.status === "cancelled") return Promise.resolve(null);
+    var L = window.tasks2Live || {};
+    if (typeof window.tasks1Done === "function" && typeof L.doneDirect === "function") return window.tasks1Done(t.id, outcome, function(){ return L.doneDirect(t.id, outcome); });
+    if (typeof L.doneDirect === "function") return L.doneDirect(t.id, outcome).then(function(ok){ return { ok: ok }; });
+    return Promise.resolve(null);
+  }
+  function save(r, to, note){
+    var c = client(); if (!c){ fail(r, "Not connected \u2013 refresh and try again."); return; }
+    T2.busy[r.id] = true; T2.msg[r.id] = null; T2.ui.confirm = null; window.tasks2RenderPage();
+    var prevLabel = LABEL[stateOf(r)];
+    function legacy(){
+      var by = myName(), t = window.tasks2LinkedTask(r);
+      var payload = to === "pending" ? { status: "pending", decided_at: null, decided_by: null } : { status: to, decided_at: new Date().toISOString(), decided_by: by };
+      return c.from("referrals").update(payload).eq("id", r.id).select("id").then(function(res){
+        if (res.error) throw res.error;
+        if (!res.data || !res.data.length) throw new Error("Not saved \u2013 the referral was not found (refresh the page).");
+        localApply(r, to, by, note);
+        var outcome = "Referral " + (to === "valid" ? "valid" : "not valid") + " \u2013 " + by + (note ? " (" + note + ")" : "");
+        return (to === "pending" ? Promise.resolve(null) : closeTaskOld(t, outcome)).then(function(o){
+          var tt = (o && o.ok) ? " \u00b7 task #" + t.id + " closed" : ((o && o.msg) ? " \u00b7 task #" + t.id + " not closed: " + o.msg : "");
+          done(r, "Saved: " + LABEL[to] + tt + " \u2013 the change history is not kept until the TASKS-2 setup step runs", true);
+        }, function(){ done(r, "Saved: " + LABEL[to] + " \u2013 the task could not be closed (close it from the task list)", true); });
+      }).catch(function(err){ fail(r, "Not saved: " + friendly(err && err.message)); });
+    }
+    if (T2.rpc === "missing") return legacy();
+    c.rpc("fn_referral_decide", { p_id: Number(r.id), p_status: to, p_note: note || null }).then(function(res){
+      if (res.error){ if (missing(res.error)){ T2.rpc = "missing"; return legacy(); } fail(r, "Not saved: " + friendly(res.error.message)); return; }
+      T2.rpc = "ok";
+      var d = res.data || {};
+      localApply(r, to, d.decided_by || myName(), note);
+      if (d.task_status && d.task_id != null && T2.byId[String(d.task_id)]){ T2.byId[String(d.task_id)].status = d.task_status; if (d.task_closed) T2.byId[String(d.task_id)].completed_at = new Date().toISOString(); }
+      var txt = d.changed === false ? "Already " + LABEL[to] : (prevLabel !== LABEL.pending && to !== "pending" ? "Changed: " + prevLabel + " \u2192 " + LABEL[to] : "Saved: " + LABEL[to]);
+      if (d.task_closed) txt += " \u00b7 task #" + d.task_id + " closed";
+      else if (d.task_note) txt += " \u00b7 " + d.task_note;
+      done(r, txt, !!d.task_note);
+    }, function(){ fail(r, "Not saved \u2013 check the connection and try again."); });
+  }
+  /* A click on Valid / Not valid / Back to pending. A decided referral asks first. */
+  window.tasks2Decide = function(id, to, confirmed, note){
+    var r = findRef(id); if (!r || T2.busy[r.id]) return;
+    if (!canDecide()){ T2.msg[r.id] = { text: "Only an owner or admin login can decide referrals.", warn: true }; window.tasks2RenderPage(); return; }
+    var cur = stateOf(r);
+    if (cur === to){ T2.msg[r.id] = { text: "Already " + LABEL[to] + ".", warn: false }; window.tasks2RenderPage(); return; }
+    if (cur !== "pending" && !confirmed){ T2.ui.confirm = { id: r.id, to: to }; T2.msg[r.id] = null; window.tasks2RenderPage(); var inp = document.querySelector('[data-t2-row="' + r.id + '"] + .t2-confirm .t2-note'); if (inp && inp.focus) inp.focus(); return; }
+    save(r, to, note);
+  };
+  window.tasks2CloseTask = function(id){
+    var r = findRef(id); if (!r || T2.busy[r.id]) return;
+    var s = stateOf(r); if (s === "pending") return;
+    if (T2.rpc === "missing"){
+      var t = window.tasks2LinkedTask(r); T2.busy[r.id] = true; window.tasks2RenderPage();
+      closeTaskOld(t, "Referral " + (s === "valid" ? "valid" : "not valid") + " \u2013 " + (window.tasks2DecidedBy(r) || myName())).then(function(o){
+        done(r, (o && o.ok) ? "Task #" + t.id + " closed" : "Task #" + t.id + " not closed" + (o && o.msg ? ": " + o.msg : ""), !(o && o.ok));
+      }, function(){ fail(r, "Task not closed \u2013 try again."); });
+      return;
+    }
+    save(r, s, null); /* the server closes the still-open task when the same answer is confirmed */
+  };
+
+  /* ---------- clicks (one delegated listener, survives every re-render) ---------- */
+  document.addEventListener("click", function(ev){
+    var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+    var b;
+    if ((b = t.closest("[data-t2-decide]"))){ window.tasks2Decide(b.getAttribute("data-t2-ref"), b.getAttribute("data-t2-decide"), false); return; }
+    if ((b = t.closest("[data-t2-confirm]"))){ var box = b.closest(".t2-confirm"), n = box ? box.querySelector(".t2-note") : null; var c = T2.ui.confirm; if (c) window.tasks2Decide(c.id, c.to, true, n ? String(n.value || "").trim().slice(0, 300) : null); return; }
+    if ((b = t.closest("[data-t2-cancel]"))){ T2.ui.confirm = null; window.tasks2RenderPage(); return; }
+    if ((b = t.closest("[data-t2-close]"))){ window.tasks2CloseTask(b.getAttribute("data-t2-close")); return; }
+    if ((b = t.closest("[data-t2-hist]"))){ var k = b.getAttribute("data-t2-hist"); if (T2.ui.open[k]) delete T2.ui.open[k]; else T2.ui.open[k] = 1; window.tasks2RenderPage(); return; }
+    if ((b = t.closest("[data-t2-state]"))){ var s = b.getAttribute("data-t2-state"); T2.ui.state = (T2.ui.state === s && s !== "all") ? "all" : s; window.tasks2RenderPage(); return; }
+    if ((b = t.closest("[data-t2-patient]"))){ if (typeof window.openPatient === "function") window.openPatient(b.getAttribute("data-t2-patient")); return; }
+    if ((b = t.closest("[data-t2-task]"))){ var row = b.closest(".t2-row"); var m = row ? row.parentNode : null; if (typeof window.fx164OpenTask === "function") window.fx164OpenTask(b.getAttribute("data-t2-task"), null); return; }
+    if ((b = t.closest("[data-t2-goto]"))){
+      try { if (typeof closeMyTaskDetail === "function") closeMyTaskDetail(); if (typeof closeTeamTaskDetail === "function") closeTeamTaskDetail(); if (typeof closeAdminTaskDetail === "function") closeAdminTaskDetail(); if (typeof closeOwnerDetails === "function") closeOwnerDetails(); } catch(_){}
+      window.fromOverviewPage = null; window.showPage("referrals"); if (typeof window.rerenderPageFilters === "function") window.rerenderPageFilters("referrals"); return;
+    }
+  });
+  document.addEventListener("input", function(ev){
+    var t = ev.target; if (!t || !t.id) return;
+    if (t.id === "t2Search"){ T2.ui.q = t.value || ""; window.tasks2RenderPage(); }
+  });
+  document.addEventListener("change", function(ev){
+    var t = ev.target; if (!t || !t.id) return;
+    if (t.id === "t2State"){ T2.ui.state = t.value || "all"; window.tasks2RenderPage(); }
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Enter" && ev.target && ev.target.classList && ev.target.classList.contains("t2-note")){ ev.preventDefault(); var b = ev.target.parentNode.querySelector("[data-t2-confirm]"); if (b) b.click(); }
+    if (ev.key === "Escape" && T2.ui.confirm){ T2.ui.confirm = null; window.tasks2RenderPage(); }
+  });
+
+  /* ---------- task detail: a referral task shows its referral decision ---------- */
+  var prevRows = window.tasks1DetailRows;
+  window.tasks1DetailRows = function(t){
+    var h = ""; try { h = prevRows ? prevRows(t) : ""; } catch(_){ h = ""; }
+    try {
+      if (t && isRefTask(t)){
+        var kv = (typeof window.kvRowLeft === "function") ? window.kvRowLeft : function(k, v){ return '<div class="kv"><span>' + e(k) + '</span><span>' + v + '</span></div>'; };
+        var r = null; (window.REFERRALS || []).forEach(function(x){ var lt = window.tasks2LinkedTask(x); if (lt && String(lt.id) === String(t.id)) r = x; });
+        var go = window.tasks2CanSee() ? ' <button type="button" class="link-btn" data-t2-goto="1">Open Referrals \u2192</button>' : '';
+        if (r){
+          var s = stateOf(r);
+          h += kv("Referral check", (s === "pending" ? '<span class="tag amber">To check</span> referral #' + e(r.id) + ' \u2013 mark it Valid / Not valid on the Referrals page'
+                                    : '<span class="tag ' + (s === "valid" ? 'green' : 'red') + '">' + e(LABEL[s]) + '</span> referral #' + e(r.id) + ' \u00b7 ' + e(window.tasks2DecidedBy(r) || "\u2014") + ' \u00b7 ' + e(when(r.decided_at))) + go);
+        } else {
+          h += kv("Referral check", 'No referral row for this task (the same patient may already have one)' + go);
+        }
+      }
+    } catch(_){}
+    return h;
+  };
+})();
+</script>
+<style>
+/* 24 Dec 2026 TASKS-2 - Referrals page */
+#page-referrals .t2-row{grid-template-columns:minmax(170px,1fr) minmax(260px,2fr) 330px;align-items:start}
+#page-referrals .t2-detail{white-space:normal;margin-top:2px}
+#page-referrals .t2-meta{font-size:13.5px;line-height:1.5;display:flex;flex-direction:column;gap:2px}
+#page-referrals .t2-k{color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.3px}
+#page-referrals .t2-task .link-btn,#page-referrals .t2-meta .link-btn{padding:0;min-height:0;font-weight:700}
+#page-referrals .t2-none{color:var(--muted)}
+#page-referrals .t2-dec{margin-top:4px}
+#page-referrals .t2-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#page-referrals .t2-undo{font-size:12.5px;padding:0 4px}
+#page-referrals .t2-saving{font-weight:700;color:var(--teal-ink,#0f5f5a)}
+#page-referrals .t2-hist-btn{font-size:12.5px;padding:0;min-height:0;align-self:flex-start;margin-top:2px}
+#page-referrals .t2-hist{margin:4px 0 0;padding-left:18px;font-size:13px}
+#page-referrals .t2-hist li{margin:2px 0}
+#page-referrals .t2-open-task{font-size:12.5px;color:#8a5a00;background:rgba(240,180,60,.14);border-radius:6px;padding:2px 6px;align-self:flex-start;margin-top:4px}
+#page-referrals .t2-confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:0 0 10px;border:1.5px solid var(--teal,#2a8c84);border-radius:10px;background:var(--teal-soft,rgba(42,140,132,.08));font-size:14px;animation:fade .2s ease}
+#page-referrals .t2-confirm .t2-note{flex:1 1 220px;min-width:180px}
+#page-referrals .t2-msg{font-size:12.5px;font-weight:700;color:var(--teal-ink,#0f5f5a);padding:2px 4px 8px}
+#page-referrals .t2-msg.warn{color:#8a5a00}
+#page-referrals .t2-setup{border:1px solid rgba(240,180,60,.6);background:rgba(240,180,60,.12);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13.5px}
+#page-referrals .t2-out{font-size:12.5px;color:var(--muted);padding:8px 4px 0}
+#page-referrals .kpis .kpi-link{border:1px solid var(--line,#e5e1da)}
+.t2-patlink{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:22px}
+.t2-patlink .t2-patlink-sub{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){ #page-referrals .t2-row{grid-template-columns:1fr} #page-referrals .t2-acts{justify-content:flex-start} }
 </style>
 <!-- ===== 23 Dec 2026 FX-179: Progress clarity, Waiting list page, Users & Access redesign (styles + Waiting list script) ===== -->
 <style>
