@@ -2523,6 +2523,7 @@ function taskDetailRows(t, patientName){
   rows += kvRowLeft("Status", escHtml(t.st));
   var withText = taskWithText(t);
   if (withText) rows += kvRowLeft("Currently with", escHtml(withText));
+  if (typeof window.tasks1DetailRows === "function"){ try { rows += window.tasks1DetailRows(t); } catch(_t1){} } /* 24 Dec 2026 TASKS-1 */
   rows += kvRowLeft("Opened", escHtml(t.createdLabel || "—"));
   rows += kvRowLeft("Priority", escHtml(t.prioLabel || t.p));
   rows += kvRowLeft("Reason", escHtml(t.reason || "—"));
@@ -2561,7 +2562,7 @@ function taskDetailRows(t, patientName){
     rows += '<div class="empty-note">No history recorded</div>';
   } else {
     rows += evs.map(function(ev){
-      var label = ev.type ? (String(ev.type).charAt(0).toUpperCase() + String(ev.type).slice(1)) : "Event";
+      var label = ev.type === "reassigned" ? "Passed on" : (ev.type === "linked_closed" ? "Closed with the linked task" : (ev.type === "escalation_due" ? "Reply time passed (record only)" : (ev.type ? (String(ev.type).charAt(0).toUpperCase() + String(ev.type).slice(1)) : "Event"))); /* 24 Dec 2026 TASKS-1: readable labels */
       var line = escHtml(label) + (ev.when ? " · " + escHtml(ev.when) : "");
       if (ev.from && ev.to) line += " · " + escHtml(ev.from) + " → " + escHtml(ev.to);
       if (typeof ev.details === "string" && ev.details) line += '<div style="color:var(--muted);font-weight:400">' + escHtml(ev.details) + '</div>';
@@ -4554,7 +4555,7 @@ function actionRowHTML(a, kind, idx){
     + '<div>'+badge+'</div>'
     + '<div>'+name+'</div>'
     + '<div class="a-action">'+escHtml(a.action)+'</div>'
-    + '<div class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+'</div>'
+    + '<div class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+(typeof window.tasks1OriginHTML === "function" ? window.tasks1OriginHTML(a) : "")/* 24 Dec 2026 TASKS-1: from whom / when */+'</div>'
     + '<div class="a-due">'+a.dueLabel+'</div>'
     + '<div class="a-outcome"><select class="act-outcome" aria-label="Outcome">'+opts+'</select>'
     + '<input type="text" class="act-custom" placeholder="Or type an outcome…" value="'+a.custom.replace(/"/g,"&quot;")+'" aria-label="Type your own outcome" /></div>'
@@ -5254,10 +5255,12 @@ function renderAdmin(){
        Urgent tab's rows are all urgent by definition, so the sort is a
        no-op there and keeps the list stable. */
     if (adminTaskFilter === "open" || adminTaskFilter === "urgent") bottom = sortUrgentFirst(bottom);
+    var t1a = null; /* 24 Dec 2026 TASKS-1: passed / escalated to Admin first (from whom + when), then Admin's own */
+    if ((adminTaskFilter === "open" || adminTaskFilter === "urgent") && typeof window.tasks1Order === "function"){ try { t1a = window.tasks1Order(bottom); bottom = t1a.list; } catch(_t1){ t1a = null; } }
     var bottomEmpty = FX181_Q.admin ? '<div class="empty-note">No task matches &ldquo;' + escHtml(FX181_Q.admin) + '&rdquo; here.</div>' : (adminTypeFilter !== "all")
       ? '<div class="empty-note">No ' + escHtml(adminTypeLabel(adminTypeFilter)) + ' tasks in this date range.</div>'
       : '<div class="empty-note">No ' + adminTaskFilter + ' tasks in this date range.</div>';
-    var bHtml = bottom.length ? bottom.slice(0, adminAllShowN).map(function(a){
+    var bHtml = (bottom.length && t1a) ? window.tasks1RowsWithHeaders(bottom.slice(0, adminAllShowN), function(a){ return adminBottomRowHTML(a); }, t1a, { passed: "Passed / escalated to Admin", passedSub: "Passed on by a physio or Stuart, or a copy \u2013 each row says from whom and when.", mine: "Admin\u2019s own tasks", mineSub: "Given to Admin when the task was created." }) : bottom.length ? bottom.slice(0, adminAllShowN).map(function(a){
       if (doneInR.indexOf(a) !== -1) return adminDoneRowHTML(a, "completed");
       if (cancInR.indexOf(a) !== -1) return adminDoneRowHTML(a, "cancelled");
       return adminBottomRowHTML(a);
@@ -5802,7 +5805,7 @@ function adminBottomRowHTML(a){
     ? '<button class="btn small done-state" disabled>Done \u2713</button>'
     : '<button class="btn small task-done" data-admin-idx="' + ADMIN_ACTIONS.indexOf(a) + '">Mark done</button>';
   var detailAttr = a.id != null ? ' data-admin-task="' + a.id + '"' : "";
-  return '<div class="task-row"'+detailAttr+'><div class="task-body"><div class="task-title' + (a.done ? " is-done" : "") + '">' + (rfTaskFlag(a.metadata) && taskIsOpen(a) ? RF_TAG + ' ' : '') + taskExtraBadges(a) + escHtml(a.action) + " \u2014 " + escHtml(a.why) + " " + prio + '</div><div class="task-meta">Type: ' + escHtml(typeLabel(a.type) || a.action) + " \u00b7 " + a.dueLabel + link + (rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a)) + '</div></div>' + btn + '</div>';
+  return '<div class="task-row"'+detailAttr+'><div class="task-body"><div class="task-title' + (a.done ? " is-done" : "") + '">' + (rfTaskFlag(a.metadata) && taskIsOpen(a) ? RF_TAG + ' ' : '') + taskExtraBadges(a) + escHtml(a.action) + " \u2014 " + escHtml(a.why) + " " + prio + '</div><div class="task-meta">Type: ' + escHtml(typeLabel(a.type) || a.action) + " \u00b7 " + a.dueLabel + link + (rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a)) + '</div>' + (typeof window.tasks1OriginHTML === "function" ? window.tasks1OriginHTML(a) : "") /* 24 Dec 2026 TASKS-1 */ + '</div>' + btn + '</div>';
 }
 /* Read-only row for completed / cancelled tasks in the filtered
    All admin tasks list — no Mark done button, just the outcome tag. */
@@ -9322,6 +9325,7 @@ function showToast(text, isWarn){
   }, 4000);
 }
 function showSaveToast(outcomeLabel){
+  if (window.TASKS1 && window.TASKS1.pendingToast){ var t1m = window.TASKS1.pendingToast; window.TASKS1.pendingToast = null; showToast(t1m, false); return; } /* 24 Dec 2026 TASKS-1: "also closed the linked task #N" / "Passed to Stuart" */
   showToast(outcomeLabel ? ("✓ Task completed — " + outcomeLabel) : "✓ Task completed", false);
 }
 function showWarnToast(msg){
@@ -9351,6 +9355,7 @@ var NOTIF_MUTED = false;      /* persisted in localStorage */
 var NOTIF_TOAST_TIMER = null;
 var NOTIF_AUDIO_CTX = null;
 var NOTIF_PANEL_OPEN = false;
+var NOTIF_SCOPE_NOW = null;   /* 24 Dec 2026 TASKS-1: ids in the user's queue at the last scan - never pruned from the seen-set */
 try { if (typeof localStorage !== "undefined" && localStorage.getItem("fm_notif_muted") === "1") NOTIF_MUTED = true; } catch(e){}
 /* Persistence: the list (latest 20), the seen-set and the read flags
    live in localStorage under a per-user key, so Hamza's and Stuart's
@@ -9369,8 +9374,9 @@ function notifPruneSeen(){
   Object.keys(NOTIF_SEEN).forEach(function(k){
     var at = NOTIF_SEEN[k];
     var t = (typeof at === "string" && at) ? Date.parse(at) : NaN;
-    if (!isNaN(t) && now - t > NOTIF_SEEN_MAX_AGE_MS){ delete NOTIF_SEEN[k]; return; }
-    entries.push({ k: k, t: isNaN(t) ? -1 : t });
+    var inScope = !!(NOTIF_SCOPE_NOW && NOTIF_SCOPE_NOW[k]); /* 24 Dec 2026 TASKS-1: an old task still in the queue is not "new" again */
+    if (!inScope && !isNaN(t) && now - t > NOTIF_SEEN_MAX_AGE_MS){ delete NOTIF_SEEN[k]; return; }
+    entries.push({ k: k, t: inScope ? Infinity : (isNaN(t) ? -1 : t) });
   });
   if (entries.length > NOTIF_SEEN_MAX){
     entries.sort(function(a, b){ return b.t - a.t; });
@@ -9396,7 +9402,7 @@ function notifLoadState(){
     var list = [];
     o.list.slice(0, 20).forEach(function(x){
       if (!x || typeof x !== "object" || x.id === undefined || x.id === null) return;
-      list.push({ id: x.id, type: typeof x.type === "string" ? x.type : "", typeLabel: typeof x.typeLabel === "string" ? x.typeLabel : humanize(typeof x.type === "string" ? x.type : "Task"), patient: typeof x.patient === "string" ? x.patient : "", title: typeof x.title === "string" ? x.title : "", when: typeof x.when === "string" ? x.when : "", whenLabel: typeof x.whenLabel === "string" ? x.whenLabel : "", read: !!x.read });
+      list.push({ id: x.id, type: typeof x.type === "string" ? x.type : "", typeLabel: typeof x.typeLabel === "string" ? x.typeLabel : humanize(typeof x.type === "string" ? x.type : "Task"), patient: typeof x.patient === "string" ? x.patient : "", title: typeof x.title === "string" ? x.title : "", when: typeof x.when === "string" ? x.when : "", whenLabel: typeof x.whenLabel === "string" ? x.whenLabel : "", read: !!x.read, closed: !!x.closed, closedText: typeof x.closedText === "string" ? x.closedText : "", origin: typeof x.origin === "string" ? x.origin : "" }); /* 24 Dec 2026 TASKS-1 */
     });
     var seen = {};
     Object.keys(o.seen).forEach(function(k){ var v = o.seen[k]; seen[k] = (typeof v === "string") ? v : ""; });
@@ -9451,7 +9457,7 @@ function renderNotifPanel(){
   if (head) head.textContent = n ? (n + " unread") : "All caught up";
   if (!NOTIF_LIST.length){ list.innerHTML = '<div class="empty-note">No new notifications.</div>'; return; }
   list.innerHTML = NOTIF_LIST.map(function(x){
-    return '<button type="button" class="notif-row' + (x.read ? "" : " unread") + '" data-notif-id="' + x.id + '"><span class="notif-row-main">' + escHtml(x.typeLabel) + (x.patient ? " — " + escHtml(x.patient) : "") + '</span><span class="notif-row-sub">' + escHtml(x.whenLabel || "") + (x.read ? "" : ' <span class="tag">New</span>') + "</span></button>";
+    return '<button type="button" class="notif-row' + (x.read ? "" : " unread") + (x.closed ? " closed" : "") + '" data-notif-id="' + x.id + '"><span class="notif-row-main">' + escHtml(x.typeLabel) + (x.patient ? " — " + escHtml(x.patient) : "") + '</span><span class="notif-row-sub">' + escHtml(x.whenLabel || "") + (x.closed ? ' <span class="tag green">' + escHtml(x.closedText || "Done") + '</span>' : (x.read ? "" : ' <span class="tag">New</span>')) + "</span>" + (x.origin ? '<span class="notif-row-origin">' + escHtml(x.origin) + '</span>' : "") + "</button>"; /* 24 Dec 2026 TASKS-1: Done by X / Now with X + from whom */
   }).join("") + (NOTIF_TOTAL > 20 ? '<div class="foot-note" style="text-align:left">Showing the latest 20 notifications.</div>' : "");
 }
 function notifOpenPanel(){
@@ -9515,6 +9521,7 @@ function notifShowToast(fresh){
   var named = types.slice(0, 2).join(", ");
   var more = types.length > 2 ? " and more" : "";
   t.textContent = fresh.length + (fresh.length === 1 ? " new task — " : " new tasks — ") + named + more;
+  if (fresh.length === 1 && typeof window.tasks1NotifOrigin === "function"){ try { var t1o1 = window.tasks1NotifOrigin(fresh[0]); if (t1o1) t.textContent += " · " + t1o1; } catch(_t1){} } /* 24 Dec 2026 TASKS-1 */
   t.classList.add("show");
   if (NOTIF_TOAST_TIMER){ clearTimeout(NOTIF_TOAST_TIMER); NOTIF_TOAST_TIMER = null; }
   NOTIF_TOAST_TIMER = setTimeout(function(){
@@ -9534,6 +9541,7 @@ function notifShowToast(fresh){
 function notifScan(){
   try {
     var items = notifScopeTasks();
+    NOTIF_SCOPE_NOW = {}; items.forEach(function(a){ NOTIF_SCOPE_NOW[String(a.id)] = true; }); /* 24 Dec 2026 TASKS-1 */
     if (!NOTIF_BASELINED){
       NOTIF_BASELINED = true;
       if (!notifLoadState()){
@@ -9547,6 +9555,20 @@ function notifScan(){
          arrived while away. */
       renderNotifBell();
     }
+    /* 24 Dec 2026 TASKS-1: a notified task that is now done (by anyone, also by the linked-task close) or passed on to
+       someone else is marked read and says "Done by X" / "Now with X"; one passed back later notifies again. */
+    if (typeof window.tasks1NotifClosedText === "function"){
+      try {
+        var t1open = {}, t1ch = false;
+        items.forEach(function(a){ t1open[String(a.id)] = true; });
+        NOTIF_LIST.forEach(function(x){
+          var isOpen = !!t1open[String(x.id)], known = !!(window.TASKS1 && window.TASKS1.idx && window.TASKS1.idx[String(x.id)]);
+          if (!isOpen && !x.closed && known){ x.closed = true; x.read = true; x.closedText = window.tasks1NotifClosedText(x.id); t1ch = true; if (/^Now with/.test(x.closedText)) delete NOTIF_SEEN[String(x.id)]; }
+          else if (isOpen && x.closed){ x.closed = false; x.closedText = ""; t1ch = true; }
+        });
+        if (t1ch) renderNotifBell();
+      } catch(_t1){}
+    }
     var fresh = [];
     items.forEach(function(a){
       var k = String(a.id);
@@ -9556,7 +9578,8 @@ function notifScan(){
     if (!fresh.length){ notifSaveState(); return; }
     fresh.sort(function(x, y){ return (x.createdAt || "") < (y.createdAt || "") ? -1 : 1; });
     fresh.forEach(function(a){
-      NOTIF_LIST.unshift({ id: a.id, type: a.type || "", typeLabel: a.typeLabel || humanize(a.type || "Task"), patient: a.patient || "", title: a.t || a.why || a.action || "", when: a.createdAt || "", whenLabel: a.createdLabel || a.openedLabel || "", read: false });
+      NOTIF_LIST = NOTIF_LIST.filter(function(y){ return String(y.id) !== String(a.id); }); /* 24 Dec 2026 TASKS-1: passed back -> one row */
+      NOTIF_LIST.unshift({ id: a.id, type: a.type || "", typeLabel: a.typeLabel || humanize(a.type || "Task"), patient: a.patient || "", title: a.t || a.why || a.action || "", when: a.createdAt || "", whenLabel: a.createdLabel || a.openedLabel || "", read: false, origin: (typeof window.tasks1NotifOrigin === "function" ? window.tasks1NotifOrigin(a) : "") });
       NOTIF_TOTAL++;
     });
     if (NOTIF_LIST.length > 20) NOTIF_LIST.length = 20;
@@ -9582,6 +9605,11 @@ function notifOpenTask(taskId){
     if (ACCESS.isOwner){
       (ADMIN_ACTIONS || []).forEach(function(a){ if (String(a.id) === id) foundOpen = a; });
       if (foundOpen){ if (typeof showPage === "function") showPage("owner-overview"); openOwnerTaskDetail(foundOpen.id); return; }
+      /* 24 Dec 2026 TASKS-1: a done / passed-on task still opens (read-only detail) from My Tasks or Team Tasks */
+      var t1inMy = [].concat(MY_TASKS || [], MY_TASKS_DONE || [], MY_TASKS_CANCELLED || []).some(function(a){ return String(a.id) === id; });
+      if (t1inMy && typeof openMyTaskDetail === "function"){ if (typeof showPage === "function") showPage("my-tasks"); openMyTaskDetail(taskId); return; }
+      var t1inTeam = [].concat(TT_TASKS || [], TT_TASKS_DONE || [], TT_TASKS_CANCELLED || []).some(function(a){ return String(a.id) === id; });
+      if (t1inTeam && typeof openTeamTaskDetail === "function"){ if (typeof showPage === "function") showPage("team-tasks"); openTeamTaskDetail(taskId); return; }
       (COMPLETED_TASKS || []).forEach(function(a){ if (String(a.id) === id) foundDone = true; });
       (CANCELLED_TASKS || []).forEach(function(a){ if (String(a.id) === id) foundDone = true; });
     } else if (ACCESS.role === "admin"){
@@ -9646,6 +9674,17 @@ function notifClearMemory(){
    alongside who recorded it and when. Resolves true only when
    Supabase accepted the write. */
 function saveTaskDone(taskId, outcomeLabel){
+  /* 24 Dec 2026 TASKS-1: fn_task_complete (checks who may close it, stores the display name, closes the linked copy) or,
+     for "Passed to Stuart" / "Passed to Admin", fn_task_pass (the task stays OPEN with them). Before the TASKS-1 SQL runs
+     it falls back to the direct update below. A refusal is shown in plain words. */
+  if (!sb || taskId == null) return Promise.resolve(false);
+  if (typeof window.tasks1Done !== "function") return saveTaskDoneDirect(taskId, outcomeLabel);
+  return window.tasks1Done(taskId, outcomeLabel, function(){ return saveTaskDoneDirect(taskId, outcomeLabel); }).then(function(o){
+    if (!o || !o.ok){ if (o && o.msg) showWarnToast(o.msg); return false; }
+    return true;
+  }, function(){ return false; });
+}
+function saveTaskDoneDirect(taskId, outcomeLabel){
   if (!sb || taskId == null) return Promise.resolve(false);
   var task = null;
   /* The task may live in the admin list, the urgent list, or the
@@ -9661,7 +9700,7 @@ function saveTaskDone(taskId, outcomeLabel){
     Object.keys(cur).forEach(function(k){ merged[k] = cur[k]; });
     merged.outcome = outcomeLabel || null;
     merged.outcome_at = now;
-    merged.outcome_by = adminEmail();
+    merged.outcome_by = String((ACCESS && ACCESS.displayName) || "").replace(/\s+-\s+(owner|admin|physio|user)\s*$/i, "").trim() || "Staff login"; /* 24 Dec 2026 TASKS-1: display name, never the e-mail */
     return sb.from("tasks").update({ status: "completed", completed_at: now, metadata: merged }).eq("id", taskId).select("id")
       .then(function(res){ return !res.error && !!(res.data && res.data.length); })
       .catch(function(){ return false; });
@@ -10597,7 +10636,7 @@ function myTaskRowHTML(a, idx, kind){
     + '<div>'+badge+'</div>'
     + '<div><span class="a-patient">'+escHtml(a.patient)+'</span></div>'
     + '<div class="a-action">'+escHtml(a.action)+'</div>'
-    + '<div class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+'</div>' /* "Currently with" flag — same placement as the Admin Today rows (actionRowHTML). withFlagHTML returns "" for done tasks, and this builder only renders open rows, so no extra guard. */
+    + '<div class="a-why">'+escHtml(a.why)+(rfTaskFlag(a.metadata) ? (taskIsOpen(a) ? withFlagCore(a) : "") : withFlagHTML(a))+(typeof window.tasks1OriginHTML === "function" ? window.tasks1OriginHTML(a) : "")/* 24 Dec 2026 TASKS-1: from whom / when */+'</div>' /* "Currently with" flag — same placement as the Admin Today rows (actionRowHTML). withFlagHTML returns "" for done tasks, and this builder only renders open rows, so no extra guard. */
     + '<div class="a-due">'+escHtml(a.openedLabel)+'</div>'
     + '<div class="a-outcome"><select class="act-outcome" aria-label="Outcome">'+opts+'</select>'
     + '<input type="text" class="act-custom" placeholder="Or type an outcome…" value="'+a.custom.replace(/"/g,"&quot;")+'" aria-label="Type your own outcome" /></div>'
@@ -10746,6 +10785,9 @@ function renderMyTasks(){
     /* Urgent rows pin to the top of the SAME list (30 Nov 2026) —
        the separate Urgent panel is gone, so no task renders twice. */
     openIdx.sort(function(i, j){ return urgentFirstCmp(MY_TASKS[i], MY_TASKS[j]); });
+    /* 24 Dec 2026 TASKS-1: two sections - escalated / passed to me (from whom + when on every row) first, then my own. */
+    var t1o = null;
+    if (typeof window.tasks1Order === "function"){ try { t1o = window.tasks1Order(openIdx.map(function(i){ return MY_TASKS[i]; })); openIdx = t1o.list.map(function(x){ return MY_TASKS.indexOf(x); }); } catch(_t1){ t1o = null; } }
     if (!openIdx.length){
       rows.innerHTML = "";
       if (empty){ empty.classList.remove("hidden-row"); empty.textContent = myTaskFilter === "urgent" ? (myTaskKindFilter === "professional" ? "No urgent professional tasks here." : (myTaskKindFilter === "clinical" ? "No urgent clinical tasks here." : "No urgent tasks.")) : (myTaskKindFilter === "professional" ? "No professional tasks here." : (myTaskKindFilter === "clinical" ? "No clinical tasks here." : "No pending tasks.")); }
@@ -10754,7 +10796,9 @@ function renderMyTasks(){
       /* Capped at 60 with Load more (29 Nov 2026) — the Pending list
          used to render all 77 open rows at once. */
       var openShown = Math.min(myOpenShowN, openIdx.length);
-      rows.innerHTML = openIdx.slice(0, myOpenShowN).map(function(i){ return myTaskRowHTML(MY_TASKS[i], i); }).join("")
+      rows.innerHTML = (t1o ? window.tasks1RowsWithHeaders(openIdx.slice(0, myOpenShowN).map(function(i){ return MY_TASKS[i]; }), function(x){ return myTaskRowHTML(x, MY_TASKS.indexOf(x)); }, t1o,
+          ACCESS.isOwner ? { passedSub: "Red flags escalated to you by the rule, tasks passed to you by the team, team-lead copies \u2013 each row says from whom and when.", mine: "Your own tasks", mineSub: "Complaints, refunds, professional enquiries and tasks given to you directly." } : { passedSub: "Passed to you by a colleague, or a copy of someone else\u2019s task \u2013 each row says from whom and when." })
+        : openIdx.slice(0, myOpenShowN).map(function(i){ return myTaskRowHTML(MY_TASKS[i], i); }).join(""))
         + '<div class="load-more-row"><span class="cell-sub">Showing ' + openShown + ' of ' + openIdx.length + '</span>' + (openIdx.length > myOpenShowN ? ' <button class="btn" id="myOpenMore">Load more · ' + (openIdx.length - myOpenShowN) + ' more</button>' : '') + '</div>';
       bindActionRows(rows);
       bindMyTaskDetail(rows);
@@ -11021,11 +11065,12 @@ function applyLiveData(data){
   (lists.taskEvents || []).forEach(function(ev){
     if (!ev || ev.task_id == null) return;
     var k = String(ev.task_id);
-    (TASK_EVENTS_BY_ID[k] = TASK_EVENTS_BY_ID[k] || []).push({ type: ev.event_type || "", when: ev.occurred_at ? fmtWhen(ev.occurred_at) : "", ts: ev.occurred_at || "", from: ev.from_status || "", to: ev.to_status || "", details: taskEventDetailsText(ev.details) });
+    (TASK_EVENTS_BY_ID[k] = TASK_EVENTS_BY_ID[k] || []).push({ type: ev.event_type || "", when: ev.occurred_at ? fmtWhen(ev.occurred_at) : "", ts: ev.occurred_at || "", from: ev.from_status || "", to: ev.to_status || "", details: ((typeof window.tasks1EventText === "function" && window.tasks1EventText(ev.event_type, ev.details)) || taskEventDetailsText(ev.details)) /* 24 Dec 2026 TASKS-1: who passed it to whom / linked close */ });
   });
   Object.keys(TASK_EVENTS_BY_ID).forEach(function(k){
     TASK_EVENTS_BY_ID[k].sort(function(a, b){ return a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0; });
   });
+  if (typeof window.tasks1Index === "function"){ try { window.tasks1Index(lists); } catch(_t1){} } /* 24 Dec 2026 TASKS-1: linked tasks + who passed what to whom, for every view */
 
   /* My Work — the signed-in physio's own data only. The lists above
      are already scoped by the fetches (practitioner_id filter, the
@@ -14689,6 +14734,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 
   function friendlyError(msg){
     var m = String(msg || "");
+    if (/TASKS1_[A-Z_]+:/.test(m) && typeof window.tasks1Friendly === "function") return window.tasks1Friendly(m); /* 24 Dec 2026 TASKS-1 */
     if (/only pass on your own/i.test(m)) return "You can only pass on your own tasks.";
     if (/unknown staff/i.test(m)) return "That person is not on the staff list any more. Refresh and try again.";
     if (/task not found/i.test(m)) return "This task no longer exists. Refresh and try again.";
@@ -14750,7 +14796,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   function createdRowHTML(r){
     var md = r.metadata || {};
     if (r.status === "completed"){
-      var by = md.outcome_by ? "Completed by " + md.outcome_by : "Completed";
+      var by = md.outcome_by ? "Completed by " + (/@/.test(String(md.outcome_by)) ? "a staff login" : md.outcome_by) : "Completed"; /* 24 Dec 2026 TASKS-1: never show an e-mail */
       var when = md.outcome_at ? fmtDate(md.outcome_at) : (r.completed_at ? fmtDate(r.completed_at) : "");
       var out = md.outcome ? " · Outcome: " + md.outcome : "";
       return '<button type="button" class="fm-asg-created-row" data-fm-created-open="' + e(r.id) + '">'
@@ -14870,7 +14916,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       if (!cC){ msgC.textContent = "Not connected. Refresh and try again."; return; }
       confirmBtn.disabled = true;
       msgC.textContent = "Assigning…";
-      cC.rpc("fn_reassign_task", {
+      (typeof window.tasks1Assign === "function" ? window.tasks1Assign : function(c0, a0){ return c0.rpc("fn_reassign_task", a0); })(cC, { /* 24 Dec 2026 TASKS-1 */
         p_task_id: Number(openBtnC.getAttribute("data-fm-assign-open")),
         p_to_staff: confirmBtn.getAttribute("data-fm-assign-confirm"),
         p_reason: reasonElC ? reasonElC.value : ""
@@ -14925,7 +14971,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
         var payload = buildInsert(
           { title:title, note:(noteEl.value || "").trim(), priority:priEl.value, due:due },
           person, access(), Date.now(), Math.random().toString(36).slice(2, 10));
-        return c2.from("tasks").insert(payload).select("id").then(function(r){
+        return (typeof window.tasks1Create === "function" ? window.tasks1Create(c2, payload, person) : c2.from("tasks").insert(payload).select("id")).then(function(r){ /* 24 Dec 2026 TASKS-1: fn_task_create */
           if (r.error) throw new Error(friendlyError(r.error.message));
           return person;
         });
@@ -15003,7 +15049,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       if (!cM){ if (msgM) msgM.textContent = "Not connected. Refresh and try again."; return; }
       modalConfirm.disabled = true;
       if (msgM) msgM.textContent = "Assigning…";
-      cM.rpc("fn_reassign_task", {
+      (typeof window.tasks1Assign === "function" ? window.tasks1Assign : function(c0, a0){ return c0.rpc("fn_reassign_task", a0); })(cM, { /* 24 Dec 2026 TASKS-1 */
         p_task_id: Number(pendingRowTask.id),
         p_to_staff: modalConfirm.getAttribute("data-fm-modal-confirm"),
         p_reason: reasonM ? reasonM.value : ""
@@ -15080,6 +15126,8 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
      so the save path is unchanged. Cancel puts the dropdown back. */
   var pendingOutcome = null;
   function outcomeConfirmHTML(outcome){
+    var t1p = /^Passed to (Stuart|Admin)$/.exec(String(outcome || "")); /* 24 Dec 2026 TASKS-1 */
+    if (t1p) return '<div class="fm-asg-confirm">Pass this task to <b>' + e(t1p[1] === "Admin" ? "Admin (Monique)" : "Stuart") + '</b>?<div style="margin-top:6px">It stays open and moves to their list (with your name and the time).</div></div>';
     return '<div class="fm-asg-confirm">Mark this task done?<div style="margin-top:6px">Outcome: <b>' + e(outcome) + '</b></div></div>';
   }
   function inTaskList(el){
@@ -15089,7 +15137,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     pendingOutcome = { row: row, sel: sel || null };
     openModal("Confirm", outcomeConfirmHTML(outcome)
       + '<div class="fm-asg-row" style="justify-content:flex-end"><button type="button" class="btn small" data-fm-outcome-cancel>Cancel</button>'
-      + '<button type="button" class="btn small primary" data-fm-outcome-confirm>Mark done</button></div>');
+      + '<button type="button" class="btn small primary" data-fm-outcome-confirm>' + (/^Passed to (Stuart|Admin)$/.test(String(outcome || "")) ? "Pass on" : "Mark done") + '</button></div>'); /* 24 Dec 2026 TASKS-1 */
   }
   function cancelOutcome(){
     if (pendingOutcome && pendingOutcome.sel){
@@ -15228,6 +15276,298 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   window.fmAssign = { groupStaff:groupStaff, pickerHTML:pickerHTML, buildInsert:buildInsert, friendlyError:friendlyError, canAssignItem:canAssignItem, confirmHTML:confirmHTML, outcomeConfirmHTML:outcomeConfirmHTML, myAssignedHTML:myAssignedHTML };
 })();
 </script>
+<!-- ===== 24 Dec 2026 TASKS-1 ===== -->
+<script>
+/* ================= 24 Dec 2026 TASKS-1 - the task mechanism =================
+   Owner request 24 Dec: (1) a task held by two people (an original + its copy) must close for both when one of them
+   completes it; (2) My Tasks split into "Escalated / passed to you" (with FROM WHOM and WHEN) and "Assigned to you",
+   and the same origin line on Team Tasks / Admin Today / task detail; (3) the bell: a notification whose task is done
+   or passed on stops counting as new and says so; (4) every task button works end to end with who / when recorded
+   as a display name (never an e-mail).
+   Server side (owner SQL packs/TASKS-1/sql/TASKS1_1_CHANGE.sql): fn_task_complete / fn_task_pass / fn_task_create +
+   two triggers (linked close, pass / done stamp). Before that SQL runs, every button falls back by itself to the old
+   path (direct update / fn_reassign_task / direct insert) - nothing breaks; the linked copy is then shown as
+   "the linked task #N is done - this one can be closed too". */
+(function(){
+  "use strict";
+  var T1 = window.TASKS1 = { idx: {}, copies: {}, reassign: {}, rpc: {}, pendingToast: null, staff: null };
+  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function cleanName(n){ var s = String(n == null ? "" : n).replace(/\s+-\s+(owner|admin|physio|user)\s*$/i, "").trim(); return s === "Admin" ? "Monique (Admin)" : s; }
+  function when(iso){
+    if (!iso) return "";
+    var d = new Date(iso); if (isNaN(d.getTime())) return "";
+    try { return d.toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+    catch(_){ return String(iso).slice(0, 16).replace("T", " "); }
+  }
+  function sameName(a, b){
+    var x = String(a || "").toLowerCase().replace(/[^a-z]/g, ""), y = String(b || "").toLowerCase().replace(/[^a-z]/g, "");
+    if (!x || !y) return false;
+    if (x === "monique" || x === "moniqueadmin") x = "admin"; if (y === "monique" || y === "moniqueadmin") y = "admin";
+    return x === y || x.indexOf(y) === 0 || y.indexOf(x) === 0;
+  }
+  function isRfCopy(md){ return !!(md && md.copy_of_task_id != null && md.copy_of_task_id !== "" && (md.subtype === "treating_physio_copy" || /red\s*-?\s*flag/i.test(String(md.copy_reason || "")))); }
+  function holderOf(md){ return (typeof window.taskNamedPerson === "function") ? window.taskNamedPerson(md || {}) : cleanName((md || {}).assigned_label); }
+
+  /* ---------- index: every task row the page loaded + the 'reassigned' events ---------- */
+  window.tasks1Index = function(lists){
+    var idx = {}, copies = {}, re = {};
+    ["tasks","myNamedTasks","myTasks","lateReviews","crComplaint","crRefund","dncTasks"].forEach(function(k){
+      var L = lists && lists[k]; if (!Array.isArray(L)) return;
+      L.forEach(function(t){
+        if (!t || t.id == null) return;
+        var md = t.metadata || {};
+        idx[String(t.id)] = { id: t.id, status: t.status || "", md: md, label: md.assigned_label || "", title: t.title || "",
+          createdAt: t.created_at || "", completedAt: t.completed_at || "", copyOf: (md.copy_of_task_id != null && md.copy_of_task_id !== "") ? String(md.copy_of_task_id) : null };
+      });
+    });
+    Object.keys(idx).forEach(function(k){ var c = idx[k].copyOf; if (c){ (copies[c] = copies[c] || []).push(k); } });
+    (lists && lists.taskEvents || []).forEach(function(ev){
+      if (!ev || ev.event_type !== "reassigned" || ev.task_id == null) return;
+      var d = (ev.details && typeof ev.details === "object") ? ev.details : {};
+      var k = String(ev.task_id), cur = re[k];
+      if (!cur || String(ev.occurred_at || "") > cur.at) re[k] = { at: String(ev.occurred_at || ""), by: d.by_name || "", from: d.from_name || "", to: d.to_name || "", reason: d.reason || "" };
+    });
+    T1.idx = idx; T1.copies = copies; T1.reassign = re;
+  };
+
+  /* ---------- origin: how did this task reach the person who has it? ---------- */
+  function lastPass(a){
+    var md = a.metadata || {}, ev = T1.reassign[String(a.id)] || null, st = null;
+    if (md.last_assigned_at) st = { at: String(md.last_assigned_at), by: md.last_assigned_by_name || "", from: md.last_assigned_from_label || "", to: md.last_assigned_to_name || "", reason: md.last_assigned_reason || "" };
+    var p = (st && (!ev || st.at >= ev.at)) ? st : ev;
+    if (p && st && ev && !p.reason) p.reason = st.reason || ev.reason || "";
+    return p;
+  }
+  window.tasks1Origin = function(a){
+    if (!a) return { kind: "mine", short: "", long: "" };
+    var md = a.metadata || {}, who = holderOf(md);
+    var created = a.createdAt || (T1.idx[String(a.id)] || {}).createdAt || "";
+    var p = lastPass(a);
+    if (p && (!p.to || !who || sameName(p.to, who) || sameName(p.to, md.assigned_label))){
+      var by = cleanName(p.by) || "someone", from = cleanName(p.from);
+      var txt = "Passed on by " + by + (from && !sameName(from, by) ? " (was with " + from + ")" : "") + (p.at ? " · " + when(p.at) : "");
+      return { kind: "passed", from: by, at: p.at, short: txt + (p.reason ? " · \u201c" + p.reason + "\u201d" : ""),
+               long: txt + (p.reason ? " · reason: \u201c" + p.reason + "\u201d" : "") };
+    }
+    if (md.copy_of_task_id != null && md.copy_of_task_id !== ""){
+      var o = T1.idx[String(md.copy_of_task_id)];
+      var oWho = o ? cleanName(o.label) : (/stuart/i.test(String(md.copy_reason || "")) ? "Stuart Goldfinch" : "");
+      var kindTxt = isRfCopy(md) ? "Red-flag copy" : (/team[- ]?lead|B-007/i.test(String(md.copy_reason || "") + String(md.subtype || "")) ? "Team-lead copy" : "Copy");
+      var t2 = kindTxt + " \u2013 " + (oWho ? oWho + " has the original #" : "the original is #") + md.copy_of_task_id + (created ? " · made " + when(created) : "");
+      return { kind: "copy", from: oWho || "the original", at: created, short: t2,
+               long: t2 + (md.copy_reason ? " · " + md.copy_reason : "") + (isRfCopy(md) ? " · when either of you completes it, the other one closes too" : "") };
+    }
+    var rf = (typeof window.rfTaskFlag === "function") ? window.rfTaskFlag(md) : (md.red_flag === true || md.red_flag === "true");
+    var role = String(md.assigned_role || "").toLowerCase();
+    if (rf && role === "owner"){
+      var ph = cleanName(md.route_physio_label || md.physio_name || "");
+      var t3 = "Escalated by the red-flag rule" + (ph ? " (treating physio: " + ph + ")" : "") + (created ? " · " + when(created) : "");
+      return { kind: "escalated", from: "the red-flag rule", at: created, short: t3,
+               long: t3 + " · a red flag goes straight to Stuart" + (ph ? " and a copy with the full note to " + ph : "") };
+    }
+    if (md.created_by_name){
+      var mine = window.ACCESS && md.created_by_user_id && String(md.created_by_user_id) === String(window.ACCESS.userId);
+      var t4 = (mine ? "Created by you" : "Created by " + cleanName(md.created_by_name)) + (created ? " · " + when(created) : "");
+      return { kind: "mine", from: cleanName(md.created_by_name), at: created, short: mine ? "" : t4, long: t4 };
+    }
+    return { kind: "mine", from: "", at: created, short: "", long: "Assigned when it was created (task routing rules)" + (created ? " · " + when(created) : "") };
+  };
+  /* An open task whose linked partner is already done (before the TASKS-1 SQL closes it by itself). */
+  function partnerDone(a){
+    if (!a || a.done) return null;
+    var md = a.metadata || {}, ids = [];
+    if (md.copy_of_task_id != null && md.copy_of_task_id !== "") ids.push(String(md.copy_of_task_id));
+    (T1.copies[String(a.id)] || []).forEach(function(k){ ids.push(k); });
+    for (var i = 0; i < ids.length; i++){
+      var o = T1.idx[ids[i]];
+      if (o && o.status === "completed" && (isRfCopy(md) || isRfCopy(o.md) || !md.copy_of_task_id)) return o;
+    }
+    return null;
+  }
+  window.tasks1OriginHTML = function(a){
+    if (!a || a.done) return "";
+    var o = window.tasks1Origin(a), h = "";
+    if (o.short) h += '<div class="tasks1-origin tasks1-' + o.kind + '" title="' + e(o.long) + '">' + e(o.short) + '</div>';
+    var pd = partnerDone(a);
+    if (pd) h += '<div class="tasks1-origin tasks1-partner">Linked task #' + e(pd.id) + ' is done' + (pd.md.outcome_by ? ' by ' + e(cleanName(pd.md.outcome_by).replace(/@.*/, "")) : '') + (pd.completedAt ? ' · ' + e(when(pd.completedAt)) : '') + ' \u2013 this one can be closed too</div>';
+    return h;
+  };
+  window.tasks1Section = function(a){ var k = window.tasks1Origin(a).kind; return (k === "passed" || k === "copy" || k === "escalated") ? "passed" : "mine"; };
+  /* Order a list (keeps the urgent-first order inside each group): escalated / passed first, then the person's own. */
+  window.tasks1Order = function(items){
+    var p = [], m = [];
+    (items || []).forEach(function(x){ (window.tasks1Section(x) === "passed" ? p : m).push(x); });
+    return { list: p.concat(m), passed: p.length, mine: m.length };
+  };
+  window.tasks1RowsWithHeaders = function(shown, rowFn, totals, labels){
+    var L = labels || {}, out = "", last = null;
+    if (!totals.passed){
+      out += '<div class="tasks1-sec" data-tasks1-sec="passed"><b>' + e(L.passed || "Escalated / passed to you") + '</b> <span class="tag">0</span><span class="tasks1-sec-sub">Nothing passed or escalated to you right now.</span></div>';
+    }
+    shown.forEach(function(x){
+      var s = window.tasks1Section(x);
+      if (s !== last){
+        last = s;
+        out += s === "passed"
+          ? '<div class="tasks1-sec" data-tasks1-sec="passed"><b>' + e(L.passed || "Escalated / passed to you") + '</b> <span class="tag amber">' + totals.passed + '</span><span class="tasks1-sec-sub">' + e(L.passedSub || "Sent to you by someone else or by a rule \u2013 each row says from whom and when.") + '</span></div>'
+          : '<div class="tasks1-sec" data-tasks1-sec="mine"><b>' + e(L.mine || "Assigned to you") + '</b> <span class="tag">' + totals.mine + '</span><span class="tasks1-sec-sub">' + e(L.mineSub || "Given to you directly when the task was created.") + '</span></div>';
+      }
+      out += rowFn(x);
+    });
+    return out;
+  };
+
+  /* ---------- task detail: how it reached the holder + linked tasks ---------- */
+  window.tasks1DetailRows = function(t){
+    if (!t || t.id == null) return "";
+    var kv = (typeof window.kvRowLeft === "function") ? window.kvRowLeft : function(k, v){ return '<div class="kv"><span>' + e(k) + '</span><span>' + v + '</span></div>'; };
+    var md = t.metadata || {}, who = holderOf(md) || "the holder", rows = "";
+    var o = window.tasks1Origin(t);
+    rows += kv("How it reached " + who, e(o.long || "—"));
+    var hist = Array.isArray(md.pass_history) ? md.pass_history : [];
+    if (hist.length > 1){
+      rows += kv("Passed on", hist.slice().reverse().map(function(h){ return e(when(h.at) + " · " + cleanName(h.by) + ": " + (cleanName(h.from) || "?") + " \u2192 " + (cleanName(h.to) || "?") + (h.reason ? " (\u201c" + h.reason + "\u201d)" : "")); }).join("<br>"));
+    }
+    var ids = [];
+    if (md.copy_of_task_id != null && md.copy_of_task_id !== ""){
+      ids.push(String(md.copy_of_task_id));
+      (T1.copies[String(md.copy_of_task_id)] || []).forEach(function(k){ if (k !== String(t.id)) ids.push(k); });
+    }
+    (T1.copies[String(t.id)] || []).forEach(function(k){ ids.push(k); });
+    if (ids.length){
+      rows += kv("Linked tasks", ids.map(function(k){
+        var x = T1.idx[k];
+        if (!x) return "#" + e(k) + (String(k) === String(md.copy_of_task_id) ? " (the original \u2013 not in your list)" : "");
+        var st = x.status === "completed" ? "Done" + (x.md.outcome ? " \u2013 " + x.md.outcome : "") + (x.md.outcome_by ? " · " + cleanName(String(x.md.outcome_by).replace(/@.*/, "")) : "") + (x.completedAt ? " · " + when(x.completedAt) : "")
+               : (x.status === "cancelled" ? "Cancelled" : "Open");
+        return "#" + e(k) + " · " + e(cleanName(x.label) || "—") + " · " + e(st);
+      }).join("<br>") + '<div class="cell-sub">One task held by two people: when one of them marks it done, the other one closes too.</div>');
+    }
+    var pd = partnerDone(t);
+    if (pd) rows += kv("Note", '<span class="tag amber">Linked task done</span> #' + e(pd.id) + ' was completed' + (pd.md.outcome_by ? ' by ' + e(cleanName(String(pd.md.outcome_by).replace(/@.*/, ""))) : '') + ' \u2013 this one can be closed too.');
+    if (md.done_by_name && !md.outcome_by) rows += kv("Closed by", e(md.done_by_name) + (md.done_at ? " · " + e(when(md.done_at)) : ""));
+    return rows;
+  };
+  window.tasks1EventText = function(type, det){
+    var d = (det && typeof det === "object") ? det : {};
+    if (type === "reassigned" && (d.by_name || d.to_name)) return (cleanName(d.by_name) || "Someone") + " passed it from " + (cleanName(d.from_name) || "?") + " to " + (cleanName(d.to_name) || "?") + (d.reason ? " \u2013 \u201c" + d.reason + "\u201d" : "");
+    if (type === "linked_closed" && d.text) return String(d.text);
+    return "";
+  };
+
+  /* ---------- bell helpers ---------- */
+  window.tasks1NotifOrigin = function(a){ var o = window.tasks1Origin(a); return (o.kind === "mine") ? "" : o.short; };
+  window.tasks1NotifClosedText = function(id){
+    var x = T1.idx[String(id)];
+    if (!x) return "No longer in your list";
+    if (x.status === "completed") return "Done" + (x.md.outcome_by ? " by " + cleanName(String(x.md.outcome_by).replace(/@.*/, "")) : "") + (x.md.auto_closed_by_sibling ? " (linked task)" : "");
+    if (x.status === "cancelled") return "Cancelled";
+    var w = cleanName(x.label); return w ? "Now with " + w : "No longer in your list";
+  };
+
+  /* ---------- server calls (fall back to the old path when the TASKS-1 SQL has not run yet) ---------- */
+  function client(){ return window.__fmSb || null; }
+  function missing(err){ var m = String((err && (err.message || err.hint)) || ""); return !!err && (err.code === "PGRST202" || err.code === "42883" || /Could not find the function|does not exist/i.test(m)); }
+  window.tasks1Friendly = function(msg){
+    var m = String(msg || "");
+    var k = /^(?:ERROR:\s*)?(TASKS1_[A-Z_]+):\s*(.*)$/.exec(m);
+    if (k) return k[2].charAt(0).toUpperCase() + k[2].slice(1);
+    return m;
+  };
+  function markLocal(id, status, md){
+    ["ADMIN_ACTIONS","MY_TASKS","TT_TASKS","URGENT_EXTRA"].forEach(function(n){
+      (window[n] || []).forEach(function(a){ if (a && String(a.id) === String(id)){ a.done = true; if (md){ a.metadata = Object.assign({}, a.metadata || {}, md); a.savedOutcome = md.outcome || a.savedOutcome; } } });
+    });
+    var x = T1.idx[String(id)]; if (x){ x.status = status; if (md) x.md = Object.assign({}, x.md, md); }
+  }
+  function loadStaff(){
+    if (T1.staff) return Promise.resolve(T1.staff);
+    var c = client(); if (!c) return Promise.reject(new Error("Not connected. Refresh and try again."));
+    return c.from("staff_members").select("id,display_name,clinic_role,notification_label,practitioner_id").eq("active", true).then(function(r){
+      if (r.error) throw new Error("Staff list is not available.");
+      T1.staff = r.data || []; return T1.staff;
+    });
+  }
+  /* Pass on (Assign / "Passed to Stuart" / "Passed to Admin"). Resolves {ok, msg, toName}. */
+  window.tasks1Pass = function(taskId, toStaff, reason, toRole){
+    var c = client(); if (!c) return Promise.resolve({ ok: false, msg: "Not connected. Refresh and try again." });
+    function legacy(){
+      var pick = toStaff ? Promise.resolve(toStaff) : loadStaff().then(function(s){
+        var m = s.filter(function(x){ return x.clinic_role === toRole; });
+        if (m.length !== 1) throw new Error("Could not find " + (toRole === "owner" ? "Stuart" : "the admin") + " on the staff list \u2013 use Assign to\u2026 instead.");
+        return m[0].id;
+      });
+      return pick.then(function(sid){
+        return c.rpc("fn_reassign_task", { p_task_id: Number(taskId), p_to_staff: sid, p_reason: reason || "" }).then(function(r){
+          if (r.error) return { ok: false, msg: window.tasks1Friendly(r.error.message) || "Not passed on." };
+          return { ok: true, toName: "" };
+        });
+      }).catch(function(err){ return { ok: false, msg: err.message }; });
+    }
+    if (T1.rpc.pass === "missing") return legacy();
+    return c.rpc("fn_task_pass", { p_task_id: Number(taskId), p_to_staff: toStaff || null, p_reason: reason || null, p_to_role: toStaff ? null : (toRole || null) }).then(function(r){
+      if (r.error){ if (missing(r.error)){ T1.rpc.pass = "missing"; return legacy(); } return { ok: false, msg: window.tasks1Friendly(r.error.message) }; }
+      T1.rpc.pass = "ok";
+      return { ok: true, toName: (r.data && r.data.to_name) || "" };
+    }, function(){ return { ok: false, msg: "Not saved \u2013 check the connection and try again." }; });
+  };
+  /* For the Assign button: same answer shape as sb.rpc("fn_reassign_task") ({error}) so the existing code keeps working. */
+  window.tasks1Assign = function(c, args){
+    return window.tasks1Pass(args.p_task_id, args.p_to_staff, args.p_reason, null).then(function(o){ return o.ok ? { data: true, error: null } : { data: null, error: { message: o.msg } }; });
+  };
+  /* Mark done. Resolves {ok, msg}. legacy() = the old direct update (before the TASKS-1 SQL). */
+  window.tasks1Done = function(taskId, outcome, legacy){
+    var c = client(); if (!c) return Promise.resolve({ ok: false, msg: "Not connected. Refresh and try again." });
+    var pass = /^Passed to (Stuart|Admin)$/.exec(String(outcome || "").trim());
+    if (pass){
+      return window.tasks1Pass(taskId, null, "Passed to " + pass[1], pass[1] === "Stuart" ? "owner" : "admin").then(function(o){
+        if (o.ok){ markLocal(taskId, "open", null); T1.pendingToast = "\u2192 Passed to " + (o.toName || (pass[1] === "Stuart" ? "Stuart" : "Admin")) + " \u2013 it stays open in their list"; }
+        return o;
+      });
+    }
+    if (T1.rpc.done === "missing") return legacy().then(function(ok){ return { ok: ok }; });
+    return c.rpc("fn_task_complete", { p_task_id: Number(taskId), p_outcome: outcome || "" }).then(function(r){
+      if (r.error){
+        if (missing(r.error)){ T1.rpc.done = "missing"; return legacy().then(function(ok){ return { ok: ok }; }); }
+        return { ok: false, msg: window.tasks1Friendly(r.error.message) };
+      }
+      T1.rpc.done = "ok";
+      var d = r.data || {};
+      if (d.already){ T1.pendingToast = "Already done" + (d.outcome_by ? " by " + cleanName(d.outcome_by) : "") + (d.outcome ? " \u2013 " + d.outcome : ""); return { ok: true }; }
+      var linked = Array.isArray(d.linked_closed) ? d.linked_closed : [];
+      linked.forEach(function(x){ markLocal(x.id, "completed", { outcome: "Closed \u2013 " + (d.outcome_by || "") + " completed the linked task #" + taskId, auto_closed_by_sibling: true }); });
+      if (linked.length) T1.pendingToast = "\u2713 Task completed \u2013 " + (outcome || "") + " \u00b7 also closed the linked task " + linked.map(function(x){ return "#" + x.id + (x["with"] ? " (" + cleanName(x["with"]) + ")" : ""); }).join(", ");
+      return { ok: true };
+    }, function(){ return { ok: false, msg: "Not saved \u2013 check the connection and try again." }; });
+  };
+  /* + New task. Same answer shape as the old insert ({data:[{id}], error}). */
+  window.tasks1Create = function(c, payload, person){
+    if (T1.rpc.create === "missing") return c.from("tasks").insert(payload).select("id");
+    return c.rpc("fn_task_create", { p_title: payload.title, p_to_staff: payload.assigned_to, p_note: payload.reason || null, p_priority: payload.priority || "normal", p_due: payload.due_at || null }).then(function(r){
+      if (r.error){
+        if (missing(r.error)){ T1.rpc.create = "missing"; return c.from("tasks").insert(payload).select("id"); }
+        return { data: null, error: { message: window.tasks1Friendly(r.error.message) } };
+      }
+      T1.rpc.create = "ok";
+      return { data: [{ id: r.data && r.data.task_id }], error: null };
+    });
+  };
+})();
+</script>
+<style>
+/* 24 Dec 2026 TASKS-1 - origin line (from whom / when), My Tasks + Admin Today sections */
+.tasks1-origin{font-size:12px;font-weight:600;color:var(--teal-ink,#0f5f5a);margin-top:4px;line-height:1.35}
+.tasks1-origin.tasks1-escalated{color:var(--red-ink,#a33a2c)}
+.tasks1-origin.tasks1-copy{color:var(--muted,#6b6b6b)}
+.tasks1-origin.tasks1-partner{color:#8a5a00;background:rgba(240,180,60,.14);border-radius:6px;padding:2px 6px;display:inline-block}
+.tasks1-sec{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 4px 8px;margin-top:6px;border-bottom:1px solid var(--line,#e5e1da);font-size:13px}
+.tasks1-sec:first-child{margin-top:0}
+.tasks1-sec b{font-weight:800}
+.tasks1-sec-sub{font-size:12px;color:var(--muted,#6b6b6b);flex-basis:100%}
+@media (min-width:900px){ .tasks1-sec-sub{flex-basis:auto} }
+.notif-row-origin{display:block;font-size:12px;color:var(--muted,#6b6b6b);margin-top:2px}
+.notif-row.closed .notif-row-main{color:var(--muted,#6b6b6b)}
+</style>
 <!-- ===== 23 Dec 2026 FX-179: Progress clarity, Waiting list page, Users & Access redesign (styles + Waiting list script) ===== -->
 <style>
 /* shared: notes, section heads, period chips, folds */
