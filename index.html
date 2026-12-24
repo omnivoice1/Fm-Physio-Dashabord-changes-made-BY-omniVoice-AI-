@@ -6165,6 +6165,7 @@ function fx164Touches(raw){
     if (!x || !x.created_at) return;
     var prov = String(x.provider || "").toLowerCase(), dir = String(x.direction || "").toLowerCase();
     var ref = String(x.provider_interaction_id || ""), isMeta = ref.indexOf("meta-stl-") === 0;
+    if (prov === "retell" && /^chat_/.test(ref)) return; /* 24 Dec 2026 CALLER-NUMBER rule: Retell "chat_..." = our own API test chats (test-copy agents), not enquiries */
     /* With the Meta lead list loaded, the lead row stands for Mona's calls, texts,
        the lead's replies and the automation's pre-call checks (same rule as before). */
     if (leads && (isMeta || leadInt[String(x.id)] === 1 || prov === "assistant")) return;
@@ -16608,7 +16609,7 @@ body.t3-on #dateBar{display:none}
       };
       if (!ctx.fx164Rows) {
         /* FIX-2: the caller fields (for one enquiry per caller) are read only once go-live is set - before that no unlinked enquiry counts */
-        J.ints = settle(readAll(function () { return sb.from("interactions").select("id,contact_id,channel,direction,provider,provider_interaction_id,outcome,summary,created_at" + (goLive() ? ",from_number:metadata->>from_number,session_root:metadata->>fx160_session_root" : "")).gte("created_at", addDays(P.start, -1)).lt("created_at", P.endEx + "T23:59:59Z"); }, 5), "interactions");
+        J.ints = settle(readAll(function () { return sb.from("interactions").select("id,contact_id,channel,direction,provider,provider_interaction_id,outcome,summary,created_at" + (goLive() ? ",from_number:metadata->>from_number,session_root:metadata->>fx160_session_root,correlation_id" : "" /* 24 Dec 2026 CALLER-NUMBER rule: + correlation_id */)).gte("created_at", addDays(P.start, -1)).lt("created_at", P.endEx + "T23:59:59Z"); }, 5), "interactions");
         J.enqAppts = settle(readAll(function () { return sb.from("appointments").select("id,contact_id,starts_at,created_at,status").not("contact_id", "is", null); }, 5), "appointments");
         J.src = settle(readAll(function () { return sb.from("vw_appointment_source").select("appointment_id,interaction_id,booking_platform_key"); }, 5), "vw_appointment_source");
       }
@@ -16963,13 +16964,14 @@ body.t3-on #dateBar{display:none}
       if (!x || !x.created_at) return;
       var prov = String(x.provider || "").toLowerCase(), dir = String(x.direction || "").toLowerCase(), ref = String(x.provider_interaction_id || "");
       var ch = null;
+      if (prov === "retell" && /^chat_/.test(ref)) return; /* 24 Dec 2026 CALLER-NUMBER rule: Retell "chat_..." = API test chats on the test-copy agents - not enquiries */
       if (raw.metaLeads && (ref.indexOf("meta-stl-") === 0 || prov === "assistant")) return;
       if (prov === "vapi") ch = "chat"; else if (prov === "retell") ch = dir === "outbound" ? null : "phone";
       else if (prov === "assistant") ch = "meta"; else if (prov === "ghl") ch = dir === "inbound" ? "sms" : null;
       if (!ch) return;
       /* 24 Dec 2026 FIX-2 (REVIEW-5 #8): a touch with no linked patient is grouped by its caller - the phone number (last 10 digits)
          or the chat session - so one person ringing 3 times is one enquiry, not 3 */
-      var num0 = String(x.from_number || "").replace(/\D/g, ""), who = num0.length >= 9 ? "tel" + num0.slice(-10) : (x.session_root ? "chat" + x.session_root : null);
+      var num0 = String(x.from_number || "").replace(/\D/g, ""), who = num0.length >= 9 ? "tel" + num0.slice(-10) : (x.session_root ? "chat" + x.session_root : (prov === "vapi" && x.correlation_id ? "chat" + x.correlation_id : null)); /* 24 Dec 2026 CALLER-NUMBER rule: a Vapi chat with no session root (older than FX-160) is grouped by its correlation_id (the chat's root id) */
       touches.push({ kind: "int", id: "int-" + x.id, intId: x.id, ch: ch, ts: x.created_at, ms: ms(x.created_at), pid: x.contact_id == null ? null : String(x.contact_id), caller: who, outcome: String(x.outcome || ""), row: x });
     });
     (raw.metaLeads || []).forEach(function (l) { var ts = l.latest_enquiry_at || l.last_contact_at; if (!ts) return; touches.push({ kind: "lead", id: "ml-" + l.ghl_contact_id, ch: "meta", ts: ts, ms: ms(ts), pid: l.contact_id == null ? null : String(l.contact_id), lead: l, row: l }); });
@@ -23439,6 +23441,1656 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     };
   })();
   try { applyCols(); } catch(_){}
+})();
+</script>
+
+<!-- ===== 24 Dec 2026 AUDIT-A: UPGRADE AUDIT A TOP-15 (owner-approved). Reproducible: packs/AUDIT-A-build/src/patch_audit_a.py ===== -->
+<style id="audit-a-css">
+/* ===================== 24 Dec 2026 AUDIT-A: UPGRADE AUDIT A, TOP-15 (owner-approved 24 Dec) =====================
+   reports/UPGRADE_AUDIT_A.md §14 + packs/UPGRADE-AUDIT/A/mockups + owner decisions (logs/FIX_LIST.md UPGRADE-AUDIT row).
+   Shared components only: the Progress v3 KPI box (.t3-kpi / .t3-k-name / .t3-k-val / .t3-k-cmp / .t3-k-viz, same sizes, same
+   motion), DESIGN-A tokens, .ds-sheet popups, .ds-fold, .tag. Nothing here applies to Progress or Physio Performance. */
+:root{--aa-main:#B26B3F;--aa-soft:#D9C7B0;--aa-amber:#BE9848;--aa-red:#AE584A;--aa-track:#ECE8E0;--aa-good:#4F7A55;--aa-good-bg:#E3EBDD;--aa-ease:cubic-bezier(.22,.61,.36,1)}
+:root[data-theme="dark"]{--aa-main:#D29A6B;--aa-soft:#6B5844;--aa-amber:#D8AE6A;--aa-red:#DE9A8C;--aa-track:#2E2A25;--aa-good:#9CC29A;--aa-good-bg:#26302A}
+.aa-gone{display:none !important}
+.aa-num{font-variant-numeric:tabular-nums}
+
+/* ---------- 14. ONE status colour system: sage = booked / attended / done / valid (accent orange only for primary, active tab, links) ---------- */
+.tag.green,.tag.aa-ok{background:var(--aa-good-bg);color:var(--aa-good)}
+.fx172-visit.new{color:var(--aa-good) !important}
+.aa-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;background:var(--aa-soft)}
+.aa-dot.ok{background:var(--aa-good)} .aa-dot.amber{background:var(--aa-amber)} .aa-dot.red{background:var(--aa-red)} .aa-dot.grey{background:var(--line-strong)} .aa-dot.main{background:var(--aa-main)}
+.aa-st{font-size:var(--fs-body);color:var(--text-2);white-space:nowrap}
+.aa-st.red{color:var(--red)} .aa-st.amber{color:var(--amber)} .aa-st.ok{color:var(--aa-good)} .aa-st.grey{color:var(--text-3)}
+
+/* ---------- 13. lighter headers: one line, period menu + ⋯ (About) on the right; date bar hidden where it is not used ---------- */
+body.aa-nodate #dateBar{display:none}
+.page-head.aa-ph{align-items:center;flex-wrap:nowrap;min-height:44px;margin-bottom:var(--sp-3)}
+.page-head.aa-ph > div:first-child{min-width:0}
+.page-head.aa-ph > div:first-child > p:not(.aa-keep){display:none}
+.aa-right{margin-left:auto;display:flex;align-items:center;gap:var(--sp-1);flex:none}
+.aa-wrap{position:relative;display:inline-flex}
+.aa-menu-btn{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--ctl-h);min-height:var(--ctl-h);padding:0 10px;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--text-1);font:var(--fw-medium) var(--fs-body)/var(--lh-body) var(--font-ui);cursor:pointer;white-space:nowrap}
+.aa-menu-btn:hover,.aa-menu-btn[aria-expanded="true"]{background:var(--q-fill-hover)}
+.aa-menu-btn svg{width:14px;height:14px;color:var(--icon)}
+.aa-menu-btn.aa-ib{width:var(--ctl-h);padding:0;justify-content:center;color:var(--text-2)}
+.aa-menu-btn.aa-ib svg{width:16px;height:16px}
+.aa-menu-btn:focus-visible,.aa-mi:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.aa-menu{position:absolute;top:calc(100% + var(--sp-2));right:0;z-index:60;width:260px;max-width:calc(100vw - 32px);background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:var(--sp-2);animation:dsPop .16s ease-out;transform-origin:top right}
+.aa-menu[hidden]{display:none}
+.aa-menu.wide{width:340px}
+.aa-mi{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-height:var(--ctl-h);padding:var(--sp-2);border:0;background:none;border-radius:var(--r-ctl);color:var(--text-1);text-align:left;cursor:pointer;font:var(--fw-regular) var(--fs-body)/var(--lh-body) var(--font-ui)}
+.aa-mi:hover,.aa-mi.on{background:var(--q-fill)}
+.aa-mi.on{font-weight:var(--fw-medium)}
+.aa-mi .r{margin-left:auto;color:var(--text-3);font-size:var(--fs-label)}
+.aa-mlabel{display:block;padding:var(--sp-1) var(--sp-2);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+.aa-about{padding:var(--sp-1) var(--sp-2) var(--sp-2);color:var(--text-2);font-size:var(--fs-body);line-height:var(--lh-body);white-space:normal}
+.aa-about p{margin:0 0 var(--sp-2)} .aa-about p:last-child{margin:0}
+.aa-sep{height:1px;background:var(--hair);margin:var(--sp-2) 0}
+.aa-sel{height:var(--ctl-h);min-height:var(--ctl-h);border:0;border-radius:var(--r-ctl);background:transparent;color:var(--text-1);font:var(--fw-medium) var(--fs-body)/var(--lh-body) var(--font-ui);padding:0 28px 0 10px;cursor:pointer;max-width:220px}
+.aa-sel:hover{background:var(--q-fill-hover)}
+
+/* ---------- 4. ONE KPI box everywhere = the Progress v3 box (same classes, sizes and motion; ≤ 4 per page) ---------- */
+.aa-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin:0 0 var(--sp-4)}
+.aa-kpis.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.aa-kpis .t3-kpi{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4) var(--sp-3) var(--sp-3);display:flex;flex-direction:column;min-height:168px;min-width:0;text-align:left;border:0;color:inherit;font:inherit;cursor:pointer;animation:dsRise .45s var(--aa-ease) both;animation-delay:calc(var(--i,0) * 70ms)}
+.aa-kpis .t3-kpi:hover{box-shadow:0 1px 2px rgba(43,38,30,.05),0 6px 20px rgba(43,38,30,.09)}
+.aa-kpis .t3-kpi:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.aa-kpis .t3-kpi.aa-static{cursor:default}
+.aa-kpis .t3-k-name{color:var(--text-2);font-weight:var(--fw-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aa-kpis .t3-k-val{margin-top:var(--sp-2);font:var(--fw-semi) 28px/36px var(--font-title);color:var(--text-1);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.aa-kpis .t3-k-val small{font:var(--fw-medium) var(--fs-body)/1 var(--font-ui);color:var(--text-3);margin-left:6px}
+.aa-kpis .t3-k-val.t3-na{font:var(--fw-medium) var(--fs-body)/36px var(--font-ui);color:var(--text-3)}
+.aa-kpis .t3-k-cmp{margin-top:var(--sp-1);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3);white-space:normal;min-height:var(--lh-label);transition:opacity .3s}
+.aa-kpis .t3-k-cmp b{font-weight:var(--fw-medium)}
+.aa-kpis .aa-bad{color:var(--red)} .aa-kpis .aa-good{color:var(--aa-good)}
+.aa-kpis .t3-k-viz{margin-top:auto;padding-top:var(--sp-3);height:52px;position:relative}
+.aa-kpis .t3-k-viz svg{display:block;width:100%;height:40px;overflow:visible}
+.aa-kpis .t3-k-bar{position:absolute;left:0;right:0;bottom:8px;height:8px;border-radius:4px;background:var(--aa-track);overflow:hidden;display:flex}
+.aa-kpis .t3-k-bar i{display:block;height:100%;width:0;transition:width 900ms var(--aa-ease)}
+.aa-kpis .t3-k-bar i:first-child{border-radius:4px 0 0 4px}
+.aa-kpis .aa-kleg{position:absolute;left:0;right:0;bottom:-10px;display:flex;gap:var(--sp-2);font:var(--fw-medium) 11px/14px var(--font-ui);color:var(--text-3);white-space:nowrap;overflow:hidden}
+.aa-kpis .aa-kleg span{display:inline-flex;align-items:center;gap:4px}
+.aa-kpis .aa-kleg .aa-dot{width:6px;height:6px}
+.aa-flash{animation:aaFlash .6s ease-out}
+@keyframes aaFlash{0%{background:color-mix(in srgb,var(--teal) 22%,transparent)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.aa-kpis .t3-kpi,.aa-chart .aa-col i,.aa-hbar i,.aa-kpis .t3-k-bar i,.aa-sbar i{animation:none !important;transition:none !important}.aa-flash{animation:none}}
+
+/* ---------- cards / charts shared by the new sections ---------- */
+.aa-card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4);min-width:0;margin-bottom:var(--sp-3)}
+.aa-card-h{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:0 0 var(--sp-3)}
+.aa-card-h h3{margin:0;font:var(--fw-semi) var(--fs-heading)/var(--lh-heading) var(--font-ui);color:var(--text-1)}
+.aa-card-h .aa-sub{color:var(--text-3);font-size:var(--fs-label)}
+.aa-card-h .aa-link{margin-left:auto}
+.aa-link{border:0;background:none;padding:0;min-height:0;color:var(--link);font:var(--fw-medium) var(--fs-body)/var(--lh-body) var(--font-ui);cursor:pointer;white-space:nowrap}
+.aa-link:hover{text-decoration:underline}
+.aa-muted{color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+.aa-legend{display:flex;gap:var(--sp-3);flex-wrap:wrap;font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+.aa-legend span{display:inline-flex;align-items:center;gap:6px}
+.aa-legend button{border:0;background:none;padding:2px 4px;min-height:0;border-radius:6px;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.aa-legend button:hover,.aa-legend button[aria-pressed="true"]{background:var(--q-fill);color:var(--text-1)}
+.aa-grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:var(--sp-3);align-items:start}
+.aa-grid2 > div{min-width:0}
+/* column chart by day: stacked, booked-ahead ghosted, today outlined, bars grow */
+.aa-chart{display:flex;align-items:flex-end;gap:6px;height:180px;padding-top:var(--sp-2)}
+.aa-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:default;border-radius:6px;position:relative}
+.aa-col .aa-stack{width:100%;max-width:40px;display:flex;flex-direction:column-reverse;border-radius:4px 4px 0 0;overflow:hidden;min-height:0}
+.aa-col .aa-stack i{display:block;width:100%;transform-origin:bottom;animation:aaGrow .7s var(--aa-ease) both;animation-delay:calc(var(--i,0) * 18ms)}
+.aa-col.today .aa-stack{outline:2px solid var(--aa-main);outline-offset:2px;border-radius:4px}
+.aa-col .aa-x{margin-top:6px;font:var(--fw-medium) 11px/14px var(--font-ui);color:var(--text-3);white-space:nowrap}
+.aa-col.today .aa-x{color:var(--text-1)}
+.aa-col .aa-x.skip{visibility:hidden}
+@keyframes aaGrow{from{transform:scaleY(0)}to{transform:none}}
+.aa-c-att{background:var(--aa-main)} .aa-c-can{background:#D9A79B} .aa-c-dna{background:var(--aa-amber)} .aa-c-ahead{background:var(--aa-soft)}
+:root[data-theme="dark"] .aa-c-can{background:#8E5A4F}
+.aa-c-phone{background:var(--aa-main)} .aa-c-web{background:var(--aa-amber)} .aa-c-meta{background:#8E7B63} .aa-c-sms{background:var(--aa-soft)} .aa-c-other{background:var(--line-strong)}
+/* one 100% stacked bar line (Booked via, deposits) */
+.aa-sbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--aa-track);flex:1;min-width:80px}
+.aa-sbar i{display:block;height:100%;transform-origin:left;animation:aaGrowX .8s var(--aa-ease) both}
+@keyframes aaGrowX{from{transform:scaleX(0)}to{transform:none}}
+.aa-srcline{display:flex;align-items:center;gap:var(--sp-3);margin:0 0 var(--sp-3);flex-wrap:wrap}
+.aa-srcline > b{font-weight:var(--fw-medium);color:var(--text-2);white-space:nowrap}
+/* horizontal bars (pending by person, why not booked) */
+.aa-hb{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-3);min-height:40px;border:0;background:none;width:100%;padding:0 var(--sp-1);text-align:left;font:inherit;color:inherit;border-radius:var(--r-ctl);cursor:pointer}
+.aa-hb:hover{background:var(--surface-3)}
+.aa-hb .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-1)}
+.aa-hb .v{color:var(--text-3);font-size:var(--fs-label);white-space:nowrap;font-variant-numeric:tabular-nums}
+.aa-hbar{height:8px;border-radius:4px;background:var(--aa-track);overflow:hidden;display:flex}
+.aa-hbar i{display:block;height:100%;transform-origin:left;animation:aaGrowX .8s var(--aa-ease) both}
+/* calm one-line rows (Today timeline, Patients, search results) */
+.aa-rows{display:flex;flex-direction:column}
+.aa-row{display:grid;grid-template-columns:56px 14px minmax(0,1fr) auto;align-items:center;column-gap:var(--sp-2);min-height:var(--row-h);border-top:1px solid var(--hair);padding:0 var(--sp-1);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;font:inherit;color:var(--text-1)}
+.aa-row:first-child{border-top:0}
+.aa-row:hover{background:var(--surface-3)}
+.aa-row:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.aa-row .t{color:var(--text-2);font-variant-numeric:tabular-nums}
+.aa-row .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aa-row .m .q{color:var(--text-3)}
+.aa-more{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--row-h);border-top:1px solid var(--hair);padding:0 var(--sp-1)}
+.aa-empty{color:var(--text-3);padding:var(--sp-4) 0;text-align:center}
+/* AI receptionist table */
+.aa-ai{width:100%;border-collapse:collapse}
+.aa-ai th{font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3);text-align:right;padding:0 0 var(--sp-2) var(--sp-2);white-space:nowrap}
+.aa-ai th:first-child,.aa-ai td:first-child{text-align:left;padding-left:0}
+.aa-ai td{height:var(--row-h);border-top:1px solid var(--hair);text-align:right;padding-left:var(--sp-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.aa-ai tr[data-goto]{cursor:pointer} .aa-ai tr[data-goto]:hover td{background:var(--surface-3)}
+
+/* ---------- 2 + 3 + 7. Overview: chips (only > 0, red first, To process), owner decisions on top, no repeats ---------- */
+#page-overview .needs-strip.aa-chips{background:transparent;padding:0;margin:0 0 var(--sp-3);gap:var(--sp-2);flex-wrap:wrap}
+#page-overview .needs-strip.aa-chips .ns-label{display:none}
+#page-overview .needs-strip.aa-chips .ns-item{display:inline-flex;align-items:center;gap:var(--sp-2);box-shadow:var(--shadow-card);font-weight:var(--fw-medium)}
+#page-overview .needs-strip.aa-chips .ns-item::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--aa-amber);flex:none}
+#page-overview .needs-strip.aa-chips .ns-item.aa-red::before{background:var(--aa-red)}
+#page-overview .needs-strip.aa-chips .ns-item b{color:var(--teal-deep)}
+#page-overview .needs-strip.aa-chips .ns-item.aa-red b{color:var(--red)}
+#page-overview .needs-strip.aa-chips .ns-item.aa-zero{display:none !important}
+#page-overview .needs-strip.aa-chips.aa-allzero{display:none !important}
+.aa-owner .panel{margin-bottom:0}
+.aa-owner{margin-bottom:var(--sp-3)}
+.aa-owner .aa-dec-sec #ooDecisionList{max-height:420px;overflow-y:auto}
+.aa-owner .aa-dec-sec .fx179-what{display:none}
+.aa-ofold{margin:var(--sp-3) 0 0;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:0 var(--sp-4)}
+.aa-ofold.ds-fold,.aa-ofold.ds-fold:last-child{border:0}
+.aa-ofold > summary{min-height:56px}
+.aa-ofold .ds-fold-body{padding:0 0 var(--sp-4)}
+.aa-ofold .mx-wrap .panel{box-shadow:none;padding:var(--sp-3) 0;border-top:1px solid var(--hair);border-radius:0;margin:0}
+#page-overview #ovNeedsStrip ~ .kpis,#page-overview #ovPayStrip{margin-bottom:var(--sp-3)}
+.aa-ov-test{margin:0}
+
+/* ---------- 1. Appointments: list first, day groups, one-line rows ---------- */
+#page-appointments.aa-on #apptBoxes,#page-appointments.aa-on #apptSrcHead,#page-appointments.aa-on #apptSrcBoxes,#page-appointments.aa-on > .kpis,#page-appointments.aa-on > .kpis.kpis-3,#page-appointments.aa-on #apptExtraPills,#page-appointments.aa-on #apptCount{display:none !important}
+#page-appointments.aa-on #apptTypeHead,#page-appointments.aa-on #apptTypeCard{display:none}
+#page-appointments.aa-on .aa-typefold #apptTypeCard{display:block;margin:0}
+#page-appointments.aa-on .toolbar{flex-wrap:nowrap;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+#page-appointments.aa-on #apptPills .pill .aa-n,.aa-tabs .aa-n{color:var(--text-3);font-weight:var(--fw-medium);margin-left:4px;font-size:var(--fs-label)}
+#page-appointments.aa-on .list-row.fx172-grid{min-height:var(--row-h);padding-top:0;padding-bottom:0;align-items:center}
+#page-appointments.aa-on .list-row.fx172-grid > div{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-appointments.aa-on .list-row.fx172-grid .fx172-tags,#page-appointments.aa-on .list-row.fx172-grid .fx172-quiet,#page-appointments.aa-on .list-row.fx172-grid .fx172-cx,#page-appointments.aa-on .list-row.fx172-grid .fx173-note{display:none}
+#page-appointments.aa-on .list-row.fx172-grid .cell-sub br{display:none}
+#page-appointments.aa-on .list-row.fx172-grid .appt-type-tag{background:none;padding:0;font-weight:var(--fw-regular);color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#page-appointments.aa-on .list-row.fx172-grid .fx172-visit{font-weight:var(--fw-regular);color:var(--text-2)}
+#page-appointments.aa-on .list-row.fx172-grid .fx172-visit.new{display:inline-flex;background:var(--aa-good-bg);border-radius:99px;padding:1px 8px;font-size:var(--fs-label)}
+#page-appointments.aa-on .list-row.fx172-grid .tag{background:none;padding:0;font-size:var(--fs-body);font-weight:var(--fw-regular);color:var(--text-2)}
+#page-appointments.aa-on .list-row.fx172-grid .tag.red{color:var(--red)}
+#page-appointments.aa-on .list-row.fx172-grid[data-aa-st="toprocess"] .tag{color:var(--amber)}
+.aa-dayhead{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--row-h);padding:var(--sp-3) var(--sp-1) 0;border-top:1px solid var(--hair);margin-top:var(--sp-2)}
+.aa-dayhead:first-child{border-top:0;margin-top:0;padding-top:var(--sp-1)}
+.aa-dayhead b{font-weight:var(--fw-semi);color:var(--text-1);white-space:nowrap}
+.aa-dayhead .aa-muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.aa-dayhead .aa-sbar{flex:0 0 120px;margin-left:auto}
+.aa-typefold{margin-top:var(--sp-3);background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:0 var(--sp-4)}
+.aa-typefold.ds-fold,.aa-typefold.ds-fold:last-child{border:0}
+.aa-typefold .ds-fold-body{padding:0 0 var(--sp-3)}
+
+/* ---------- 3. To process page (was Unprocessed) ---------- */
+#page-unprocessed.aa-on #unprocPills [data-unproc="future"],#page-unprocessed.aa-on #unprocPills [data-unproc="all"],#page-unprocessed.aa-on #unprocTotal{display:none}
+.aa-uplink{color:var(--text-3);font-size:var(--fs-body);white-space:nowrap}
+.aa-age{color:var(--text-3);font-size:var(--fs-label);white-space:nowrap}
+.aa-age.amber{color:var(--amber)}
+
+/* ---------- 8. Patients = all PracticeHub patients, AI-contacted ones marked and on top ---------- */
+#page-patients.aa-on > .toolbar,#page-patients.aa-on > .list-card:not(.aa-plist){display:none !important}
+.aa-plist{padding:var(--sp-1) var(--sp-4) var(--sp-2)}
+.aa-plist .aa-tabs{display:flex;gap:var(--sp-1);flex-wrap:wrap;align-items:center;padding:var(--sp-2) 0}
+.aa-plist .aa-tools{display:flex;gap:var(--sp-2);align-items:center;margin-left:auto}
+.aa-prow{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1fr) auto}
+.aa-phead{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1fr) auto;column-gap:var(--sp-2);padding:0 var(--sp-1);height:36px;align-items:center;font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+.aa-prow .n{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.aa-prow .n b{font-weight:var(--fw-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aa-prow > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-2)}
+.aa-strip{display:inline-flex;gap:3px;align-items:center;font-size:var(--fs-label);color:var(--text-3)}
+.aa-strip i{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--aa-good)}
+.aa-strip i.c{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+.aa-strip i.x{background:var(--aa-red)}
+.aa-strip i.b{background:transparent;box-shadow:inset 0 0 0 1.5px var(--aa-main)}
+.aa-strip i.on{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--aa-main)}
+.tag.aa-aitag{background:var(--teal-soft);color:var(--teal-deep)}
+.aa-sec-h{display:flex;align-items:center;gap:var(--sp-2);min-height:40px;padding:var(--sp-2) var(--sp-1) 0;font:var(--fw-semi) var(--fs-body)/var(--lh-body) var(--font-ui);color:var(--text-1)}
+.aa-sec-h .aa-muted{font-weight:var(--fw-regular)}
+#page-patients.aa-on .t3-patpkg .fx179-fold-d{display:none}
+
+/* ---------- 5 + 9. patient file / appointment detail as popups (.ds-sheet L on <body>) ---------- */
+#aaBackdrop .ds-sheet{position:relative}
+#aaBackdrop .ds-sheet:focus{outline:none}
+#aaBackdrop .ds-sheet-body{padding-top:var(--sp-1)}
+#aaBackdrop #profileWrap .profile-head{box-shadow:none;padding:0 0 var(--sp-3);background:none;border-radius:0}
+#aaBackdrop #profileWrap .panel{box-shadow:none;border:1px solid var(--hair)}
+#aaBackdrop #apptDetail #apptDetailBack,#aaBackdrop #profileWrap .ph-main h2{display:none}
+#aaBackdrop #apptDetail .panel:first-of-type > h3{display:none}
+#aaBackdrop #apptDetail .panel{box-shadow:none;border:0;padding:0}
+#aaBackdrop #apptDetail .panel + .panel{margin-top:var(--sp-4);border-top:1px solid var(--hair);padding-top:var(--sp-3)}
+.aa-journey{margin:0 0 var(--sp-4)}
+.aa-jday{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--hair)}
+.aa-jday:first-of-type{border-top:0}
+.aa-jday > b{font-weight:var(--fw-semi);color:var(--text-1);font-size:var(--fs-body)}
+.aa-jday > b small{display:block;color:var(--text-3);font-weight:var(--fw-medium);font-size:var(--fs-label)}
+.aa-jstep{display:grid;grid-template-columns:44px 12px minmax(0,1fr);column-gap:var(--sp-2);align-items:baseline;min-height:28px;color:var(--text-1)}
+.aa-jstep .t{color:var(--text-3);font-variant-numeric:tabular-nums;font-size:var(--fs-label)}
+.aa-jstep .aa-dot{transform:translateY(-1px)}
+.aa-jstep .q{color:var(--text-3)}
+.aa-figs{display:flex;gap:var(--sp-4);flex-wrap:wrap;margin:var(--sp-2) 0 0}
+.aa-figs div{min-width:0}
+.aa-figs b{display:block;font:var(--fw-semi) var(--fs-heading)/var(--lh-heading) var(--font-ui);font-variant-numeric:tabular-nums}
+.aa-figs span{font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+.aa-hidden-tech{color:var(--text-3);font-size:var(--fs-label);margin-top:var(--sp-1)}
+
+/* ---------- 6. Enquiries calm: one control row, KPI boxes incl. out of hours, by day and channel, one-line rows ---------- */
+#page-enquiries.aa-on #enqChannels,#page-enquiries.aa-on #enqKpis,#page-enquiries.aa-on #enqDefs,#page-enquiries.aa-on #enqLevel1 > .toolbar{display:none !important}
+#page-enquiries.aa-on .fx164-listhead{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:nowrap}
+#page-enquiries.aa-on .fx164-listhead #enqStatusPills{flex-wrap:nowrap;overflow-x:auto;min-width:0}
+#page-enquiries.aa-on .fx164-head,#page-enquiries.aa-on .fx164-row{grid-template-columns:minmax(120px,1fr) minmax(96px,.7fr) minmax(0,2.4fr) minmax(110px,.8fr) minmax(112px,.8fr);align-items:center}
+#page-enquiries.aa-on .fx164-head > span:nth-child(3),#page-enquiries.aa-on .fx164-row > div:nth-child(3){order:5;text-align:right}
+#page-enquiries.aa-on .fx164-head > span:nth-child(5),#page-enquiries.aa-on .fx164-row > .fx164-c-status{order:4}
+#page-enquiries.aa-on .fx164-head > span:nth-child(6),#page-enquiries.aa-on .fx164-row .fx164-chev{display:none}
+#page-enquiries.aa-on .fx164-row{min-height:var(--row-h);padding-top:0;padding-bottom:0}
+#page-enquiries.aa-on .fx164-row > div{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-enquiries.aa-on .fx164-row .cell-sub,#page-enquiries.aa-on .fx164-row .fx169-given,#page-enquiries.aa-on .fx164-row .fx164-next{display:none}
+#page-enquiries.aa-on .fx164-row > div:nth-child(3).cell-sub{display:block;color:var(--text-2) !important}
+#page-enquiries.aa-on .fx164-row .fx164-asked{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-2)}
+#page-enquiries.aa-on .fx164-row .fx164-chan{font-weight:var(--fw-regular)}
+#page-enquiries.aa-on .fx164-usage .fx164-usage-t{font-weight:var(--fw-semi)}
+#page-enquiries.aa-on .fx164-usage summary .cell-sub{display:none}
+
+/* ---------- 11. Admin Today: list first ---------- */
+#page-admin-today.aa-on #adminKpis,#page-admin-today.aa-on #journeySteps,#page-admin-today.aa-on > h3,#page-admin-today.aa-on > p.fx179-what,#page-admin-today.aa-on .aa-typecard{display:none !important}
+.aa-chiprow{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin:0 0 var(--sp-3)}
+.aa-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:0;border-radius:99px;background:var(--q-fill);color:var(--text-2);font:var(--fw-medium) var(--fs-body)/1 var(--font-ui);cursor:pointer}
+.aa-chip:hover{background:var(--q-fill-hover);color:var(--text-1)}
+.aa-chip[aria-pressed="true"]{background:var(--teal-soft);color:var(--teal-deep)}
+.aa-chip b{font-weight:var(--fw-medium);color:var(--text-3)}
+
+/* ---------- 15. Referrals / Waiting list calm, assistant button smaller ---------- */
+#page-referrals.aa-on #t2Kpis,#page-waiting-list.aa-on #wlKpis{display:none !important}
+#page-waiting-list.aa-on #wlRefresh{display:none}
+#page-waiting-list.aa-on .fx179-sec-head .fx179-what,#page-waiting-list.aa-on .fx179-sec-head h3{display:none}
+#page-waiting-list.aa-on .wl-row{min-height:var(--row-h);align-items:center}
+#page-waiting-list.aa-on .wl-row > div{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-waiting-list.aa-on .wl-row .wl-sub{display:none}
+#page-waiting-list.aa-on .wl-row .wl-main{font-weight:var(--fw-regular) !important}
+#page-waiting-list.aa-on .wl-row > div:first-child .wl-main{font-weight:var(--fw-medium) !important}
+#page-waiting-list.aa-on .wl-row .wl-next{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-2)}
+#page-waiting-list.aa-on .wl-row .wl-next *{display:inline}
+/* waiting-list entry: the right-hand drawer becomes the shared popup (centred .ds-sheet M look, muted labels) */
+#wlDrawer.aa-pop .fx179-drawer-scrim{background:rgba(37,35,32,.32);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+:root[data-theme="dark"] #wlDrawer.aa-pop .fx179-drawer-scrim{background:rgba(0,0,0,.5)}
+#wlDrawer.aa-pop .fx179-drawer-panel{left:50% !important;right:auto !important;top:50% !important;bottom:auto !important;transform:translate(-50%,-50%);width:min(720px,calc(100vw - 32px)) !important;max-height:min(90vh,920px);height:auto !important;border-radius:16px;box-shadow:var(--shadow-pop);animation:dsFade .2s ease-out}
+#wlDrawer.aa-pop .wl-dl dt{color:var(--text-3);font-weight:var(--fw-regular)}
+#wlDrawer.aa-pop .wl-dl dd{font-weight:var(--fw-regular)}
+@media (max-width:860px){#wlDrawer.aa-pop .fx179-drawer-panel{top:auto !important;bottom:0 !important;left:0 !important;transform:none;width:100% !important;max-height:100dvh;border-radius:16px 16px 0 0}}
+.assist-fab{width:44px !important;height:44px !important;min-height:44px !important;right:16px !important;bottom:16px !important;box-shadow:0 6px 16px rgba(43,38,30,.28) !important;transition:transform .2s ease,opacity .2s ease}
+.assist-fab.aa-away{transform:translateY(80px);opacity:0;pointer-events:none}
+.content{padding-bottom:96px}
+
+/* ---------- 10. global search with a results dropdown ---------- */
+.topbar .search{position:relative}
+.aa-sr{position:absolute;top:calc(100% + 8px);left:0;width:min(560px,calc(100vw - 24px));max-height:min(70vh,560px);overflow-y:auto;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:var(--sp-2);z-index:120;animation:dsPop .16s ease-out;transform-origin:top left}
+.aa-sr[hidden]{display:none}
+.aa-sr .aa-mlabel{padding-top:var(--sp-2)}
+.aa-sr-i{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-height:40px;padding:var(--sp-1) var(--sp-2);border:0;background:none;border-radius:var(--r-ctl);text-align:left;font:var(--fw-regular) var(--fs-body)/var(--lh-body) var(--font-ui);color:var(--text-1);cursor:pointer}
+.aa-sr-i:hover,.aa-sr-i.on{background:var(--q-fill)}
+.aa-sr-i .m{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aa-sr-i .q{margin-left:auto;color:var(--text-3);font-size:var(--fs-label);white-space:nowrap}
+.aa-sr-i mark{background:none;color:var(--teal-deep);font-weight:var(--fw-semi)}
+.aa-kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:5px;background:var(--q-fill);color:var(--text-3);font:var(--fw-medium) 11px/1 var(--font-ui);padding:0 5px}
+.topbar .search .aa-kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none}
+
+/* ---------- 12. sidebar: Today / Patients / Clinic / System, badges only for waiting work ---------- */
+#liveBadgePatients,#liveBadgeDnc{display:none !important}
+#liveBadgeAppts.aa-work{background:transparent;color:var(--sidebar-muted);padding:1px 0;min-width:0}
+#liveBadgeAppts.aa-work.aa-zero{display:none}
+
+/* ---------- responsive ---------- */
+@media (max-width:1180px){
+  .aa-grid2{grid-template-columns:minmax(0,1fr)}
+  .aa-kpis.n5{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:1100px){
+  #page-enquiries.aa-on .fx164-head,#page-enquiries.aa-on .fx164-row{grid-template-columns:minmax(110px,1fr) minmax(80px,.6fr) minmax(0,1.6fr) minmax(100px,.8fr)}
+  #page-enquiries.aa-on .fx164-head > span:nth-child(3),#page-enquiries.aa-on .fx164-row > div:nth-child(3){display:none !important}
+}
+@media (max-width:860px){
+  .aa-kpis,.aa-kpis.n5{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+  .aa-kpis .t3-kpi{min-height:148px;padding:var(--sp-3)}
+  .aa-kpis .t3-k-val{font-size:24px;line-height:32px}
+  .aa-card{padding:var(--sp-3)}
+  .page-head.aa-ph{flex-wrap:wrap}
+  .aa-right{margin-left:0;width:100%;justify-content:flex-start;flex-wrap:wrap}
+  .aa-chart{gap:3px;height:150px}
+  .aa-col .aa-x{font-size:10px}
+  #page-overview .needs-strip.aa-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+  #page-overview .needs-strip.aa-chips .ns-item{flex:none}
+  .aa-row{grid-template-columns:48px 12px minmax(0,1fr)}
+  .aa-row > :nth-child(4){display:none}
+  .aa-srcline .aa-legend{width:100%}
+  #page-appointments.aa-on .toolbar{flex-wrap:wrap}
+  .aa-dayhead{flex-wrap:wrap;gap:var(--sp-1) var(--sp-2)}
+  .aa-dayhead .aa-sbar{flex-basis:100%;margin-left:0}
+  .aa-phead{display:none}
+  .aa-prow{grid-template-columns:minmax(0,1fr) auto}
+  .aa-prow > span{display:none}
+  .aa-prow > span.aa-pnext{display:block;grid-column:1 / -1;font-size:var(--fs-label);color:var(--text-3);margin-top:-6px;padding-bottom:6px}
+  .aa-plist{padding:var(--sp-1) var(--sp-3) var(--sp-2)}
+  .aa-plist .aa-tools{margin-left:0;width:100%}
+  .aa-plist .aa-tools input{flex:1;min-width:0}
+  .aa-jday{grid-template-columns:1fr}
+  .aa-hb{grid-template-columns:minmax(0,96px) minmax(0,1fr) auto}
+  #page-enquiries.aa-on .fx164-head{display:none}
+  #page-enquiries.aa-on .fx164-row{grid-template-columns:minmax(0,1fr) auto;row-gap:0;padding:6px 8px}
+  #page-enquiries.aa-on .fx164-row > div:nth-child(2){display:none}
+  #page-enquiries.aa-on .fx164-row > .fx164-c-asked{grid-column:1 / -1;order:6;font-size:var(--fs-label)}
+  #page-enquiries.aa-on .fx164-listhead{flex-wrap:wrap}
+  #page-enquiries.aa-on .fx164-listhead #enqStatusPills{width:100%}
+  .assist-fab{right:12px !important;bottom:12px !important}
+  .topbar .search .aa-kbd{display:none}
+}
+.aa-kpis .t3-k-bar[hidden],.aa-kpis .aa-kleg[hidden],.aa-kpis .t3-k-viz svg[style*="display: none"]{display:none !important}
+.aa-card-h{flex-wrap:nowrap}
+.aa-card-h .aa-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.aa-card-h .aa-legend{flex-wrap:nowrap;white-space:nowrap}
+@media (max-width:1180px){.aa-card-h .aa-legend{display:none}}
+#aaBackdrop #profileWrap .profile-head{display:none}
+.aa-prow .n .tag{flex:none}
+.aa-prow .n b{flex:0 1 auto;min-width:0}
+#page-patients.aa-on #mxAttend{display:none}
+#page-enquiries.aa-on .fx164-listhead{flex-wrap:wrap;row-gap:var(--sp-2)}
+#page-enquiries.aa-on .fx164-listhead #enqStatusPills{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto}
+#page-enquiries.aa-on .fx164-listhead #enqStatusPills .pill{white-space:nowrap;flex:none}
+#page-enquiries.aa-on .fx164-listhead .fx164-search{margin-left:auto}
+@media (min-width:1101px){#page-enquiries.aa-on .fx164-head,#page-enquiries.aa-on .fx164-row{grid-template-columns:minmax(110px,1fr) 112px minmax(0,2.2fr) 128px 132px}}
+#page-enquiries.aa-on #enqList .load-more-row{display:flex;align-items:center;gap:var(--sp-2);justify-content:flex-start}
+.page-head.aa-ph > div:first-child{margin-right:auto}
+.page-head.aa-ph > .aa-right{margin-left:0;order:9}
+.aa-card-h h3{white-space:nowrap}
+@media (max-width:860px){.aa-card-h .aa-sub{display:none}.aa-card-h{gap:var(--sp-2)}}
+#page-enquiries.aa-on .fx164-grid > *,#page-enquiries.aa-on .fx164-main{min-width:0}
+#page-enquiries.aa-on .fx164-listhead #enqStatusPills{min-width:0;max-width:100%}
+@media (max-width:860px){#page-enquiries.aa-on .fx164-listhead .fx164-search{flex:1 1 140px;min-width:0;width:auto}#page-enquiries.aa-on .fx164-listhead .aa-sel{flex:0 1 auto;min-width:0}}
+@media (max-width:860px){.aa-sr{position:fixed;left:12px;right:12px;top:64px;width:auto}}
+#page-meta-leads .page-head.aa-ph #t6Sub{display:none}
+</style>
+<script id="audit-a-js">
+/* ===================== 24 Dec 2026 AUDIT-A: UPGRADE AUDIT A - TOP-15 (owner-approved 24 Dec) =====================
+   reports/UPGRADE_AUDIT_A.md §14 + mock-ups packs/UPGRADE-AUDIT/A/mockups + owner decisions (logs/FIX_LIST.md, UPGRADE-AUDIT row):
+   Owner Overview merged into Overview (owner decisions on top, nothing repeated, nav item gone / redirected); Patients = every
+   PracticeHub patient with the AI-contacted ones marked and listed first; default period This week on Overview + Appointments;
+   Referrals: count only (no £ box); "Unprocessed 211" -> "To process N" (only processable); global search dropdown; sidebar
+   Today / Patients / Clinic / System; lighter headers (period menu + ⋯ About); one status colour + one date format; calm rows on
+   the Waiting list; a smaller AI assistant button.
+   HOW: one block, loaded last. It reads only what the page has already loaded (plus one read-only view the Patients page already
+   reads: vw_patient_attendance). It never writes data. It wraps existing global functions (showPage, renderAppts, renderEnquiries,
+   renderAdmin, rangeBounds, rangeText, apptInBox, openApptDetail, openOwnerPendingDrill, renderOoDrill, closeOwnerDetails,
+   roleHomePage, applyDateFilter, fetchLive, renderReferrals, tasks2RenderPage) instead of editing them; old elements keep their ids
+   (hidden with .aa-gone or moved), so every existing renderer and handler keeps working.
+   The KPI box is the Progress v3 box (same classes, sizes, count-up, sparkline draw-in, 70 ms rise; reduced motion respected). */
+(function(){
+  "use strict";
+  var AA = window.AUDITA = window.AUDITA || {};
+  AA.version = "24 Dec 2026 AUDIT-A";
+  AA.autoWeek = !!AA.autoWeek;        /* set at the real sign-in (fetchLive boot): Overview + Appointments open on This week */
+  AA.periodUser = false;              /* the user picked a period -> never changed for them again */
+  AA.presetAuto = false;              /* the current "week" preset was set by the default, not by the user */
+  var $ = function(id){ return document.getElementById(id); };
+  function e(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function A(){ return window.ACCESS || {}; }
+  function isOwner(){ return !!A().isOwner; }
+  function can(p){ try { return typeof window.canAccessPage === "function" ? window.canAccessPage(p) : true; } catch(_){ return true; } }
+  function num(n){ return Number(n || 0).toLocaleString("en-GB"); }
+  function pct(a, b){ return b ? Math.round(a / b * 100) : null; }
+  function today(){ return (typeof TODAY_ISO === "string" && /^\d{4}-\d{2}-\d{2}$/.test(TODAY_ISO)) ? TODAY_ISO : new Date().toISOString().slice(0, 10); }
+  function addDays(iso, n){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function dow(iso){ return (new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7; } /* Monday = 0 */
+  function weekBounds(t){ var s = addDays(t, -dow(t)); return [s, addDays(s, 6)]; }
+  function reduced(){ try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch(_) { return false; } }
+  function raf(fn){ return (window.requestAnimationFrame || function(f){ return setTimeout(function(){ f(Date.now()); }, 16); })(fn); }
+  function now(){ return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  var ease = function(t){ return 1 - Math.pow(1 - t, 3); };
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  var ICO = {
+    down: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    caret: '<svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>'
+  };
+
+  /* ---------------- 14. ONE date format: "Today 16:00" / "Yesterday 16:00" / "Wed 23 Dec, 16:00" (+ year when not this year) ---------------- */
+  function ukParts(ts){
+    var d = new Date(ts); if (!ts || isNaN(d.getTime())) return null;
+    var o = {};
+    try {
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).forEach(function(p){ o[p.type] = p.value; });
+    } catch(_){ return null; }
+    var iso = o.year + "-" + o.month + "-" + o.day;
+    return { iso: iso, hm: o.hour + ":" + o.minute, h: +o.hour, dowN: dow(iso) };
+  }
+  function dayLabel(iso, long){
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return String(iso || "");
+    var t = today(), lab = DOW[dow(iso)] + " " + (+iso.slice(8, 10)) + " " + MON[+iso.slice(5, 7) - 1] + (iso.slice(0, 4) !== t.slice(0, 4) ? " " + iso.slice(0, 4) : "");
+    if (iso === t) return long ? "Today \u00b7 " + lab : "Today";
+    if (iso === addDays(t, -1)) return long ? "Yesterday \u00b7 " + lab : "Yesterday";
+    if (iso === addDays(t, 1)) return long ? "Tomorrow \u00b7 " + lab : "Tomorrow";
+    return lab;
+  }
+  function plainDay(iso){ return DOW[dow(iso)] + " " + (+iso.slice(8, 10)) + " " + MON[+iso.slice(5, 7) - 1]; }
+  function when(ts){ var p = ukParts(ts); if (!p) return ""; var d = dayLabel(p.iso); return (/^(Today|Yesterday|Tomorrow)$/.test(d) ? d + " " : d + ", ") + p.hm; }
+  function ago(ts){ var ms = Date.now() - new Date(ts).getTime(); if (!isFinite(ms)) return ""; var h = ms / 36e5; if (h < 1) return Math.max(1, Math.round(ms / 6e4)) + " min ago"; if (h < 24) return Math.round(h) + " h ago"; return Math.round(h / 24) + " d ago"; }
+  AA.when = when; AA.dayLabel = dayLabel; AA.ago = ago; AA.weekBounds = weekBounds;
+
+  /* ---------------- 4. ONE KPI box = the Progress v3 box (same markup classes, count-up, sparkline draw-in, 70 ms rise) ---------------- */
+  function countTo(draw, dur, delay, done){
+    if (reduced() || !dur){ draw(1); if (done) done(); return; }
+    draw(0); var t0 = now() + (delay || 0);
+    (function step(){ raf(function(){ var t = Math.min(1, Math.max(0, (now() - t0) / dur)); draw(ease(t)); if (t < 1) step(); else if (done) done(); }); })();
+  }
+  var sparkN = 0;
+  function spark(svg, vals, partial, delay, animate){
+    if (!svg) return;
+    var W = svg.clientWidth || 140, H = svg.clientHeight || 40, pad = 4, n = vals.length;
+    var pts = []; vals.forEach(function(v, i){ if (v != null && isFinite(v)) pts.push([n > 1 ? (i / (n - 1)) * (W - 6) + 3 : W / 2, v, i]); });
+    if (pts.length < 2){ svg.innerHTML = ""; svg.setAttribute("data-aa-points", String(pts.length)); return; }
+    var lo = Math.min.apply(null, pts.map(function(p){ return p[1]; })), hi = Math.max.apply(null, pts.map(function(p){ return p[1]; })), span = (hi - lo) || 1;
+    pts = pts.map(function(p){ return [p[0], pad + (1 - (p[1] - lo) / span) * (H - 2 * pad), p[2]]; });
+    var d = function(a){ return a.map(function(p, i){ return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" "); };
+    var last = pts[pts.length - 1], dashed = partial && last[2] === n - 1, solid = dashed ? pts.slice(0, -1) : pts, id = "aasp" + (++sparkN);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("data-aa-points", String(pts.length));
+    svg.innerHTML = '<defs><clipPath id="' + id + '"><rect x="-4" y="-6" width="' + (animate ? 0 : W + 8) + '" height="' + (H + 12) + '"/></clipPath>'
+      + '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--aa-main);stop-opacity:.16"/><stop offset="1" style="stop-color:var(--aa-main);stop-opacity:0"/></linearGradient></defs>'
+      + '<g clip-path="url(#' + id + ')"><path d="' + d(pts) + ' L' + last[0].toFixed(1) + ' ' + H + ' L' + pts[0][0].toFixed(1) + ' ' + H + ' Z" style="fill:url(#' + id + 'g)"/>'
+      + (solid.length > 1 ? '<path d="' + d(solid) + '" style="fill:none;stroke:var(--aa-main);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>' : '')
+      + (dashed ? '<path d="' + d(pts.slice(-2)) + '" style="fill:none;stroke:var(--aa-main);stroke-width:2;stroke-dasharray:3 4;stroke-linecap:round"/>' : '') + '</g>'
+      + '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.5" style="fill:var(--surface);stroke:var(--aa-main);stroke-width:2;opacity:' + (animate ? 0 : 1) + ';transition:opacity .3s"/>';
+    if (!animate) return;
+    var rect = svg.querySelector("rect"), dot = svg.querySelector("circle");
+    countTo(function(p){ rect.setAttribute("width", ((W + 8) * p).toFixed(1)); }, 900, delay, function(){ dot.style.opacity = 1; });
+  }
+  /* "+9 vs Nov" when the previous value is below 10 (a % on a tiny base misleads); otherwise "↑ 14% vs …" */
+  function cmpLine(cur, prev, label, worseUp, isPct){
+    if (cur == null || prev == null) return "";
+    var diff = cur - prev;
+    if (!diff) return "Same as " + e(label);
+    var up = diff > 0, bad = worseUp ? up : !up, cls = bad ? "aa-bad" : "aa-good", arrow = up ? "\u2191" : "\u2193";
+    var txt = isPct ? arrow + " " + Math.abs(Math.round(diff)) + " pts" : (prev < 10 ? (up ? "+" : "\u2212") + num(Math.abs(diff)) : arrow + " " + Math.abs(Math.round(diff / prev * 100)) + "%");
+    return '<b class="' + cls + '">' + e(txt) + '</b> vs ' + e(label);
+  }
+  AA.cmpLine = cmpLine;
+  var KPI_STATE = {};
+  /* defs: [{k, name, title, value (number|null), fmt, sub (small number after the value), text (a word instead of a number),
+             line (html, ONE tiny line), spark [..], partial, bars [{v, cls, label}] (a stacked bar instead of the sparkline), go (fn)}] */
+  function kpis(host, defs, key){
+    if (!host) return;
+    key = key || host.id;
+    var st = KPI_STATE[key] = KPI_STATE[key] || { shown: {}, drawn: false };
+    var first = !st.drawn, anim = !reduced();
+    var sig = defs.map(function(c){ return c.k; }).join("|");
+    if (host.getAttribute("data-aa-sig") !== sig){
+      host.setAttribute("data-aa-sig", sig);
+      host.innerHTML = defs.map(function(c, i){
+        var tag = c.go ? "button" : "div";
+        return '<' + tag + (c.go ? ' type="button"' : '') + ' class="t3-kpi' + (c.go ? '' : ' aa-static') + '" data-aa-kpi="' + e(c.k) + '" style="--i:' + i + '">'
+          + '<div class="t3-k-name">' + e(c.name) + '</div><div class="t3-k-val aa-num" data-aa-val>&ndash;</div><div class="t3-k-cmp" data-aa-cmp>&nbsp;</div>'
+          + '<div class="t3-k-viz"><svg aria-hidden="true"></svg><div class="t3-k-bar" hidden></div><div class="aa-kleg" hidden></div></div></' + tag + '>';
+      }).join("");
+      first = true; st.shown = {};
+    }
+    defs.forEach(function(c, i){
+      var box = host.querySelector('[data-aa-kpi="' + c.k + '"]'); if (!box) return;
+      box.title = c.title || c.name;
+      box.onclick = c.go ? function(){ try { c.go(); } catch(_){} } : null;
+      var el = box.querySelector("[data-aa-val]"), cl = box.querySelector("[data-aa-cmp]"), delay = first ? 150 + i * 70 : 0;
+      var fmt = c.fmt || num, val = c.value, from = st.shown[c.k];
+      if (c.text != null || val == null){
+        el.className = "t3-k-val t3-na"; el.textContent = c.text != null ? c.text : "Not available yet"; el.setAttribute("data-aa-final", el.textContent); st.shown[c.k] = null;
+      } else {
+        el.className = "t3-k-val aa-num";
+        var a0 = first || from == null ? 0 : from, changed = !first && from != null && from !== val;
+        var subTxt = c.sub != null ? (c.subFmt ? c.subFmt(c.sub) : num(c.sub)) : null;
+        var draw = function(p){ var v = a0 + (val - a0) * p; el.innerHTML = e(fmt(p < 1 ? Math.round(v) : val)) + (subTxt != null ? '<small>\u00b7 ' + e(subTxt) + '</small>' : ""); };
+        el.setAttribute("data-aa-final", fmt(val) + (subTxt != null ? " \u00b7 " + subTxt : ""));
+        countTo(draw, anim && (first || changed) ? (first ? 900 : 700) : 0, delay);
+        if (changed && anim){ box.classList.remove("aa-flash"); void box.offsetWidth; box.classList.add("aa-flash"); }
+        st.shown[c.k] = val;
+      }
+      var line = c.line || "&nbsp;";
+      if (anim && first){ cl.style.opacity = 0; cl.innerHTML = line; setTimeout(function(){ cl.style.opacity = 1; }, delay + 400); }
+      else { cl.innerHTML = line; cl.style.opacity = ""; }
+      var svg = box.querySelector("svg"), bar = box.querySelector(".t3-k-bar"), leg = box.querySelector(".aa-kleg");
+      if (c.bars && c.bars.length){
+        svg.innerHTML = ""; svg.style.display = "none"; bar.hidden = false;
+        var tot = c.bars.reduce(function(s, b){ return s + (b.v || 0); }, 0) || 1;
+        bar.innerHTML = c.bars.map(function(b){ return '<i class="' + e(b.cls) + '" title="' + e(b.label + ": " + num(b.v)) + '" style="width:0"></i>'; }).join("");
+        var is = bar.querySelectorAll("i");
+        var setW = function(){ c.bars.forEach(function(b, j){ if (is[j]) is[j].style.width = ((b.v || 0) / tot * 100).toFixed(1) + "%"; }); };
+        if (anim && first) setTimeout(setW, delay + 150); else { [].forEach.call(is, function(x){ x.style.transition = "none"; }); setW(); }
+        if (c.legend !== false){ leg.hidden = false; leg.innerHTML = c.bars.map(function(b){ return '<span><i class="aa-dot ' + e(b.cls) + '"></i>' + e(b.label) + " " + num(b.v) + '</span>'; }).join(""); }
+        else leg.hidden = true;
+      } else {
+        bar.hidden = true; leg.hidden = true; svg.style.display = "";
+        spark(svg, c.spark || [], !!c.partial, delay + 150, anim && first);
+      }
+    });
+    st.drawn = true;
+  }
+  AA.kpis = kpis;
+
+  /* ---------------- shared popup (.ds-sheet on <body>, Esc, focus trap, focus back) ---------------- */
+  var SHEET = null;
+  function sheet(size, title, meta, tags){
+    var bd = $("aaBackdrop");
+    if (!bd){
+      bd = document.createElement("div"); bd.className = "ds-backdrop"; bd.id = "aaBackdrop"; bd.hidden = true;
+      bd.innerHTML = '<div class="ds-sheet" role="dialog" aria-modal="true" aria-labelledby="aaSTitle" tabindex="-1"><div class="ds-sheet-head"><div class="ds-sheet-tags" id="aaSTags"></div><h2 class="ds-sheet-title" id="aaSTitle"></h2><div class="ds-sheet-meta" id="aaSMeta"></div><button class="ds-close" type="button" aria-label="Close" data-aa-close>' + ICO.close + '</button></div><div class="ds-sheet-body" id="aaSBody" tabindex="0"></div></div>';
+      document.body.appendChild(bd);
+      bd.addEventListener("mousedown", function(ev){ if (ev.target === bd) closeSheet(); });
+      bd.addEventListener("click", function(ev){ var t = ev.target; if (t && t.closest && t.closest("[data-aa-close]")) closeSheet(); });
+      bd.addEventListener("keydown", function(ev){
+        if (ev.key === "Escape"){ ev.preventDefault(); closeSheet(); return; }
+        if (ev.key !== "Tab") return;
+        var f = [].filter.call(bd.querySelectorAll('button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])'), function(x){ return !x.disabled && x.offsetParent !== null; });
+        if (!f.length) return;
+        if (ev.shiftKey && document.activeElement === f[0]){ ev.preventDefault(); f[f.length - 1].focus(); }
+        else if (!ev.shiftKey && document.activeElement === f[f.length - 1]){ ev.preventDefault(); f[0].focus(); }
+      });
+      var body = bd.querySelector(".ds-sheet-body"), head = bd.querySelector(".ds-sheet-head");
+      body.addEventListener("scroll", function(){ head.classList.toggle("scrolled", body.scrollTop > 0); });
+    }
+    var opener = SHEET ? SHEET.opener : document.activeElement;
+    if (SHEET && SHEET.onClose){ var oc = SHEET.onClose; SHEET.onClose = null; try { oc(); } catch(_){} }
+    var sh = bd.querySelector(".ds-sheet");
+    sh.className = "ds-sheet " + (size || "l");
+    $("aaSTags").innerHTML = tags || ""; $("aaSTags").hidden = !tags;
+    $("aaSTitle").textContent = title || "";
+    $("aaSMeta").innerHTML = meta || ""; $("aaSMeta").hidden = !meta;
+    $("aaSBody").innerHTML = ""; $("aaSBody").scrollTop = 0;
+    SHEET = { opener: opener, onClose: null };
+    bd.hidden = false; document.body.classList.add("ds-modal-open");
+    setTimeout(function(){ try { sh.focus(); } catch(_){} }, 0);
+    return { bd: bd, sheet: sh, body: $("aaSBody"), setClose: function(fn){ if (SHEET) SHEET.onClose = fn; } };
+  }
+  function closeSheet(){
+    var bd = $("aaBackdrop"); if (!bd || bd.hidden) return;
+    var s = SHEET; SHEET = null;
+    if (s && s.onClose){ try { s.onClose(); } catch(_){} }
+    bd.hidden = true;
+    if (!document.querySelector(".ds-backdrop:not([hidden])")) document.body.classList.remove("ds-modal-open");
+    if (s && s.opener && s.opener.focus && document.contains(s.opener)){ try { s.opener.focus(); } catch(_){} }
+  }
+  AA.sheet = sheet; AA.closeSheet = closeSheet;
+
+  /* ---------------- 13. header: one line - title left; [extras] · period ▾ · ⋯ (About these numbers) right ---------------- */
+  var PERIODS = [["week", "This week"], ["today", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["all", "All dates"]];
+  function periodLabel(){ var p = (window.DATE_STATE || {}).preset || "all"; for (var i = 0; i < PERIODS.length; i++) if (PERIODS[i][0] === p) return PERIODS[i][1]; if (p === "yesterday") return "Yesterday"; try { return rangeText(); } catch(_){ return "Dates"; } }
+  function setPeriod(p, auto){
+    var DS = window.DATE_STATE; if (!DS) return;
+    if (!auto){ AA.periodUser = true; AA.presetAuto = false; } else AA.presetAuto = p === "week";
+    document.querySelectorAll("#datePills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-range") === p); });
+    var rb = $("rangeBtn"); if (rb) rb.classList.remove("active");
+    try { closeCal(); } catch(_){}
+    DS.preset = p;
+    try { window.applyDateFilter(); } catch(_){}
+    syncHeads();
+  }
+  AA.setPeriod = setPeriod;
+  function closeMenus(except){ document.querySelectorAll(".aa-menu:not([hidden])").forEach(function(m){ if (m !== except){ m.hidden = true; var b = m.parentNode.querySelector("[aria-expanded]"); if (b) b.setAttribute("aria-expanded", "false"); } }); }
+  document.addEventListener("click", function(ev){ var t = ev.target; if (!t || !t.closest || !t.closest(".aa-wrap")) closeMenus(null); });
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") closeMenus(null); });
+  var ACTS = {
+    period: function(p){ setPeriod(p, false); },
+    go: function(p){ go(p); },
+    calendar: function(){ document.body.classList.remove("aa-nodate"); AA.forceDateBar = true; var bar = $("dateBar"); if (bar && bar.scrollIntoView) bar.scrollIntoView({ block: "start" }); var rb = $("rangeBtn"); if (rb) rb.click(); }
+  };
+  function menu(btnHTML, label, cls, bodyFn){
+    var w = document.createElement("div"); w.className = "aa-wrap";
+    w.innerHTML = '<button type="button" class="aa-menu-btn ' + (cls || "") + '" aria-haspopup="true" aria-expanded="false" aria-label="' + e(label) + '">' + btnHTML + '</button><div class="aa-menu" role="menu" hidden></div>';
+    var b = w.firstChild, m = w.lastChild;
+    b.addEventListener("click", function(ev){ ev.stopPropagation(); var open = m.hidden; closeMenus(m); if (open){ m.innerHTML = bodyFn(); m.hidden = false; b.setAttribute("aria-expanded", "true"); var f = m.querySelector(".aa-mi"); if (f) try { f.focus(); } catch(_){} } else { m.hidden = true; b.setAttribute("aria-expanded", "false"); } });
+    m.addEventListener("click", function(ev){ var it = ev.target.closest && ev.target.closest("[data-aa-act]"); if (!it) return; m.hidden = true; b.setAttribute("aria-expanded", "false"); var fn = ACTS[it.getAttribute("data-aa-act")]; if (fn) fn(it.getAttribute("data-aa-arg")); });
+    return w;
+  }
+  function go(p){ try { window.fromOverviewPage = null; showPage(p); if (typeof resetStatusFilters === "function") resetStatusFilters(); if (typeof rerenderPageFilters === "function") rerenderPageFilters(p); } catch(_){} }
+  AA.go = go;
+  var HEADS = {};
+  function head(pageId, opts){
+    var sec = $("page-" + pageId); if (!sec) return null;
+    var ph = sec.querySelector(".page-head"); if (!ph) return null;
+    if (HEADS[pageId]) return HEADS[pageId];
+    ph.classList.add("aa-ph");
+    var about = [];
+    [].forEach.call(ph.querySelectorAll(":scope > div:first-child > p"), function(p){ if (!p.querySelector("a,button") && p.id !== "adminSubtitle") about.push(p.innerHTML); });
+    (opts.about || []).forEach(function(x){ about.push(e(x)); });
+    var right = document.createElement("div"); right.className = "aa-right"; right.setAttribute("data-aa-head", pageId);
+    if (opts.extra) opts.extra.forEach(function(x){ if (x) right.appendChild(x); });
+    var H = { right: right, about: about, aboutFn: opts.aboutFn || null, period: !!opts.period };
+    if (opts.period){
+      H.pbtn = menu('<span data-aa-plabel>' + e(periodLabel()) + '</span>' + ICO.down, "Period", "", function(){
+        var cur = (window.DATE_STATE || {}).preset;
+        return '<span class="aa-mlabel">Period</span>' + PERIODS.map(function(p){ return '<button type="button" class="aa-mi' + (cur === p[0] ? " on" : "") + '" role="menuitemradio" aria-checked="' + (cur === p[0]) + '" data-aa-act="period" data-aa-arg="' + p[0] + '">' + e(p[1]) + '</button>'; }).join("")
+          + '<div class="aa-sep"></div><button type="button" class="aa-mi" role="menuitem" data-aa-act="calendar">Pick dates\u2026</button>';
+      });
+      right.appendChild(H.pbtn);
+    }
+    right.appendChild(menu(ICO.more, "More about this page", "aa-ib", function(){
+      var lines = H.about.slice(); if (H.aboutFn){ try { (H.aboutFn() || []).forEach(function(x){ lines.push(e(x)); }); } catch(_){} }
+      var links = (opts.links || []).filter(function(l){ return can(l[0]); });
+      return '<span class="aa-mlabel">About these numbers</span><div class="aa-about">' + (lines.length ? lines.map(function(x){ return "<p>" + x + "</p>"; }).join("") : "<p>Numbers come from the clinic data loaded on this page.</p>") + '</div>'
+        + (links.length ? '<div class="aa-sep"></div>' + links.map(function(l){ return '<button type="button" class="aa-mi" role="menuitem" data-aa-act="go" data-aa-arg="' + e(l[0]) + '">' + e(l[1]) + ' \u2192</button>'; }).join("") : "");
+    }));
+    ph.appendChild(right);
+    HEADS[pageId] = H;
+    return H;
+  }
+  function syncHeads(){ Object.keys(HEADS).forEach(function(k){ var H = HEADS[k]; if (H.pbtn){ var l = H.pbtn.querySelector("[data-aa-plabel]"); if (l) l.textContent = periodLabel(); } }); }
+  AA.syncHeads = syncHeads;
+
+  /* ---------------- shared data helpers (already loaded rows only) ---------------- */
+  function appts(){ return (typeof APPOINTMENTS !== "undefined" && APPOINTMENTS) || []; }
+  function TI(){ return window.DesignBTestIdentity || null; }
+  function testAppt(a){ var t = TI(); try { return !!(t && a && t.isTestContact(a.contactId, a.phPid, null)); } catch(_){ return false; } }
+  function isPast(a){ var ms = a && a.startsAt ? new Date(a.startsAt).getTime() : NaN; return !isNaN(ms) && ms <= Date.now(); }
+  function toProcess(a){ return !!a && a.status === "pending" && isPast(a); }
+  function toProcessCount(){ return appts().filter(function(a){ return toProcess(a) && !testAppt(a); }).length; }
+  AA.toProcessCount = toProcessCount;
+  function bounds(){ try { return typeof rangeBounds === "function" ? rangeBounds() : null; } catch(_){ return null; } }
+  function inB(iso, b){ return !b || (iso >= b[0] && iso <= b[1]); }
+  function patName(a){ var p = a && a.pid ? (window.PATIENTS || {})[a.pid] : null; if (p && p.name) return p.name; var n = a && a.patient; if (n && n !== "No contact linked") return n; var ph = a && a.phPid != null && typeof PH_NAMES !== "undefined" ? PH_NAMES[String(a.phPid)] : null; return ph || "No patient linked"; }
+  function shortType(a){
+    var t = String((a && (a.typeLabel || a.typeName)) || "").replace(/\s*\((new|existing)[^)]*\)/ig, "").replace(/\s+-\s+/g, " \u00b7 ").replace(/^Standard\s+/i, "").trim();
+    return t.length > 34 ? t.slice(0, 33) + "\u2026" : (t || "Appointment");
+  }
+  function apptState(a){
+    if (!a) return ["", "grey"];
+    if (a.status === "processed" || a.status === "arrived") return ["Attended", "ok"];
+    if (a.status === "cancelled") return [a.cancelClass === "late" ? "Late cancel" : "Cancelled", a.cancelClass === "late" ? "red" : "grey"];
+    if (a.status === "missed") return ["No-show", "red"];
+    if (a.status === "pending") return isPast(a) ? ["To process", "amber"] : ["Booked", "grey"];
+    return [String(a.status || ""), "grey"];
+  }
+  function tagCls(s){ return s === "ok" ? "green" : (s === "red" || s === "amber") ? s : "grey"; }
+  function daySeries(b, fn){ var out = [], d = b[0], guard = 0; while (d <= b[1] && guard++ < 400){ out.push(fn(d)); d = addDays(d, 1); } return out; }
+  function outHours(ts){ var p = ukParts(ts); return !!p && (p.dowN >= 5 || p.h < 8 || p.h >= 19); }
+  AA.outHours = outHours;
+
+  /* ---------------- 12. sidebar: badges only for waiting work ---------------- */
+  function sidebar(){
+    var ap = $("liveBadgeAppts");
+    if (ap){
+      ap.classList.add("aa-work");
+      var n = appts().length ? toProcessCount() : null;
+      ap.textContent = n ? num(n) + " to process" : "";
+      ap.classList.toggle("aa-zero", !n);
+      ap.title = n ? n + " appointment" + (n === 1 ? "" : "s") + " past their time, still to process in PracticeHub" : "";
+    }
+  }
+  function navLabels(){
+    var L = { "admin-today": "Admin today", "my-appointments": "My appointments", "my-patients": "My patients", "my-tasks": "My tasks", "team-tasks": "Team tasks", "performance": "Physio performance", "complaints": "Complaints & refunds", "dnc": "Do not call", "discharged": "Discharged", "waiting-list": "Waiting list", "ai": "AI agents", "users": "Users & access" };
+    Object.keys(L).forEach(function(k){ var b = document.querySelector('.nav-item[data-page="' + k + '"]'); if (!b) return; [].forEach.call(b.childNodes, function(n){ if (n.nodeType === 3 && n.nodeValue.trim()) n.nodeValue = L[k]; }); });
+    ["owner-overview", "unprocessed"].forEach(function(k){ var b = document.querySelector('.nav-item[data-page="' + k + '"]'); if (b) b.classList.add("aa-gone"); });
+    /* Today: Overview · Admin today · My tasks · Team tasks (+ the physio's My appointments / My patients) · Patients: Patients ·
+       Appointments · Enquiries · Meta Ads leads · Referrals · Waiting list · Clinic: Progress · Physio performance · Payments ·
+       Cancellations & DNA · Complaints & refunds · Discharged · Do not call · System: AI agents · Users & access */
+    var nav = $("mainNav"); if (!nav || nav.getAttribute("data-aa-groups")) return;
+    var G = [["Today", ["overview", "owner-overview", "admin-today", "my-tasks", "team-tasks", "my-appointments", "my-patients"]],
+      ["Patients", ["patients", "appointments", "unprocessed", "enquiries", "meta-leads", "referrals", "waiting-list"]],
+      ["Clinic", ["progress", "performance", "payments", "cancellations", "complaints", "discharged", "dnc"]],
+      ["System", ["ai", "users"]]];
+    var groups = [].slice.call(nav.querySelectorAll(".nav-group"));
+    G.forEach(function(g, i){
+      var grp = groups[i]; if (!grp) return;
+      var lab = grp.querySelector(".nav-group-label"); if (lab) lab.textContent = g[0];
+      g[1].forEach(function(k){ var b = nav.querySelector('.nav-item[data-page="' + k + '"]'); if (b) grp.appendChild(b); });
+    });
+    nav.querySelectorAll(".nav-item[data-page]").forEach(function(b){ var inG = false; G.forEach(function(g){ if (g[1].indexOf(b.getAttribute("data-page")) >= 0) inG = true; }); if (!inG && groups[3]) groups[3].appendChild(b); });
+    groups.slice(G.length).forEach(function(grp){ if (!grp.querySelector(".nav-item")) grp.classList.add("aa-gone"); else groups[3].appendChild(grp); });
+    nav.setAttribute("data-aa-groups", "1");
+    try { if (A().loaded) applySidebarAccess(); } catch(_){}
+  }
+
+  /* ---------------- 3. "To process" (was Unprocessed 211 = 2 to process + 209 upcoming) ---------------- */
+  function chips(){
+    var strip = $("ovNeedsStrip"); if (!strip) return;
+    strip.classList.add("aa-chips");
+    var b = $("nsUnprocBtn");
+    if (b){
+      var tn = b.firstChild; if (tn && tn.nodeType === 3) tn.nodeValue = "To process \u00b7 ";
+      var el = $("nsUnproc"); if (el && appts().length) el.textContent = num(toProcessCount());
+      b.title = "Appointments whose time has passed and are still to process in PracticeHub (future bookings are not counted)";
+    }
+    var cb = $("nsComplaintsBtn"); if (cb && cb.lastChild && cb.lastChild.nodeType === 3) cb.lastChild.nodeValue = "";
+    var dn = $("nsDncBtn"); if (dn){ [].forEach.call(dn.childNodes, function(n){ if (n.nodeType === 3 && /Do Not Call/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace("Do Not Call", "Do not call"); }); }
+    var order = ["nsOverdueBtn", "nsComplaintsBtn", "nsUnprocBtn", "nsReferralsBtn", "nsLateFeesBtn", "nsDncBtn"], red = { nsOverdueBtn: 1, nsComplaintsBtn: 1 };
+    var any = false;
+    order.forEach(function(id){
+      var x = $(id); if (!x) return;
+      strip.appendChild(x);
+      var v = x.querySelector("b"), t = v ? String(v.textContent || "").replace(/[^\d]/g, "") : "";
+      var zero = !t || +t === 0;
+      x.classList.toggle("aa-zero", zero); x.classList.toggle("aa-red", !!red[id]);
+      if (!zero && x.style.display !== "none" && !x.hidden) any = true;
+    });
+    strip.classList.toggle("aa-allzero", !any);
+  }
+  function unprocessedPage(){
+    var sec = $("page-unprocessed"); if (!sec) return;
+    sec.classList.add("aa-on");
+    var h = sec.querySelector(".page-head h2"); if (h) h.textContent = "To process";
+    var past = sec.querySelector('#unprocPills [data-unproc="past"]');
+    if (past && past.firstChild && past.firstChild.nodeType === 3) past.firstChild.nodeValue = "To process ";
+    if (window.FX180_UNPROC_SCOPE !== "past" && past) past.click();
+    var bar = $("unprocBar");
+    if (bar && !$("aaUpLink")){
+      var l = document.createElement("button"); l.type = "button"; l.className = "aa-link aa-uplink"; l.id = "aaUpLink";
+      l.addEventListener("click", function(){ go("appointments"); setTab("upcoming"); });
+      bar.insertBefore(l, bar.querySelector(".spacer"));
+    }
+    var up = appts().filter(function(a){ return a.status === "pending" && !isPast(a); }).length;
+    if ($("aaUpLink")) $("aaUpLink").textContent = "Upcoming " + num(up) + " \u2192 Appointments";
+    /* how old each one is ("2 d ago", amber after 24 h) */
+    var byId = {}; appts().forEach(function(a){ byId[String(a.id)] = a; });
+    sec.querySelectorAll("#unprocRows .list-row").forEach(function(r){
+      if (r.querySelector(".aa-age")) return;
+      var btn = r.querySelector("[data-appt-id]"), a = btn ? byId[String(btn.getAttribute("data-appt-id"))] : null; if (!a || !a.startsAt) return;
+      var cell = r.children[1]; if (!cell) return;
+      var hrs = (Date.now() - new Date(a.startsAt).getTime()) / 36e5;
+      var s = document.createElement("span"); s.className = "aa-age" + (hrs > 24 ? " amber" : ""); s.textContent = " \u00b7 " + ago(a.startsAt);
+      cell.appendChild(s);
+    });
+  }
+
+  /* ---------------- 2 + 7. Overview without repeats, Owner Overview merged in (owner decisions first) ---------------- */
+  function ovBuild(){
+    var sec = $("page-overview"); if (!sec || $("aaOv")) return;
+    head("overview", { period: true, aboutFn: function(){
+      return ["Test bookings and test patients are left out of these numbers.", "Attended = appointments that went ahead (processed in PracticeHub). Cancel + no-show = % of the appointments that were due.", "To process = appointments whose time has passed and are still pending in PracticeHub; future bookings are not work yet."]; },
+      links: [["progress", "Progress (month totals)"], ["appointments", "Appointments"], ["team-tasks", "Team tasks"]] });
+    var strip = $("ovNeedsStrip");
+    var wrap = document.createElement("div"); wrap.id = "aaOv";
+    wrap.innerHTML = '<div class="aa-owner" id="aaOwner" hidden><div class="aa-grid2"><div class="aa-card aa-dec-sec" id="aaDecCard"></div><div class="aa-card" id="aaPendCard"><div class="aa-card-h"><h3>Pending by person</h3><span class="aa-sub" id="aaPendSub"></span><button type="button" class="aa-link" data-aa-go="team-tasks">Team tasks \u2192</button></div><div id="aaPendBars"></div></div></div></div>'
+      + '<div class="aa-kpis" id="aaOvKpis" aria-label="Key numbers"></div>'
+      + '<div class="aa-card" id="aaOvChartCard"><div class="aa-card-h"><h3>Appointments by day</h3><span class="aa-sub" id="aaOvChartSub"></span><span class="aa-legend" style="margin-left:auto"><span><i class="aa-dot aa-c-att"></i>Attended</span><span><i class="aa-dot aa-c-can"></i>Cancelled</span><span><i class="aa-dot aa-c-dna"></i>No-show</span><span><i class="aa-dot aa-c-ahead"></i>Booked ahead</span></span><button type="button" class="aa-link" data-aa-go="progress">Progress \u2192</button></div><div class="aa-chart" id="aaOvChart" role="img"></div></div>'
+      + '<div class="aa-grid2"><div class="aa-card" id="aaTodayCard"><div class="aa-card-h"><h3 id="aaTodayH">Today</h3><span class="aa-sub" id="aaTodaySub"></span><button type="button" class="aa-link" data-aa-go="appointments">Appointments \u2192</button></div><div class="aa-rows" id="aaToday"></div></div>'
+      + '<div><div class="aa-card" id="aaAiCard"><div class="aa-card-h"><h3>AI receptionist</h3><span class="aa-sub" id="aaAiSub"></span><button type="button" class="aa-link" data-aa-go="ai">AI agents \u2192</button></div><div id="aaAi"></div></div>'
+      + '<div class="aa-card" id="aaDepCard"><div class="aa-card-h"><h3>Deposits</h3><button type="button" class="aa-link" data-aa-go="payments">Payments \u2192</button></div><div id="aaDep"></div></div></div></div>'
+      + '<details class="ds-fold aa-ofold" id="aaOwnerMore" hidden><summary>' + ICO.caret + 'Money, rebooking and task health<span class="count">owner</span><span class="peek" id="aaOwnerPeek"></span></summary><div class="ds-fold-body"><div class="aa-kpis n5" id="aaOwnerKpis"></div><div id="aaOwnerMx"></div></div></details>';
+    if (strip && strip.nextSibling) sec.insertBefore(wrap, strip.nextSibling); else sec.appendChild(wrap);
+    /* the old blocks stay (their renderers keep running); hidden here - one home per number */
+    ["ovKpiRow", "ovPayStrip", "ovTrendPanel", "ovAiCard"].forEach(function(id){ var x = $(id); if (x) x.classList.add("aa-gone"); });
+    var grid = sec.querySelector(".oc-grid"); if (grid) grid.classList.add("aa-gone");
+    wrap.addEventListener("click", function(ev){ var g = ev.target.closest && ev.target.closest("[data-aa-go]"); if (g) go(g.getAttribute("data-aa-go")); });
+    /* owner: "Needs your decision" (the Owner Overview list, same ids and handlers) + its drill-down area move here */
+    var dl = $("ooDecisionList"), dp = dl ? dl.closest(".panel") : null, dc = $("aaDecCard");
+    if (dp && dc){
+      var h = dp.querySelector(".panel-head"); if (h){ h.classList.add("aa-card-h"); var hh = h.querySelector("h3"); if (hh) hh.textContent = "Needs your decision"; dc.appendChild(h); }
+      dc.appendChild(dl); dp.classList.add("aa-gone");
+    }
+    var pl = $("ooPendingList"), pp = pl ? pl.closest(".panel") : null; if (pp) pp.classList.add("aa-gone");
+    var det = $("ooDetail"); if (det) sec.insertBefore(det, wrap);
+    var mx = $("mx-owner-overview");
+    if (!mx){ mx = document.createElement("div"); mx.className = "mx-wrap"; mx.id = "mx-owner-overview"; }
+    $("aaOwnerMx").appendChild(mx);
+  }
+  function ovPeriod(){
+    var b = bounds(), t = today();
+    if (!b){ var s = addDays(t, -29); return { b: [s, t], label: "last 30 days", prev: [addDays(s, -30), addDays(s, -1)], prevLabel: "previous 30 days", all: true, len: 30 }; }
+    var len = Math.round((new Date(b[1] + "T12:00:00Z") - new Date(b[0] + "T12:00:00Z")) / 864e5) + 1;
+    var p = (window.DATE_STATE || {}).preset;
+    var lab = p === "week" ? "this week" : p === "today" ? "today" : p === "yesterday" ? "yesterday" : p === "7" ? "last 7 days" : p === "30" ? "last 30 days" : "these dates";
+    var prevLab = p === "week" ? "last week" : p === "today" ? "yesterday" : p === "yesterday" ? "the day before" : "previous " + len + " days";
+    return { b: b, label: lab, prev: [addDays(b[0], -len), addDays(b[0], -1)], prevLabel: prevLab, len: len };
+  }
+  function apptStats(b, filt){
+    var r = { att: 0, can: 0, dna: 0, due: 0, late: 0 };
+    appts().forEach(function(a){
+      var d = a.ukISO || a.dateISO; if (!d || !inB(d, b) || testAppt(a) || (filt && !filt(a))) return;
+      if (a.status === "processed" || a.status === "arrived"){ if (isPast(a)){ r.att++; r.due++; } }
+      else if (a.status === "cancelled"){ r.can++; r.due++; if (a.cancelClass === "late") r.late++; }
+      else if (a.status === "missed"){ r.dna++; r.due++; }
+    });
+    r.cnp = r.due ? (r.can + r.dna) / r.due * 100 : null;
+    return r;
+  }
+  var ENQ_CACHE = { key: null, rows: [] };
+  function enqAllRows(){
+    /* every enquiry (all dates) once per data load; the boxes pick their own windows from it */
+    var k = (typeof ENQUIRIES !== "undefined" ? ENQUIRIES : null);
+    if (ENQ_CACHE.key === k && ENQ_CACHE.at && Date.now() - ENQ_CACHE.at < 2000) return ENQ_CACHE.rows;
+    var rows = []; try { rows = fx164Build(true); } catch(_){ rows = []; }
+    ENQ_CACHE = { key: k, rows: rows, at: Date.now() };
+    return rows;
+  }
+  function enqRows(b){ return enqAllRows().filter(function(x){ var p = ukParts(x.ts); return p && inB(p.iso, b) && x.isNew; }); }
+  function ovKpis(){
+    var P = ovPeriod(), cur = apptStats(P.b), prev = apptStats(P.prev), live = appts().length > 0;
+    var e1 = enqRows(P.b), e0 = enqRows(P.prev);
+    var bk1 = e1.filter(function(x){ return x.st === "booked"; }).length, bk0 = e0.filter(function(x){ return x.st === "booked"; }).length;
+    var reach = e1.filter(function(x){ return x.st !== "nodetails"; }).length;
+    var spanB = (P.len || 0) < 7 ? [addDays(P.b[1], -13), P.b[1]] : P.b;
+    var allAtt = appts().filter(function(a){ return a.status === "processed" && isPast(a) && !testAppt(a); }).length;
+    var defs = [
+      { k: "att", name: "Attended", value: live ? cur.att : null, title: "Appointments that went ahead, " + P.label + " (test patients left out). All time on record: " + num(allAtt) + ".", line: live ? cmpLine(cur.att, prev.att, P.prevLabel, false) : "", spark: daySeries(spanB, function(d){ return d > today() ? null : apptStats([d, d]).att; }), partial: true, go: function(){ go("progress"); } },
+      { k: "enq", name: "New enquiries", value: (enqAllRows().length || e1.length) ? e1.length : null, title: "New-patient enquiries (calls, chats, Meta leads, referrals), " + P.label, line: cmpLine(e1.length, e0.length, P.prevLabel, false), spark: daySeries(spanB, function(d){ return d > today() ? null : enqRows([d, d]).length; }), partial: true, go: function(){ go("enquiries"); } },
+      { k: "conv", name: "Booked from enquiries", value: e1.length ? pct(bk1, e1.length) : null, fmt: function(v){ return Math.round(v) + "%"; }, title: bk1 + " of " + e1.length + " new enquiries booked" + (reach ? "; " + pct(bk1, reach) + "% of those who left details" : ""), line: e1.length ? e(num(bk1) + " of " + num(e1.length)) + (e0.length ? " \u00b7 " + cmpLine(pct(bk1, e1.length), pct(bk0, e0.length), P.prevLabel, false, true) : "") : "", spark: [], go: function(){ go("enquiries"); } },
+      { k: "cnp", name: "Cancel + no-show", value: live && cur.cnp != null ? Math.round(cur.cnp) : null, fmt: function(v){ return Math.round(v) + "%"; }, title: num(cur.can) + " cancelled (" + num(cur.late) + " late) \u00b7 " + num(cur.dna) + " no-shows of " + num(cur.due) + " due, " + P.label, line: live ? e(num(cur.can) + " cancelled \u00b7 " + num(cur.dna) + " no-show" + (cur.dna === 1 ? "" : "s")) : "", spark: daySeries(spanB, function(d){ var s = apptStats([d, d]); return s.due ? (s.can + s.dna) / s.due * 100 : null; }), partial: true, go: function(){ go("cancellations"); } }
+    ];
+    kpis($("aaOvKpis"), defs, "ov");
+  }
+  function ovChart(){
+    var host = $("aaOvChart"); if (!host) return;
+    var t = today(), P = ovPeriod(), start = P.all ? addDays(t, -20) : P.b[0];
+    if (addDays(start, 13) > t) start = addDays(t, -13);
+    if (start < addDays(t, -44)) start = addDays(t, -44);
+    var end = addDays(t, 10);
+    if ((window.innerWidth || 1440) <= 860){ if (start < addDays(t, -9)) start = addDays(t, -9); end = addDays(t, 4); } /* phone: 14 columns */
+    var days = daySeries([start, end], function(d){ return d; });
+    var by = {}; appts().forEach(function(a){ var d = a.ukISO || a.dateISO; if (!d || d < start || d > end || testAppt(a)) return; var r = by[d] = by[d] || { att: 0, can: 0, dna: 0, ahead: 0 }; if (a.status === "processed" || a.status === "arrived") r.att++; else if (a.status === "cancelled") r.can++; else if (a.status === "missed") r.dna++; else if (a.status === "pending") r.ahead++; });
+    var rows = days.map(function(d){ var r = by[d] || { att: 0, can: 0, dna: 0, ahead: 0 }; r.d = d; return r; });
+    var max = Math.max.apply(null, rows.map(function(r){ return r.att + r.can + r.dna + r.ahead; }).concat([1]));
+    var every = days.length > 34 ? 4 : days.length > 24 ? 3 : (days.length > 16 ? 2 : 1);
+    host.innerHTML = rows.map(function(r, i){
+      var isT = r.d === t;
+      var seg = function(v, c){ return v ? '<i class="' + c + '" style="height:' + (v / max * 150).toFixed(1) + 'px;--i:' + i + '"></i>' : ""; };
+      var lab = (+r.d.slice(8, 10) === 1 || i === 0) ? (+r.d.slice(8, 10)) + " " + MON[+r.d.slice(5, 7) - 1] : String(+r.d.slice(8, 10));
+      var tip = dayLabel(r.d, true) + ": " + [r.att ? r.att + " attended" : "", r.can ? r.can + " cancelled" : "", r.dna ? r.dna + " no-show" : "", r.ahead ? r.ahead + (r.d < t ? " still to process" : " booked") : ""].filter(Boolean).join(" \u00b7 ");
+      return '<div class="aa-col' + (isT ? " today" : "") + '" title="' + e(/: $/.test(tip) ? tip + "nothing" : tip) + '"><div class="aa-stack">' + seg(r.att, "aa-c-att") + seg(r.can, "aa-c-can") + seg(r.dna, "aa-c-dna") + seg(r.ahead, "aa-c-ahead") + '</div><span class="aa-x' + ((i % every) && !isT ? " skip" : "") + '">' + e(isT ? "Today" : lab) + '</span></div>';
+    }).join("");
+    host.setAttribute("aria-label", "Appointments by day, " + plainDay(start) + " to " + plainDay(end) + "; today outlined");
+    var sub = $("aaOvChartSub"); if (sub) sub.textContent = plainDay(start) + " \u2013 " + plainDay(end) + " \u00b7 today outlined";
+  }
+  function ovToday(){
+    var host = $("aaToday"); if (!host) return;
+    var t = today(), mine = A().role === "physio" && A().practitionerName;
+    var list = appts().filter(function(a){ return (a.ukISO || a.dateISO) === t && !testAppt(a) && (!mine || a.physio === A().practitionerName); })
+      .sort(function(x, y){ return String(x.startsAt) < String(y.startsAt) ? -1 : 1; });
+    var phys = {}; list.forEach(function(a){ if (a.status !== "cancelled" && a.physio) phys[a.physio] = 1; });
+    var np = Object.keys(phys).length;
+    $("aaTodayH").textContent = mine ? "My appointments today" : "Today";
+    $("aaTodaySub").textContent = list.length ? num(list.length) + " appointment" + (list.length === 1 ? "" : "s") + (mine ? "" : " \u00b7 " + np + " physio" + (np === 1 ? "" : "s") + " in") : "";
+    if (!list.length){ host.innerHTML = '<div class="aa-empty">No appointments today.</div>'; return; }
+    var nextDone = false, N = AA.todayN || 6;
+    host.innerHTML = list.slice(0, N).map(function(a){
+      var s = apptState(a), p = ukParts(a.startsAt);
+      if (s[0] === "Booked" && !nextDone){ s = ["Next", "main"]; nextDone = true; }
+      return '<button type="button" class="aa-row" data-aa-appt="' + e(a.id) + '"><span class="t">' + e(p ? p.hm : "") + '</span><i class="aa-dot ' + s[1] + '"></i><span class="m">' + e(patName(a)) + ' <span class="q">\u00b7 ' + e(shortType(a)) + (mine ? "" : " \u00b7 " + e(a.physio)) + '</span></span><span class="aa-st ' + (s[1] === "main" ? "" : s[1]) + '">' + e(s[0]) + '</span></button>';
+    }).join("") + (list.length > N ? '<div class="aa-more"><button type="button" class="aa-link" data-aa-more="today">Show ' + num(Math.min(20, list.length - N)) + ' more</button><span class="aa-muted">' + num(N) + ' of ' + num(list.length) + ' shown</span></div>' : "");
+  }
+  function ovAi(){
+    var host = $("aaAi"), card = $("aaAiCard"); if (!host) return;
+    var allowed = can("ai");
+    card.hidden = !allowed; if (!allowed) return;
+    var L = window.DESIGNB_LISTS || {}, P = ovPeriod(), rows = (L.interactions || []).filter(function(x){ var p = ukParts(x.created_at); return p && inB(p.iso, P.b); });
+    var HUM = (typeof FX164_HUMAN !== "undefined" && FX164_HUMAN) || {};
+    var g = { "in": { n: "Phone (in)", h: 0, b: 0, s: 0 }, chat: { n: "Chat & texts", h: 0, b: 0, s: 0 }, out: { n: "Calls out", h: 0, b: 0, s: 0 } }, ooh = 0;
+    rows.forEach(function(x){
+      var prov = String(x.provider || "").toLowerCase(), ref = String(x.provider_interaction_id || "");
+      if (prov === "retell" && /^chat_/.test(ref)) return; /* 24 Dec 2026 CALLER-NUMBER rule: test-harness text chats are not calls */
+      if (prov === "assistant" || ref.indexOf("meta-stl-") === 0) return;
+      var k = x.channel === "voice" || x.channel === "phone" ? (x.direction === "outbound" ? "out" : "in") : "chat", o = String(x.outcome || "").toLowerCase();
+      g[k].h++; if (/book/.test(o)) g[k].b++; if (HUM[o] || /handover|transfer|callback|task|staff|escalat/.test(o)) g[k].s++;
+      if (k !== "out" && outHours(x.created_at)) ooh++;
+    });
+    var inb = g["in"].h + g.chat.h;
+    $("aaAiSub").textContent = P.label;
+    host.innerHTML = '<table class="aa-ai"><thead><tr><th></th><th>Handled</th><th>Booked</th><th>To staff</th></tr></thead><tbody>'
+      + ["in", "chat", "out"].map(function(k){ var r = g[k]; return '<tr data-goto="ai"><td>' + e(r.n) + '</td><td>' + num(r.h) + '</td><td>' + num(r.b) + '</td><td>' + num(r.s) + '</td></tr>'; }).join("")
+      + '</tbody></table><p class="aa-muted" style="margin:12px 0 0">' + (inb ? pct(ooh, inb) + "% came in outside clinic hours (before 08:00, after 19:00 or at the weekend)" : "No calls or chats in these dates.") + '</p>';
+    host.querySelectorAll("tr[data-goto]").forEach(function(tr){ tr.addEventListener("click", function(){ go("ai"); }); });
+  }
+  function ovDeposits(){
+    var host = $("aaDep"), card = $("aaDepCard"); if (!host) return;
+    card.hidden = A().role === "physio" || !can("payments"); if (card.hidden) return;
+    var rd = function(id){ var x = $(id); var t = x ? String(x.textContent || "").replace(/[^\d]/g, "") : ""; return t === "" ? null : +t; };
+    var p = rd("ovPayPaid"), n = rd("ovPayPend"), r = rd("ovPaySlots");
+    if (p == null && n == null && r == null){ host.innerHTML = '<p class="aa-muted" style="margin:0">Not available yet.</p>'; return; }
+    var tot = (p || 0) + (n || 0) + (r || 0) || 1;
+    host.innerHTML = '<div class="aa-sbar" style="height:10px" role="img" aria-label="Deposits"><i style="width:' + ((p || 0) / tot * 100).toFixed(1) + '%;background:var(--aa-good)"></i><i style="width:' + ((n || 0) / tot * 100).toFixed(1) + '%;background:var(--aa-amber)"></i><i style="width:' + ((r || 0) / tot * 100).toFixed(1) + '%;background:var(--aa-soft)"></i></div>'
+      + '<div class="aa-legend" style="margin-top:10px"><span><i class="aa-dot ok"></i>' + num(p) + ' paid</span><span><i class="aa-dot amber"></i>' + num(n) + ' not paid yet</span><span><i class="aa-dot aa-c-ahead"></i>' + num(r) + ' slot' + (r === 1 ? "" : "s") + ' released</span></div>';
+  }
+  function ovOwner(){
+    var box = $("aaOwner"), more = $("aaOwnerMore"); if (!box) return;
+    var own = isOwner();
+    box.hidden = !own; if (more) more.hidden = !own;
+    if (!own) return;
+    var groups = []; try { groups = ownerPendingGroups(); } catch(_){}
+    var tot = 0, od = 0, max = 1; groups.forEach(function(g){ tot += g.pending; od += g.overdue; if (g.pending > max) max = g.pending; });
+    $("aaPendSub").textContent = tot ? num(tot) + " open \u00b7 " + num(od) + " overdue" : "";
+    $("aaPendBars").innerHTML = groups.length ? groups.slice(0, 8).map(function(g){
+      var ok = g.pending - g.overdue;
+      return '<button type="button" class="aa-hb" data-oo-group="' + e(g.key) + '" title="' + e(g.name + ": " + g.pending + " open, " + g.overdue + " overdue") + '"><span class="nm">' + e(g.name) + '</span><span class="aa-hbar" style="width:' + Math.max(8, g.pending / max * 100).toFixed(1) + '%"><i style="width:' + (ok / Math.max(1, g.pending) * 100).toFixed(1) + '%;background:var(--aa-main)"></i><i style="width:' + (g.overdue / Math.max(1, g.pending) * 100).toFixed(1) + '%;background:var(--aa-red)"></i></span><span class="v">' + num(g.pending) + (g.overdue ? ' \u00b7 <b style="color:var(--red);font-weight:500">' + num(g.overdue) + ' late</b>' : '') + '</span></button>';
+    }).join("") + (groups.length > 8 ? '<p class="aa-muted" style="margin:6px 4px 0">' + (groups.length - 8) + ' more in Team tasks</p>' : "") + '<div class="aa-legend" style="margin-top:8px"><span><i class="aa-dot main"></i>Open, on time</span><span><i class="aa-dot red"></i>Open, overdue</span></div>' : '<div class="aa-empty">No open tasks.</div>';
+    /* money / rebooking - the Owner Overview numbers that live nowhere else, as Progress v3 boxes (read from the same elements) */
+    var rt = function(id){ var x = $(id); return x ? String(x.textContent || "").trim() : ""; };
+    var nOf = function(s){ var m = /-?[\d,]+(\.\d+)?/.exec(String(s).replace(/\u00a3/g, "")); return m ? parseFloat(m[0].replace(/,/g, "")) : null; };
+    var txt = function(id){ var s = rt(id); return /no data|^\u2014$|^-$|^$/i.test(s) ? null : s; };
+    var D = [
+      { k: "rebook", name: "Rebook rate", id: "ooRebookRate", sub: "ooRebookRateSub", go: "cancellations", pct: true },
+      { k: "cnr", name: "Cancelled, not rebooked", id: "ooCancelNoRebook", sub: "ooCancelNoRebookSub", go: "cancellations" },
+      { k: "lost", name: "Lost leads", id: "ooLost", go: "enquiries" },
+      { k: "rev", name: "Package revenue", id: "ooRev", sub: "ooPkgSold", go: "progress", gbp: true },
+      { k: "late", name: "Late-cancellation fees", id: "ooLateFees", sub: "ooLateFeesSub", go: "cancellations" }
+    ].map(function(c){
+      var s = txt(c.id), v = s == null ? null : nOf(s), sub = c.sub ? txt(c.sub) : null;
+      if (c.k === "rev" && sub && /^\d[\d,]*$/.test(sub)) sub = sub + " package" + (sub === "1" ? "" : "s") + " sold";
+      var d = { k: c.k, name: c.name, title: c.name + (s ? ": " + s : "") + (sub ? " \u00b7 " + sub : ""), line: sub ? e(sub.length > 60 ? sub.slice(0, 59) + "\u2026" : sub) : "", spark: [], go: (function(p){ return function(){ go(p); }; })(c.go) };
+      if (v == null || isNaN(v)) d.value = null;
+      else { d.value = v; d.fmt = c.pct ? function(x){ return Math.round(x) + "%"; } : ((c.gbp || /\u00a3/.test(s)) ? function(x){ return "\u00a3" + Math.round(x).toLocaleString("en-GB"); } : num); }
+      return d;
+    });
+    kpis($("aaOwnerKpis"), D, "owner");
+    var peek = $("aaOwnerPeek"); if (peek) peek.textContent = D.filter(function(d){ return d.value != null; }).map(function(d){ return d.name + " " + d.fmt(d.value); }).slice(0, 3).join(" \u00b7 ");
+  }
+  function ovRender(){
+    if (!$("page-overview")) return;
+    ovBuild();
+    chips();
+    var phys = A().role === "physio";
+    $("aaOvKpis").hidden = phys; $("aaOvChartCard").hidden = phys;
+    if (!phys){ ovKpis(); ovChart(); }
+    ovToday(); ovAi(); ovDeposits(); ovOwner();
+    /* the physio keeps "My tasks due today" (Live Today, retargeted by applyOverviewScope) - the rest of the old grid stays hidden */
+    var lt = $("ovLiveTodayPanel"), grid = document.querySelector("#page-overview .oc-grid");
+    if (grid){ grid.classList.toggle("aa-gone", !phys); if (phys) [].forEach.call(grid.children, function(p){ p.classList.toggle("aa-gone", p !== lt); }); }
+    var tn = $("dbOvTestNote"); if (tn) tn.classList.add("aa-gone");
+  }
+  AA.renderOverview = ovRender;
+
+  /* ---------------- 1. Appointments: 4 boxes + ONE Booked-via bar + tabs with counts + day-grouped one-line rows ---------------- */
+  var TABS = [["all", "All"], ["toprocess", "To process"], ["upcoming", "Upcoming"], ["cancelled", "Cancelled"], ["missed", "No-show"], ["rebooked", "Rebooked"]];
+  function curTab(){
+    var box = typeof APPT_BOX !== "undefined" ? APPT_BOX : null;
+    if (box) return box === "toprocess" || box === "upcoming" || box === "rebooked" ? box : "all";
+    var p = document.querySelector("#apptPills .pill.active"); var k = p ? p.getAttribute("data-appt") : "all";
+    return k === "cancelled" || k === "missed" ? k : "all";
+  }
+  function setTab(k){
+    var pill = function(s){ return document.querySelector('#apptPills .pill[data-appt="' + s + '"]'); };
+    if (k === "all"){ var a = pill("all"); if (a) a.click(); return; }
+    if (k === "cancelled" || k === "missed"){ try { APPT_BOX = null; } catch(_){} var p = pill(k); if (p) p.click(); return; }
+    try { setApptBox(k, true); } catch(_){}
+  }
+  AA.setApptTab = setTab;
+  function apBuild(){
+    var sec = $("page-appointments"); if (!sec || $("aaApKpis")) return;
+    sec.classList.add("aa-on");
+    var ph = $("physioFilter"); if (ph){ ph.classList.add("aa-sel"); ph.classList.remove("select"); }
+    head("appointments", { period: true, extra: [ph], aboutFn: function(){
+      var lead = []; appts().forEach(function(a){ if (a.createdAt && a.startsAt){ var d = (new Date(a.startsAt) - new Date(a.createdAt)) / 864e5; if (d >= 0 && d < 400) lead.push(d); } });
+      lead.sort(function(x, y){ return x - y; });
+      var out = ["To process, Upcoming and Rebooked list every date; All, Cancelled and No-show follow the period menu.", "To process = the appointment time has passed and it is still pending in PracticeHub."];
+      if (lead.length > 5) out.push("Booked on average " + Math.round(lead[Math.floor(lead.length / 2)]) + " days ahead (median of " + num(lead.length) + " bookings).");
+      out.push("Test bookings are left out of the boxes.");
+      return out; }, links: [["unprocessed", "To process list (mark processed)"], ["payments", "Deposits (Payments)"], ["progress", "Progress"]] });
+    var k = document.createElement("div"); k.className = "aa-kpis"; k.id = "aaApKpis"; k.setAttribute("aria-label", "Appointment boxes");
+    var src = document.createElement("div"); src.className = "aa-srcline"; src.id = "aaApSrc";
+    var anchor = $("apptBoxes"); sec.insertBefore(k, anchor); sec.insertBefore(src, anchor);
+    var tb = sec.querySelector(".toolbar");
+    var tabs = document.createElement("div"); tabs.className = "pills aa-tabs"; tabs.id = "aaApTabs"; tabs.setAttribute("role", "tablist");
+    tabs.innerHTML = TABS.map(function(t){ return '<button type="button" class="pill" role="tab" data-aa-tab="' + t[0] + '">' + e(t[1]) + '<span class="aa-n"></span></button>'; }).join("");
+    if (tb){ tb.insertBefore(tabs, tb.firstChild); var old = $("apptPills"); if (old) old.classList.add("aa-gone"); }
+    tabs.addEventListener("click", function(ev){ var b = ev.target.closest && ev.target.closest("[data-aa-tab]"); if (b) setTab(b.getAttribute("data-aa-tab")); });
+    var proc = document.createElement("button"); proc.type = "button"; proc.className = "aa-link"; proc.id = "aaApProc"; proc.hidden = true; proc.textContent = "Mark them processed \u2192";
+    proc.addEventListener("click", function(){ go("unprocessed"); });
+    if (tb) tb.appendChild(proc);
+    var card = $("apptTypeCard"), lc = sec.querySelector(".list-card");
+    if (card && lc){
+      var f = document.createElement("details"); f.className = "ds-fold aa-typefold"; f.id = "aaApTypeFold";
+      f.innerHTML = '<summary>' + ICO.caret + 'By appointment type<span class="count" id="aaApTypeN"></span><span class="peek" id="aaApTypePeek"></span></summary><div class="ds-fold-body"></div>';
+      f.querySelector(".ds-fold-body").appendChild(card);
+      lc.parentNode.insertBefore(f, lc.nextSibling);
+    }
+    var lh = sec.querySelector(".list-head.fx172-grid"); if (lh && lh.children[1]) lh.children[1].textContent = "Time";
+  }
+  function apKpis(){
+    var t = today(), ph = $("physioFilter") ? $("physioFilter").value : "all", wk = weekBounds(t), lw = [addDays(wk[0], -7), addDays(wk[1], -7)];
+    var f = function(a){ return ph === "all" || a.physio === ph; };
+    var byDay = {}; appts().forEach(function(a){ if (!f(a) || testAppt(a)) return; var d = a.ukISO || a.dateISO; if (d) (byDay[d] = byDay[d] || []).push(a); });
+    var on = function(d){ return byDay[d] || []; };
+    var nc = function(d){ return on(d).filter(function(a){ return a.status !== "cancelled"; }).length; };
+    var td = on(t);
+    var tdAtt = td.filter(function(a){ return a.status === "processed" || a.status === "arrived"; }).length, tdCome = td.filter(function(a){ return a.status === "pending" && !isPast(a); }).length;
+    var next7 = function(s){ var n = 0; for (var i = 0; i < 7; i++) n += nc(addDays(s, i)); return n; };
+    var n7 = next7(t), n7prev = next7(addDays(t, -7));
+    var sW = apptStats(wk, f), sL = apptStats(lw, f), live = appts().length > 0;
+    kpis($("aaApKpis"), [
+      { k: "today", name: "Today", value: live ? nc(t) : null, title: "Booked for today, not cancelled", line: live ? e(num(tdAtt) + " attended \u00b7 " + num(tdCome) + " to come") : "", spark: daySeries([addDays(t, -13), t], nc), partial: true, go: function(){ setApptBox("today", true); } },
+      { k: "week", name: "Next 7 days", value: live ? n7 : null, title: "Today + 6 days, not cancelled", line: live ? cmpLine(n7, n7prev, "the 7 days before", false) : "", spark: daySeries([t, addDays(t, 6)], nc), go: function(){ setApptBox("week", true); } },
+      { k: "attw", name: "Attended this week", value: live ? sW.att : null, title: "Processed, start time passed, Monday to Sunday", line: live ? cmpLine(sW.att, sL.att, "last week", false) : "", spark: daySeries(wk, function(d){ return d > t ? null : apptStats([d, d], f).att; }), partial: true, go: function(){ setApptBox("attended", true); } },
+      { k: "cnp", name: "Cancel + no-show", value: live && sW.cnp != null ? Math.round(sW.cnp) : null, fmt: function(v){ return Math.round(v) + "%"; }, title: "This week: " + num(sW.can) + " cancelled (" + num(sW.late) + " late) and " + num(sW.dna) + " no-shows of " + num(sW.due) + " due", line: live ? e(num(sW.can) + " cancelled \u00b7 " + num(sW.dna) + " no-show" + (sW.dna === 1 ? "" : "s")) : "", spark: daySeries([addDays(wk[0], -14), t], function(d){ var s = apptStats([d, d], f); return s.due ? (s.can + s.dna) / s.due * 100 : null; }), partial: true, go: function(){ setTab("cancelled"); } }
+    ], "ap");
+  }
+  var SRC_COL = { practicehub: "var(--aa-main)", phone_inbound: "var(--aa-amber)", web: "var(--aa-good)", phone_meta: "#8E7B63", phone_discharge: "var(--aa-soft)", instagram: "#C58E6A", sms: "#9C958A", whatsapp: "#7A9A5B", chat_unknown: "var(--line-strong)" };
+  function apSrc(){
+    var host = $("aaApSrc"); if (!host) return;
+    var plats = (typeof BOOK_PLATS !== "undefined" && BOOK_PLATS) || [], ph = $("physioFilter") ? $("physioFilter").value : "all", cnt = {}, tot = 0;
+    appts().forEach(function(a){ if (ph !== "all" && a.physio !== ph) return; var ok = true; try { ok = apptDateOk(a, null); } catch(_){} if (!ok) return; var k = a.plat || "practicehub"; cnt[k] = (cnt[k] || 0) + 1; tot++; });
+    var cur = typeof APPT_SRC !== "undefined" ? APPT_SRC : null;
+    var used = plats.filter(function(p){ return cnt[p.key]; }), zero = plats.filter(function(p){ return !cnt[p.key]; }).length;
+    var lab = function(p){ return p.key === "practicehub" ? "PracticeHub" : (p.box || p.label); };
+    host.innerHTML = '<b>Booked via</b><div class="aa-sbar" role="img" aria-label="Booked via">' + used.map(function(p){ return '<i style="width:' + (cnt[p.key] / Math.max(1, tot) * 100).toFixed(2) + '%;background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '" title="' + e(lab(p) + ": " + num(cnt[p.key])) + '"></i>'; }).join("") + '</div>'
+      + '<span class="aa-legend">' + used.map(function(p){ return '<button type="button" data-aa-src="' + e(p.key) + '" aria-pressed="' + (cur === p.key) + '" title="List only bookings via ' + e(lab(p)) + '"><i class="aa-dot" style="background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '"></i>' + e(lab(p)) + ' ' + num(cnt[p.key]) + '</button>'; }).join("") + (zero ? '<span>others 0</span>' : "") + '</span>';
+    host.querySelectorAll("[data-aa-src]").forEach(function(b){ b.addEventListener("click", function(){ try { setApptSrc(b.getAttribute("data-aa-src")); } catch(_){} }); });
+  }
+  function apTabs(){
+    var host = $("aaApTabs"); if (!host) return;
+    var ph = $("physioFilter") ? $("physioFilter").value : "all", n = { all: 0, toprocess: 0, upcoming: 0, cancelled: 0, missed: 0, rebooked: 0 };
+    appts().forEach(function(a){
+      if (ph !== "all" && a.physio !== ph) return;
+      var inR = true; try { inR = apptDateOk(a, null); } catch(_){}
+      if (inR){ n.all++; if (a.status === "cancelled") n.cancelled++; if (a.status === "missed") n.missed++; }
+      if (toProcess(a)) n.toprocess++;
+      if (a.status === "pending" && !isPast(a)) n.upcoming++;
+      try { if (APPT_REBOOK[String(a.id)]) n.rebooked++; } catch(_){}
+    });
+    var c = curTab();
+    host.querySelectorAll("[data-aa-tab]").forEach(function(b){
+      var k = b.getAttribute("data-aa-tab"), on = k === c;
+      b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false");
+      b.querySelector(".aa-n").textContent = num(n[k]);
+    });
+    var pr = $("aaApProc"); if (pr) pr.hidden = c !== "toprocess" || !can("unprocessed");
+  }
+  /* list order: today first, then the coming days, then earlier days (newest first) */
+  var SORTED = { src: null, arr: null, t: null };
+  function sortedAppts(src){
+    var t = today();
+    if (SORTED.src === src && SORTED.arr && SORTED.arr.length === src.length && SORTED.t === t) return SORTED.arr;
+    var rank = function(a){ var d = a.ukISO || a.dateISO || ""; return d === t ? 0 : (d > t ? 1 : 2); };
+    var arr = src.slice().sort(function(x, y){ var rx = rank(x), ry = rank(y); if (rx !== ry) return rx - ry; var a = String(x.startsAt || ""), b = String(y.startsAt || ""); return rx === 2 ? (a < b ? 1 : (a > b ? -1 : 0)) : (a < b ? -1 : (a > b ? 1 : 0)); });
+    SORTED = { src: src, arr: arr, t: t };
+    return arr;
+  }
+  function apDays(){
+    var list = $("apptList"); if (!list) return;
+    var by = {}; appts().forEach(function(a){ by[String(a.id)] = a; });
+    var st = document.querySelector("#apptPills .pill.active"), stK = st ? st.getAttribute("data-appt") : "all", ph = $("physioFilter") ? $("physioFilter").value : "all", nowMs = Date.now();
+    var match = function(a){
+      try {
+        if (!apptDateOk(a, APPT_BOX) || !apptInBox(a, APPT_BOX, nowMs)) return false;
+        if (APPT_SRC && a.plat !== APPT_SRC) return false;
+        if (APPT_TYPE && apptTypeKey(a) !== APPT_TYPE) return false;
+      } catch(_){}
+      if (stK !== "all" && a.status !== stK) return false;
+      if (ph !== "all" && a.physio !== ph) return false;
+      return true;
+    };
+    var dayN = {};
+    appts().forEach(function(a){ if (!match(a)) return; var d = a.ukISO || a.dateISO || ""; var r = dayN[d] = dayN[d] || { n: 0, att: 0, can: 0, dna: 0, pend: 0 }; r.n++; if (a.status === "processed" || a.status === "arrived") r.att++; else if (a.status === "cancelled") r.can++; else if (a.status === "missed") r.dna++; else r.pend++; });
+    var last = null, t = today(), earlier = false;
+    [].forEach.call(list.querySelectorAll(".aa-dayhead"), function(h){ h.parentNode.removeChild(h); });
+    [].slice.call(list.children).forEach(function(r){
+      var id = r.getAttribute("data-appt-detail"), a = id ? by[String(id)] : null; if (!a) return;
+      var d = a.ukISO || a.dateISO || "";
+      if (d !== last){
+        last = d;
+        var c = dayN[d] || { n: 0, att: 0, can: 0, dna: 0, pend: 0 }, tot = Math.max(1, c.n);
+        var h = document.createElement("div"); h.className = "aa-dayhead"; h.setAttribute("role", "heading"); h.setAttribute("aria-level", "4");
+        var bits = [num(c.n) + " appointment" + (c.n === 1 ? "" : "s")]; if (c.att) bits.push(num(c.att) + " attended"); if (c.can) bits.push(num(c.can) + " cancelled"); if (c.dna) bits.push(num(c.dna) + " no-show"); if (c.pend) bits.push(num(c.pend) + (d < t ? " to process" : " booked"));
+        var lead = (d < t && !earlier) ? '<span class="aa-muted" style="margin-right:4px">Earlier \u00b7</span>' : "";
+        if (d < t) earlier = true;
+        h.innerHTML = lead + '<b>' + e(dayLabel(d, true)) + '</b><span class="aa-muted">' + e(bits.join(" \u00b7 ")) + '</span><span class="aa-sbar" aria-hidden="true"><i style="width:' + (c.att / tot * 100).toFixed(1) + '%;background:var(--aa-main)"></i><i style="width:' + (c.can / tot * 100).toFixed(1) + '%;background:#D9A79B"></i><i style="width:' + (c.dna / tot * 100).toFixed(1) + '%;background:var(--aa-amber)"></i></span>';
+        list.insertBefore(h, r);
+      }
+      /* one-line row: time only (the day is in the group header), one status word, "1st visit" in sage */
+      var cells = r.children, p = ukParts(a.startsAt);
+      if (cells[1] && p){ var keep = cells[1].querySelector(".fx172-tags"); cells[1].innerHTML = '<span class="aa-num">' + e(p.hm) + '</span>'; if (keep) cells[1].appendChild(keep); }
+      var s = apptState(a), tg = cells[5] ? cells[5].querySelector(".tag") : null;
+      if (tg){ tg.textContent = s[0]; tg.className = "tag " + tagCls(s[1]); }
+      if (toProcess(a)) r.setAttribute("data-aa-st", "toprocess");
+      var v = cells[4] ? cells[4].querySelector(".fx172-visit") : null; if (v && v.classList.contains("new")) v.textContent = "1st visit";
+    });
+    var more = $("apptMoreBtn"); if (more) more.textContent = more.textContent.replace(/^Load more \u00b7 ([\d,]+) more$/, "Show $1 more");
+    var tn = $("aaApTypeN"), tt = $("apptTypeRows"); if (tn && tt) tn.textContent = String(tt.querySelectorAll("[data-appt-type]").length || "");
+    var pk = $("aaApTypePeek"), tot2 = $("apptTypeTotal"); if (pk && tot2) pk.textContent = String(tot2.textContent || "").split(" \u00b7 a patient")[0];
+  }
+  function apRender(){ if (!$("page-appointments")) return; apBuild(); apKpis(); apSrc(); apTabs(); apDays(); }
+  AA.renderAppointments = apRender;
+
+  /* ---------------- 9. appointment detail as a popup (same .ds-sheet as tasks) with a visit strip ---------------- */
+  function visitStrip(a){
+    if (!a) return "";
+    var keyOf = function(x){ return x.phPid != null && x.phPid !== "" ? "p" + x.phPid : (x.contactId != null ? "c" + x.contactId : null); };
+    var key = keyOf(a); if (!key) return "";
+    var mine = appts().filter(function(x){ return keyOf(x) === key; }).sort(function(x, y){ return String(x.startsAt) < String(y.startsAt) ? -1 : 1; });
+    var dot = function(x){ var c = x.status === "processed" || x.status === "arrived" ? "" : x.status === "missed" ? "x" : x.status === "cancelled" ? "c" : "b"; return '<i class="' + c + (String(x.id) === String(a.id) ? " on" : "") + '" title="' + e(dayLabel(x.ukISO || x.dateISO || "") + " \u00b7 " + apptState(x)[0]) + '"></i>'; };
+    var shown = mine.length > 16 ? mine.slice(-16) : mine;
+    return '<div class="ds-section" style="margin-bottom:var(--sp-4)"><h3 class="t-h">This patient\u2019s visits <span class="aa-muted">' + num(mine.length) + ' on record</span></h3><div class="aa-strip" style="gap:5px">' + (mine.length > 16 ? '<span>+' + (mine.length - 16) + '</span>' : "") + shown.map(dot).join("") + '</div><div class="aa-legend" style="margin-top:8px"><span><i class="aa-dot ok"></i>attended</span><span><i class="aa-dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--line-strong)"></i>cancelled</span><span><i class="aa-dot red"></i>no-show</span><span><i class="aa-dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--aa-main)"></i>booked</span></div></div>';
+  }
+  function apptPopup(id){
+    var a = null; appts().forEach(function(x){ if (String(x.id) === String(id)) a = x; });
+    var det = $("apptDetail"); if (!a || !det) return false;
+    var s = apptState(a), tags = '<span class="tag ' + tagCls(s[1]) + '">' + e(s[0]) + '</span>';
+    var v = null; try { v = apptVisitOf(a); } catch(_){} if (v && v.n === 0) tags += '<span class="tag green">1st visit</span>';
+    var dm = null; try { dm = apptDurMin(a); } catch(_){}
+    var sh = sheet("l", shortType(a) + " \u00b7 " + when(a.startsAt), e(patName(a)) + " \u00b7 " + e(a.physio || "") + (dm ? " \u00b7 " + dm + " min" : ""), tags);
+    var home = $("page-appointments");
+    sh.body.innerHTML = visitStrip(a);
+    sh.body.appendChild(det); det.hidden = false;
+    sh.setClose(function(){ det.hidden = true; det.innerHTML = ""; if (home){ var after = $("apptBoxes"); home.insertBefore(det, after ? after : null); } try { restoreDetailScroll(); } catch(_){} });
+    return true;
+  }
+  AA.openAppt = apptPopup;
+
+  /* ---------------- 5. patient file as a popup, with the journey by day ---------------- */
+  function journey(pid){
+    var p = (window.PATIENTS || {})[pid] || (window.EXTRA_PATIENTS || {})[pid]; if (!p) return "";
+    var steps = {};
+    var add = function(ts, dot, html){ var q = ukParts(ts); if (!q) return; (steps[q.iso] = steps[q.iso] || []).push({ hm: q.hm, ts: String(ts), dot: dot, html: html }); };
+    appts().forEach(function(a){ if (String(a.pid || a.contactId) !== String(pid)) return; var s = apptState(a); add(a.startsAt, s[1], e(shortType(a)) + ' with ' + e(a.physio || "a physio") + ' <span class="q">\u00b7 ' + e(s[0].toLowerCase()) + '</span>'); });
+    ((typeof CONVERSATIONS !== "undefined" && CONVERSATIONS) || []).forEach(function(c){ if (String(c.pid) !== String(pid)) return; var who = c.kind === "voice" ? (c.dir === "outbound" ? "The AI called them" : "Called the AI receptionist") : "Chat with the AI"; add(c.ts, c.tagCls === "red" ? "red" : "main", e(who) + (c.tagLabel ? ' <span class="q">\u00b7 ' + e(String(c.tagLabel).toLowerCase()) + '</span>' : "")); });
+    var tech = 0, F = (typeof FILES !== "undefined" && FILES) || {}, f = F[pid] || { tasks: [] };
+    (f.tasks || []).forEach(function(t){ if (t.department === "technical" || /api.?outage|technical|webhook|workflow/i.test(String(t.type || ""))){ tech++; return; } add(t.createdAt, t.st === "Open" ? "amber" : "grey", 'Task #' + e(t.id) + ' ' + e(t.t || t.typeLabel || "") + ' <span class="q">\u00b7 ' + e(String(t.st || "").toLowerCase()) + '</span>'); });
+    var days = Object.keys(steps).sort().reverse();
+    var techLine = tech ? '<p class="aa-hidden-tech">' + tech + ' technical alert' + (tech === 1 ? "" : "s") + ' hidden (not patient work).</p>' : "";
+    if (!days.length) return '<div class="ds-section aa-journey"><h3 class="t-h">Journey by day</h3><p class="aa-muted">Nothing recorded yet.</p>' + techLine + '</div>';
+    var first = days[days.length - 1], dn = function(d){ return Math.round((new Date(d + "T12:00:00Z") - new Date(first + "T12:00:00Z")) / 864e5) + 1; };
+    var N = 8;
+    return '<div class="ds-section aa-journey"><h3 class="t-h">Journey by day <span class="aa-muted">newest first</span></h3>'
+      + days.slice(0, N).map(function(d){ var arr = steps[d].sort(function(x, y){ return x.ts < y.ts ? -1 : 1; }); return '<div class="aa-jday"><b>' + e(dayLabel(d)) + '<small>Day ' + dn(d) + '</small></b><div>' + arr.map(function(x){ return '<div class="aa-jstep"><span class="t">' + e(x.hm) + '</span><i class="aa-dot ' + e(x.dot) + '"></i><span>' + x.html + '</span></div>'; }).join("") + '</div></div>'; }).join("")
+      + (days.length > N ? '<p class="aa-muted">' + (days.length - N) + ' earlier day' + (days.length - N === 1 ? "" : "s") + ' below in Appointments and Calls.</p>' : "")
+      + techLine + '</div>';
+  }
+  AA.journey = journey;
+  var PAT_OPEN = null;
+  function patientPopup(){
+    var pid = typeof currentPatientId !== "undefined" ? currentPatientId : null;
+    var p = (window.PATIENTS || {})[pid] || (window.EXTRA_PATIENTS || {})[pid], wrap = $("profileWrap"); if (!p || !wrap) return false;
+    var tags = "";
+    if (p.redFlag) tags += '<span class="tag red">Red flag</span>';
+    if (p.dnc) tags += '<span class="tag dnc">Do not call</span>';
+    if (p.takeover) tags += '<span class="tag amber">Human takeover</span>';
+    if (p.interactions) tags += '<span class="tag aa-aitag">AI contact</span>';
+    var meta = [p.phone, p.email, p.physio && p.physio !== "\u2014" ? "Main physio " + p.physio : "", p.next && p.next !== "\u2014" ? "Next " + p.next : ""].filter(function(x){ return x && String(x).trim(); }).map(e).join(" \u00b7 ");
+    var sh = sheet("l", p.name, meta, tags);
+    var home = $("page-patient");
+    sh.body.innerHTML = '<div class="aa-figs" style="margin:0 0 var(--sp-4)"><div><b>' + num(p.appts) + '</b><span>Appointments</span></div><div><b>' + num(p.interactions) + '</b><span>Calls / chats</span></div><div><b>' + num(p.openTasks) + '</b><span>Open tasks</span></div>' + (p.last ? '<div><b style="font-size:var(--fs-body)">' + e(p.last) + '</b><span>Last activity</span></div>' : "") + '</div>' + journey(pid);
+    sh.body.appendChild(wrap);
+    PAT_OPEN = pid;
+    sh.setClose(function(){ PAT_OPEN = null; if (home) home.appendChild(wrap); });
+    return true;
+  }
+  AA.openPatientPopup = patientPopup;
+
+  /* ---------------- 8. Patients = every PracticeHub patient, AI-contacted ones marked and listed first ---------------- */
+  var PL = { rows: null, src: null, loading: false, at: 0, tab: "all", q: "", physio: "all", shown: 60 };
+  AA.PL = PL;
+  function plLoad(force){
+    var sb = window.__fmSb;
+    if (PL.loading || (!force && PL.at && Date.now() - PL.at < 300000)) return;
+    if (!sb || typeof sb.from !== "function"){ PL.src = "appts"; PL.at = Date.now(); plRender(); return; }
+    PL.loading = true;
+    var cols = "practicehub_patient_id,patient_name,contact_id,attended,no_shows,cancellations,upcoming,last_visit,next_appointment,main_physio", out = [];
+    var done = function(src){ PL.loading = false; PL.src = src; PL.at = Date.now(); plRender(); };
+    (function page(i){
+      var q = sb.from("vw_patient_attendance").select(cols).order("practicehub_patient_id", { ascending: true });
+      if (q.range) q = q.range(i, i + 999);
+      q.then(function(r){
+        if (r.error){ PL.rows = null; return done("appts"); }
+        var d = r.data || []; out = out.concat(d);
+        if (d.length === 1000 && i < 20000) return page(i + 1000);
+        PL.rows = out; done(out.length ? "view" : "appts");
+      }, function(){ done("appts"); });
+    })(0);
+  }
+  function plModel(){
+    var P = window.PATIENTS || {}, byKey = {}, out = [];
+    var phOfC = {}, cOfPh = {}; ((window.DESIGNB_LISTS || {}).contacts || []).forEach(function(c){ if (c && c.practicehub_patient_id != null){ phOfC[String(c.id)] = String(c.practicehub_patient_id); cOfPh[String(c.practicehub_patient_id)] = String(c.id); } });
+    var put = function(r){ var k = r.ph ? "p" + r.ph : "c" + r.cid; if (byKey[k]) return byKey[k]; byKey[k] = r; out.push(r); return r; };
+    if (PL.src === "view" && PL.rows){
+      PL.rows.forEach(function(v){ put({ ph: v.practicehub_patient_id != null ? String(v.practicehub_patient_id) : null, cid: v.contact_id != null ? String(v.contact_id) : null, name: v.patient_name || ("Patient " + v.practicehub_patient_id), att: +v.attended || 0, dna: +v.no_shows || 0, can: +v.cancellations || 0, up: +v.upcoming || 0, last: v.last_visit || null, next: v.next_appointment || null, physio: v.main_physio || "" }); });
+    } else {
+      var g = {};
+      appts().forEach(function(a){
+        var k = a.phPid != null && a.phPid !== "" ? "p" + a.phPid : (a.contactId != null ? "c" + a.contactId : null); if (!k) return;
+        var r = g[k] = g[k] || { ph: a.phPid != null && a.phPid !== "" ? String(a.phPid) : null, cid: a.contactId != null ? String(a.contactId) : null, name: (function(n){ return n === "No patient linked" && a.phPid != null && a.phPid !== "" ? "Patient " + a.phPid : n; })(patName(a)), att: 0, dna: 0, can: 0, up: 0, last: null, next: null, pc: {} };
+        if (a.contactId != null) r.cid = String(a.contactId);
+        if ((a.status === "processed" || a.status === "arrived") && isPast(a)){ r.att++; if (!r.last || a.startsAt > r.last) r.last = a.startsAt; }
+        else if (a.status === "missed") r.dna++; else if (a.status === "cancelled") r.can++;
+        else if (a.status === "pending" && !isPast(a)){ r.up++; if (!r.next || a.startsAt < r.next) r.next = a.startsAt; }
+        if (a.physio) r.pc[a.physio] = (r.pc[a.physio] || 0) + 1;
+      });
+      Object.keys(g).forEach(function(k){ var r = g[k]; r.physio = Object.keys(r.pc).sort(function(x, y){ return r.pc[y] - r.pc[x]; })[0] || ""; delete r.pc; put(r); });
+    }
+    out.forEach(function(r){ if (!r.cid && r.ph && cOfPh[r.ph]) r.cid = cOfPh[r.ph]; });
+    /* every AI contact is listed, also when PracticeHub has no appointment for them */
+    var have = {}; out.forEach(function(r){ if (r.cid) have[r.cid] = 1; });
+    Object.keys(P).forEach(function(cid){ if (have[String(cid)]) return; var p = P[cid]; put({ ph: phOfC[String(cid)] || null, cid: String(cid), name: p.name, att: 0, dna: 0, can: 0, up: 0, last: null, next: null, physio: p.physio && p.physio !== "\u2014" ? p.physio : "" }); });
+    /* one row per person: a contact linked to two PracticeHub records is merged */
+    var byC = {}, merged = [];
+    out.forEach(function(r){
+      var m = r.cid ? byC[r.cid] : null;
+      if (!m){ if (r.cid) byC[r.cid] = r; merged.push(r); return; }
+      m.att += r.att; m.dna += r.dna; m.can += r.can; m.up += r.up;
+      if (r.last && (!m.last || r.last > m.last)) m.last = r.last;
+      if (r.next && (!m.next || r.next < m.next)) m.next = r.next;
+      if (!m.physio) m.physio = r.physio;
+    });
+    out = merged;
+    var T = TI();
+    out.forEach(function(r){
+      var p = r.cid ? P[r.cid] : null;
+      r.ai = !!(p && (p.interactions || 0) > 0);
+      r.tasks = p ? (p.openTasks || 0) : 0; r.dnc = !!(p && p.dnc); r.rf = !!(p && p.redFlag);
+      if (p && p.name) r.name = p.name;
+      r.test = !!(T && (function(){ try { return T.isTestContact(r.cid, r.ph, r.name); } catch(_){ return false; } })());
+    });
+    return out.filter(function(r){ return !r.test; });
+  }
+  AA.patientModel = plModel;
+  function plRender(){
+    var host = $("aaPlBody"); if (!host) return;
+    var M = plModel(), q = PL.q.trim().toLowerCase();
+    var cnt = { all: M.length, ai: 0, notreb: 0, first: 0, tasks: 0 };
+    M.forEach(function(r){ if (r.ai) cnt.ai++; if (r.att > 0 && !r.up) cnt.notreb++; if (!r.att && r.up) cnt.first++; if (r.tasks) cnt.tasks++; });
+    var tabsEl = $("aaPlTabs");
+    if (tabsEl) tabsEl.querySelectorAll("[data-aa-pt]").forEach(function(b){ var k = b.getAttribute("data-aa-pt"); b.classList.toggle("active", k === PL.tab); b.setAttribute("aria-selected", k === PL.tab ? "true" : "false"); b.querySelector(".aa-n").textContent = num(cnt[k]); b.hidden = k !== "all" && !cnt[k] && PL.tab !== k; });
+    var phs = {}; M.forEach(function(r){ if (r.physio) phs[r.physio] = (phs[r.physio] || 0) + 1; });
+    var sel = $("aaPlPhysio"); if (sel){ var cur = PL.physio; if (cur !== "all" && !phs[cur]) PL.physio = cur = "all"; sel.innerHTML = '<option value="all">All physios</option>' + Object.keys(phs).sort().map(function(n){ return '<option' + (n === cur ? " selected" : "") + ' value="' + e(n) + '">' + e(n) + ' \u00b7 ' + num(phs[n]) + '</option>'; }).join(""); }
+    var rows = M.filter(function(r){
+      if (PL.tab === "ai" && !r.ai) return false;
+      if (PL.tab === "notreb" && !(r.att > 0 && !r.up)) return false;
+      if (PL.tab === "first" && !(!r.att && r.up)) return false;
+      if (PL.tab === "tasks" && !r.tasks) return false;
+      if (PL.physio !== "all" && r.physio !== PL.physio) return false;
+      if (q && String(r.name || "").toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    rows.sort(function(x, y){ if (x.ai !== y.ai) return x.ai ? -1 : 1; return String(x.name).localeCompare(String(y.name), "en-GB", { sensitivity: "base" }); });
+    var nb = $("aaPlCount"); if (nb) nb.textContent = PL.loading ? "Loading\u2026" : (num(rows.length) + " patient" + (rows.length === 1 ? "" : "s"));
+    if (!rows.length){ host.innerHTML = '<div class="aa-empty">' + (PL.loading ? "Loading patients\u2026" : (q ? "No patient matches \u201c" + e(PL.q) + "\u201d." : "No patients in this group.")) + '</div>'; return; }
+    var shown = rows.slice(0, PL.shown), aiN = rows.filter(function(r){ return r.ai; }).length;
+    var strip = function(r){ var h = "", i; for (i = 0; i < Math.min(r.att, 6); i++) h += "<i></i>"; if (r.att > 6) h += "+" + (r.att - 6) + " "; for (i = 0; i < Math.min(r.dna, 3); i++) h += '<i class="x"></i>'; for (i = 0; i < Math.min(r.can, 3); i++) h += '<i class="c"></i>'; if (r.up) h += '<i class="b"></i>'; return h ? '<span class="aa-strip" title="' + e(r.att + " attended \u00b7 " + r.dna + " no-show \u00b7 " + r.can + " cancelled \u00b7 " + r.up + " booked") + '">' + h + '</span>' : '<span class="aa-muted">No visits yet</span>'; };
+    var lastLab = function(v){ var p = ukParts(v); return p ? dayLabel(p.iso) : String(v || ""); };
+    var row = function(r){
+      var flags = (r.ai ? ' <span class="tag aa-aitag" title="Contacted by the AI receptionist">AI contact</span>' : "") + (r.rf ? ' <span class="tag red">Red flag</span>' : "") + (r.dnc ? ' <span class="tag dnc">Do not call</span>' : "");
+      return '<button type="button" class="aa-row aa-prow" data-aa-pat="' + e(r.cid || "") + '" data-aa-ph="' + e(r.ph || "") + '"><span class="n"><b>' + e(r.name) + '</b>' + flags + '</span><span>' + e(r.physio || "\u2014") + '</span><span>' + strip(r) + '</span><span>' + e(r.last ? lastLab(r.last) : "\u2014") + '</span><span class="aa-pnext">' + e(r.next ? "Next " + when(r.next) : (r.att ? "Nothing booked" : "")) + '</span><span class="aa-muted">' + (r.tasks ? num(r.tasks) + " open task" + (r.tasks === 1 ? "" : "s") : "") + '</span></button>';
+    };
+    var html = '<div class="aa-phead" aria-hidden="true"><span>Patient</span><span>Main physio</span><span>Visits</span><span>Last visit</span><span>Next appointment</span><span></span></div>';
+    if (aiN && PL.tab === "all"){
+      html += '<div class="aa-sec-h">Contacted by the AI <span class="aa-muted">' + num(aiN) + '</span></div>' + shown.filter(function(r){ return r.ai; }).map(row).join("");
+      var rest = shown.filter(function(r){ return !r.ai; });
+      if (rest.length) html += '<div class="aa-sec-h">All other patients <span class="aa-muted">' + num(rows.length - aiN) + '</span></div>' + rest.map(row).join("");
+    } else html += shown.map(row).join("");
+    if (rows.length > PL.shown) html += '<div class="aa-more"><button type="button" class="aa-link" data-aa-plmore="1">Show ' + num(Math.min(60, rows.length - PL.shown)) + ' more</button><span class="aa-muted">' + num(PL.shown) + ' of ' + num(rows.length) + ' shown</span></div>';
+    host.innerHTML = html;
+  }
+  function plBuild(){
+    var sec = $("page-patients"); if (!sec || $("aaPl")) return;
+    sec.classList.add("aa-on");
+    head("patients", { about: ["Every PracticeHub patient with an appointment on record, plus every AI contact. Patients the AI receptionist actually talked to are marked \u201cAI contact\u201d and listed first.", "Visits: filled = attended \u00b7 red = no-show \u00b7 ring = cancelled \u00b7 outlined = booked. Test patients are left out."], links: [["enquiries", "Enquiries"], ["appointments", "Appointments"]] });
+    var c = document.createElement("div"); c.className = "list-card aa-plist"; c.id = "aaPl";
+    c.innerHTML = '<div class="aa-tabs pills" id="aaPlTabs" role="tablist">' + [["all", "All"], ["ai", "Contacted by AI"], ["notreb", "Not rebooked"], ["first", "First visit coming"], ["tasks", "With open tasks"]].map(function(t){ return '<button type="button" class="pill" role="tab" data-aa-pt="' + t[0] + '">' + e(t[1]) + '<span class="aa-n"></span></button>'; }).join("")
+      + '<span class="aa-tools"><span class="aa-muted" id="aaPlCount"></span><select class="aa-sel" id="aaPlPhysio" aria-label="Filter by main physio"></select><input type="search" class="select" id="aaPlSearch" placeholder="Search a patient\u2026" aria-label="Search patients" autocomplete="off" spellcheck="false"></span></div><div class="aa-rows" id="aaPlBody"><div class="skel"></div></div>';
+    var anchor = sec.querySelector(".list-card"); sec.insertBefore(c, anchor || null);
+    c.addEventListener("click", function(ev){
+      var t = ev.target; if (!t.closest) return;
+      var b = t.closest("[data-aa-pt]"); if (b){ PL.tab = b.getAttribute("data-aa-pt"); PL.shown = 60; plRender(); return; }
+      if (t.closest("[data-aa-plmore]")){ PL.shown += 60; plRender(); return; }
+      var r = t.closest("[data-aa-pat]"); if (r){ var cid = r.getAttribute("data-aa-pat"); if (cid && (window.PATIENTS || {})[cid]) window.openPatient(cid); else phPopup(r.getAttribute("data-aa-ph")); }
+    });
+    $("aaPlPhysio").addEventListener("change", function(){ PL.physio = this.value; PL.shown = 60; plRender(); });
+    var tm = null; $("aaPlSearch").addEventListener("input", function(){ var v = this.value; clearTimeout(tm); tm = setTimeout(function(){ PL.q = v; PL.shown = 60; plRender(); }, 120); });
+  }
+  function phPopup(ph){
+    if (!ph) return;
+    var r = plModel().filter(function(x){ return x.ph === String(ph); })[0];
+    var nm = r ? r.name : ((typeof PH_NAMES !== "undefined" && PH_NAMES[String(ph)]) || "PracticeHub patient");
+    var mine = appts().filter(function(a){ return String(a.phPid) === String(ph); }).sort(function(x, y){ return String(x.startsAt) < String(y.startsAt) ? 1 : -1; });
+    var sh = sheet("m", nm, e(["PracticeHub patient", r && r.physio ? "Main physio " + r.physio : "", r && r.next ? "Next " + when(r.next) : ""].filter(Boolean).join(" \u00b7 ")), "");
+    sh.body.innerHTML = (r ? '<div class="aa-figs" style="margin:0 0 var(--sp-4)"><div><b>' + num(r.att) + '</b><span>Attended</span></div><div><b>' + num(r.dna) + '</b><span>No-shows</span></div><div><b>' + num(r.can) + '</b><span>Cancelled</span></div><div><b>' + num(r.up) + '</b><span>Booked ahead</span></div></div>' : "")
+      + '<p class="aa-muted" style="margin:0 0 var(--sp-3)">Not contacted by the AI receptionist \u2013 no AI calls, chats or patient file yet.</p>'
+      + (mine.length ? '<div class="ds-section"><h3 class="t-h">Appointments <span class="aa-muted">' + num(mine.length) + '</span></h3><div class="aa-rows">' + mine.slice(0, 12).map(function(a){ var s = apptState(a); return '<button type="button" class="aa-row" data-aa-appt="' + e(a.id) + '" style="grid-template-columns:150px 14px minmax(0,1fr) auto"><span class="t">' + e(when(a.startsAt)) + '</span><i class="aa-dot ' + s[1] + '"></i><span class="m">' + e(shortType(a)) + ' <span class="q">\u00b7 ' + e(a.physio) + '</span></span><span class="aa-st ' + s[1] + '">' + e(s[0]) + '</span></button>'; }).join("") + '</div></div>' : "");
+  }
+  AA.openPracticeHubPatient = phPopup;
+
+  /* ---------------- 6. Enquiries calm ---------------- */
+  var CH_COL = { phone: "aa-c-phone", web: "aa-c-web", meta: "aa-c-meta", sms: "aa-c-sms", whatsapp: "aa-c-sms", instagram: "aa-c-web", chat_unknown: "aa-c-other", referral: "aa-c-other" };
+  function enqBuild(){
+    var sec = $("page-enquiries"), lv = $("enqLevel1"); if (!sec || !lv || $("aaEnqKpis")) return;
+    sec.classList.add("aa-on");
+    var tabs = $("enqTabs");
+    head("enquiries", { period: true, extra: [tabs], aboutFn: function(){ var d = $("enqDefsBody"); var t = d ? [].map.call(d.querySelectorAll("li"), function(li){ return li.textContent; }) : []; return ["Out of clinic hours = first contact before 08:00, after 19:00 or at the weekend (UK time)."].concat(t); }, links: [["meta-leads", "Meta Ads leads"], ["referrals", "Referrals"]] });
+    if (tabs) tabs.classList.add("aa-tabs");
+    var k = document.createElement("div"); k.className = "aa-kpis"; k.id = "aaEnqKpis";
+    var ch = document.createElement("div"); ch.className = "aa-card"; ch.id = "aaEnqChartCard";
+    ch.innerHTML = '<div class="aa-card-h"><h3>By day and channel</h3><span class="aa-sub" id="aaEnqChartSub"></span><span class="aa-legend" id="aaEnqLeg" style="margin-left:auto"></span></div><div class="aa-chart" id="aaEnqChart" role="img" style="height:150px"></div>';
+    lv.insertBefore(k, lv.firstChild); lv.insertBefore(ch, k.nextSibling);
+    var lh = sec.querySelector(".fx164-listhead");
+    if (lh && !$("aaEnqCh")){
+      var s = document.createElement("select"); s.className = "aa-sel"; s.id = "aaEnqCh"; s.setAttribute("aria-label", "Channel");
+      s.addEventListener("change", function(){ var b = document.querySelector('#enqChannels [data-fx164-ch="' + s.value + '"]'); if (b) b.click(); });
+      lh.insertBefore(s, lh.firstChild);
+    }
+  }
+  function enqRender(){
+    if (!$("page-enquiries")) return;
+    enqBuild();
+    var rows = []; try { rows = fx164Build(false).filter(function(x){ return typeof enqTab === "undefined" || (enqTab === "new" ? x.isNew : !x.isNew); }); } catch(_){}
+    var chSel = (typeof FX164 !== "undefined" && FX164 && FX164.ch) || "all";
+    var s = $("aaEnqCh");
+    if (s){
+      var opts = [].map.call(document.querySelectorAll("#enqChannels [data-fx164-ch]"), function(b){ var nEl = b.querySelector(".fx164-n"); var lab = String(b.textContent || "").replace(nEl ? nEl.textContent : "", "").trim(); return [b.getAttribute("data-fx164-ch"), (b.getAttribute("data-fx164-ch") === "all" ? "All channels" : lab) + (nEl ? " \u00b7 " + nEl.textContent.trim() : "")]; });
+      s.innerHTML = opts.map(function(o){ return '<option value="' + e(o[0]) + '"' + (o[0] === chSel ? " selected" : "") + '>' + e(o[1]) + '</option>'; }).join("");
+    }
+    var list = chSel === "all" ? rows : rows.filter(function(x){ return x.ch === chSel; });
+    var n = { all: list.length, booked: 0, follow: 0, person: 0, lost: 0, nodetails: 0 }; list.forEach(function(x){ n[x.st] = (n[x.st] || 0) + 1; });
+    var ooh = list.filter(function(x){ return outHours(x.ts); }).length, reach = n.all - n.nodetails;
+    var b = bounds(), t = today(), span;
+    if (b){ span = b[0] < addDays(b[1], -59) ? [addDays(b[1], -59), b[1]] : b; if (span[1] > t && span[0] <= t) span = [span[0], t]; }
+    else { var isos = list.map(function(x){ var p = ukParts(x.ts); return p ? p.iso : null; }).filter(Boolean).sort(); span = [isos.length && isos[0] > addDays(t, -29) ? isos[0] : addDays(t, -29), t]; }
+    if (addDays(span[0], 6) > span[1]) span = [addDays(span[1], -6), span[1]];
+    var dayOf = {}; list.forEach(function(x){ var p = ukParts(x.ts); if (p) x._d = p.iso; (dayOf[x._d] = dayOf[x._d] || []).push(x); });
+    var byDay = function(d, f){ return (dayOf[d] || []).filter(function(x){ return !f || f(x); }).length; };
+    var rt = typeof rangeText === "function" ? rangeText() : "";
+    kpis($("aaEnqKpis"), [
+      { k: "new", name: typeof enqTab !== "undefined" && enqTab === "existing" ? "Enquiries \u00b7 existing patients" : "New enquiries", value: n.all, title: (chSel === "all" ? "All channels" : chSel) + " \u00b7 " + rt, line: e(rt), spark: daySeries(span, function(d){ return byDay(d); }), partial: span[1] >= t },
+      { k: "booked", name: "Booked", value: n.booked, sub: n.all ? pct(n.booked, n.all) : null, subFmt: function(v){ return v + "%"; }, title: n.booked + " of " + n.all + " booked; of reachable enquiries " + (reach ? pct(n.booked, reach) : 0) + "% (" + n.nodetails + " left no details)", line: reach ? e(pct(n.booked, reach) + "% of those who left details") : "" },
+      { k: "ooh", name: "Out of clinic hours", value: n.all ? pct(ooh, n.all) : null, fmt: function(v){ return Math.round(v) + "%"; }, title: ooh + " of " + n.all + " first contacts before 08:00, after 19:00 or at the weekend (UK time)", line: e(num(ooh) + " of " + num(n.all)) },
+      { k: "open", name: "Still open", value: n.follow + n.person, title: n.person + " need a person \u00b7 " + n.follow + " in follow-up", bars: [{ v: n.person, cls: "aa-c-can", label: "need a person" }, { v: n.follow, cls: "aa-c-dna", label: "in follow-up" }] }
+    ], "enq");
+    var host = $("aaEnqChart"); if (!host) return;
+    var days = daySeries(span, function(d){ return d; }), chans = {};
+    list.forEach(function(x){ chans[x.ch] = (chans[x.ch] || 0) + 1; });
+    var keys = Object.keys(chans).sort(function(a, b2){ return chans[b2] - chans[a]; });
+    var max = 1; days.forEach(function(d){ var v = byDay(d); if (v > max) max = v; });
+    var every = days.length > 30 ? 5 : days.length > 16 ? 2 : 1;
+    var lab = function(c){ try { return fx164ChLabel(c); } catch(_){ return c; } };
+    host.innerHTML = days.map(function(d, i){
+      var segs = keys.map(function(c){ var v = byDay(d, function(x){ return x.ch === c; }); return v ? '<i class="' + (CH_COL[c] || "aa-c-other") + '" style="height:' + (v / max * 120).toFixed(1) + 'px;--i:' + i + '" title="' + e(lab(c) + ": " + v) + '"></i>' : ""; }).join("");
+      return '<div class="aa-col' + (d === t ? " today" : "") + '" title="' + e(dayLabel(d, true) + ": " + byDay(d)) + '"><div class="aa-stack">' + segs + '</div><span class="aa-x' + ((i % every) && d !== t ? " skip" : "") + '">' + e(d === t ? "Today" : String(+d.slice(8, 10))) + '</span></div>';
+    }).join("");
+    $("aaEnqLeg").innerHTML = keys.map(function(c){ return '<span><i class="aa-dot ' + (CH_COL[c] || "aa-c-other") + '"></i>' + e(lab(c)) + '</span>'; }).join("");
+    $("aaEnqChartSub").textContent = plainDay(span[0]) + " \u2013 " + plainDay(span[1]);
+    /* rows: one line - "Wed 23 Dec, 16:00", short status (the sentence stays in the popup) */
+    var byKey = {}; rows.forEach(function(x){ byKey[x.key] = x; });
+    document.querySelectorAll("#enqList [data-fx164-row]").forEach(function(r){
+      var en = byKey[r.getAttribute("data-fx164-row")], c = r.children[2]; if (c && en && en.ts) c.textContent = when(en.ts);
+    });
+    var hd = document.querySelector("#enqList .fx164-head"); if (hd && hd.children[2]){ hd.children[2].textContent = "Came in"; if (hd.children[4]) hd.children[4].textContent = "Status"; }
+    var mr = document.querySelector("#enqList .load-more-row"); if (mr){ var sp = mr.querySelector(".cell-sub"), bt = mr.querySelector("[data-fx164-more]"); if (sp){ var m = /Showing (\d+) of (\d+)/.exec(sp.textContent); if (m){ sp.textContent = m[1] + " of " + m[2] + " shown"; if (bt){ bt.textContent = bt.textContent.replace(/^Show more \u00b7 (\d+)$/, "Show $1 more"); mr.insertBefore(bt, sp); } } } }
+  }
+  AA.renderEnquiries = enqRender;
+
+  /* ---------------- 11. Admin Today: list first, ONE row of 4 boxes, types as filter chips ---------------- */
+  function admBuild(){
+    var sec = $("page-admin-today"); if (!sec || $("aaAdmKpis")) return;
+    sec.classList.add("aa-on");
+    head("admin-today", { about: ["Admin Today is the admin queue: tasks for the clinic admin, plus the tasks passed to Admin.", "Done this week counts Monday to Sunday; on time = done at or before the due time."], links: [["team-tasks", "Team tasks"]] });
+    var k = document.createElement("div"); k.className = "aa-kpis"; k.id = "aaAdmKpis";
+    var c = document.createElement("div"); c.className = "aa-chiprow"; c.id = "aaAdmTypes"; c.setAttribute("aria-label", "Open tasks by type");
+    sec.insertBefore(k, $("adminKpis"));
+    var tb = sec.querySelector(".toolbar.fx179-filters"); if (tb) sec.insertBefore(c, tb);
+    var tl = $("adminTypeList"); if (tl){ var p = tl.closest(".panel"); if (p) p.classList.add("aa-typecard"); }
+    c.addEventListener("click", function(ev){
+      var b = ev.target.closest && ev.target.closest("[data-aa-type]"); if (!b) return;
+      var src = document.querySelector('#adminTypeList [data-admin-type="' + b.getAttribute("data-aa-type") + '"]');
+      if (src) src.click();
+      setTimeout(admChips, 30);
+    });
+  }
+  function admChips(){
+    var c = $("aaAdmTypes"), tl = $("adminTypeList"); if (!c || !tl) return;
+    var items = [].map.call(tl.querySelectorAll("[data-admin-type]"), function(r){
+      var nm = r.firstElementChild, nEl = r.querySelector(".num");
+      var label = nm ? String(nm.textContent || "").trim() : "";
+      if (/^api outage$/i.test(label)) label = "Technical alert";
+      return { key: r.getAttribute("data-admin-type"), label: label, n: nEl ? String(nEl.textContent || "").trim() : "", on: r.classList.contains("sel") };
+    }).filter(function(x){ return x.key && x.label; });
+    c.innerHTML = items.map(function(x){ return '<button type="button" class="aa-chip" data-aa-type="' + e(x.key) + '" aria-pressed="' + x.on + '">' + e(x.label) + (x.n ? ' <b>' + e(x.n) + '</b>' : "") + '</button>'; }).join("");
+    c.hidden = !items.length;
+  }
+  function admRender(){
+    if (!$("page-admin-today")) return;
+    admBuild();
+    var s = null; try { s = adminStats(); } catch(_){ return; }
+    var t = today(), open = (s.inR || []).filter(function(a){ return !a.done; });
+    var age = [0, 0, 0, 0]; open.forEach(function(a){ var d = a.createdISO ? Math.round((new Date(t + "T12:00:00Z") - new Date(a.createdISO + "T12:00:00Z")) / 864e5) : 0; age[d < 1 ? 0 : d <= 3 ? 1 : d <= 7 ? 2 : 3]++; });
+    var wk = weekBounds(t), CT = (typeof COMPLETED_TASKS !== "undefined" && COMPLETED_TASKS) || [];
+    var doneDay = daySeries(wk, function(d){ return d > t ? null : CT.filter(function(x){ try { return adminQueueMatch(x.savedOutcome, x.type, x.metadata) && x.doneISO === d; } catch(_){ return false; } }).length; });
+    var kp = function(k){ return function(){ try { openAdminKpiOverlay(k); } catch(_){} }; };
+    kpis($("aaAdmKpis"), [
+      { k: "open", name: "Open", value: s.notCompleted, title: s.notCompleted + " open, " + s.overdue + " overdue. Age: under 1 day " + age[0] + " \u00b7 1\u20133 days " + age[1] + " \u00b7 3\u20137 days " + age[2] + " \u00b7 over 7 days " + age[3], line: s.overdue ? '<b class="aa-bad">' + e(num(s.overdue) + " overdue") + '</b>' : "None overdue", bars: [{ v: age[0], cls: "aa-c-ahead", label: "<1 d" }, { v: age[1], cls: "aa-c-dna", label: "1\u20133 d" }, { v: age[2], cls: "aa-c-att", label: "3\u20137 d" }, { v: age[3], cls: "aa-c-can", label: ">7 d" }], go: kp("notcompleted") },
+      { k: "due", name: "Due today", value: s.dueToday, title: "Open tasks due today", line: s.chosen ? e(num(s.chosen) + " with an outcome chosen") : "&nbsp;", spark: [], go: kp("duetoday") },
+      { k: "done", name: "Done this week", value: s.completed, sub: s.completed ? pct(s.onTime, s.completed) : null, subFmt: function(v){ return v + "% on time"; }, title: s.onTime + " on time \u00b7 " + s.late + " late \u00b7 Monday to Sunday", line: e(num(s.onTime) + " on time \u00b7 " + num(s.late) + " late"), spark: doneDay, partial: true, go: kp("completed-week") },
+      { k: "carried", name: "Carried over", value: s.carried, title: "Opened yesterday, still open", line: e("from yesterday, still open"), spark: [], go: kp("carried") }
+    ], "adm");
+    admChips();
+  }
+  AA.renderAdmin = admRender;
+
+  /* ---------------- 15. Referrals (count only - owner: no £ credits box) + Waiting list: the Progress box, calm rows, popup ---------------- */
+  function refRender(){
+    var sec = $("page-referrals"), old = $("t2Kpis"); if (!sec || !old) return;
+    sec.classList.add("aa-on");
+    head("referrals", { about: ["Check the referral, then mark it Valid or Not valid. Referral credits are counted, not priced, until the clinic confirms the amount per referral."], links: [["enquiries", "Enquiries"]] });
+    var k = $("aaRefKpis"); if (!k){ k = document.createElement("div"); k.className = "aa-kpis"; k.id = "aaRefKpis"; old.parentNode.insertBefore(k, old); }
+    var R = (typeof REFERRALS !== "undefined" && REFERRALS) || [];
+    var c = { pending: 0, valid: 0, notvalid: 0 }; R.forEach(function(r){ var s = String(r.status || "").toLowerCase().replace(/[\s-]/g, "_"); if (s === "pending") c.pending++; else if (s === "valid") c.valid++; else if (/not_?valid|invalid/.test(s)) c.notvalid++; });
+    var t = today();
+    kpis(k, [
+      { k: "check", name: "To check", value: c.pending, title: "Waiting for Valid / Not valid", line: c.pending ? '<b class="aa-bad">needs a decision</b>' : "All checked" },
+      { k: "valid", name: "Valid referrals", value: c.valid, title: "Marked Valid (all dates) - a count, no \u00a3 until the amount is confirmed", line: "count only" },
+      { k: "nv", name: "Not valid", value: c.notvalid, title: "Marked Not valid (all dates)", line: "&nbsp;" },
+      { k: "in", name: "Came in", value: R.length, title: "Referrals recorded", line: "all dates", spark: daySeries([addDays(t, -13), t], function(d){ return R.filter(function(r){ var p = ukParts(r.created_at); return p && p.iso === d; }).length; }), partial: true }
+    ], "ref");
+  }
+  function wlRender(){
+    var sec = $("page-waiting-list"), old = $("wlKpis"); if (!sec || !old) return;
+    sec.classList.add("aa-on");
+    var rb = $("wlRefresh");
+    var H = head("waiting-list", { about: ["One row per waiting-list request; click a row for the full detail and its history."] });
+    if (H && rb && !rb.getAttribute("data-aa")){ rb.setAttribute("data-aa", "1"); }
+    var k = $("aaWlKpis"); if (!k){ k = document.createElement("div"); k.className = "aa-kpis"; k.id = "aaWlKpis"; old.parentNode.insertBefore(k, old); }
+    var vals = [].map.call(old.querySelectorAll(".kpi"), function(x){ var l = x.querySelector(".k-label"), v = x.querySelector(".k-value"), s = x.querySelector(".k-sub"); return { name: l ? l.textContent.trim() : "", v: v ? String(v.textContent).replace(/[^\d]/g, "") : "", sub: s ? s.textContent.trim() : "" }; }).filter(function(x){ return x.name; });
+    if (vals.length) kpis(k, vals.slice(0, 4).map(function(x, i){ return { k: "w" + i, name: x.name, value: x.v === "" ? null : +x.v, line: e(x.sub), spark: [] }; }), "wl");
+    var d = $("wlDrawer"); if (d) d.classList.add("aa-pop");
+  }
+
+  /* ---------------- 10. global search: results dropdown (patients incl. PracticeHub names, tasks #, appointments, enquiries) ---------------- */
+  var SR = { items: [], idx: -1 };
+  function srBuild(){
+    var inp = $("globalSearch"); if (!inp || $("aaSr")) return;
+    inp.placeholder = "Search patients, tasks, appointments\u2026"; inp.setAttribute("aria-label", "Search patients, tasks, appointments and enquiries");
+    inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list"); inp.setAttribute("aria-expanded", "false"); inp.setAttribute("aria-controls", "aaSr");
+    var box = document.createElement("div"); box.className = "aa-sr"; box.id = "aaSr"; box.setAttribute("role", "listbox"); box.hidden = true;
+    inp.parentNode.appendChild(box);
+    var k = document.createElement("span"); k.className = "aa-kbd"; k.textContent = "/"; k.setAttribute("aria-hidden", "true"); inp.parentNode.appendChild(k);
+    /* the old behaviour (jump to Patients and filter) is replaced by the dropdown: the input event stops before the old listener */
+    document.addEventListener("input", function(ev){ if (ev.target === inp){ ev.stopPropagation(); srRun(inp.value); } }, true);
+    inp.addEventListener("keydown", function(ev){
+      if (ev.key === "ArrowDown"){ ev.preventDefault(); if ($("aaSr").hidden) srRun(inp.value); else srMove(1); }
+      else if (ev.key === "ArrowUp"){ ev.preventDefault(); srMove(-1); }
+      else if (ev.key === "Enter"){ ev.preventDefault(); if (SR.idx >= 0) srOpen(SR.idx); else if (inp.value.trim()){ PL.q = inp.value.trim(); go("patients"); var ps = $("aaPlSearch"); if (ps) ps.value = PL.q; plRender(); srHide(); } }
+      else if (ev.key === "Escape"){ srHide(); }
+    });
+    inp.addEventListener("focus", function(){ if (inp.value.trim()) srRun(inp.value); });
+    box.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+    box.addEventListener("click", function(ev){ var b = ev.target.closest && ev.target.closest("[data-aa-sr]"); if (b) srOpen(+b.getAttribute("data-aa-sr")); });
+    document.addEventListener("click", function(ev){ if (!ev.target.closest || !ev.target.closest(".topbar .search")) srHide(); });
+    document.addEventListener("keydown", function(ev){
+      var t = ev.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+      if (ev.key === "/" && !typing && !ev.metaKey && !ev.ctrlKey && !ev.altKey){ ev.preventDefault(); inp.focus(); }
+    });
+  }
+  function srHide(){ var b = $("aaSr"); if (b) b.hidden = true; var i = $("globalSearch"); if (i){ i.setAttribute("aria-expanded", "false"); i.removeAttribute("aria-activedescendant"); } SR.idx = -1; }
+  function hl(s, q){ s = String(s); var i = s.toLowerCase().indexOf(q); return i < 0 || !q ? e(s) : e(s.slice(0, i)) + "<mark>" + e(s.slice(i, i + q.length)) + "</mark>" + e(s.slice(i + q.length)); }
+  function srRun(v){
+    var box = $("aaSr"); if (!box) return;
+    var q = String(v || "").trim().toLowerCase();
+    if (q.length < 2 && !/^#?\d+$/.test(q)){ srHide(); return; }
+    var out = [], P = window.PATIENTS || {}, seen = {}, pats = [];
+    Object.keys(P).forEach(function(id){ var p = P[id]; if (p && String(p.name || "").toLowerCase().indexOf(q) >= 0){ pats.push({ g: "Patients", label: p.name, sub: (p.interactions ? "AI contact" : "Contact") + (p.next && p.next !== "\u2014" ? " \u00b7 next " + p.next : ""), go: { pat: id } }); if (p.ph) seen[String(p.ph)] = 1; } });
+    var phn = (typeof PH_NAMES !== "undefined" && PH_NAMES) || {};
+    Object.keys(phn).forEach(function(ph){ if (seen[ph]) return; var n = phn[ph]; if (n && String(n).toLowerCase().indexOf(q) >= 0){ seen[ph] = 1; pats.push({ g: "Patients", label: n, sub: "PracticeHub patient", go: { ph: ph } }); } });
+    (PL.rows || []).forEach(function(r){ var ph = String(r.practicehub_patient_id); if (seen[ph]) return; if (String(r.patient_name || "").toLowerCase().indexOf(q) >= 0){ seen[ph] = 1; pats.push({ g: "Patients", label: r.patient_name, sub: "PracticeHub patient", go: { ph: ph } }); } });
+    out = out.concat(pats.slice(0, 6));
+    var L = window.DESIGNB_LISTS || {}, idQ = q.replace(/^#/, "");
+    (L.tasks || []).filter(function(t){ return (/^\d+$/.test(idQ) && String(t.id).indexOf(idQ) === 0) || String(t.title || "").toLowerCase().indexOf(q) >= 0; }).slice(0, 5)
+      .forEach(function(t){ out.push({ g: "Tasks", label: "#" + t.id + " " + String(t.title || "").replace(/\s+/g, " ").slice(0, 70), sub: String(t.status || "").replace(/_/g, " "), go: { task: t.id } }); });
+    var nowMs = Date.now();
+    appts().filter(function(a){ return patName(a).toLowerCase().indexOf(q) >= 0; }).sort(function(x, y){ return Math.abs(new Date(x.startsAt) - nowMs) - Math.abs(new Date(y.startsAt) - nowMs); }).slice(0, 4)
+      .forEach(function(a){ out.push({ g: "Appointments", label: patName(a) + " \u00b7 " + shortType(a), sub: when(a.startsAt) + " \u00b7 " + apptState(a)[0], go: { appt: a.id } }); });
+    var enq = []; try { enq = enqAllRows().filter(function(x){ return String(x.name || "").toLowerCase().indexOf(q) >= 0 || String(x.asked || "").toLowerCase().indexOf(q) >= 0; }).slice(0, 4); } catch(_){}
+    enq.forEach(function(x){ out.push({ g: "Enquiries", label: x.name || "Enquiry", sub: when(x.ts), go: { enq: x.key } }); });
+    SR.items = out; SR.idx = out.length ? 0 : -1;
+    var g = null, html = "";
+    out.forEach(function(it, i){ if (it.g !== g){ g = it.g; html += '<span class="aa-mlabel">' + e(g) + '</span>'; } html += '<button type="button" class="aa-sr-i' + (i === SR.idx ? " on" : "") + '" role="option" id="aaSr' + i + '" aria-selected="' + (i === SR.idx) + '" data-aa-sr="' + i + '"><span class="m">' + hl(it.label, q) + '</span><span class="q">' + e(it.sub || "") + '</span></button>'; });
+    if (!out.length) html = '<div class="aa-about">Nothing found for \u201c' + e(v) + '\u201d.</div>';
+    html += '<div class="aa-sep"></div><div class="aa-about aa-muted" style="padding-bottom:0"><span class="aa-kbd">\u2191</span> <span class="aa-kbd">\u2193</span> to move \u00b7 <span class="aa-kbd">Enter</span> to open \u00b7 <span class="aa-kbd">/</span> to search from anywhere</div>';
+    box.innerHTML = html; box.hidden = false; $("globalSearch").setAttribute("aria-expanded", "true");
+    if (SR.idx >= 0) $("globalSearch").setAttribute("aria-activedescendant", "aaSr" + SR.idx);
+  }
+  function srMove(d){ if (!SR.items.length) return; SR.idx = (SR.idx + d + SR.items.length) % SR.items.length; $("aaSr").querySelectorAll(".aa-sr-i").forEach(function(b){ var on = +b.getAttribute("data-aa-sr") === SR.idx; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); if (on && b.scrollIntoView) b.scrollIntoView({ block: "nearest" }); }); $("globalSearch").setAttribute("aria-activedescendant", "aaSr" + SR.idx); }
+  function srOpen(i){
+    var it = SR.items[i]; if (!it) return; srHide();
+    var g = it.go;
+    try {
+      if (g.pat) window.openPatient(g.pat);
+      else if (g.ph) phPopup(g.ph);
+      else if (g.task){ if (typeof window.designBOpenTask === "function") window.designBOpenTask(g.task); }
+      else if (g.appt) openApptDetail(g.appt);
+      else if (g.enq){ if (typeof window.designBOpenEnquiry === "function") window.designBOpenEnquiry(g.enq); }
+    } catch(_){}
+  }
+  AA.search = srRun; AA.searchOpen = srOpen; AA.searchItems = function(){ return SR.items; };
+
+  /* ---------------- 15. assistant button: 44 px (CSS); on the phone it hides while scrolling down ---------------- */
+  function fab(){
+    var f = $("assistFab"); if (!f) return;
+    var lastY = 0;
+    window.addEventListener("scroll", function(){
+      if (window.innerWidth > 860){ f.classList.remove("aa-away"); return; }
+      var y = window.scrollY || window.pageYOffset || 0;
+      if (y > lastY + 4 && y > 120) f.classList.add("aa-away"); else if (y < lastY - 4) f.classList.remove("aa-away");
+      lastY = y;
+    }, { passive: true });
+  }
+
+  /* ---------------- hooks: wrap existing globals (no edits inside them) ---------------- */
+  function wrapGlobal(name, after, before){
+    var orig = window[name]; if (typeof orig !== "function") return false;
+    var w = function(){
+      if (before){ var r0 = before.apply(this, arguments); if (r0 && r0.handled) return r0.value; }
+      var r = orig.apply(this, arguments);
+      if (after){ try { after.apply(this, [r].concat([].slice.call(arguments))); } catch(err){ if (window.console && console.warn) console.warn("AUDIT-A " + name, err); } }
+      return r;
+    };
+    w.__aaOrig = orig; window[name] = w;
+    return true;
+  }
+  /* "This week" = Monday to Sunday (UK dates) - a new preset understood everywhere the date filter is read */
+  wrapGlobal("rangeBounds", null, function(){ if ((window.DATE_STATE || {}).preset === "week") return { handled: true, value: weekBounds(today()) }; });
+  wrapGlobal("rangeText", null, function(){ if ((window.DATE_STATE || {}).preset === "week"){ var b = weekBounds(today()); return { handled: true, value: "This week \u00b7 " + plainDay(b[0]) + " \u2013 " + plainDay(b[1]) }; } });
+  /* "To process" box for the Appointments tabs (pending, start time passed; every date) */
+  try { if (typeof APPT_BOX_LABEL !== "undefined"){ APPT_BOX_LABEL.toprocess = "To process"; APPT_BOX_ALLDATES.toprocess = 1; } } catch(_){}
+  wrapGlobal("apptInBox", null, function(a, box){ if (box === "toprocess") return { handled: true, value: toProcess(a) }; });
+  /* Appointments: the list in day order (today, coming days, earlier days) + the new parts after every render */
+  (function(){
+    var inner = window.renderAppts; if (typeof inner !== "function") return;
+    var w = function(){
+      var orig = (typeof APPOINTMENTS !== "undefined") ? APPOINTMENTS : null, res, on = !!($("page-appointments") && $("page-appointments").classList.contains("aa-on"));
+      if (orig && on){ try { APPOINTMENTS = sortedAppts(orig); } catch(_){} }
+      try { res = inner.apply(this, arguments); } finally { if (orig && on){ try { APPOINTMENTS = orig; } catch(_){} } }
+      try { apRender(); } catch(err){ if (window.console) console.warn("AUDIT-A appts", err); }
+      return res;
+    };
+    w.__aaOrig = inner; window.renderAppts = w;
+  })();
+  wrapGlobal("renderEnquiries", function(){ try { enqRender(); } catch(err){ if (window.console) console.warn("AUDIT-A enq", err); } });
+  wrapGlobal("renderAdmin", function(){ try { admRender(); } catch(err){ if (window.console) console.warn("AUDIT-A admin", err); } });
+  wrapGlobal("renderReferrals", function(){ try { refRender(); } catch(_){} });
+  wrapGlobal("tasks2RenderPage", function(){ try { refRender(); } catch(_){} });
+  /* owner drill-down (Pending by person) now opens on the Overview */
+  function fixDrillBack(){ var b = $("ooDetailBack"); if (b) b.textContent = b.textContent.replace("Back to Owner Overview", "Back to Overview"); }
+  wrapGlobal("openOwnerPendingDrill", function(){ var s = $("page-overview"); if (s) s.classList.add("aa-drill"); fixDrillBack(); });
+  wrapGlobal("renderOoDrill", function(){ fixDrillBack(); });
+  wrapGlobal("closeOwnerDetails", function(){ var s = $("page-overview"); if (s) s.classList.remove("aa-drill"); });
+  /* appointment detail -> popup (the in-page view stays as the fallback when the popup cannot open) */
+  wrapGlobal("openApptDetail", function(r, id){ var det = $("apptDetail"); if (det && !det.hidden && AA.apptPopup !== false && !(det.closest && det.closest("#aaBackdrop"))) apptPopup(id); });
+  /* the patient file is drawn by openPatient (+ its wrappers) and shown as a popup instead of a page switch */
+  var showOrig = window.showPage;
+  if (typeof showOrig === "function"){
+    window.showPage = function(id){
+      if (id === "patient" && AA.patientPopup !== false && typeof currentPatientId !== "undefined" && currentPatientId != null && can("patient")){
+        if (patientPopup()) return;
+      }
+      var ownerAsked = id === "owner-overview";
+      if (ownerAsked) id = "overview";
+      var bd = $("aaBackdrop"); if (bd && !bd.hidden && id !== (window.activePage || "")) closeSheet();
+      var r = showOrig.apply(this, [id].concat([].slice.call(arguments, 1)));
+      try { afterShow(window.activePage || id); } catch(err){ if (window.console) console.warn("AUDIT-A show", err); }
+      /* a link to the old Owner Overview (See also, bell, task links) opens the owner fold with its task-health tables */
+      if (ownerAsked && isOwner()){ var f = $("aaOwnerMore"); if (f){ f.open = true; try { if (typeof window.fmLoadMetrics === "function") window.fmLoadMetrics("owner-overview"); } catch(_){} } }
+      return r;
+    };
+    window.showPage.__aaOrig = showOrig;
+  }
+  wrapGlobal("roleHomePage", null, function(){ var o = window.roleHomePage.__aaOrig; var r = o ? o.apply(this, arguments) : null; return { handled: true, value: r === "owner-overview" ? "overview" : r }; });
+  var DATE_PAGES = { overview: 1, appointments: 1 }, PERIOD_PAGES = { overview: 1, appointments: 1, enquiries: 1 }, NODATE = { overview: 1, appointments: 1, enquiries: 1, "waiting-list": 1, unprocessed: 1, patients: 1 };
+  function afterShow(p){
+    document.body.classList.toggle("aa-nodate", !!NODATE[p] && !AA.forceDateBar);
+    if (AA.forceDateBar && !PERIOD_PAGES[p]) AA.forceDateBar = false;
+    /* default period This week on Overview + Appointments (owner decision); other pages keep All dates unless the user chose */
+    if (AA.autoWeek && !AA.periodUser){
+      var DS = window.DATE_STATE || {};
+      if (DATE_PAGES[p] && DS.preset !== "week") setPeriod("week", true);
+      else if (!DATE_PAGES[p] && DS.preset === "week" && AA.presetAuto) setPeriod("all", true);
+    }
+    if (p === "overview") ovRender();
+    if (p === "appointments") apRender();
+    if (p === "unprocessed") unprocessedPage();
+    if (p === "patients"){ plBuild(); plLoad(false); plRender(); }
+    if (p === "enquiries") enqRender();
+    if (p === "admin-today") admRender();
+    if (p === "referrals") refRender();
+    if (p === "waiting-list") wlRender();
+    if (p === "meta-leads"){ var mh = head("meta-leads", { aboutFn: function(){ var t = $("t6Sub"); return t && t.textContent.trim() ? [t.textContent.trim()] : []; }, links: [["enquiries", "Enquiries"]] }); if (mh) mh.about = []; }
+    syncHeads();
+  }
+  AA.afterShow = afterShow;
+  /* after every data load / refresh (chained after the DESIGN-B hook, which runs at the end of applyLiveData) */
+  var prevAfter = window.designBAfterApply;
+  window.designBAfterApply = function(){
+    if (typeof prevAfter === "function"){ try { prevAfter.apply(this, arguments); } catch(_){} }
+    try { afterData(); } catch(err){ if (window.console) console.warn("AUDIT-A data", err); }
+  };
+  function afterData(){
+    ENQ_CACHE.at = 0;
+    sidebar(); chips();
+    var p = window.activePage || "overview";
+    if (p === "overview") ovRender();
+    if (p === "unprocessed") unprocessedPage();
+    if (p === "patients" && $("aaPl")) plRender();
+    if (p === "referrals") refRender();
+    if (p === "waiting-list") wlRender();
+    if (p === "admin-today") admChips();
+    if (PAT_OPEN != null){ var j = document.querySelector("#aaSBody .aa-journey"); if (j){ var tmp = document.createElement("div"); tmp.innerHTML = journey(PAT_OPEN); if (tmp.firstChild) j.parentNode.replaceChild(tmp.firstChild, j); } }
+  }
+  AA.afterData = afterData;
+  wrapGlobal("applyDateFilter", function(){ ENQ_CACHE.at = 0; syncHeads(); if (window.activePage === "overview") ovRender(); });
+  /* the owner's fold loads the task-health tables (Owner Overview metrics) on first open */
+  document.addEventListener("toggle", function(ev){ var t = ev.target; if (t && t.id === "aaOwnerMore" && t.open && typeof window.fmLoadMetrics === "function"){ try { window.fmLoadMetrics("owner-overview"); } catch(_){} } }, true);
+  /* Today rows / popup appointment rows open the appointment popup; "Show more" on Today */
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var b = t.closest("[data-aa-appt]"); if (b){ try { openApptDetail(b.getAttribute("data-aa-appt")); } catch(_){} return; }
+    if (t.closest("[data-aa-more]")){ AA.todayN = (AA.todayN || 6) + 20; ovToday(); }
+  });
+  /* the real sign-in: Overview + Appointments open on This week */
+  wrapGlobal("fetchLive", null, function(first){ if (first === true && !AA.bootSeen){ AA.bootSeen = true; AA.autoWeek = true; } });
+  /* a "This week" pill on the global date bar (the pages that still show it) */
+  (function(){
+    var pills = $("datePills"); if (!pills || pills.querySelector('[data-range="week"]')) return;
+    var b = document.createElement("button"); b.className = "pill"; b.setAttribute("data-range", "week"); b.type = "button"; b.textContent = "This week";
+    var all = pills.querySelector('[data-range="all"]'); pills.insertBefore(b, all ? all.nextSibling : pills.firstChild);
+    b.addEventListener("click", function(){ setPeriod("week", false); });
+    pills.addEventListener("click", function(ev){ if (ev.target.closest && ev.target.closest(".pill")){ AA.periodUser = true; AA.presetAuto = false; syncHeads(); } });
+  })();
+  /* Enquiries: In follow-up = amber (waiting), Lost = grey (closed) - one meaning per colour */
+  try { if (typeof FX164_ST !== "undefined") FX164_ST.forEach(function(s){ if (s.key === "follow") s.tag = "amber"; if (s.key === "lost") s.tag = "grey"; }); } catch(_){}
+
+  /* ---------------- init ---------------- */
+  function init(){
+    navLabels(); srBuild(); fab(); sidebar();
+    try { ovBuild(); apBuild(); } catch(err){ if (window.console) console.warn("AUDIT-A init", err); }
+    try { afterShow(window.activePage || "overview"); } catch(_){}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 </script>
 
