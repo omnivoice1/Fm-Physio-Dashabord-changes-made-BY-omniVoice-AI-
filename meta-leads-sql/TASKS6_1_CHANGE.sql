@@ -5,19 +5,23 @@
 -- nothing carried from one statement to the next). If anything is not as expected it stops with TASKS6_STOPPED and
 -- NOTHING is saved (the whole block is one transaction).
 --
--- READ-ONLY: no table is changed, no row is written, no policy / trigger is added, nothing is sent to anyone.
--- Needs: meta-leads-sql/setup.sql (view dashboard_meta_stl_leads version 4 + fn_meta_stl_leads) already run.
+-- READ-ONLY: no table is changed, no row is written, no policy / trigger is added, nothing is sent to anyone. One privilege
+-- change (FIX-1): ordinary logins can only READ user_page_access (ticks are changed by the owner's admin-users function).
+-- Needs: meta-leads-sql/setup.sql (view dashboard_meta_stl_leads version 4 + fn_meta_stl_leads) and TASKS3_2_CHANGE.sql
+-- (fn_progress_test_list) already run.
 -- What it does:
 --   1. Helpers: fn_tasks6_ts(text) (text -> time, NULL when unreadable), fn_tasks6_pick(jsonb, text[]) (first filled value),
---      fn_tasks6_can_read() (active owner / admin login, or the SQL editor / service role with no login),
---      fn_tasks6_is_test_identity(...) = THE SHARED TEST-LEAD RULE (also used by the page):
---        a lead is a TEST lead when ANY of these is true:
---          - the Meta workflows marked it test_mode (true for every lead while STL_CONFIG.test_mode is on),
---          - Supabase contact 117 or 157 (the Omnivoice test contacts),
---          - PracticeHub patient 5099 or 5184 (the Omnivoice test patients),
---          - campaign "Test campaign" (the Paul-only test form, WF-STL-TEST-001),
---          - the name starts with "Zztest" or "Zz Test" (any letter case).
---        Same identities as the TASKS-3 v3 shared list (vw_progress_test_identities, packs/TASKS-3/v3_data).
+--      fn_tasks6_can_read() (active owner login, or an active login whose "Meta Ads leads" page is ticked in Users & Access
+--      = user_page_access page_key 'meta-leads' allowed (FIX-1, owner decision 24 Dec), or the SQL editor / service role with no login),
+--      THE ONE SHARED TEST LIST + RULE (FIX-1, REVIEW-3 #2, owner TASKS-3d):
+--        fn_test_identity_list() = the TASKS3_2 list (contacts 117 / 157, PracticeHub 5099, names Zztest / Zz Test, campaign
+--          "Test campaign", + the PracticeHub / GHL ids of those contacts) + contact 151 "Test Slot Two" (PracticeHub 5123);
+--          internal, ungated (same answer for every login), not granted to anyone;
+--        fn_progress_test_list() (TASKS3_2, owner / admin gate, same columns) now reads it, so vw_progress_test_identities
+--          shows 151 / 5123 too;
+--        fn_is_test_identity(contact, PracticeHub id, GHL id, name, campaign) = THE rule, reads the list;
+--        fn_is_test_contact (DESIGN-B, if installed) and fn_tasks6_is_test_identity (+ the workflows' test_mode) are thin
+--          wrappers of it. The page uses the SQL's is_test_lead / is_test.
 --   2. NEW view public.dashboard_meta_stl_enquiries (security_invoker) - one row per enquiry (form submission): when it came
 --      in (UK), campaign / form / ad / ad set (once captured), the form answers WITHOUT phone or e-mail, out-of-hours flag,
 --      first call, seconds to first call, called within 5 minutes, calls / picked up / texts / replies / hand-offs, and the
@@ -37,18 +41,19 @@
 --          came_in_out_of_hours, open_task_ids, open_task_count, linked_task_count, booked_appointment_id, booked_at,
 --          booked_for, booked_via, attended_first_visit, asked_us_to_stop, is_test_lead, page_group
 --          (needs_action / follow_up / booked / closed).
---      fn_meta_stl_leads() is re-created unchanged (owner / admin logins only).
+--      fn_meta_stl_leads() is re-created with the same gate as the page (fn_tasks6_can_read(); before: owner / admin role).
 --   4. NEW fn_meta_lead_calls(ghl_contact_id) - a lead's calls with transcript turns + recording link (only while the link
---      is still valid) - SECURITY DEFINER, same owner / admin gate.
+--      is still valid) - SECURITY DEFINER, same gate (owner, or the page ticked for the login).
 --   5. NEW fn_meta_stl_enquiries() (same gate) and NEW fn_meta_ads_performance() + view public.dashboard_meta_ads_performance
 --      (security_invoker) - per UK month x campaign x form x ad: leads, people, called, called within 5 min, came in out of
---      hours, picked up, booked, attended; cost_gbp / cost_per_booking_gbp = NULL and cost_note = 'Not available yet' (no
---      ad-spend source yet). TEST LEADS ARE LEFT OUT (rule in 1.).
+--      hours, picked up, booked, attended (called within 5 min = leads that came in during clinic hours, FIX-1). No cost columns (owner 24 Dec: cost is not shown at all until confirmed with
+--      the client). TEST LEADS ARE LEFT OUT (rule in 1.).
 --   Grants: EXECUTE on the 3 new functions + SELECT on dashboard_meta_ads_performance for authenticated; nothing for anon /
 --   public; the enquiries view is not granted to anyone (functions only). Existing grants on dashboard_meta_stl_leads stay.
 -- A SELF-TEST runs inside the block (any failure -> nothing saved): one row per lead, one row per enquiry, every lead in
 -- one of the 4 groups, latest-reply rule, test leads not in the ads numbers, no phone / e-mail column, every journey step
--- has words and a day, a login that is not owner / admin gets 0 rows from every function, the owner login gets rows.
+-- has words and a day, a login that is not the owner and has no 'meta-leads' tick gets 0 rows from every function, the owner
+-- login gets rows.
 -- Rollback: TASKS6_1_ROLLBACK.sql (puts version 4 back exactly and drops the new objects).
 do $tasks6$
 declare
@@ -66,7 +71,7 @@ begin
   -- ---------------------------------------------------------------- guards (nothing changed yet)
   select string_agg(x, ', ') into v_missing from (values
       ('public.integration_events'), ('public.interactions'), ('public.tasks'), ('public.contacts'), ('public.appointments'),
-      ('public.vw_appointment_source'), ('public.admin_users')) t(x)
+      ('public.vw_appointment_source'), ('public.admin_users'), ('public.user_page_access')) t(x)
    where to_regclass(x) is null;
   if v_missing is not null then raise exception 'TASKS6_STOPPED: missing % - nothing changed', v_missing; end if;
 
@@ -81,7 +86,8 @@ begin
       ('appointments', 'id'), ('appointments', 'contact_id'), ('appointments', 'created_at'), ('appointments', 'starts_at'),
       ('appointments', 'status'),
       ('vw_appointment_source', 'appointment_id'), ('vw_appointment_source', 'booking_platform'),
-      ('admin_users', 'user_id'), ('admin_users', 'role'), ('admin_users', 'active')) req(t, c)
+      ('admin_users', 'user_id'), ('admin_users', 'role'), ('admin_users', 'active'),
+      ('user_page_access', 'user_id'), ('user_page_access', 'page_key'), ('user_page_access', 'allowed')) req(t, c)
    where not exists (select 1 from information_schema.columns ic
                       where ic.table_schema = 'public' and ic.table_name = req.t and ic.column_name = req.c);
   if v_missing is not null then raise exception 'TASKS6_STOPPED: missing column(s) % - nothing changed', v_missing; end if;
@@ -100,6 +106,15 @@ begin
     raise exception 'TASKS6_STOPPED: dashboard_meta_stl_leads is not version 4 (50 columns ending in timeline) - found % columns ending in % - nothing changed', v_n, v_last;
   end if;
 
+  -- 24 Dec 2026 FIX-1: the shared test list of TASKS3_2 must be there (the one list is built on it)
+  if to_regprocedure('public.fn_progress_test_list()') is null or to_regprocedure('public.fn_tasks3_can_read()') is null then
+    raise exception 'TASKS6_STOPPED: fn_progress_test_list() / fn_tasks3_can_read() missing - run TASKS3_2_CHANGE.sql first - nothing changed';
+  end if;
+  -- 24 Dec 2026 FIX-1: Users & Access ticks decide who reads Meta leads, so a login must not be able to tick its own page
+  if to_regclass('public.user_page_access') is null then
+    raise exception 'TASKS6_STOPPED: user_page_access missing - nothing changed';
+  end if;
+
   -- name clash: an object with one of our names that TASKS-6 did not make -> stop
   foreach v_obj in array array['public.dashboard_meta_stl_enquiries', 'public.dashboard_meta_ads_performance'] loop
     if to_regclass(v_obj) is not null and coalesce(obj_description(to_regclass(v_obj), 'pg_class'), '') not like 'TASKS-6%' then
@@ -108,7 +123,8 @@ begin
   end loop;
   foreach v_obj in array array['public.fn_tasks6_ts(text)', 'public.fn_tasks6_pick(jsonb,text[])', 'public.fn_tasks6_can_read()',
                                'public.fn_tasks6_is_test_identity(bigint,text,text,text,boolean)', 'public.fn_meta_lead_calls(text)',
-                               'public.fn_meta_stl_enquiries()', 'public.fn_meta_ads_performance()'] loop
+                               'public.fn_meta_stl_enquiries()', 'public.fn_meta_ads_performance()',
+                               'public.fn_test_identity_list()', 'public.fn_is_test_identity(bigint,text,text,text,text)'] loop
     if to_regprocedure(v_obj) is not null and coalesce(obj_description(to_regprocedure(v_obj), 'pg_proc'), '') not like 'TASKS-6%' then
       raise exception 'TASKS6_STOPPED: function % already exists and was not made by TASKS-6 - nothing changed', v_obj;
     end if;
@@ -116,7 +132,8 @@ begin
   -- another function with one of our names but other arguments -> stop (it would make calls ambiguous)
   select string_agg(p.oid::regprocedure::text, ', ') into v_missing from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname in ('fn_meta_lead_calls', 'fn_meta_stl_enquiries', 'fn_meta_ads_performance',
-                                                'fn_tasks6_ts', 'fn_tasks6_pick', 'fn_tasks6_can_read', 'fn_tasks6_is_test_identity')
+                                                'fn_tasks6_ts', 'fn_tasks6_pick', 'fn_tasks6_can_read', 'fn_tasks6_is_test_identity',
+                                                'fn_test_identity_list', 'fn_is_test_identity')
      and coalesce(obj_description(p.oid, 'pg_proc'), '') not like 'TASKS-6%';
   if v_missing is not null then raise exception 'TASKS6_STOPPED: other function(s) with a TASKS-6 name: % - nothing changed', v_missing; end if;
 
@@ -148,21 +165,81 @@ begin
   begin
     begin v_uid := auth.uid(); exception when others then v_uid := null; end;
     if v_uid is not null then
-      return exists (select 1 from public.admin_users au where au.user_id = v_uid and au.active and au.role in ('owner', 'admin'));
+      -- 24 Dec 2026 FIX-1 (owner decision): the owner, or any active login with the "Meta Ads leads" page ticked in Users & Access
+      return exists (select 1 from public.admin_users au where au.user_id = v_uid and au.active
+                       and (au.role = 'owner'
+                            or exists (select 1 from public.user_page_access p
+                                        where p.user_id = v_uid and p.page_key = 'meta-leads' and p.allowed)));
     end if;
     -- no login: the SQL editor / service role may read, anon / a JWT-less "authenticated" may not
     return v_role not in ('anon', 'authenticated');
   end $b$ $f$;
 
+  -- 24 Dec 2026 FIX-1 (REVIEW-3 #2, owner TASKS-3d): ONE shared test list + ONE rule.
+  --   fn_test_identity_list(): the list itself (TASKS3_2's list + contact 151 "Test Slot Two" / PracticeHub 5123), UNGATED and
+  --     internal (not granted to anyone) so the rule gives the same answer for every login;
+  --   fn_progress_test_list(): unchanged shape and gate (owner / admin) - now reads that list (vw_progress_test_identities follows);
+  --   fn_is_test_identity(contact, PracticeHub id, GHL id, name, campaign): THE rule, reads the list;
+  --   fn_is_test_contact (DESIGN-B) and fn_tasks6_is_test_identity (+ test_mode) are thin wrappers of it.
+  execute $f$
+  create or replace function public.fn_test_identity_list()
+  returns table (kind text, value text, source text)
+  language sql stable security definer set search_path = public, pg_temp as $b$
+    with base(kind, value, source) as (values
+        ('contact_id',             '117',          'owner list TASKS-3b (test patient 1)'),
+        ('contact_id',             '157',          'owner list TASKS-3b (test patient 2)'),
+        ('practicehub_patient_id', '5099',         'owner list TASKS-3b (test patient 1 in PracticeHub)'),
+        ('name_pattern',           'zz\s*test',    'owner list TASKS-3b: a name starting Zztest / Zz Test'),
+        ('campaign',               'test campaign','owner list TASKS-3b: Meta campaign "Test campaign"'),
+        ('contact_id',             '151',          'owner 24 Dec (TASKS-3d): contact 151 Test Slot Two (PracticeHub 5123)')),
+    c as (select c.id::bigint as id, nullif(btrim(c.practicehub_patient_id::text), '') as ph, nullif(btrim(c.ghl_contact_id::text), '') as ghl,
+                 btrim(coalesce(c.first_name::text, '') || ' ' || coalesce(c.last_name::text, '')) as nm
+            from public.contacts c),
+    tc as (select b.value::bigint as id, b.source from base b where b.kind = 'contact_id'
+           union all
+           select c.id, 'name matches the test-name rule' from c join base b on b.kind = 'name_pattern' and c.nm ~* ('^\s*' || b.value)
+           union all
+           select c.id, 'PracticeHub id of a listed test patient' from c join base b on b.kind = 'practicehub_patient_id' and c.ph = b.value),
+    allrows as (
+      select b.kind, b.value, b.source, 1 as pri from base b
+      union all select 'contact_id', tc.id::text, tc.source, 2 from tc
+      union all select 'practicehub_patient_id', c.ph, 'PracticeHub id of a test contact', 3 from c join tc on tc.id = c.id where c.ph ~ '^[0-9]+$'
+      union all select 'ghl_contact_id', c.ghl, 'GHL id of a test contact', 3 from c join tc on tc.id = c.id where c.ghl is not null)
+    select distinct on (a.kind, a.value) a.kind, a.value, a.source
+      from allrows a where a.value is not null
+     order by a.kind, a.value, a.pri
+  $b$ $f$;
+  execute 'revoke all on function public.fn_test_identity_list() from public, anon, authenticated';
+  execute $f$
+  create or replace function public.fn_progress_test_list()
+  returns table (kind text, value text, source text)
+  language sql stable security definer set search_path = public, pg_temp as $b$
+    select l.kind, l.value, l.source from public.fn_test_identity_list() l where public.fn_tasks3_can_read()
+  $b$ $f$;
+  execute $f$
+  create or replace function public.fn_is_test_identity(p_contact_id bigint, p_practicehub_patient_id text, p_ghl_contact_id text,
+                                                        p_name text, p_campaign text) returns boolean
+  language sql stable security definer set search_path = public, pg_temp as $b$
+    select exists (select 1 from public.fn_test_identity_list() l
+      where (l.kind = 'contact_id' and l.value = p_contact_id::text)
+         or (l.kind = 'practicehub_patient_id' and l.value = regexp_replace(btrim(coalesce(p_practicehub_patient_id, '')), '^ph-patient:', '', 'i'))
+         or (l.kind = 'ghl_contact_id' and l.value = btrim(coalesce(p_ghl_contact_id, '')))
+         or (l.kind = 'name_pattern' and regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g') ~* ('^' || l.value))
+         or (l.kind = 'campaign' and lower(btrim(coalesce(p_campaign, ''))) = l.value)) $b$ $f$;
   execute $f$
   create or replace function public.fn_tasks6_is_test_identity(p_contact_id bigint, p_practicehub_patient_id text, p_campaign text,
                                                                p_name text, p_test_mode boolean) returns boolean
-  language sql immutable set search_path = public, pg_temp as $b$
-    select coalesce(p_test_mode, false)
-        or coalesce(p_contact_id in (117, 157), false)
-        or btrim(coalesce(p_practicehub_patient_id, '')) in ('5099', '5184')
-        or lower(btrim(coalesce(p_campaign, ''))) = 'test campaign'
-        or lower(btrim(coalesce(p_name, ''))) ~ '^zz ?test' $b$ $f$;
+  language sql stable set search_path = public, pg_temp as $b$
+    select coalesce(p_test_mode, false) or public.fn_is_test_identity(p_contact_id, p_practicehub_patient_id, null, p_name, p_campaign) $b$ $f$;
+  if to_regprocedure('public.fn_is_test_contact(bigint,text,text,text)') is not null then
+    execute $f$
+    create or replace function public.fn_is_test_contact(p_contact_id bigint, p_practicehub_patient_id text, p_name text,
+                                                         p_campaign text default null) returns boolean
+    language sql stable set search_path = public, pg_temp as $b$
+      select public.fn_is_test_identity(p_contact_id, p_practicehub_patient_id, null, p_name, p_campaign) $b$ $f$;
+    execute $f$ comment on function public.fn_is_test_contact(bigint, text, text, text) is
+      'DESIGN-B shared test-patient rule - since 24 Dec 2026 FIX-1 a wrapper of fn_is_test_identity (the ONE list fn_test_identity_list)' $f$;
+  end if;
 
   -- ---------------------------------------------------------------- views
   execute $enq$
@@ -401,11 +478,15 @@ agg as (
     (select count(*) from texts t where t.ghl_contact_id = l.ghl_contact_id) as texts_sent,
     (select count(*) from replies r where r.ghl_contact_id = l.ghl_contact_id) as replies_received,
     (select bool_or(c.call_disposition = 'appointment_booked') from calls c where c.ghl_contact_id = l.ghl_contact_id) as booked_by_ai,
-    -- TASKS-6 (24 Dec 2026): the LATEST reply decides. A STOP followed by START (opt back in) no longer counts as opted out.
-    (select r.interpretation in ('opt_out', 'decline') from replies r where r.ghl_contact_id = l.ghl_contact_id
-      order by r.received_at desc, r.id desc limit 1) as opted_out,
-    (select r.interpretation = 'opt_out' from replies r where r.ghl_contact_id = l.ghl_contact_id
-      order by r.received_at desc, r.id desc limit 1) as stop_by_text,
+    -- TASKS-6 + FIX-1 (24 Dec 2026, REVIEW-3 #1): only STOP / START decide the opt-out - the latest reply AMONG opt_out / opt_in.
+    -- A STOP followed by START is no longer opted out; a STOP followed by any other text ("who is this?") STAYS opted out.
+    -- "Not interested" (decline) counts only while it is the latest reply.
+    (coalesce((select r.interpretation = 'opt_out' from replies r where r.ghl_contact_id = l.ghl_contact_id and r.interpretation in ('opt_out', 'opt_in')
+                order by r.received_at desc, r.id desc limit 1), false)
+     or coalesce((select r.interpretation = 'decline' from replies r where r.ghl_contact_id = l.ghl_contact_id
+                order by r.received_at desc, r.id desc limit 1), false)) as opted_out,
+    coalesce((select r.interpretation = 'opt_out' from replies r where r.ghl_contact_id = l.ghl_contact_id and r.interpretation in ('opt_out', 'opt_in')
+      order by r.received_at desc, r.id desc limit 1), false) as stop_by_text,
     (select bool_or(r.interpretation = 'already_booked') from replies r where r.ghl_contact_id = l.ghl_contact_id) as says_booked,
     (select bool_or(r.interpretation = 'wants_info') from replies r where r.ghl_contact_id = l.ghl_contact_id) as asked_info_by_reply,
     (select bool_or(c.wants_details_by_text) from calls c where c.ghl_contact_id = l.ghl_contact_id) as asked_info_on_call,
@@ -913,15 +994,14 @@ left join lateral (
                                and x.metadata->>'cycle_ref' is not null)) tk on true;
   $v5$;
 
-  -- fn_meta_stl_leads(): unchanged body (it now returns the version 5 columns as well)
+  -- fn_meta_stl_leads(): the version 5 columns, same gate as the page (24 Dec 2026 FIX-1: owner, or the page ticked for the login)
   execute $f$
   create or replace function public.fn_meta_stl_leads()
   returns setof public.dashboard_meta_stl_leads
   language sql stable security definer set search_path = public as $b$
     select v.*
     from public.dashboard_meta_stl_leads v
-    where exists (select 1 from public.admin_users au
-                  where au.user_id = auth.uid() and au.active and au.role in ('owner', 'admin'));
+    where auth.uid() is not null and public.fn_tasks6_can_read();
   $b$ $f$;
 
   -- ---------------------------------------------------------------- functions for the page
@@ -975,18 +1055,16 @@ left join lateral (
   execute $f$
   create function public.fn_meta_ads_performance()
   returns table (month date, campaign text, form_name text, ad_name text, leads int, people int, called int,
-                 called_within_5_min int, came_in_out_of_hours int, picked_up int, booked int, attended int,
-                 cost_gbp numeric, cost_per_booking_gbp numeric, cost_note text)
+                 called_within_5_min int, came_in_out_of_hours int, picked_up int, booked int, attended int)
   language sql stable security definer set search_path = public, pg_temp as $b$
     select q.month_uk, q.campaign, q.form_name, q.ad_name,
            count(*)::int, count(distinct q.ghl_contact_id)::int,
            count(q.first_call_at)::int,
-           (count(*) filter (where q.called_within_5_min))::int,
+           (count(*) filter (where q.called_within_5_min and not coalesce(q.came_in_out_of_hours, false)))::int,  -- FIX-1 (REVIEW-3 #7): clinic hours
            (count(*) filter (where q.came_in_out_of_hours))::int,
            (count(*) filter (where q.picked_up > 0))::int,
            count(q.booked_appointment_id)::int,
-           (count(*) filter (where q.attended_first_visit))::int,
-           null::numeric, null::numeric, 'Not available yet'::text
+           (count(*) filter (where q.attended_first_visit))::int
     from public.dashboard_meta_stl_enquiries q
     where public.fn_tasks6_can_read() and not q.is_test
     group by q.month_uk, q.campaign, q.form_name, q.ad_name
@@ -998,6 +1076,12 @@ left join lateral (
 
   -- ---------------------------------------------------------------- grants
   execute 'revoke all on public.dashboard_meta_stl_enquiries from public, anon, authenticated';
+  -- 24 Dec 2026 FIX-1 (TASKS-6b): ticks in user_page_access now open the Meta leads, so ordinary logins may only READ them (the
+  -- dashboard reads its own ticks); every change goes through the owner's admin-users function (service role). anon: nothing.
+  execute 'revoke insert, update, delete, truncate, references, trigger on public.user_page_access from public, anon, authenticated';
+  execute 'revoke select on public.user_page_access from anon';
+  execute 'grant execute on function public.fn_is_test_identity(bigint, text, text, text, text) to authenticated, service_role';
+  execute 'revoke all on function public.fn_is_test_identity(bigint, text, text, text, text) from public, anon';
   execute 'revoke all on public.dashboard_meta_ads_performance from public, anon';
   execute 'grant select on public.dashboard_meta_ads_performance to authenticated';
   foreach v_obj in array array['public.fn_meta_stl_enquiries()', 'public.fn_meta_lead_calls(text)', 'public.fn_meta_ads_performance()',
@@ -1029,13 +1113,39 @@ left join lateral (
   -- (c) every lead in exactly one of the 4 groups
   select count(*) into v_n from public.dashboard_meta_stl_leads where page_group is null or page_group not in ('needs_action', 'follow_up', 'booked', 'closed');
   if v_n > 0 then raise exception 'TASKS6_STOPPED: self-test - % lead(s) without a page group', v_n; end if;
-  -- (d) latest-reply rule: "Do not contact" only when the latest reply was a STOP / not interested
+  -- (d) STOP / START rule (FIX-1, REVIEW-3 #1): "Do not contact" only when the latest STOP / START was a STOP, or the latest reply
+  --     was "not interested"; (d2) a lead whose latest STOP / START is a STOP is ALWAYS "Do not contact" (a later "who is this?"
+  --     never undoes a STOP)
   select count(*) into v_n from public.dashboard_meta_stl_leads l
    where l.status = 'Do not contact'
      and coalesce((select e.metadata->>'interpretation' from public.integration_events e
                     where e.source_system = 'fm_meta_stl' and e.event_type = 'meta_stl_reply' and e.metadata->>'ghl_contact_id' = l.ghl_contact_id
-                    order by coalesce(public.fn_tasks6_ts(e.metadata->>'received_at'), e.occurred_at) desc, e.id desc limit 1), '') not in ('opt_out', 'decline');
-  if v_n > 0 then raise exception 'TASKS6_STOPPED: self-test - % lead(s) Do not contact although their latest reply was not a STOP', v_n; end if;
+                      and e.metadata->>'interpretation' in ('opt_out', 'opt_in')
+                    order by coalesce(public.fn_tasks6_ts(e.metadata->>'received_at'), e.occurred_at) desc, e.id desc limit 1), '') <> 'opt_out'
+     and coalesce((select e.metadata->>'interpretation' from public.integration_events e
+                    where e.source_system = 'fm_meta_stl' and e.event_type = 'meta_stl_reply' and e.metadata->>'ghl_contact_id' = l.ghl_contact_id
+                    order by coalesce(public.fn_tasks6_ts(e.metadata->>'received_at'), e.occurred_at) desc, e.id desc limit 1), '') <> 'decline';
+  if v_n > 0 then raise exception 'TASKS6_STOPPED: self-test - % lead(s) Do not contact without a standing STOP / not interested', v_n; end if;
+  select count(*) into v_n from public.dashboard_meta_stl_leads l
+   where l.status <> 'Do not contact'
+     and coalesce((select e.metadata->>'interpretation' from public.integration_events e
+                    where e.source_system = 'fm_meta_stl' and e.event_type = 'meta_stl_reply' and e.metadata->>'ghl_contact_id' = l.ghl_contact_id
+                      and e.metadata->>'interpretation' in ('opt_out', 'opt_in')
+                    order by coalesce(public.fn_tasks6_ts(e.metadata->>'received_at'), e.occurred_at) desc, e.id desc limit 1), '') = 'opt_out';
+  if v_n > 0 then raise exception 'TASKS6_STOPPED: self-test - % lead(s) whose STOP stands are not Do not contact', v_n; end if;
+  -- (d3) the one test list: contact 151 / PracticeHub 5123 is a test identity, a made-up real person is not
+  if not (public.fn_is_test_identity(151, null, null, null, null) and public.fn_is_test_identity(117, null, null, null, null)
+          and public.fn_is_test_identity(null, '5099', null, null, null) and public.fn_is_test_identity(null, 'ph-patient:5099', null, null, null)
+          and public.fn_is_test_identity(null, null, null, '  Zz   Test lead', null) and public.fn_is_test_identity(null, null, null, null, 'Test campaign')
+          and public.fn_tasks6_is_test_identity(151, null, null, null, false) and public.fn_tasks6_is_test_identity(null, null, null, null, true)
+          and not public.fn_is_test_identity(-1, '-1', 'no-such-ghl', 'Ann Example', 'Back pain'))
+     or (to_regprocedure('public.fn_is_test_contact(bigint,text,text,text)') is not null
+         and not (public.fn_is_test_contact(151, null, null) and public.fn_is_test_contact(null, 'ph-patient:5099', null)
+                  and not public.fn_is_test_contact(-1, null, 'Ann Example'))) then
+    raise exception 'TASKS6_STOPPED: self-test - the shared test list / rule does not answer as expected';
+  end if;
+  select count(*) into v_n from public.fn_test_identity_list() l where l.kind = 'contact_id' and l.value = '151';
+  if v_n <> 1 then raise exception 'TASKS6_STOPPED: self-test - contact 151 is not on the shared test list'; end if;
   -- (e) test leads are not in the ads numbers
   select coalesce(sum(leads), 0) into v_n from public.fn_meta_ads_performance();
   select count(*) into v_m from public.dashboard_meta_stl_enquiries where not is_test;
@@ -1049,13 +1159,13 @@ left join lateral (
   select count(*) into v_n from public.dashboard_meta_stl_leads l cross join lateral jsonb_array_elements(coalesce(l.timeline, '[]'::jsonb)) t(x)
    where coalesce(x->>'step', '') = '' or coalesce(x->>'day_key', '') = '' or coalesce(x->>'clock_uk', '') = '';
   if v_n > 0 then raise exception 'TASKS6_STOPPED: self-test - % journey step(s) without words / day / time', v_n; end if;
-  -- (h) the gate: a login that is not an active owner / admin gets nothing; the owner login gets the rows
+  -- (h) the gate: a login that is not the owner and has no 'meta-leads' tick gets nothing; the owner login gets the rows
   perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000ff', true);
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ff","role":"authenticated"}', true);
   if public.fn_tasks6_can_read() or exists (select 1 from public.fn_meta_stl_enquiries()) or exists (select 1 from public.fn_meta_stl_leads())
      or exists (select 1 from public.fn_meta_ads_performance())
      or exists (select 1 from public.fn_meta_lead_calls((select min(ghl_contact_id) from public.dashboard_meta_stl_enquiries))) then
-    raise exception 'TASKS6_STOPPED: self-test - a login that is not owner / admin could read Meta leads';
+    raise exception 'TASKS6_STOPPED: self-test - a login without the Meta Ads leads page could read Meta leads';
   end if;
   select au.user_id into v_owner_uid from public.admin_users au where au.active and au.role = 'owner' order by au.user_id limit 1;
   if v_owner_uid is not null then
@@ -1074,15 +1184,17 @@ left join lateral (
   perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
 
   -- ---------------------------------------------------------------- labels (the name-clash guard above reads them)
+  execute 'comment on function public.fn_test_identity_list() is ''TASKS-6 FIX-1 (24 Dec 2026): THE shared test list (TASKS3_2 list + contact 151 / PracticeHub 5123); internal, not granted''';
+  execute 'comment on function public.fn_is_test_identity(bigint, text, text, text, text) is ''TASKS-6 FIX-1 (24 Dec 2026): THE test rule - reads fn_test_identity_list()''';
   execute 'comment on function public.fn_tasks6_ts(text) is ''TASKS-6 (24 Dec 2026): text -> timestamptz, NULL when unreadable''';
   execute 'comment on function public.fn_tasks6_pick(jsonb, text[]) is ''TASKS-6 (24 Dec 2026): first filled value of the keys in the objects (form / ad / ad set)''';
-  execute 'comment on function public.fn_tasks6_can_read() is ''TASKS-6 (24 Dec 2026): owner / admin login (or no login: SQL editor / service role) may read Meta leads''';
-  execute 'comment on function public.fn_tasks6_is_test_identity(bigint, text, text, text, boolean) is ''TASKS-6 (24 Dec 2026): shared test-lead rule - test_mode, contact 117 / 157, PracticeHub patient 5099 / 5184, campaign "Test campaign", name starting Zztest / Zz Test''';
-  execute 'comment on function public.fn_meta_stl_enquiries() is ''TASKS-6 (24 Dec 2026): Meta enquiries (one row per form) for owner / admin''';
-  execute 'comment on function public.fn_meta_lead_calls(text) is ''TASKS-6 (24 Dec 2026): a Meta lead''''s calls with transcript + recording link (owner / admin)''';
-  execute 'comment on function public.fn_meta_ads_performance() is ''TASKS-6 (24 Dec 2026): Meta ads performance per month / campaign / form / ad, test leads left out (owner / admin)''';
+  execute 'comment on function public.fn_tasks6_can_read() is ''TASKS-6 (24 Dec 2026, gate FIX-1): owner login, or an active login with the meta-leads page ticked (or no login: SQL editor / service role) may read Meta leads''';
+  execute 'comment on function public.fn_tasks6_is_test_identity(bigint, text, text, text, boolean) is ''TASKS-6 (24 Dec 2026): shared test-lead rule = test_mode or fn_is_test_identity (the ONE list, FIX-1)''';
+  execute 'comment on function public.fn_meta_stl_enquiries() is ''TASKS-6 (24 Dec 2026): Meta enquiries (one row per form) for the owner and logins with the meta-leads page''';
+  execute 'comment on function public.fn_meta_lead_calls(text) is ''TASKS-6 (24 Dec 2026): a Meta lead''''s calls with transcript + recording link (owner + logins with the meta-leads page)''';
+  execute 'comment on function public.fn_meta_ads_performance() is ''TASKS-6 (24 Dec 2026): Meta ads performance per month / campaign / form / ad, test leads left out (owner + logins with the meta-leads page)''';
   execute 'comment on view public.dashboard_meta_stl_enquiries is ''TASKS-6 (24 Dec 2026): one row per Meta enquiry (form): came in, form / ad, form answers without phone / e-mail, first call, booked from any channel''';
-  execute 'comment on view public.dashboard_meta_ads_performance is ''TASKS-6 (24 Dec 2026): Meta ads performance per month / campaign / form / ad; cost not available yet; test leads left out''';
+  execute 'comment on view public.dashboard_meta_ads_performance is ''TASKS-6 (24 Dec 2026): Meta ads performance per month / campaign / form / ad; test leads left out''';
   execute format('comment on view public.dashboard_meta_stl_leads is %L',
     'TASKS-6 version 5 (24 Dec 2026): one row per Meta speed-to-lead lead (AUT-04, Mona). The dashboard prints whats_happening, contacted, contact_summary, picked_up, replied, escalated_to and timeline (now with step / day_uk / clock_uk) exactly as written here; latest reply decides Do not contact; page_group = needs_action / follow_up / booked / closed. Read-only. Self-test passed '
     || to_char(now() at time zone 'utc', 'YYYY-MM-DD HH24:MI') || ' UTC');

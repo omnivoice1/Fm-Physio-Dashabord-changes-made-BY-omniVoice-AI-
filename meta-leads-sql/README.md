@@ -34,6 +34,10 @@ ever added at the end.
 ## Who sees Meta leads
 
 `fn_meta_stl_leads()` answers active `owner` and `admin` logins only.
+After `TASKS6_1_CHANGE.sql` (24 Dec 2026 FIX-1, owner decision): the active owner, or any active login whose
+"Meta Ads leads" page is ticked in Users & Access (`user_page_access` page_key `meta-leads`, allowed) - the same
+gate for `fn_meta_stl_leads()`, `fn_meta_stl_enquiries()`, `fn_meta_lead_calls()` and the ads performance. No cost
+columns (cost per booking is not shown until the owner confirms it with the client).
 Everyone else gets no rows, and the dashboard then keeps its old
 interaction-based Meta rows. The function is SECURITY DEFINER, like the
 My Work functions, so no table policy is changed.

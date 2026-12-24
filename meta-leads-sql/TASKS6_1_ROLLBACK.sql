@@ -3,7 +3,8 @@
 -- re-creates fn_meta_stl_leads() as in setup.sql, and drops the objects TASKS6_1_CHANGE.sql made (only when they carry the
 -- TASKS-6 label). No table, row or policy is touched. If anything else depends on the lead view, it stops with
 -- TASKS6_ROLLBACK_STOPPED and nothing is changed. The Meta Ads leads page then shows "Needs one setup step" again and
--- keeps working from the version 4 columns.
+-- keeps working from the version 4 columns. fn_meta_stl_leads() goes back to the setup.sql gate (owner / admin role); the shared
+-- test list goes back to the TASKS3_2 version (no contact 151) and fn_is_test_contact to the DESIGN-B rule.
 do $tasks6rb$
 declare
   v_obj  text;
@@ -564,8 +565,54 @@ join now_counts n on n.ghl_contact_id = b.ghl_contact_id;
     execute 'grant execute on function public.fn_meta_stl_leads() to authenticated';
   end if;
 
+  -- FIX-1: the shared test list goes back to the TASKS3_2 version (without contact 151), fn_is_test_contact to the DESIGN-B rule
+  if to_regprocedure('public.fn_test_identity_list()') is not null then
+    execute $f$
+  create or replace function public.fn_progress_test_list()
+  returns table (kind text, value text, source text)
+  language sql stable security definer set search_path = public, pg_temp as $b$
+    with base(kind, value, source) as (values
+        ('contact_id',             '117',          'owner list TASKS-3b (test patient 1)'),
+        ('contact_id',             '157',          'owner list TASKS-3b (test patient 2)'),
+        ('practicehub_patient_id', '5099',         'owner list TASKS-3b (test patient 1 in PracticeHub)'),
+        ('name_pattern',           'zz\s*test',    'owner list TASKS-3b: a name starting Zztest / Zz Test'),
+        ('campaign',               'test campaign','owner list TASKS-3b: Meta campaign "Test campaign"')),
+    c as (select c.id::bigint as id, nullif(btrim(c.practicehub_patient_id::text), '') as ph, nullif(btrim(c.ghl_contact_id::text), '') as ghl,
+                 btrim(coalesce(c.first_name::text, '') || ' ' || coalesce(c.last_name::text, '')) as nm
+            from public.contacts c),
+    tc as (select b.value::bigint as id, b.source from base b where b.kind = 'contact_id'
+           union all
+           select c.id, 'name matches the test-name rule' from c join base b on b.kind = 'name_pattern' and c.nm ~* ('^\s*' || b.value)
+           union all
+           select c.id, 'PracticeHub id of a listed test patient' from c join base b on b.kind = 'practicehub_patient_id' and c.ph = b.value),
+    allrows as (
+      select b.kind, b.value, b.source, 1 as pri from base b
+      union all select 'contact_id', tc.id::text, tc.source, 2 from tc
+      union all select 'practicehub_patient_id', c.ph, 'PracticeHub id of a test contact', 3 from c join tc on tc.id = c.id where c.ph ~ '^[0-9]+$'
+      union all select 'ghl_contact_id', c.ghl, 'GHL id of a test contact', 3 from c join tc on tc.id = c.id where c.ghl is not null)
+    select distinct on (a.kind, a.value) a.kind, a.value, a.source
+      from allrows a where public.fn_tasks3_can_read() and a.value is not null
+     order by a.kind, a.value, a.pri
+  $b$ $f$;
+    if to_regprocedure('public.fn_is_test_contact(bigint,text,text,text)') is not null then
+      execute $f$
+      create or replace function public.fn_is_test_contact(p_contact_id bigint, p_practicehub_patient_id text, p_name text,
+                                                           p_campaign text default null) returns boolean
+      language sql immutable parallel safe set search_path = public, pg_temp as $b$
+        select coalesce(p_contact_id in (117, 157), false)
+            or coalesce(regexp_replace(btrim(p_practicehub_patient_id), '^ph-patient:', '', 'i') = '5099', false)
+            or coalesce(lower(regexp_replace(btrim(p_name), '\s+', ' ', 'g')) ~ '^zz ?test', false)
+            or coalesce(lower(btrim(p_campaign)) = 'test campaign', false)
+      $b$ $f$;
+      execute $f$ comment on function public.fn_is_test_contact(bigint, text, text, text) is
+        'DESIGN-B: shared test-patient rule (contacts 117 + 157, PracticeHub 5099, names Zztest / Zz Test, campaign Test campaign). JS twin: testIdentity.js' $f$;
+    end if;
+  end if;
+  -- (the FIX-1 read-only rule on user_page_access is kept on purpose: it is safe in every version)
   execute 'drop view if exists public.dashboard_meta_stl_enquiries';
   execute 'drop function if exists public.fn_tasks6_is_test_identity(bigint, text, text, text, boolean)';
+  execute 'drop function if exists public.fn_is_test_identity(bigint, text, text, text, text)';
+  execute 'drop function if exists public.fn_test_identity_list()';
   execute 'drop function if exists public.fn_tasks6_can_read()';
   execute 'drop function if exists public.fn_tasks6_pick(jsonb, text[])';
   execute 'drop function if exists public.fn_tasks6_ts(text)';
