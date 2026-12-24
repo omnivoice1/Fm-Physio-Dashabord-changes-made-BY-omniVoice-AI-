@@ -2183,8 +2183,8 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       </div>
       <div class="field">
         <label for="assistModel">Model</label>
-        <input type="text" id="assistModel" placeholder="gpt-4o-mini" autocomplete="off" />
-        <div class="f-note">Leave blank to use the default model shown above.</div>
+        <input type="text" id="assistModel" placeholder="Model name (optional)" autocomplete="off" /><!-- 24 Dec 2026 REVIEW-11 fix (S4): no model name in the page -->
+        <div class="f-note">Leave blank to use the provider's default model.</div>
       </div>
       <div class="field" id="assistBaseWrap" hidden>
         <label for="assistBaseUrl">Base URL</label>
@@ -8304,12 +8304,13 @@ function fx184bNetError(e){ return !!e && (e.name === "TypeError" || /failed to 
 function fx184bBlocked(e, msg){ if (fx184bOnTestSite() && fx184bNetError(e)){ var x = new Error(msg); x.fx184bTestSite = true; return x; } return e; }
 function fx184bErrText(e, dflt){ return (e && e.fx184bTestSite) ? e.message : dflt; }
 var ASSIST_PROVIDERS = {
-  openai:     { name: "OpenAI",        model: "gpt-4o-mini" },
-  anthropic:  { name: "Anthropic",     model: "claude-sonnet-4-5" },
-  gemini:     { name: "Google Gemini", model: "gemini-2.0-flash" },
-  groq:       { name: "Groq",          model: "llama-3.3-70b-versatile" },
-  openrouter: { name: "OpenRouter",    model: "openai/gpt-4o-mini" },
-  mistral:    { name: "Mistral",       model: "mistral-large-latest" },
+  /* 24 Dec 2026 REVIEW-11 fix (S4): the default model names were display text only (placeholder / "Key saved" note) - never sent, stored or used as keys */
+  openai:     { name: "OpenAI",        model: "" },
+  anthropic:  { name: "Anthropic",     model: "" },
+  gemini:     { name: "Google Gemini", model: "" },
+  groq:       { name: "Groq",          model: "" },
+  openrouter: { name: "OpenRouter",    model: "" },
+  mistral:    { name: "Mistral",       model: "" },
   custom:     { name: "Custom",        model: "" }
 };
 function assistProviderName(v){
@@ -13036,7 +13037,7 @@ function renderUsersList(users){
       + head
       + physioRow
       + '<h4 class="fx179-h4">Pages this user can see</h4>'
-      + '<p class="uc-pages-line">Currently can see ' + allowed.size + ' of ' + grantableN + ' pages. Untick a page to remove access, then Save pages.</p>'
+      + '<p class="uc-pages-line">Currently can see ' + (allowed.size - (allowed.has("performance") ? 1 : 0)) + ' of ' + grantableN + ' pages. Untick a page to remove access, then Save pages.</p>' /* 24 Dec 2026 REVIEW-11 fix (S3) */
       + '<div class="page-checks">' + pageChecksHTML("user-page-" + idx, allowed, false, isAdmin ? ["ai", "team-tasks", "patients", "progress", "overview"] : ["ai", "admin-today", "team-tasks", "patients", "progress", "overview"], MY_PAGE_KEYS) + '</div>'
       + tools
       + '<h4 class="fx179-h4">Account</h4>'
@@ -18403,12 +18404,14 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
          an error or no rows = cannot tell, so ask for the setup step (never claim "nobody is waiting"). */
       return sb.from("waiting_list_entries").select("*").order("joined_at", { ascending: false }).limit(2000).then(function(r2){
         if (!r2.error && r2.data && r2.data.length){ WL.mode = "table"; WL.rows = r2.data.map(function(x){ return norm(x, false); }); }
+        else if (r2.error && !missing(r2.error)){ WL.mode = "error"; WL.err = ""; WL.rows = []; } /* 24 Dec 2026 REVIEW-11 fix (S5): a read error is "couldn't load", not "setup" */
         else { WL.mode = "setup"; WL.rows = []; }
         done();
-      });
+      }, function(){ WL.mode = "error"; WL.err = ""; done(); });
     }).catch(function(ex){ WL.mode = "error"; WL.err = (ex && ex.message) || "error"; done(); });
   }
   window.fx179LoadWaitingList = load;
+  document.addEventListener("click", function(ev){ var b = ev.target && ev.target.closest ? ev.target.closest("[data-wl-retry]") : null; if (b){ ev.preventDefault(); load(true); } }); /* 24 Dec 2026 REVIEW-11 fix (S5) */
 
   function filtered(){
     var f = WL.f, q = String(f.q || "").trim().toLowerCase(), t = today();
@@ -18458,12 +18461,13 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
   }
   function setupHTML(){
     var how = '<div class="wl-how"><b>How people get on the list</b><ol><li>A patient asks the phone or website AI for a specific physio on a specific day, and that day is full.</li><li>The AI re-checks the diary, asks if the clinic may message them if a slot frees up, and adds them here.</li><li>When a slot frees up, it is offered to whoever joined first; a &ldquo;yes&rdquo; becomes an urgent task to book it.</li></ol>Flexible requests (any day or any physio) go to the admin as a task instead.</div>';
-    if (WL.mode === "offline") return '<div class="wl-setup"><h3>Not connected</h3><p>The dashboard is not connected to Supabase. Refresh the page and sign in again.</p>' + how + '</div>';
-    if (WL.mode === "error") return '<div class="wl-setup"><h3>Could not load the waiting list</h3><p>Something went wrong while reading it (' + e(WL.err || "error") + '). Press <b>Refresh</b> to try again.</p>' + how + '</div>';
+    /* 24 Dec 2026 REVIEW-11 fix (S5): plain words - no Supabase / SQL / file names, no raw error text; a read error offers Try again */
+    if (WL.mode === "offline") return '<div class="wl-setup"><h3>Not connected</h3><p>The dashboard is not connected right now. Refresh the page and sign in again.</p>' + how + '</div>';
+    if (WL.mode === "error") return '<div class="wl-setup"><h3>Could not load the waiting list</h3><p>Couldn\u2019t load the waiting list just now. <button type="button" class="link-btn" data-wl-retry>Try again</button> or press <b>Refresh</b>.</p>' + how + '</div>';
     if (!isMgr()) return '<div class="wl-setup"><h3>The waiting list is not available for your login yet</h3><p>Ask the owner &ndash; one setup step is needed before the dashboard can show it.</p>' + how + '</div>';
-    return '<div class="wl-setup" id="wlSetupNeeded"><h3>Waiting list needs one setup step (SQL ready)</h3>'
-      + '<p>The waiting list is saved in Supabase, but the dashboard is not allowed to read it yet. One SQL script, run once in the Supabase SQL editor, fixes this: <code>FX179_1_CHANGE.sql</code> (testing repo &rarr; <code>packs/FX179-dashboard-pages/sql</code>). It only lets owner/admin (and each physio for their own patients) <b>read</b> the list &ndash; nothing is changed or sent.</p>'
-      + '<p>After running it, press <b>Refresh</b> on this page.</p>' + how + '</div>';
+    return '<div class="wl-setup" id="wlSetupNeeded"><h3>The waiting list needs a one-time setup step (owner)</h3>' /* 24 Dec 2026 REVIEW-11 fix (S5) */
+      + '<p>The list is kept safely, but the dashboard can\u2019t show it until the developer finishes one setup step. Nothing is lost meanwhile.</p>'
+      + '<p>After that, press <b>Refresh</b> on this page.</p>' + how + '</div>';
   }
   function emptyHTML(){
     return '<div class="fx179-empty"><b>Nobody is on the waiting list right now.</b><br>People appear here when the phone or website AI adds them: a patient wants a specific physio on a specific day, that day is full, and they agree to be messaged if a slot frees up.</div>';
@@ -20896,7 +20900,7 @@ body.t6-on #dateBar{display:none}
     var attrs = kind === "oo" ? ' data-oo-task="' + e(a.id) + '"' : ' data-action-kind="' + kind + '" data-action-idx="' + idx + '"' + (kind === "admin" || kind === "extra" ? ' data-admin-task="' + e(a.id) + '"' : "");
     var acts = "";
     if (open && kind !== "oo"){
-      acts = (canAssign(a) && !(typeof window.r9CanClose === "function" && !window.r9CanClose(rawById(a.id) || synthRaw(a), a)) /* 24 Dec 2026 REVIEW-10 fix (S1): fn_task_pass has the same refusal */ ? '<button type="button" class="db-act" data-fm-row-assign=""' + e(a.id) + '" tabindex="-1">Assign</button>' : "")
+      acts = (canAssign(a) && !(typeof window.r9CanClose === "function" && !window.r9CanClose(rawById(a.id) || synthRaw(a), a)) /* 24 Dec 2026 REVIEW-10 fix (S1): fn_task_pass has the same refusal */ ? '<button type="button" class="db-act" data-fm-row-assign="' + e(a.id) + '" tabindex="-1">Assign</button>' /* 24 Dec 2026 REVIEW-11 fix (S2): one quote */ : "")
         + (typeof window.r9CanClose === "function" && !window.r9CanClose(rawById(a.id) || synthRaw(a), a) ? "" : '<button type="button" class="db-act" data-db-done="' + e(a.id) + '" data-db-kind="' + kind + '" tabindex="-1">Done</button>'); /* 24 Dec 2026 REVIEW-9 fix */
     }
     var label = title + (a.patient ? " – " + a.patient : "") + (P.late ? " – " + P.when : "");
@@ -22573,6 +22577,15 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     var up = (md.tasks10_escalation_copy === true || md.tasks10_escalation_copy === "true") ? 1 : 0;
     return { passed: h, up: up };
   }
+  /* 24 Dec 2026 REVIEW-11 fix (M1): the "On time?" rule of the Completed column, for other boxes (Admin Today's "Done this week · N% on time"):
+     null until the due rows have loaded; per task "on" (a person marked it done in time), "late" (a person, after the reply
+     deadline) or "nr" (closed automatically / with its linked task / not recorded - never counted either way) */
+  window.t10OnTime = function(list){
+    if (!(T.due.state === "ok" || Object.keys(T.due.byId || {}).length)) return null;
+    var out = { on: 0, late: 0, nr: 0, ids: { on: [], late: [], nr: [] } };
+    (list || []).forEach(function(a){ var I = doneInfo(a), k = I.ok.nr ? "nr" : (I.ok.cls === "red" ? "late" : (I.ok.cls === "t10-ontime" ? "on" : "nr")); out[k]++; out.ids[k].push(String(a.id)); });
+    return out;
+  };
   window.t10ExtraCells = function(a){
     var of = a.done ? "" : dur(Date.now() - ms(a.createdAt)), H = handovers(a);
     var hand = (H.passed ? '<span title="Passed on by a person">\u2192 ' + H.passed + '</span>' : "") + (H.up ? (H.passed ? " " : "") + '<span class="up" title="Escalated automatically">\u2191 ' + H.up + '</span>' : "");
@@ -22957,6 +22970,13 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     $("t10JnyCount").textContent = stepCount(j); $("t10JnyPeek").textContent = plainWho(TD.journeyPreview(j)); /* 24 Dec 2026 REVIEW-10 fix (S3) */
     $("t10JnyBody").innerHTML = jBody(j);
     var s = $("t10Side"); if (s){ s.innerHTML = jSide(j); s.hidden = false; }
+    /* 24 Dec 2026 REVIEW-11 fix (M2): the list can be older than the task (closed with its linked copy, or by someone else since the last refresh) -
+       when the Journey says it is closed, the popup offers no Mark done / Assign */
+    if (/^(completed|cancelled)$/.test(String(j.status || ""))){
+      var sh = f.closest ? f.closest(".db-sheet") : null, bar = sh && sh.querySelector(".db-bar:not([data-db-bar='ro'])");
+      if (bar){ var msg = j.status === "cancelled" ? "Cancelled" : (j.done_kind === "linked" ? "Closed with its linked task" : "Done" + (j.done_kind === "person" && j.done_by ? " \u00b7 " + j.done_by : ""));
+        bar.outerHTML = '<div class="ds-actionbar db-bar" data-db-bar="ro" data-t10-closed="1"><span class="db-msg" id="dbMsg" role="status">' + e(msg + " \u2013 the list updates on the next refresh") + '</span><button type="button" class="btn db-quiet" data-db-close>Close</button></div>'; }
+    }
     if (jOpen(id, j) && !f.open){ T.jnySet = true; f.open = true; }
   }
   function loadJourney(id){
@@ -24131,6 +24151,11 @@ body.aa-nodate #dateBar{display:none}
       if (MO.can != null || MO.dna != null){
         var mtxt = MO.label + ": " + [MO.can != null ? num(MO.can) + " cancelled" : "", MO.dna != null ? num(MO.dna) + " no-show" + (MO.dna === 1 ? "" : "s") : ""].filter(Boolean).join(" \u00b7 ");
         cb.title += " \u00b7 " + mtxt + " (Progress month row, test patients and phone calls left out)";
+        /* 24 Dec 2026 REVIEW-11 fix (S1): the main line names its own period (the dashboard's rows for the chosen dates) and the month line says it is the
+           Progress / PracticeHub month row - two periods, two sources, never read as one figure */
+        var plab = String(P.label || ""); plab = plab.charAt(0).toUpperCase() + plab.slice(1);
+        if (live) cb.line = e(plab + ": " + num(cur.can) + " cancelled \u00b7 " + num(cur.dna) + " no-show" + (cur.dna === 1 ? "" : "s"));
+        mtxt = MO.label + " (Progress): " + mtxt.slice(MO.label.length + 2);
         cb.line = (cb.line ? cb.line + "<br>" : "") + '<span class="aa-mo" data-merge-month="cnp">' + e(mtxt) + '</span>';
       }
       if (MO.np != null) defs.push({ k: "newp", name: "New patients", value: MO.np, title: MO.npTitle || "First real visit in PracticeHub this month (phone calls and test patients left out) \u2013 the Progress definition", line: e(MO.npLine || ("First visits \u00b7 " + MO.label)), spark: [], go: function(){ go("progress"); } });
@@ -24735,7 +24760,16 @@ body.aa-nodate #dateBar{display:none}
     kpis($("aaAdmKpis"), [
       { k: "open", name: "Open", value: s.notCompleted, title: s.notCompleted + " open, " + s.overdue + " overdue. Age: under 1 day " + age[0] + " \u00b7 1\u20133 days " + age[1] + " \u00b7 3\u20137 days " + age[2] + " \u00b7 over 7 days " + age[3], line: s.overdue ? '<b class="aa-bad">' + e(num(s.overdue) + " overdue") + '</b>' : "None overdue", bars: [{ v: age[0], cls: "aa-c-ahead", label: "<1 d" }, { v: age[1], cls: "aa-c-dna", label: "1\u20133 d" }, { v: age[2], cls: "aa-c-att", label: "3\u20137 d" }, { v: age[3], cls: "aa-c-can", label: ">7 d" }], go: kp("notcompleted") },
       { k: "due", name: "Due today", value: s.dueToday, title: "Open tasks due today", line: s.chosen ? e(num(s.chosen) + " with an outcome chosen") : "&nbsp;", spark: [], go: kp("duetoday") },
-      { k: "done", name: "Done this week", value: s.completed, sub: s.completed ? pct(s.onTime, s.completed) : null, subFmt: function(v){ return v + "% on time"; }, title: s.onTime + " on time \u00b7 " + s.late + " late \u00b7 Monday to Sunday", line: e(num(s.onTime) + " on time \u00b7 " + num(s.late) + " late"), spark: doneDay, partial: true, go: kp("completed-week") },
+      (function(){ /* 24 Dec 2026 REVIEW-11 fix (M1): on time = TASKS-10's "On time?" (a person closed it before the reply deadline), the same rule as the
+           Completed column below; automatic / linked closes and "Not recorded" are left out; "-" until the due rows have loaded */
+        var seen = {}, wkS = weekBounds(t), set = CT.filter(function(x){ try { return adminQueueMatch(x.savedOutcome, x.type, x.metadata) && x.doneISO >= wkS[0] && x.doneISO <= wkS[1]; } catch(_){ return false; } })
+          .concat((s.inR || []).filter(function(a){ return a.done; })).filter(function(a){ var k = String(a.id); if (seen[k]) return false; seen[k] = 1; return true; });
+        var R = typeof window.t10OnTime === "function" ? window.t10OnTime(set) : null, judged = R ? R.on + R.late : 0;
+        AA.admDone = { ids: set.map(function(a){ return String(a.id); }), r: R };
+        return { k: "done", name: "Done this week", value: s.completed, sub: R && judged ? pct(R.on, judged) : "\u2013", subFmt: function(v){ return (v === "\u2013" ? v : v + "%") + " on time"; },
+          title: R ? (num(R.on) + " on time \u00b7 " + num(R.late) + " late (a person marked it done)" + (R.nr ? " \u00b7 " + num(R.nr) + " closed automatically or not recorded \u2013 not counted" : "") + " \u00b7 Monday to Sunday") : "On time shows once the due times have loaded",
+          line: R ? e(num(R.on) + " on time \u00b7 " + num(R.late) + " late" + (R.nr ? " \u00b7 " + num(R.nr) + " not counted" : "")) : e("On time: loading\u2026"), spark: doneDay, partial: true, go: kp("completed-week") };
+      })(),
       { k: "carried", name: "Carried over", value: s.carried, title: "Opened yesterday, still open", line: e("from yesterday, still open"), spark: [], go: kp("carried") }
     ], "adm");
     admChips();
