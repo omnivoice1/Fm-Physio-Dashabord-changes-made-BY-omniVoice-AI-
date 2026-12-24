@@ -16989,14 +16989,15 @@ body.t3-on #dateBar{display:none}
     KPI.forEach(function(c, i){
       var b = K[c.k], box = host.querySelector('[data-t3-kpi="' + c.k + '"]'), el = box.querySelector("[data-t3-val]"), cl = box.querySelector("[data-t3-cmp]");
       var d = mode === "open" ? 150 + i * 70 : 0, val = b.value, from = S.shown[c.k], sub = b.sub, subFrom = S.shown[c.k + "_sub"];
+      var gen = box.__t3Gen = (box.__t3Gen || 0) + 1; /* 24 Dec 2026 REVIEW-11c fix (M1c): the newest draw wins - an older count-up / line paint stops */
       box.setAttribute("title", c.full + (c.k === "tasks" && b.realDone != null ? " \u2013 " + int(b.onTime || 0) + " of " + int(b.realDone) + " real completions on time" + (b.systemClosed ? " \u00b7 " + int(b.systemClosed) + " closed with no person recorded (not counted)" : "") + (b.pastDeadline != null ? " \u00b7 " + int(b.pastDeadline) + " open past deadline" : "") : "") + (c.k === "pay" && b.sub != null ? " \u2013 " + int(b.sub) + " payments" : ""));
       box.setAttribute("data-t3-status", b.status || "ok");
       if (val == null){
-        el.className = "t3-k-val t3-na"; el.innerHTML = "&ndash;"; S.shown[c.k] = null; S.shown[c.k + "_sub"] = null;
+        el.className = "t3-k-val t3-na"; el.innerHTML = "&ndash;"; el.setAttribute("data-t3-final", "\u2013"); S.shown[c.k] = null; S.shown[c.k + "_sub"] = null; /* 24 Dec 2026 REVIEW-11c fix (M1c): the stored final follows */
       } else {
         el.className = "t3-k-val";
         var a0 = mode === "open" || from == null ? 0 : from, s0 = mode === "open" || subFrom == null ? 0 : subFrom;
-        var draw = function(p){ var v = a0 + (val - a0) * p; el.innerHTML = e(c.fmt(c.k === "cnp" && p < 1 ? Math.round(v * 10) / 10 : v)) + (c.sub && sub != null ? '<small>\u00b7 ' + int(s0 + (sub - s0) * p) + '</small>' : ""); };
+        var draw = function(p){ if (box.__t3Gen !== gen) return; var v = a0 + (val - a0) * p; el.innerHTML = e(c.fmt(c.k === "cnp" && p < 1 ? Math.round(v * 10) / 10 : v)) + (c.sub && sub != null ? '<small>\u00b7 ' + int(s0 + (sub - s0) * p) + '</small>' : ""); }; /* 24 Dec 2026 REVIEW-11c fix (M1c) */
         el.setAttribute("data-t3-final", c.fmt(val) + (c.sub && sub != null ? " \u00b7 " + int(sub) : ""));
         countTo(draw, anim ? (mode === "open" ? 900 : 700) : 0, d);
         S.shown[c.k] = val; S.shown[c.k + "_sub"] = sub;
@@ -17011,7 +17012,7 @@ body.t3-on #dateBar{display:none}
         else { line = e(b.cmpText || "Counts real completions"); alertTxt = b.pastDeadline ? pdTxt : ""; }
       }
       var al = box.querySelector("[data-t3-alert]"); if (al){ al.textContent = alertTxt; al.hidden = !alertTxt; }
-      if (anim){ cl.style.opacity = 0; setTimeout(function(){ cl.innerHTML = line; cl.style.opacity = 1; }, d + (mode === "open" ? 400 : 150)); }
+      if (anim){ cl.style.opacity = 0; setTimeout(function(){ if (box.__t3Gen !== gen) return; cl.innerHTML = line; cl.style.opacity = 1; }, d + (mode === "open" ? 400 : 150)); } /* 24 Dec 2026 REVIEW-11c fix (M1c): an older "vs" line never paints over a newer one */
       else { cl.innerHTML = line; cl.style.opacity = ""; }
       if (c.bar){
         var bar = box.querySelector(".t3-k-bar i"); box.querySelector(".t3-k-bar").hidden = val == null && !!alertTxt;
@@ -27251,17 +27252,18 @@ body.pp-on #dateBar{display:none}
     KPI.forEach(function(c, i){
       var b = K[c.k], box = host.querySelector('[data-pp-kpi="' + c.k + '"]'), el = box.querySelector("[data-pp-val]");
       var d = mode === "open" ? 150 + i * 70 : 0, val = b.value, from = S.shown[c.k];
+      var gen = box.__ppGen = (box.__ppGen || 0) + 1; /* 24 Dec 2026 REVIEW-11c fix (M1c): the newest draw wins (also over a "-" box) */
       box.querySelector(".pp-k-name").textContent = c.name + (c.k === "stillInCare" && !B.period.isCur ? " \u00b7 today" : "");
       if (val == null){ el.className = "pp-k-val pp-na"; el.innerHTML = "&ndash;"; el.setAttribute("data-pp-final", "\u2013"); S.shown[c.k] = null; }
       else {
         el.className = "pp-k-val";
         var a0 = mode === "open" || from == null ? 0 : from;
         el.setAttribute("data-pp-final", c.fmt(val));
-        countTo(function(p){ var v = a0 + (val - a0) * p; el.textContent = c.k === "visits" && p < 1 ? (Math.round(v * 10) / 10).toFixed(1) : c.fmt(p < 1 && c.k !== "visits" ? Math.round(v) : v); }, anim ? (mode === "open" ? 900 : 700) : 0, d);
+        countTo(function(p){ if (box.__ppGen !== gen) return; var v = a0 + (val - a0) * p; el.textContent = c.k === "visits" && p < 1 ? (Math.round(v * 10) / 10).toFixed(1) : c.fmt(p < 1 && c.k !== "visits" ? Math.round(v) : v); }, anim ? (mode === "open" ? 900 : 700) : 0, d);
         S.shown[c.k] = val;
       }
       var L = kpiLines(c, b, B), cl = box.querySelector("[data-pp-cmp]"), wl = box.querySelector("[data-pp-win]");
-      var paint = function(){ cl.innerHTML = L[0] || "&nbsp;"; wl.innerHTML = L[1] || "&nbsp;"; cl.style.opacity = 1; wl.style.opacity = 1; };
+      var paint = function(){ if (box.__ppGen !== gen) return; cl.innerHTML = L[0] || "&nbsp;"; wl.innerHTML = L[1] || "&nbsp;"; cl.style.opacity = 1; wl.style.opacity = 1; }; /* 24 Dec 2026 REVIEW-11c fix (M1c) */
       if (anim){ cl.style.opacity = 0; wl.style.opacity = 0; setTimeout(paint, d + (mode === "open" ? 400 : 150)); } else paint();
       if (c.bar){
         var bar = box.querySelector(".pp-k-bar i"), w = b.meter == null ? 0 : Math.max(0, Math.min(100, b.meter * 100));
