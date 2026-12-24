@@ -1099,6 +1099,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <button class="nav-item" data-page="patients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Patients<span class="nav-badge" id="liveBadgePatients">—</span></button>
         <button class="nav-item" data-page="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>Progress</button>
         <button class="nav-item" data-page="enquiries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>Enquiries</button>
+        <button class="nav-item" data-page="meta-leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 5V5L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>Meta Ads leads<span class="nav-badge warn" id="navBadgeMeta" style="display:none">0</span></button><!-- 24 Dec 2026 TASKS-6: every Meta lead with its journey (owner + admin logins) -->
         
       </div>
 
@@ -1557,6 +1558,38 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       </section>
 
       <!-- ======== CANCELLATIONS & DNA ======== -->
+      <!-- ======== META ADS LEADS (24 Dec 2026 TASKS-6) ======== -->
+      <section class="page t6-page" id="page-meta-leads"><!-- 24 Dec 2026 TASKS-6: every Meta lead with its journey (owner + admin logins; rendered by the TASKS-6 block) -->
+        <div class="page-head t6-head">
+          <div><h2>Meta Ads leads</h2><p id="t6Sub">Every lead from the Meta forms and what Mona did with it. Test leads are left out.</p></div>
+          <div class="t6-month" role="group" aria-label="Month">
+            <button class="btn icon-btn" type="button" id="t6Prev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <span class="t6-month-cur" id="t6Cur" aria-live="polite">&nbsp;</span>
+            <button class="btn icon-btn" type="button" id="t6Next" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <div class="t6-setup" id="t6Setup" hidden></div>
+        <div class="t6-kpis" id="t6Kpis" aria-label="At a glance"></div>
+
+        <section class="t6-chapter" aria-labelledby="t6LeadsH">
+          <div class="t6-toolbar">
+            <h3 id="t6LeadsH">Leads</h3>
+            <div class="t6-tabs" id="t6Tabs" role="tablist" aria-label="Show"></div>
+            <div class="t6-tools">
+              <label class="t6-testtoggle" id="t6TestWrap" hidden><input type="checkbox" id="t6ShowTest"> <span id="t6TestLabel">Show test leads</span></label>
+              <input type="search" class="select t6-search" id="t6Search" placeholder="Search a lead&hellip;" aria-label="Search Meta leads" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+          <div class="list-card t6-list" id="t6List"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
+          <p class="t6-foot">Times are UK time. Only the texts Mona&rsquo;s workflows send or receive are shown &ndash; messages typed by hand in GHL are not visible here.</p>
+        </section>
+
+        <section class="t6-chapter" aria-labelledby="t6AdsH">
+          <div class="t6-toolbar"><h3 id="t6AdsH">How the ads perform</h3></div>
+          <div class="panel t6-ads" id="t6Ads"></div>
+        </section>
+      </section>
+
       <section class="page" id="page-cancellations">
         <div class="page-head">
           <div><h2>Cancellations &amp; DNA</h2><p>Every cancelled or missed (DNA) appointment, why it happened and whether the patient booked again. Use the date bar for the period; click a box to filter the list.</p></div>
@@ -2297,6 +2330,9 @@ function canAccessPage(id){
   /* 24 Dec 2026 TASKS-2: Referrals (Valid / Not valid) - owner and admin logins by role, like Admin Today: the AI sends the
      referral task to Admin, the owner decides too. Not a grantable page (not in PAGE_DEFS), so a stale tick can never open it. */
   if(id==="referrals") return !!ACCESS.isOwner || ACCESS.role === "admin";
+  /* 24 Dec 2026 TASKS-6: Meta Ads leads - owner and admin logins by role, the same gate as fn_meta_stl_leads() (Supabase answers only
+     those two). Not a grantable page (not in PAGE_DEFS), so a stale tick can never open it. */
+  if(id==="meta-leads") return !!ACCESS.isOwner || ACCESS.role === "admin";
   if(ACCESS.isOwner) return true;
   /* Global Patients / Progress — and the patient file itself
      ("patient") — are owner-only (30 Nov 2026): the admin has no
@@ -2481,7 +2517,7 @@ var SLA_RULES = null;
 var APPOINTMENTS = [];
 
 /* ================= NAVIGATION ================= */
-var pages = ["overview","my-appointments","my-patients","my-tasks","team-tasks","owner-overview","admin-today","appointments","unprocessed","patients","progress","enquiries","cancellations","complaints","referrals" /* 24 Dec 2026 TASKS-2 */,"discharged","performance","payments","waiting-list","ai","dnc","patient","physio","users","denied"];
+var pages = ["overview","my-appointments","my-patients","my-tasks","team-tasks","owner-overview","admin-today","appointments","unprocessed","patients","progress","enquiries","cancellations","complaints","referrals" /* 24 Dec 2026 TASKS-2 */,"meta-leads" /* 24 Dec 2026 TASKS-6 */,"discharged","performance","payments","waiting-list","ai","dnc","patient","physio","users","denied"];
 var lastPage = "overview";
 var activePage = "overview";
 var returnPage = "overview";
@@ -6912,7 +6948,9 @@ function mlStepsHtml(items){
   }).join("") + '</ol>';
 }
 function renderMetaLeads(wrap, s, tabLabel){
-  var rows = enqFiltered("mastl").slice().sort(function(a, b){ var x = a.ts || "", y = b.ts || ""; return x < y ? 1 : (x > y ? -1 : 0); });
+  /* 24 Dec 2026 TASKS-6: Enquiries keeps the summary (the counts by status) and a link. The full detail of every Meta lead - the list,
+     the journey by day, recordings and transcripts - moved to the Meta Ads leads page. */
+  var rows = enqFiltered("mastl");
   var n = {};
   rows.forEach(function(e){ var k = e.lead.status || "\u2014"; n[k] = (n[k] || 0) + 1; });
   var kpis = [
@@ -6923,62 +6961,13 @@ function renderMetaLeads(wrap, s, tabLabel){
     {l:"Spoke to lead", v:n["Spoke to lead"] || 0},
     {l:"Do not contact", v:n["Do not contact"] || 0}
   ];
-  var head = '<div class="page-head"><div><h2 style="font-size:var(--fs-title)">'+s.name+'</h2><p>Mona \u00b7 calls and texts \u00b7 one row per lead \u2014 '+tabLabel.toLowerCase()+' \u00b7 '+rangeText()+'</p></div></div>'
-    + '<div class="kpis-6">' + kpis.map(function(k){ return '<div class="kpi"><div class="k-label">'+k.l+'</div><div class="k-value num">'+k.v+'</div></div>'; }).join("") + '</div>';
-  var list;
-  if(!rows.length){
-    list = '<div class="empty-note">No Meta leads in this date range.</div>';
-  } else {
-    list = rows.slice(0, mlShowN).map(function(e){
-      var l = e.lead;
-      var all = Array.isArray(l.timeline) ? l.timeline : [];
-      var latestNo = l.enquiry_count || 1;
-      var latest = all.filter(function(t){ return (t.enquiry_no || 1) === latestNo; });
-      var earlier = all.filter(function(t){ return (t.enquiry_no || 1) !== latestNo; });
-      var name = e.pid
-        ? '<button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+e.pid+'">'+escHtml(enqName(e))+'</button>'
-        : '<span class="cell-main">'+escHtml(enqName(e))+'</span>';
-      var sub = [ "Enquired " + escHtml(e.when || fmtISO(e.date)) ];
-      if (l.enquired_about) sub.push(escHtml(l.enquired_about));
-      sub.push(e.isNew ? "New patient" : "Existing patient");
-      if (latestNo > 1) sub.push("Enquiry " + latestNo + " from this person");
-      var earlierHtml = "";
-      if (earlier.length){
-        var byNo = {};
-        earlier.forEach(function(t){ var k = t.enquiry_no || 1; (byNo[k] = byNo[k] || []).push(t); });
-        earlierHtml = Object.keys(byNo).map(Number).sort(function(a, b){ return b - a; }).map(function(k){
-          return '<div class="ml-enq-head">Earlier enquiry '+k+'</div>' + mlStepsHtml(byNo[k]);
-        }).join("");
-      }
-      return '<div class="ml-row">'
-        + '<div class="ml-top"><div>'+name+(l.test_mode ? ' <span class="tag amber">Test</span>' : '')+'<div class="cell-sub">'+sub.join(" \u00b7 ")+'</div></div>'
-        + '<div style="display:flex;align-items:center;gap:10px"><span class="tag '+(ML_TAG[l.status] || "blue")+'">'+escHtml(l.status || "")+'</span><button class="btn small" type="button" data-ml-open="'+escHtml(e.id)+'">Full activity</button></div></div>'
-        + '<div class="ml-now">'+escHtml(l.whats_happening || "")+'</div>'
-        + '<div class="ml-facts">'
-        + '<div><span class="ml-k">Contacted</span><span class="ml-v">'+escHtml((l.contacted || "") + (l.contact_summary ? " \u2013 " + l.contact_summary : ""))+'</span></div>'
-        + '<div><span class="ml-k">Picked up the call</span><span class="ml-v">'+escHtml(l.picked_up || "")+'</span></div>'
-        + '<div><span class="ml-k">Replied</span><span class="ml-v">'+escHtml(l.replied || "")+'</span></div>'
-        + '<div><span class="ml-k">Passed to</span><span class="ml-v">'+escHtml(l.escalated_to || "")+'</span></div>'
-        + '</div>'
-        + '<details class="ml-hist" data-ml="'+escHtml(e.id)+'"'+(ML_OPEN[e.id] ? " open" : "")+'><summary>Step by step ('+latest.length+(earlier.length ? " + " + earlier.length + " earlier" : "")+')</summary>'
-        + mlStepsHtml(latest) + earlierHtml + '</details>'
-        + '</div>';
-    }).join("")
-    + (rows.length > mlShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + Math.min(mlShowN, rows.length) + ' of ' + rows.length + '</span> <button class="btn" id="mlMore">Load more \u00b7 ' + (rows.length - mlShowN) + ' more</button></div>' : "");
-  }
-  wrap.innerHTML = head + '<div class="list-card"><div style="padding:16px 4px 4px"><h3 style="font-size:var(--fs-heading)">Leads \u2014 '+rows.length+'</h3><p class="nb-note" style="margin-top:6px">Newest enquiry first. The wording on each lead is the same text held in Supabase.</p></div>' + list + '</div>';
-  bindPatientClicks(wrap);
-  var more = document.getElementById("mlMore");
-  if (more) more.addEventListener("click", function(){ mlShowN += 60; renderEnqLevel2(); });
-  /* toggle does not bubble — one capture listener on the wrap, bound once. */
-  if (!wrap.mlBound && wrap.addEventListener){
-    wrap.mlBound = true;
-    wrap.addEventListener("toggle", function(ev){
-      var d = ev.target; if (!d || !d.getAttribute) return;
-      var k = d.getAttribute("data-ml"); if (!k) return;
-      if (d.open) ML_OPEN[k] = 1; else delete ML_OPEN[k];
-    }, true);
-  }
+  var can = typeof canAccessPage === "function" && canAccessPage("meta-leads");
+  wrap.innerHTML = '<div class="page-head"><div><h2 style="font-size:var(--fs-title)">'+s.name+'</h2><p>Mona \u00b7 calls and texts \u00b7 one row per lead \u2014 '+tabLabel.toLowerCase()+' \u00b7 '+rangeText()+'</p></div></div>'
+    + '<div class="kpis-6">' + kpis.map(function(k){ return '<div class="kpi"><div class="k-label">'+k.l+'</div><div class="k-value num">'+k.v+'</div></div>'; }).join("") + '</div>'
+    + '<div class="panel t6-enq-link" id="t6EnqLink"><p style="margin:0 0 12px">Every Meta lead with its full journey (day by day, with recordings and transcripts), the form and ad it came from, and how the ads perform is on the Meta Ads leads page.</p>'
+    + (can ? '<button class="btn primary" type="button" id="t6EnqGo">Open Meta Ads leads</button>' : '<span class="cell-sub">Owner and admin logins only.</span>') + '</div>';
+  var go = document.getElementById("t6EnqGo");
+  if (go) go.addEventListener("click", function(){ fromOverviewPage = null; showPage("meta-leads"); });
 }
 
 /* Meta lead "Full activity" panel (3 Dec 2026) — opens from the right
@@ -7062,6 +7051,9 @@ function renderMetaDrawer(){
   body.scrollTop = keep;
 }
 function openMetaDrawer(id){
+  /* 24 Dec 2026 TASKS-6: the full detail moved to the Meta Ads leads page - open the lead there (old links keep working). The side panel
+     below is only used if that page cannot be opened. */
+  if (typeof window.t6OpenFromEnquiries === "function" && /^ml-/.test(String(id)) && window.t6OpenFromEnquiries(String(id).slice(3))) return;
   if (!mlFindLead(id)) return;
   var fresh = (ML_DRAWER !== id);
   ML_DRAWER = id;
@@ -11965,6 +11957,7 @@ function applyLiveData(data){
   rebuildTaskPanels(lists);
   if (typeof window.tasks2Index === "function"){ try { window.tasks2Index(lists); } catch(_t2){} } /* 24 Dec 2026 TASKS-2: referral tasks (opened / completed) */
   if (typeof window.t3OnLive === "function"){ try { window.t3OnLive(lists); } catch(_t3){} } /* 24 Dec 2026 TASKS-3: Progress reads the loaded lists (no new load) */
+  if (typeof window.t6OnLive === "function"){ try { window.t6OnLive(lists); } catch(_t6){} } /* 24 Dec 2026 TASKS-6: Meta Ads leads nav badge (no new load) */
   REFERRALS = lists.referrals || [];
   renderReferrals();
   /* New-task notifications (2 Dec 2026): diff the freshly built lists
@@ -13932,7 +13925,10 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       { id:"mxDepPending", title:"Patients with deposits pending", view:"vw_patient_activity", select:"first_name,last_name,deposits_pending,deposits_paid,latest_deposit_status,last_journey_at", gt:["deposits_pending",0], order:"last_journey_at", limit:100, cols:["first_name","last_name","deposits_pending","deposits_paid","latest_deposit_status","last_journey_at"], mgr:true }
     ],
     "ai": [
-      { id:"mxAutomation", title:"Automations, last 30 days", view:"dashboard_automation_readiness", cols:["display_name","channel","enabled","runs_30d","blocked_30d","failed_30d","avg_speed_to_lead_seconds","last_run_at","configuration_status"], mgr:true },
+      { id:"mxAutomation", title:"Automations, last 30 days", view:"dashboard_automation_readiness", cols:["display_name","channel","enabled","runs_30d","blocked_30d","failed_30d","avg_speed_to_lead_seconds","last_run_at","configuration_status"], mgr:true,
+        /* 24 Dec 2026 TASKS-6: the Meta speed-to-lead row counts the Meta runs (each Meta form = one run, average time to the first call,
+           last run) from fn_meta_stl_enquiries(); the other rows are unchanged. Before the TASKS-6 SQL the row is as before. */
+        compute: function(sb){ return sb.from("dashboard_automation_readiness").select("display_name,channel,enabled,runs_30d,blocked_30d,failed_30d,avg_speed_to_lead_seconds,last_run_at,configuration_status,automation_key").limit(200).then(function(r){ if (r.error) throw r.error; var d = r.data || []; return (typeof window.t6AutomationRows === "function") ? window.t6AutomationRows(sb, d) : d; }); } },
       { id:"mxFeed", title:"Latest AI conversations", view:"dashboard_interaction_feed", select:"started_at,patient_name,channel,provider,intent,outcome,ai_outcome_tag,duration_seconds,cost_minor_units,summary", order:"started_at", limit:50, cols:["started_at","patient_name","channel","provider","intent","outcome","ai_outcome_tag","duration_seconds","cost_minor_units","summary"], mgr:true },
       { id:"mxMessages", title:"Texts sent", view:"messages", select:"sent_at,channel,direction,status,template_key,body_redacted", order:"created_at", limit:50, cols:["sent_at","channel","direction","status","template_key","body_redacted"], mgr:true },
       { id:"mxDead", title:"Jobs needing attention", view:"dead_letters", select:"created_at,source_workflow,operation,classification,status,attempts,error_code", isnull:"resolved_at", order:"created_at", limit:50, cols:["created_at","source_workflow","operation","classification","status","attempts","error_code"], mgr:true }
@@ -13968,7 +13964,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     mxTouch: { labels: { first_name:"First name", last_name:"Last name", sequence_name:"Follow-up", status:"Status", current_stage:"Current step", touchpoints_sent:"Messages / calls sent", touchpoints:"Planned", reply_reason:"Patient's reply", updated_at:"Last update" },
       transform: function(rows){ return rows.map(function(r){ return fx180SeqName(r, "sequence_name"); }); }, emptyNote: "No follow-ups yet – they start after a cancellation or no-show." },
     mxDepPending: { sub: "AI-system contacts only, counted from the patient journey – the boxes above count every invoice", /* 24 Dec 2026 FX-186 */ labels: { first_name:"First name", last_name:"Last name", deposits_pending:"Deposits pending", deposits_paid:"Deposits paid", latest_deposit_status:"Latest deposit", last_journey_at:"Last activity" }, emptyNote: "No patient has a deposit pending right now." },
-    mxAutomation: { sub: "Runs are counted from automation_runs, which no workflow writes yet – 0 runs does not mean nothing ran (see Did messages arrive?)", /* 24 Dec 2026 FX-186 */ labels: { display_name:"Automation", channel:"Channel", enabled:"Switched on?", runs_30d:"Runs (30 days)", blocked_30d:"Blocked", failed_30d:"Failed", avg_speed_to_lead_seconds:"Average time to first contact", last_run_at:"Last run", configuration_status:"Set-up status" }, emptyNote: "No automations recorded yet." },
+    mxAutomation: { sub: "Meta speed-to-lead: each Meta form is one run (from the Meta lead records). The other rows are counted from automation_runs, which no workflow writes yet – 0 runs does not mean nothing ran (see Did messages arrive?)", /* 24 Dec 2026 FX-186; 24 Dec 2026 TASKS-6 */ labels: { display_name:"Automation", channel:"Channel", enabled:"Switched on?", runs_30d:"Runs (30 days)", blocked_30d:"Blocked", failed_30d:"Failed", avg_speed_to_lead_seconds:"Average time to first contact", last_run_at:"Last run", configuration_status:"Set-up status" }, emptyNote: "No automations recorded yet." },
     mxFeed: { labels: { started_at:"When", patient_name:"Patient", channel:"Channel", provider:"Provider", intent:"Reason", outcome:"Outcome", ai_outcome_tag:"AI result", duration_seconds:"Length", cost_minor_units:"Cost", summary:"Summary" },
       hints: { cost_minor_units:"Cost in US dollars as billed by the provider – blank when the provider does not send a cost" }, emptyNote: "No AI conversations yet." },
     mxMessages: { sub: "SMS the AI assistant sent or received – confirmations, reminders, deposit e-mails and staff alerts are in Did messages arrive?", /* 24 Dec 2026 FX-186 */ labels: { sent_at:"Sent", channel:"Channel", direction:"Direction", status:"Status", template_key:"Message type", body_redacted:"Text (shortened)" }, emptyNote: "No texts recorded yet – automatic texts (missed-call, out-of-hours, Meta follow-up) appear here once sent." },
@@ -16956,6 +16952,683 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 })();
 </script>
 <!-- ===== end TASKS-3 ===== -->
+<!-- ===== 24 Dec 2026 TASKS-6: Meta Ads leads page (owner-approved mock-up + the owner's 4 changes) =====
+     Reads (owner + admin logins only, all through SECURITY DEFINER functions): fn_meta_stl_leads() (view dashboard_meta_stl_leads,
+     version 5 after the TASKS-6 SQL; version 4 before it -> "Needs one setup step"), fn_meta_stl_enquiries() (one row per form),
+     dashboard_meta_ads_performance (per month / campaign / form / ad, test leads left out) and, when a popup opens,
+     fn_meta_lead_calls(ghl_contact_id) (transcript + recording per call; before the SQL the call rows are read from interactions).
+     Loaded when the page opens (cached 5 minutes), never during the dashboard's own load. Test leads (shared rule: test_mode,
+     contact 117, PracticeHub 5099, campaign "Test campaign", names starting Zztest) are left out of every number; the owner can
+     show them in the list ("Show test leads"). -->
+<style id="t6-css">
+#page-meta-leads .t6-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3)}
+.t6-month{display:flex;align-items:center;gap:var(--sp-1);flex:none}
+.t6-month-cur{min-width:136px;text-align:center;font-weight:600;color:var(--text-1)}
+.t6-month .btn[disabled]{opacity:.35;cursor:default}
+.t6-setup{margin:0 0 var(--sp-4);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-ctl);background:var(--amber-bg);color:var(--text-1);font-size:var(--fs-body)}
+.t6-setup b{font-weight:600}
+/* KPI boxes: number, one short line, a small graph */
+.t6-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.t6-kpi{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-3) var(--sp-4);display:grid;grid-template-columns:minmax(0,1fr) 96px;grid-template-rows:auto auto auto;column-gap:var(--sp-3);align-items:end;min-height:112px}
+.t6-k-name{grid-column:1 / 3;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);font-weight:500}
+.t6-k-val{font:600 var(--fs-title)/var(--lh-title) var(--font-title);color:var(--text-1);margin-top:var(--sp-1);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.t6-k-cmp{grid-column:1;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.t6-k-cmp .up{color:var(--green)} .t6-k-cmp .down{color:var(--red)}
+.t6-k-viz{grid-column:2;grid-row:2 / 4;width:96px;height:40px;align-self:end;overflow:visible}
+.t6-k-viz .t6-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface-2);margin-top:24px}
+.t6-k-viz .t6-bar i{display:block;height:100%;transition:width .9s cubic-bezier(.22,.61,.36,1)}
+.t6-kpi.anim{opacity:0;transform:translateY(12px)}
+.t6-kpi.anim.in{opacity:1;transform:none;transition:opacity .45s ease-out,transform .45s ease-out;transition-delay:calc(var(--i) * 70ms)}
+/* chapters */
+.t6-chapter + .t6-chapter{margin-top:var(--sp-6)}
+.t6-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);margin-bottom:var(--sp-2)}
+.t6-toolbar h3{margin:0}
+.t6-tabs{display:flex;gap:var(--sp-3);flex-wrap:nowrap;overflow-x:auto}
+.t6-tabs button{height:36px;min-height:36px;border:0;background:none;padding:0;color:var(--text-3);font-weight:500;box-shadow:inset 0 -2px 0 transparent;cursor:pointer;white-space:nowrap;border-radius:0}
+.t6-tabs button .n{font-size:var(--fs-label);margin-left:4px}
+.t6-tabs button.on{color:var(--text-1);font-weight:600;box-shadow:inset 0 -2px 0 var(--teal)}
+.t6-tools{margin-left:auto;display:flex;align-items:center;gap:var(--sp-3)}
+.t6-search{width:220px}
+.t6-testtoggle{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-size:var(--fs-body);cursor:pointer;white-space:nowrap}
+.t6-testtoggle[hidden]{display:none}
+/* the leads list: one kind of information per column, nothing wraps into the next column */
+.t6-list{--t6-cols:16px minmax(128px,.9fr) minmax(0,1fr) 124px 44px minmax(0,1.3fr) minmax(0,1.3fr) 72px;padding:var(--sp-1) 0 !important}
+.t6-colhead,.t6-row{display:grid;grid-template-columns:var(--t6-cols);column-gap:var(--sp-3);align-items:center;padding:0 var(--sp-4)}
+.t6-colhead{height:40px;color:var(--text-3);font-size:var(--fs-label);font-weight:500;line-height:var(--lh-label)}
+.t6-colhead .r,.t6-row .r{text-align:right}
+.t6-grp{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-height:var(--row-h);padding:0 var(--sp-4);border:0;border-top:1px solid var(--hair);background:none;color:var(--text-1);font:600 var(--fs-body)/var(--lh-body) var(--font-ui);cursor:pointer;text-align:left;border-radius:0}
+.t6-grp:hover{background:var(--surface-3)}
+.t6-grp .caret{width:16px;height:16px;color:var(--icon);transition:transform .15s;flex:none}
+.t6-grp[aria-expanded="false"] .caret{transform:rotate(-90deg)}
+.t6-grp .count{color:var(--text-3);font-weight:500}
+.t6-grp .hint{margin-left:auto;color:var(--text-3);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t6-row{min-height:var(--row-h);border-top:1px solid var(--hair);cursor:pointer}
+.t6-row:hover,.t6-row:focus-visible{background:var(--surface-3);outline:none}
+.t6-row > span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t6-row .nm{color:var(--text-1);font-weight:500}
+.t6-row .src,.t6-row .in,.t6-row .first{color:var(--text-3)}
+.t6-row .calls{color:var(--text-2);font-variant-numeric:tabular-nums}
+.t6-row .step{color:var(--text-2)}
+.t6-row .out{color:var(--text-1)}
+.t6-row .first.slow{color:var(--amber)}
+.t6-row .ph2{display:none}
+.t6-row .tag{margin-left:6px;vertical-align:1px}
+.t6-row.fadein{animation:t6Row .32s ease-out both;animation-delay:calc(var(--r) * 24ms)}
+@keyframes t6Row{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.t6-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--line)}
+.t6-dot.needs_action{background:var(--red-dot)} .t6-dot.follow_up{background:var(--orange-dot)} .t6-dot.booked{background:var(--green)} .t6-dot.closed{background:var(--line)}
+.t6-more{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--row-h);padding:0 var(--sp-4) 0 calc(var(--sp-4) + 28px);border-top:1px solid var(--hair)}
+.t6-more .link-btn{padding:0;min-height:0}
+.t6-empty{padding:var(--sp-6) var(--sp-4);text-align:center;color:var(--text-3)}
+.t6-empty b{display:block;color:var(--text-1);font-weight:500;margin-bottom:var(--sp-1)}
+.t6-foot{margin:var(--sp-2) 0 0;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+/* ads table */
+.t6-ads{padding:var(--sp-4) var(--sp-5)}
+.t6-ads table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.t6-ads th{height:40px;color:var(--text-3);font-size:var(--fs-label);font-weight:500;text-align:right;padding:0 0 8px var(--sp-3);vertical-align:bottom;white-space:nowrap}
+.t6-ads th:first-child,.t6-ads td:first-child{text-align:left;padding-left:0}
+.t6-ads td{height:var(--row-h);border-top:1px solid var(--hair);text-align:right;padding:0 0 0 var(--sp-3);color:var(--text-2);white-space:nowrap}
+.t6-ads td .f{color:var(--text-1);font-weight:500}
+.t6-ads td .bar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;vertical-align:middle;margin-right:10px}
+.t6-ads td .bar i{display:block;height:100%;background:var(--teal);transition:width .8s cubic-bezier(.22,.61,.36,1)}
+.t6-ads td.na{color:var(--text-3)}
+.t6-ads tr.sub td:first-child{padding-left:var(--sp-4);color:var(--text-2)}
+.t6-ads tr.sub{display:none}
+.t6-ads.open tr.sub{display:table-row}
+.t6-ads tfoot td{color:var(--text-1);font-weight:600}
+.t6-ads .t6-ads-foot{display:flex;align-items:center;gap:var(--sp-3);margin-top:var(--sp-3)}
+.t6-ads .t6-ads-foot .link-btn{padding:0;min-height:0;white-space:nowrap}
+.t6-ads .muted{color:var(--text-3);font-weight:400}
+/* popup: journey by day */
+.t6-now{margin:0;color:var(--text-1)}
+.t6-day + .t6-day{margin-top:var(--sp-4)}
+.t6-day-h{color:var(--text-1);font-weight:600;margin-bottom:var(--sp-2)}
+.t6-day-h span{color:var(--text-3);font-weight:400}
+.t6-jr{list-style:none;margin:0;padding:0}
+.t6-jr > li{display:grid;grid-template-columns:28px minmax(0,1fr) 48px;column-gap:var(--sp-2);position:relative;padding-bottom:var(--sp-3)}
+.t6-jr > li::before{content:"";position:absolute;left:13px;top:28px;bottom:2px;width:1px;background:var(--hair)}
+.t6-jr > li:last-child::before{display:none}
+.t6-ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);color:var(--text-2)}
+.t6-ic svg{width:14px;height:14px}
+.t6-ic.call.ok{background:var(--teal-soft);color:var(--teal-deep)}
+.t6-ic.handoff{background:var(--amber-bg);color:var(--amber)}
+.t6-ic.stop{background:var(--red-bg);color:var(--red)}
+.t6-ic.end{background:var(--text-1);color:var(--surface)}
+.t6-ic.reply{background:var(--blue-bg, var(--surface-2));color:var(--text-1)}
+.t6-st{min-width:0;padding-top:3px}
+.t6-what{color:var(--text-1);font-weight:500}
+.t6-clock{color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-body);text-align:right;padding-top:3px;font-variant-numeric:tabular-nums}
+.t6-say{color:var(--text-2);margin-top:2px;overflow-wrap:anywhere}
+.t6-say.q{font-style:italic}
+.t6-then{color:var(--text-3);margin-top:2px}
+.t6-callbox{margin-top:var(--sp-2);background:var(--surface-3);border-radius:var(--r-card);padding:var(--sp-3)}
+.t6-callbox audio{width:100%;height:36px;display:block}
+.t6-callbox .t6-norec{color:var(--text-3)}
+.t6-tx{margin:var(--sp-2) 0 0;display:flex;flex-direction:column;gap:6px}
+.t6-tx p{margin:0;color:var(--text-2);display:grid;grid-template-columns:52px minmax(0,1fr);gap:var(--sp-2)}
+.t6-tx p b{color:var(--text-3);font-weight:500;font-size:var(--fs-label)}
+.t6-tx p.more{display:none}
+.t6-callbox.open .t6-tx p.more{display:grid}
+.t6-callbox .link-btn{padding:0;min-height:0;margin-top:var(--sp-2)}
+.t6-side .ds-kv{grid-template-columns:136px minmax(0,1fr)}
+.t6-side .ds-section + .ds-section{margin-top:var(--sp-4)}
+.t6-task{display:flex;align-items:baseline;gap:var(--sp-2);min-height:32px}
+.t6-task .link-btn{padding:0;min-height:0}
+.t6-task .st{margin-left:auto;color:var(--text-3);white-space:nowrap}
+.t6-note{color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);margin-top:var(--sp-4)}
+@media (max-width:1180px){
+  .t6-list{--t6-cols:16px minmax(120px,1fr) minmax(0,1fr) 124px 44px minmax(0,1.2fr) 72px}
+  .t6-row .out,.t6-colhead .out{display:none}
+}
+@media (max-width:860px){
+  #page-meta-leads .t6-head{flex-direction:column;align-items:stretch}
+  .t6-month{justify-content:space-between}
+  .t6-kpis{grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+  .t6-kpi{padding:var(--sp-3);grid-template-columns:minmax(0,1fr);min-height:0}
+  .t6-k-viz{grid-column:1;grid-row:auto;width:100%;height:32px;margin-top:var(--sp-2)}
+  .t6-toolbar{flex-direction:column;align-items:stretch}
+  .t6-tabs{max-width:100%}
+  .t6-tools{margin-left:0;flex-wrap:wrap;width:100%}
+  .t6-search{flex:1 1 100%;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+  .t6-ads .t6-ads-foot{flex-direction:column;align-items:flex-start;gap:var(--sp-1)}
+  .t6-colhead{display:none}
+  .t6-grp{padding:0 var(--sp-3)} .t6-grp .hint{display:none}
+  .t6-row{grid-template-columns:16px minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:2px;padding:10px var(--sp-3);min-height:60px}
+  .t6-row .src,.t6-row .first,.t6-row .calls,.t6-row .step,.t6-row .out{display:none}
+  .t6-row .in{grid-column:3;grid-row:1}
+  .t6-row .ph2{display:block;grid-column:2 / 4;grid-row:2;color:var(--text-3)}
+  .t6-ads{padding:var(--sp-3)}
+  .t6-ads .hide-phone{display:none}
+  .t6-ads td .bar{display:none}
+  .t6-jr > li{grid-template-columns:28px minmax(0,1fr) 40px}
+}
+@media (prefers-reduced-motion:reduce){
+  .t6-kpi.anim{opacity:1;transform:none}
+  .t6-row.fadein{animation:none}
+}
+</style>
+<script id="t6-js">
+(function(){
+  "use strict";
+  var S = { leads: null, enq: null, ads: null, leadsErr: null, enqErr: null, adsErr: null, v5: false, at: 0, loading: false,
+            month: null, tab: "all", q: "", showTest: false, open: { needs_action: true, follow_up: true, booked: true, closed: false },
+            showN: { needs_action: 25, follow_up: 25, booked: 25, closed: 25 }, calls: {}, popup: null, lastFocus: null, animSeq: -1 };
+  window.t6State = S;
+  var GROUPS = [["needs_action", "Needs action", "A person should call or reply"], ["follow_up", "In follow-up", "Mona is still calling or texting"],
+                ["booked", "Booked", "Booked an appointment after the lead came in (any channel)"], ["closed", "Closed", "Spoke to them, not interested, or asked us to stop"]];
+  var GLABEL = { needs_action: "Needs action", follow_up: "In follow-up", booked: "Booked", closed: "Closed" };
+  var GTAG = { needs_action: "late", follow_up: "neutral", booked: "green", closed: "neutral" };
+  var IC = {
+    form: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+    text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+    reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 5 5v6"/></svg>',
+    handoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M17 8h5M19.5 5.5 22 8l-2.5 2.5"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>',
+    end: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+    caret: '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+    x: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>'
+  };
+  function e(s){ return typeof escHtml === "function" ? escHtml(s) : String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function client(){ return window.__fmSb || null; }
+  function $(id){ return document.getElementById(id); }
+  function acc(){ return window.ACCESS || {}; }
+  function canRead(){ var a = acc(); return !!(a.isOwner || a.role === "admin"); }
+  function reduced(){ try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch(_) { return false; } }
+  /* a server object that is not there yet (before the TASKS-6 SQL) - anything else is a real error */
+  function isMissing(err){ var m = String((err && (err.message || err.hint)) || ""); return !!err && (err.code === "PGRST202" || err.code === "PGRST205" || err.code === "42P01" || (err.code === "42883" && /fn_meta|dashboard_meta/.test(m))); }
+
+  /* ---------- UK dates ---------- */
+  var DTF = null;
+  function parts(ts){
+    var d = new Date(ts); if (!ts || isNaN(d.getTime())) return null;
+    try {
+      DTF = DTF || new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      var o = {}; DTF.formatToParts(d).forEach(function(p){ o[p.type] = p.value; });
+      var mi = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(o.month) + 1;
+      o.key = o.year + "-" + (mi < 10 ? "0" : "") + mi + "-" + (o.day.length < 2 ? "0" : "") + o.day; o.mk = o.key.slice(0, 7);
+      o.dayUk = o.weekday + " " + o.day + " " + o.month; o.clock = o.hour + ":" + o.minute; return o;
+    } catch(_) { return null; }
+  }
+  function todayKey(){ return (typeof TODAY_ISO !== "undefined" && TODAY_ISO) ? String(TODAY_ISO).slice(0, 10) : (parts(new Date().toISOString()) || {}).key; }
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  function mkLabel(mk){ return MONTHS[Number(mk.slice(5, 7)) - 1] + " " + mk.slice(0, 4); }
+  function mkShort(mk){ return MONTHS[Number(mk.slice(5, 7)) - 1].slice(0, 3); }
+  function mkAdd(mk, n){ var y = Number(mk.slice(0, 4)), m = Number(mk.slice(5, 7)) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + "-" + (m < 9 ? "0" : "") + (m + 1); }
+  function daysIn(mk){ return new Date(Date.UTC(Number(mk.slice(0, 4)), Number(mk.slice(5, 7)), 0)).getUTCDate(); }
+  function cameInLabel(ts){
+    var p = parts(ts); if (!p) return "\u2013";
+    var t = todayKey(); if (p.key === t) return "Today " + p.clock;
+    var y = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1, Number(t.slice(8, 10)) - 1)).toISOString().slice(0, 10);
+    if (p.key === y) return "Yesterday " + p.clock;
+    return p.dayUk;
+  }
+  function fmtMins(s){ if (s == null) return null; s = Number(s); if (s < 60) return "under 1 min"; if (s < 3600) return Math.round(s / 60) + " min"; var h = s / 3600; return (h < 10 ? Math.round(h * 10) / 10 : Math.round(h)) + " h"; }
+
+  /* ---------- one lead, whatever the view version ---------- */
+  function isTestLead(l){
+    if (typeof l.is_test_lead === "boolean") return l.is_test_lead;
+    var nm = String(l.patient_name || "");
+    return !!l.test_mode || String(l.contact_id) === "117" || /^\s*zztest/i.test(nm) || /^\s*test campaign\s*$/i.test(String(l.meta_campaign || ""));
+  }
+  function groupOf(l){
+    if (l.page_group) return l.page_group;
+    var s = String(l.status || "");
+    if (s === "Booked by AI") return "booked";
+    if (s === "Needs a human call") return "needs_action";
+    if (s === "In AI follow-up") return "follow_up";
+    return "closed";
+  }
+  function stepWords(t){ return t ? (t.step || String(t.line || "").replace(/^Contact \d+ \u00b7 /, "")) : ""; }
+  function norm(l){
+    var tl = Array.isArray(l.timeline) ? l.timeline : [];
+    var g = groupOf(l), cameIn = l.came_in_at || l.latest_enquiry_at || l.enquiry_received_at || null;
+    var out;
+    if (g === "booked" && l.booked_for){ var bp = parts(l.booked_for); out = (l.attended_first_visit ? "Attended " : "Booked ") + (bp ? bp.dayUk : ""); }
+    else out = l.status_detail || l.next_step || l.status || "";
+    return { id: String(l.ghl_contact_id), name: l.patient_name || "Name not given", pid: l.contact_id != null ? String(l.contact_id) : null, test: isTestLead(l),
+      group: g, cameIn: cameIn, mk: (parts(cameIn) || {}).mk || null, form: l.form_name || null, ad: l.ad_name || null, campaign: l.meta_campaign || null,
+      calls: l.attempts != null ? Number(l.attempts) : tl.filter(function(t){ return t.type === "call"; }).length,
+      lastStep: stepWords(tl[tl.length - 1]), outcome: out, first: l.seconds_to_first_call, w5: l.called_within_5_min, nextCall: l.next_call_at || null, raw: l };
+  }
+
+  /* ---------- loading (on page open, cached 5 minutes) ---------- */
+  function rpcAll(name){
+    var c = client(), out = [];
+    function page(from){
+      return c.rpc(name).select("*").range(from, from + 999).then(function(r){
+        if (r.error) throw r.error;
+        var d = r.data || []; out = out.concat(d);
+        return d.length === 1000 ? page(from + 1000) : out;
+      });
+    }
+    return page(0);
+  }
+  function load(force){
+    if (S.loading) return;
+    if (!force && S.at && Date.now() - S.at < 300000) return render();
+    var c = client(); if (!c || !canRead()) { render(); return; }
+    S.loading = true;
+    var j1 = rpcAll("fn_meta_stl_leads").then(function(d){ S.leads = d; S.leadsErr = null; }, function(err){ S.leads = null; S.leadsErr = err || { message: "error" }; });
+    var j2 = rpcAll("fn_meta_stl_enquiries").then(function(d){ S.enq = d; S.enqErr = null; }, function(err){ S.enq = null; S.enqErr = err || { message: "error" }; });
+    var j3 = c.from("dashboard_meta_ads_performance").select("*").limit(2000).then(function(r){ if (r.error) { S.ads = null; S.adsErr = r.error; } else { S.ads = r.data || []; S.adsErr = null; } }, function(err){ S.ads = null; S.adsErr = err; });
+    return Promise.all([j1, j2, j3]).then(function(){
+      S.loading = false; S.at = Date.now();
+      S.v5 = !!(S.enq && (!S.leads || !S.leads.length || S.leads[0].page_group !== undefined));
+      render(true);
+    });
+  }
+  window.t6Load = load;
+
+  /* ---------- numbers (test leads never counted) ---------- */
+  function enquiriesFor(mk, untilDay){
+    var rows = [];
+    if (S.v5 && S.enq) S.enq.forEach(function(q){ if (q.is_test) return; var p = parts(q.came_in_at); if (!p || p.mk !== mk) return; if (untilDay && Number(p.key.slice(8, 10)) > untilDay) return;
+      rows.push({ day: Number(p.key.slice(8, 10)), called: q.first_call_at != null, w5: q.called_within_5_min === true, booked: q.booked_appointment_id != null, ghl: q.ghl_contact_id }); });
+    else (S.leads || []).forEach(function(l){ var n = norm(l); if (n.test || n.mk !== mk) return; var p = parts(n.cameIn); if (untilDay && Number(p.key.slice(8, 10)) > untilDay) return;
+      rows.push({ day: Number(p.key.slice(8, 10)), called: null, w5: null, booked: n.group === "booked", ghl: n.id }); });
+    return rows;
+  }
+  function stats(mk, untilDay){
+    var r = enquiriesFor(mk, untilDay), called = r.filter(function(x){ return x.called; }).length;
+    return { leads: r.length, called: called, w5: r.filter(function(x){ return x.w5; }).length, booked: r.filter(function(x){ return x.booked; }).length, rows: r,
+             pct5: S.v5 && called ? Math.round(r.filter(function(x){ return x.w5; }).length / called * 100) : null };
+  }
+  function cmpPct(cur, prev, prevLabel){
+    if (!prev) return cur ? "none in " + prevLabel : "none in " + prevLabel + " either";
+    var p = Math.round((cur / prev - 1) * 100);
+    return p === 0 ? "same as " + prevLabel : '<b class="' + (p > 0 ? "up" : "down") + '">' + (p > 0 ? "\u2191" : "\u2193") + " " + Math.abs(p) + "%</b> vs " + prevLabel;
+  }
+
+  /* ---------- small graphs (drawn in, off with reduced motion) ---------- */
+  function ease(t){ return 1 - Math.pow(1 - t, 3); }
+  function countTo(el, to, fmt, delay){
+    el.setAttribute("data-final", String(to));
+    if (reduced() || !window.requestAnimationFrame){ el.innerHTML = fmt(to); return; }
+    el.innerHTML = fmt(0); var t0 = (window.performance ? performance.now() : Date.now()) + delay, dur = 800;
+    function step(now){ var t = Math.min(1, Math.max(0, (now - t0) / dur)); el.innerHTML = fmt(to * ease(t)); if (t < 1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
+  }
+  var sparkN = 0;
+  function sparkSvg(vals, anim, delay, w, h){
+    w = w || 96; h = h || 40;
+    if (!vals.length || vals.every(function(v){ return !v; })) return '<svg class="t6-k-viz" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><path d="M2 ' + (h - 4) + ' H' + (w - 2) + '" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 4" fill="none"/></svg>';
+    var hi = Math.max.apply(null, vals) || 1, n = vals.length;
+    var pts = vals.map(function(v, i){ return [n === 1 ? w / 2 : 3 + i / (n - 1) * (w - 6), 4 + (1 - v / hi) * (h - 8)]; });
+    var d = pts.map(function(p, i){ return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+    var id = "t6sp" + (++sparkN), last = pts[pts.length - 1];
+    return '<svg class="t6-k-viz" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><defs><clipPath id="' + id + '"><rect class="t6-clip" x="-4" y="-6" width="' + (anim ? 0 : w + 8) + '" height="' + (h + 12) + '" data-w="' + (w + 8) + '" data-delay="' + delay + '"/></clipPath>'
+      + '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--teal)" stop-opacity=".18"/><stop offset="1" stop-color="var(--teal)" stop-opacity="0"/></linearGradient></defs>'
+      + '<g clip-path="url(#' + id + ')"><path d="' + d + ' L' + last[0].toFixed(1) + ' ' + h + ' L' + pts[0][0].toFixed(1) + ' ' + h + ' Z" fill="url(#' + id + 'g)"/><path d="' + d + '" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g>'
+      + '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3" fill="var(--surface)" stroke="var(--teal)" stroke-width="2"/></svg>';
+  }
+  function barsSvg(vals, anim, w, h){
+    w = w || 96; h = h || 40;
+    if (!vals.length || vals.every(function(v){ return !v; })) return sparkSvg([], false, 0, w, h);
+    var hi = Math.max.apply(null, vals) || 1, n = vals.length, bw = Math.max(1.5, (w - (n - 1) * 1.5) / n);
+    return '<svg class="t6-k-viz" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + vals.map(function(v, i){
+      var bh = v ? Math.max(3, v / hi * (h - 4)) : 0, x = i * (bw + 1.5);
+      return '<rect class="t6-gy" x="' + x.toFixed(1) + '" y="' + (h - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1" fill="var(--teal)" opacity="' + (v ? .85 : 0) + '"' + (anim ? ' style="transform-origin:center bottom;transform-box:fill-box;transform:scaleY(0);transition:transform .7s cubic-bezier(.22,.61,.36,1) ' + (200 + i * 18) + 'ms"' : '') + '/>';
+    }).join("") + '</svg>';
+  }
+  function splitBar(parts2, anim){
+    var tot = parts2.reduce(function(a, p){ return a + p[1]; }, 0) || 1;
+    return '<div class="t6-k-viz"><div class="t6-bar" title="' + e(parts2.map(function(p){ return p[0] + " " + p[1]; }).join(" \u00b7 ")) + '">' + parts2.map(function(p){
+      return '<i style="width:' + (anim ? 0 : p[1] / tot * 100) + '%;background:' + p[2] + '" data-w="' + (p[1] / tot * 100) + '"></i>'; }).join("") + '</div></div>';
+  }
+  function play(host){
+    if (reduced()) return;
+    var start = function(){
+      host.querySelectorAll(".t6-kpi.anim").forEach(function(k){ k.classList.add("in"); });
+      host.querySelectorAll(".t6-gy").forEach(function(r){ r.style.transform = "scaleY(1)"; });
+      host.querySelectorAll(".t6-bar i[data-w]").forEach(function(i){ i.style.width = i.getAttribute("data-w") + "%"; });
+      host.querySelectorAll("rect.t6-clip").forEach(function(r){
+        var w = Number(r.getAttribute("data-w")), dl = Number(r.getAttribute("data-delay")) || 0, t0 = (window.performance ? performance.now() : Date.now()) + dl;
+        if (!window.requestAnimationFrame){ r.setAttribute("width", w); return; }
+        (function step(now){ var t = Math.min(1, Math.max(0, (now - t0) / 900)); r.setAttribute("width", (w * ease(t)).toFixed(1)); if (t < 1) requestAnimationFrame(step); })(t0);
+      });
+    };
+    if (window.requestAnimationFrame) requestAnimationFrame(function(){ requestAnimationFrame(start); }); else start();
+  }
+
+  /* ---------- render ---------- */
+  function monthsAvailable(){
+    var cur = todayKey().slice(0, 7), first = cur;
+    (S.enq || []).concat(S.leads || []).forEach(function(x){ var p = parts(x.came_in_at || x.latest_enquiry_at); if (p && p.mk < first) first = p.mk; });
+    if (mkAdd(cur, -11) > first) first = mkAdd(cur, -11);
+    return { first: first, cur: cur };
+  }
+  function renderHead(){
+    var mv = monthsAvailable(); if (!S.month) S.month = mv.cur;
+    $("t6Cur").textContent = mkLabel(S.month);
+    $("t6Prev").disabled = S.month <= mv.first; $("t6Next").disabled = S.month >= mv.cur;
+    var setup = $("t6Setup"), msg = "";
+    if (S.leadsErr) msg = isMissing(S.leadsErr) ? "<b>Meta leads are not set up yet.</b> Run meta-leads-sql/setup.sql and the TASKS-6 SQL (owner, once)." : "<b>Couldn\u2019t load the Meta leads.</b> " + e(S.leadsErr.message || "") + ' <button class="link-btn" type="button" id="t6Retry">Try again</button>';
+    else if (S.leads && !S.v5) msg = "<b>Needs one setup step</b> (TASKS-6 SQL, run once by the owner). Until then: no form / ad, no time to first call, bookings only when Mona booked on the call, and a STOP followed by START still reads Do not contact.";
+    setup.innerHTML = msg; setup.hidden = !msg;
+    var rb = $("t6Retry"); if (rb) rb.addEventListener("click", function(){ load(true); });
+  }
+  function renderKpis(anim){
+    var host = $("t6Kpis"), mk = S.month, cur = todayKey().slice(0, 7), dNow = Number(todayKey().slice(8, 10));
+    var running = mk === cur, prevMk = mkAdd(mk, -1), pl = mkShort(prevMk);
+    var A = stats(mk), B = stats(prevMk, running ? dNow : null);
+    var nd = running ? dNow : daysIn(mk), perDay = [], booked = [];
+    for (var i = 0; i < nd; i++){ perDay.push(0); booked.push(0); }
+    A.rows.forEach(function(x){ if (x.day >= 1 && x.day <= nd){ perDay[x.day - 1]++; if (x.booked) booked[x.day - 1]++; } });
+    var list = rowsFor(mk, false), cnt = { needs_action: 0, follow_up: 0, booked: 0, closed: 0 };
+    list.forEach(function(n){ cnt[n.group]++; });
+    var fmtI = function(v){ return String(Math.round(v)); };
+    var K = [
+      { k: "leads", name: "Leads came in", val: A.leads, fmt: fmtI, cmp: cmpPct(A.leads, B.leads, pl), viz: sparkSvg(perDay, anim, 150) },
+      { k: "fast", name: "Called within 5 minutes", val: A.pct5, fmt: function(v){ return Math.round(v) + "%"; },
+        cmp: !S.v5 ? "needs setup" : (A.called ? A.w5 + " of " + A.called + " called" : "no calls yet"),
+        viz: splitBar(A.called ? [["Within 5 min", A.w5, "var(--teal)"], ["Later", A.called - A.w5, "var(--amber)"]] : [], anim) },
+      { k: "booked", name: "Booked an appointment", val: A.booked, fmt: fmtI, cmp: A.leads ? Math.round(A.booked / A.leads * 100) + "% of leads" : "no leads yet", viz: barsSvg(booked, anim) },
+      { k: "follow", name: "Still in follow-up", val: cnt.follow_up, fmt: fmtI, cmp: cnt.needs_action ? cnt.needs_action + " need action" : "none need action",
+        viz: splitBar([["Needs action", cnt.needs_action, "var(--red-dot)"], ["In follow-up", cnt.follow_up, "var(--orange-dot)"], ["Booked", cnt.booked, "var(--green)"], ["Closed", cnt.closed, "var(--line)"]], anim) }
+    ];
+    host.innerHTML = K.map(function(c, i){
+      return '<div class="t6-kpi' + (anim ? " anim" : "") + '" data-t6-kpi="' + c.k + '" style="--i:' + i + '"><div class="t6-k-name">' + e(c.name) + '</div>'
+        + '<div class="t6-k-val" data-final="' + (c.val == null ? "" : c.val) + '">' + (c.val == null ? "\u2013" : c.fmt(c.val)) + '</div>'
+        + '<div class="t6-k-cmp">' + c.cmp + '</div>' + c.viz + '</div>';
+    }).join("");
+    if (anim){ K.forEach(function(c, i){ if (c.val != null) countTo(host.querySelector('[data-t6-kpi="' + c.k + '"] .t6-k-val'), c.val, c.fmt, 150 + i * 70); }); play(host); }
+  }
+  /* list rows for the month (needs action: every month - it is work still to do) */
+  function rowsFor(mk, withTest){
+    return (S.leads || []).map(norm).filter(function(n){ return (withTest || !n.test) && (n.mk === mk || n.group === "needs_action"); })
+      .sort(function(a, b){ return String(b.cameIn || "") < String(a.cameIn || "") ? -1 : (String(b.cameIn || "") > String(a.cameIn || "") ? 1 : 0); });
+  }
+  function firstCell(n){
+    var m = fmtMins(n.first);
+    if (m) return '<span class="first r' + (n.first > 300 ? " slow" : "") + '">' + e(m) + '</span>';
+    var p = n.nextCall ? parts(n.nextCall) : null;
+    return '<span class="first r">' + (n.calls === 0 && p ? "at " + e(p.clock) : "\u2013") + '</span>';
+  }
+  function srcText(n){ return n.form ? n.form + (n.ad ? " \u00b7 " + n.ad : "") : (n.campaign ? n.campaign : (S.v5 ? "Form not recorded yet" : "\u2013")); }
+  function renderList(anim){
+    var host = $("t6List"), all = rowsFor(S.month, S.showTest), q = S.q.trim().toLowerCase();
+    var anyTest = (S.leads || []).map(norm).filter(function(n){ return n.test; }).length;
+    var a = acc(); $("t6TestWrap").hidden = !(a.isOwner && anyTest); $("t6TestLabel").textContent = "Show test leads (" + anyTest + ")"; $("t6ShowTest").checked = S.showTest;
+    var cnt = { all: all.length }; GROUPS.forEach(function(g){ cnt[g[0]] = all.filter(function(n){ return n.group === g[0]; }).length; });
+    $("t6Tabs").innerHTML = [["all", "All"]].concat(GROUPS.map(function(g){ return [g[0], g[1]]; })).map(function(t){
+      return '<button type="button" role="tab" aria-selected="' + (S.tab === t[0]) + '" class="' + (S.tab === t[0] ? "on" : "") + '" data-t6-tab="' + t[0] + '">' + e(t[1]) + '<span class="n">' + cnt[t[0]] + '</span></button>'; }).join("");
+    if (!S.leads){ host.innerHTML = '<div class="t6-empty">' + (S.leadsErr ? (isMissing(S.leadsErr) ? "Meta leads are not set up yet." : "Couldn\u2019t load the Meta leads.") : (S.loading ? "Loading\u2026" : "Not loaded yet.")) + '</div>'; return; }
+    var real = (S.leads || []).map(norm).filter(function(n){ return !n.test; }).length;
+    if (!real && !S.showTest){ host.innerHTML = '<div class="t6-empty" data-t6-empty="noreal"><b>No real Meta leads yet</b>' + (anyTest ? anyTest + (anyTest === 1 ? " test lead is" : " test leads are") + " left out." + (a.isOwner ? ' <button class="link-btn" type="button" data-t6-showtest="1">Show test leads</button>' : "") : "Leads appear here as soon as the Meta form goes live.") + '</div>'; return; }
+    var rows = all.filter(function(n){ return (S.tab === "all" || n.group === S.tab) && (!q || n.name.toLowerCase().indexOf(q) >= 0 || srcText(n).toLowerCase().indexOf(q) >= 0); });
+    if (!rows.length){ host.innerHTML = '<div class="t6-empty">' + (q ? "No lead matches \u201c" + e(S.q) + "\u201d." : "No Meta leads in " + e(mkLabel(S.month)) + ".") + '</div>'; return; }
+    var h = '<div class="t6-colhead" aria-hidden="true"><span></span><span>Lead</span><span>Form \u00b7 ad</span><span>Came in</span><span class="r">Calls</span><span>Last step</span><span class="out">Outcome</span><span class="r">First call</span></div>', r = 0;
+    GROUPS.forEach(function(g){
+      var gr = rows.filter(function(n){ return n.group === g[0]; }); if (!gr.length) return;
+      var open = S.tab !== "all" || S.open[g[0]] || !!q;
+      h += '<button type="button" class="t6-grp" data-t6-grp="' + g[0] + '" aria-expanded="' + open + '">' + IC.caret + e(g[1]) + ' <span class="count">' + gr.length + '</span><span class="hint">' + e(g[2] + (g[0] === "needs_action" ? " \u00b7 every month" : "")) + '</span></button>';
+      if (!open) return;
+      gr.slice(0, S.showN[g[0]]).forEach(function(n){
+        var fm = fmtMins(n.first);
+        h += '<div class="t6-row' + (anim ? " fadein" : "") + '" style="--r:' + (r++) + '" role="button" tabindex="0" data-t6-lead="' + e(n.id) + '" title="Open ' + e(n.name) + '">'
+          + '<span><i class="t6-dot ' + n.group + '" aria-label="' + e(GLABEL[n.group]) + '"></i></span>'
+          + '<span class="nm">' + e(n.name) + (n.test ? '<span class="tag amber">Test</span>' : "") + '</span>'
+          + '<span class="src" title="' + e(srcText(n)) + '">' + e(srcText(n)) + '</span>'
+          + '<span class="in">' + e(cameInLabel(n.cameIn)) + '</span>'
+          + '<span class="calls r">' + n.calls + '</span>'
+          + '<span class="step" title="' + e(n.lastStep) + '">' + e(n.lastStep) + '</span>'
+          + '<span class="out" title="' + e(n.outcome) + '">' + e(n.outcome) + '</span>'
+          + firstCell(n)
+          + '<span class="ph2">' + e(n.outcome) + (fm ? " \u00b7 first call " + e(fm) : "") + '</span></div>';
+      });
+      if (gr.length > S.showN[g[0]]) h += '<div class="t6-more"><button class="link-btn" type="button" data-t6-more="' + g[0] + '">Show ' + Math.min(25, gr.length - S.showN[g[0]]) + ' more</button><span class="t-label">' + S.showN[g[0]] + ' of ' + gr.length + ' shown</span></div>';
+    });
+    host.innerHTML = h;
+  }
+  function renderAds(){
+    var host = $("t6Ads");
+    if (S.adsErr || (!S.v5 && S.leads)){ host.innerHTML = '<div class="t6-empty">' + (S.adsErr && !isMissing(S.adsErr) ? "Couldn\u2019t load the ads numbers." : "Needs the setup step \u2013 the numbers per form and ad appear after the TASKS-6 SQL.") + '</div>'; return; }
+    if (!S.ads){ host.innerHTML = '<div class="t6-empty">' + (S.loading ? "Loading\u2026" : "Not loaded yet.") + '</div>'; return; }
+    var mk = S.month + "-01", rows = S.ads.filter(function(r){ return String(r.month).slice(0, 10) === mk; });
+    if (!rows.length){ host.innerHTML = '<div class="t6-empty" data-t6-empty="noads">No real Meta leads in ' + e(mkLabel(S.month)) + '. Test leads are never counted here.</div>'; return; }
+    var forms = {}, order = [];
+    rows.forEach(function(r){ var k = r.form_name || r.campaign || "Form not recorded yet"; if (!forms[k]){ forms[k] = { name: k, ads: {}, t: z() }; order.push(k); } var f = forms[k]; add(f.t, r); var ak = r.ad_name || "Ad not recorded yet"; f.ads[ak] = f.ads[ak] || z(); add(f.ads[ak], r); });
+    function z(){ return { leads: 0, w5: 0, picked: 0, booked: 0 }; }
+    function add(t, r){ t.leads += Number(r.leads) || 0; t.w5 += Number(r.called_within_5_min) || 0; t.picked += Number(r.picked_up) || 0; t.booked += Number(r.booked) || 0; }
+    order.sort(function(a, b){ return forms[b].t.leads - forms[a].t.leads; });
+    var max = Math.max.apply(null, order.map(function(k){ return forms[k].t.leads; })) || 1, T = z();
+    var cells = function(t, first, bar){ return '<td>' + first + '</td><td>' + (bar ? '<span class="bar"><i style="width:' + Math.round(t.leads / max * 100) + '%"></i></span>' : "") + t.leads + '</td><td class="hide-phone">' + t.w5 + '</td><td class="hide-phone">' + t.picked + '</td><td>' + (bar ? "<b>" + t.booked + "</b>" : t.booked) + ' <span class="muted">' + (t.leads ? Math.round(t.booked / t.leads * 100) : 0) + '%</span></td>'; };
+    var body = order.map(function(k){ var f = forms[k]; add(T, { leads: f.t.leads, called_within_5_min: f.t.w5, picked_up: f.t.picked, booked: f.t.booked });
+      return '<tr data-t6-form="' + e(k) + '">' + cells(f.t, '<span class="f">' + e(k) + '</span>', true) + '<td class="na hide-phone">Not available yet</td></tr>'
+        + Object.keys(f.ads).sort(function(a, b){ return f.ads[b].leads - f.ads[a].leads; }).map(function(a){ return '<tr class="sub">' + cells(f.ads[a], e(a), false) + '<td class="na hide-phone">\u2013</td></tr>'; }).join(""); }).join("");
+    host.innerHTML = '<table><thead><tr><th>Form \u00b7 ad</th><th>Leads</th><th class="hide-phone">Called in 5 min</th><th class="hide-phone">Picked up</th><th>Booked</th><th class="hide-phone">Cost per booking</th></tr></thead><tbody>' + body + '</tbody>'
+      + '<tfoot><tr>' + cells(T, "All forms", false) + '<td class="na hide-phone">Not available yet</td></tr></tfoot></table>'
+      + '<div class="t6-ads-foot"><button class="link-btn" type="button" data-t6-ads-toggle="1">' + (host.classList.contains("open") ? "Hide breakdown" : "Show breakdown by ad") + '</button><span class="t-label">Ad spend is not connected yet, so cost per booking is not shown. Test leads are never counted.</span></div>';
+  }
+  function navBadge(){
+    var b = $("navBadgeMeta"); if (!b) return;
+    var n = 0;
+    if (S.leads) S.leads.forEach(function(l){ var x = norm(l); if (!x.test && x.group === "needs_action") n++; });
+    else (window.T6_LIVE_LEADS || []).forEach(function(l){ if (!isTestLead(l) && l.status === "Needs a human call") n++; });
+    b.textContent = String(n); b.style.display = n ? "" : "none";
+  }
+  function render(anim){
+    if (!$("page-meta-leads")) return;
+    var seq = window.__pageOpenSeq || 0, doAnim = !!anim && S.animSeq !== seq && window.activePage === "meta-leads";
+    if (doAnim) S.animSeq = seq;
+    renderHead(); renderKpis(doAnim); renderList(doAnim); renderAds(); navBadge();
+    if (S.popup) renderPopup();
+  }
+  window.t6Render = render;
+
+  /* ---------- popup: what's happening, the journey BY DAY, details ---------- */
+  function leadById(id){ var f = null; (S.leads || []).forEach(function(l){ if (String(l.ghl_contact_id) === String(id)) f = l; }); return f; }
+  function stepParts(t){
+    var p = t.day_key ? { key: t.day_key, dayUk: t.day_uk, clock: t.clock_uk } : (parts(t.at) || {});
+    if (!p.key && t.when_uk){ var m = /^(.*),\s*(\d\d:\d\d)$/.exec(t.when_uk); if (m) p = { key: m[1], dayUk: m[1], clock: m[2] }; }
+    return p;
+  }
+  function kindOf(t){ if (t.kind) return t.kind; return { enquiry: "form", form_again: "form", text: "text", call: "call", reply: "reply", escalation: "handoff", stopped: "stop" }[t.type] || "text"; }
+  function callBox(t, ghl){
+    var cs = S.calls[ghl]; if (!cs || cs.loading) return '<div class="t6-callbox"><span class="t6-norec">Loading the recording\u2026</span></div>';
+    var c = null; cs.rows.forEach(function(x){ if (t.interaction_id != null && String(x.interaction_id) === String(t.interaction_id)) c = x; });
+    if (!c) return "";
+    var turns = Array.isArray(c.transcript_turns) ? c.transcript_turns : [];
+    var first = String((leadById(ghl) || {}).patient_name || "Lead").split(" ")[0] || "Lead";
+    var rec = c.recording_url ? '<audio controls preload="none" src="' + e(c.recording_url) + '" aria-label="Recording of this call"></audio>'
+      : '<span class="t6-norec">' + (c.recording_state === "expired" ? "Recording no longer available (links last 14 days)." : "No recording \u2013 nobody spoke on this call.") + '</span>';
+    if (!turns.length && !c.recording_url && c.recording_state !== "expired") return "";
+    var key = "cb-" + ghl + "-" + (t.interaction_id || "");
+    return '<div class="t6-callbox' + (S.openTx && S.openTx[key] ? " open" : "") + '" data-t6-cb="' + e(key) + '">' + rec
+      + (turns.length ? '<div class="t6-tx">' + turns.map(function(x, i){ var who = /agent|assistant|bot/i.test(String(x.role || "")) ? "Mona" : first; return '<p' + (i >= 2 ? ' class="more"' : "") + '><b>' + e(who) + '</b><span>' + e(x.text || x.content || "") + '</span></p>'; }).join("") + '</div>'
+        + (turns.length > 2 ? '<button class="link-btn" type="button" data-t6-tx="' + e(key) + '">' + (S.openTx && S.openTx[key] ? "Show less" : "Show full transcript (" + turns.length + " lines)") + '</button>' : "") : "")
+      + '</div>';
+  }
+  function stepHtml(t, ghl){
+    var k = kindOf(t), ty = String(t.type || ""), say = "", q = false;
+    if (ty === "text" || ty === "reply"){ say = t.detail || ""; q = true; }
+    else if (ty === "call") say = t.detail || "";
+    else if (ty === "escalation" || ty === "stopped") say = t.detail || "";
+    var what = stepWords(t);
+    if (ty === "reply" && say) what = "Patient replied";
+    var cls = k + (ty === "call" && (t.answered || t.picked_up) ? " ok" : "");
+    return '<li data-t6-step="' + e(k) + '"><span class="t6-ic ' + cls + '" aria-hidden="true">' + (IC[k] || IC.text) + '</span><div class="t6-st"><div class="t6-what">' + e(what) + '</div>'
+      + (say ? '<div class="t6-say' + (q ? " q" : "") + '">' + (q ? "\u201c" + e(say) + "\u201d" : e(say)) + '</div>' : "")
+      + (t.then ? '<div class="t6-then">\u2192 ' + e(t.then) + '</div>' : "")
+      + (ty === "call" ? callBox(t, ghl) : "") + '</div><span class="t6-clock">' + e(stepParts(t).clock || "") + '</span></li>';
+  }
+  function journeyHtml(l){
+    var tl = Array.isArray(l.timeline) ? l.timeline : [], latest = l.enquiry_count || 1, byEnq = {}, nos = [];
+    tl.forEach(function(t){ var k = t.enquiry_no || 1; if (!byEnq[k]){ byEnq[k] = []; nos.push(k); } byEnq[k].push(t); });
+    if (!nos.length) return '<div class="ds-empty">No steps recorded yet.</div>';
+    function days(list, withOutcome){
+      var ds = [], by = {};
+      list.forEach(function(t){ var p = stepParts(t), k = p.key || "?"; if (!by[k]){ by[k] = { p: p, items: [] }; ds.push(k); } by[k].items.push(t); });
+      return ds.map(function(k, i){ var d = by[k];
+        return '<div class="t6-day" data-t6-day="' + (i + 1) + '"><div class="t6-day-h">Day ' + (i + 1) + ' <span>\u00b7 ' + e(d.p.dayUk || k) + '</span></div><ol class="t6-jr">'
+          + d.items.map(function(t){ return stepHtml(t, String(l.ghl_contact_id)); }).join("")
+          + (withOutcome && i === ds.length - 1 ? '<li data-t6-step="end"><span class="t6-ic end" aria-hidden="true">' + IC.end + '</span><div class="t6-st"><div class="t6-what">Outcome</div><div class="t6-say">' + e(outcomeLine(l)) + '</div></div><span class="t6-clock">Now</span></li>' : "")
+          + '</ol></div>'; }).join("");
+    }
+    nos.sort(function(a, b){ return b - a; });
+    var cur = nos.filter(function(k){ return k === latest; })[0] || nos[0];
+    var html = (nos.length > 1 ? '<div class="t-label" style="margin-bottom:8px">Enquiry ' + cur + ' (the latest)</div>' : "") + days(byEnq[cur], true);
+    nos.filter(function(k){ return k !== cur; }).forEach(function(k){
+      var f = stepParts(byEnq[k][0]);
+      html += '<details class="ds-fold" style="margin-top:16px"><summary>' + IC.caret + 'Earlier enquiry ' + k + ' <span class="count">' + byEnq[k].length + ' steps</span><span class="peek">' + e(f.dayUk || "") + '</span></summary><div class="ds-fold-body">' + days(byEnq[k], false) + '</div></details>';
+    });
+    return html;
+  }
+  function outcomeLine(l){
+    var bp = l.booked_for ? parts(l.booked_for) : null;
+    if (bp) return (l.attended_first_visit ? "Attended the appointment on " : "Booked an appointment for ") + bp.dayUk + ", " + bp.clock + (l.booked_via ? " (" + l.booked_via + ")" : "") + ".";
+    return l.whats_happening || l.status || "";
+  }
+  function kvRows(l){
+    var fm = fmtMins(l.seconds_to_first_call), yn = function(v){ return v === true ? "Yes" : (v === false ? "No" : null); };
+    var cs = String(l.consent_state || ""), rows = [
+      ["Interested in", l.enquired_about, l.lead_duration ? "for " + l.lead_duration : null],
+      ["Goal", l.lead_goal], ["How soon", l.how_soon], ["Best way to reach", l.contact_preference],
+      ["What it stops them doing", l.lead_impact], ["Notes on the form", l.enquiry_notes],
+      ["Open to AI calls", cs === "yes" ? "Yes" : (cs === "no" ? "No" : (cs ? "Not answered" : null))],
+      ["Asked us to stop", yn(l.asked_us_to_stop)],
+      ["Enquiry", l.enquiry_count > 1 ? "Enquiry " + l.enquiry_count + " from this person" : "First enquiry from this person"],
+      ["First call", fm ? fm + " after the form" + (l.called_within_5_min ? "" : "") : (l.seconds_to_first_call === undefined ? null : "Not called"), l.came_in_out_of_hours ? "came in out of clinic hours" : null],
+      ["Form", l.form_name || (S.v5 ? "Not recorded yet" : null)], ["Ad", l.ad_name || (S.v5 ? "Not recorded yet" : null)], ["Ad set", l.adset_name], ["Campaign", l.meta_campaign],
+      ["Appointment", l.booked_for ? outcomeLine(l) : null]
+    ].filter(function(r){ return r[1] != null && String(r[1]) !== ""; });
+    return rows;
+  }
+  function renderPopup(){
+    var id = S.popup, l = leadById(id), bd = $("t6Backdrop");
+    if (!l){ closePopup(); return; }
+    var n = norm(l), rows = kvRows(l), body = bd.querySelector(".ds-sheet-body"), keep = body ? body.scrollTop : 0;
+    var p = parts(n.cameIn), via = n.form ? 'Came in via <b>' + e(n.form) + '</b>' + (n.ad ? ' \u00b7 ad \u201c' + e(n.ad) + '\u201d' : "") : (n.campaign ? 'Campaign <b>' + e(n.campaign) + '</b>' : "Meta form");
+    var tasks = Array.isArray(l.open_task_ids) ? l.open_task_ids : [];
+    var kv = rows.map(function(r, i){ return '<dt' + (i >= 4 ? ' class="more"' : "") + '>' + e(r[0]) + '</dt><dd' + (i >= 4 ? ' class="more"' : "") + '>' + e(r[1]) + (r[2] ? '<span class="sub">' + e(r[2]) + '</span>' : "") + '</dd>'; }).join("");
+    bd.querySelector(".ds-sheet").innerHTML = '<div class="ds-sheet-head"><div class="ds-sheet-tags"><span class="tag ' + GTAG[n.group] + '">' + e(GLABEL[n.group]) + '</span>' + (n.test ? '<span class="tag amber">Test lead</span>' : "") + (l.enquiry_count > 1 ? '<span class="t-label">Enquiry ' + l.enquiry_count + '</span>' : "") + '</div>'
+      + '<h2 class="ds-sheet-title" id="t6Title">' + e(n.name) + '</h2>'
+      + '<div class="ds-sheet-meta">' + via + (p ? ' \u00b7 ' + e(p.dayUk + ", " + p.clock) : "") + '</div>'
+      + '<button class="ds-close" type="button" data-t6-close="1" title="Close (Esc)" aria-label="Close">' + IC.x + '</button></div>'
+      + '<div class="ds-sheet-body"><div class="ds-sheet-cols"><div>'
+      + '<section class="ds-section"><h3 class="t-h">What\u2019s happening</h3><p class="t6-now">' + e(l.whats_happening || l.status || "") + '</p></section>'
+      + '<section class="ds-section"><h3 class="t-h">Journey</h3><div id="t6Journey">' + journeyHtml(l) + '</div>'
+      + '<p class="t6-note">Times are UK time. Only texts Mona\u2019s workflows sent or received are shown.</p></section></div>'
+      + '<div class="ds-side t6-side"><section class="ds-section"><h3 class="t-h">Details</h3><dl class="ds-kv' + (S.kvOpen ? " open" : "") + '">' + kv + '</dl>'
+      + (rows.length > 4 ? '<button class="ds-kv-toggle" type="button" data-t6-kv="1">' + (S.kvOpen ? "Show fewer details" : "Show all details (" + (rows.length - 4) + " more)") + '</button>' : "") + '</section>'
+      + '<section class="ds-section"><h3 class="t-h">Linked tasks</h3>' + (tasks.length ? tasks.map(function(t){ return '<div class="t6-task"><button class="link-btn" type="button" data-t6-task="' + e(t) + '">Task #' + e(t) + '</button><span class="st">Open</span></div>'; }).join("")
+        : '<div class="t-body ds-muted">' + (l.open_task_ids ? "No open tasks." : (l.escalated_to ? e(l.escalated_to) : "No tasks.")) + '</div>')
+      + (l.linked_task_count > tasks.length ? '<div class="t-label" style="margin-top:4px">' + (l.linked_task_count - tasks.length) + ' done or closed</div>' : "") + '</section></div></div></div>'
+      + '<div class="ds-actionbar"><button class="btn" type="button" data-t6-close="1">Close</button>' + (n.pid ? '<button class="btn primary" type="button" data-patient-link="' + e(n.pid) + '" data-t6-close="1">Open patient file</button>' : "") + '</div>';
+    var nb = bd.querySelector(".ds-sheet-body"); if (nb) nb.scrollTop = keep;
+  }
+  function ensureBackdrop(){
+    var bd = $("t6Backdrop"); if (bd) return bd;
+    bd = document.createElement("div"); bd.className = "ds-backdrop"; bd.id = "t6Backdrop"; bd.hidden = true;
+    bd.innerHTML = '<div class="ds-sheet l" role="dialog" aria-modal="true" aria-labelledby="t6Title"></div>';
+    document.body.appendChild(bd);
+    bd.addEventListener("click", function(ev){
+      var t = ev.target;
+      if (t === bd){ closePopup(); return; }
+      if (!t.closest) return;
+      var x;
+      if ((x = t.closest("[data-patient-link]"))){ var pid = x.getAttribute("data-patient-link"); closePopup(true); if (typeof openPatient === "function") openPatient(pid); return; }
+      if (t.closest("[data-t6-close]")){ closePopup(); return; }
+      if ((x = t.closest("[data-t6-kv]"))){ S.kvOpen = !S.kvOpen; renderPopup(); return; }
+      if ((x = t.closest("[data-t6-tx]"))){ S.openTx = S.openTx || {}; var k = x.getAttribute("data-t6-tx"); S.openTx[k] = !S.openTx[k]; renderPopup(); return; }
+      if ((x = t.closest("[data-t6-task]"))){ var tid = x.getAttribute("data-t6-task"); closePopup(true); if (typeof fx164OpenTask === "function") fx164OpenTask(tid, null); return; }
+    });
+    var sc = function(){ var b = bd.querySelector(".ds-sheet-body"), h = bd.querySelector(".ds-sheet-head"); if (b && h) h.classList.toggle("scrolled", b.scrollTop > 0); };
+    bd.addEventListener("scroll", sc, true);
+    return bd;
+  }
+  function loadCalls(ghl){
+    var l = leadById(ghl), c = client(); if (!l || !c) return;
+    var ids = (Array.isArray(l.timeline) ? l.timeline : []).filter(function(t){ return t.type === "call" && t.interaction_id != null; }).map(function(t){ return String(t.interaction_id); });
+    if (!ids.length){ S.calls[ghl] = { rows: [] }; return; }
+    S.calls[ghl] = { loading: true, rows: [] };
+    function done(rows){ S.calls[ghl] = { rows: (rows || []).filter(function(x){ return ids.indexOf(String(x.interaction_id)) >= 0; }), at: Date.now() }; if (S.popup === ghl) renderPopup(); }
+    c.rpc("fn_meta_lead_calls", { p_ghl_contact_id: ghl }).then(function(r){
+      if (!r.error) return done(r.data);
+      if (!isMissing(r.error)) return done([]);
+      /* before the TASKS-6 SQL: the same call rows straight from interactions (staff can read them) */
+      return c.from("interactions").select("id,turns:metadata->transcript_turns,rec:metadata->>recording_url,exp:metadata->>recording_url_expires_at,recording_reference").in("id", ids).then(function(r2){
+        done((r2.data || []).map(function(x){ var ok = x.rec && /^https:\/\//.test(x.rec) && (!x.exp || new Date(x.exp) > new Date());
+          return { interaction_id: x.id, transcript_turns: x.turns, recording_url: ok ? x.rec : null, recording_state: ok ? "available" : (x.rec || x.recording_reference ? "expired" : "none") }; }));
+      }, function(){ done([]); });
+    }, function(){ done([]); });
+  }
+  function openPopup(id, from){
+    if (!leadById(id)) return false;
+    S.lastFocus = from || document.activeElement; S.popup = String(id); S.kvOpen = false;
+    var bd = ensureBackdrop();
+    if (!S.calls[id] || (S.calls[id].at && Date.now() - S.calls[id].at > 300000)) loadCalls(String(id));
+    renderPopup(); bd.hidden = false; document.body.classList.add("ds-modal-open");
+    var x = bd.querySelector(".ds-close"); if (x && x.focus) x.focus();
+    return true;
+  }
+  function closePopup(keepFocus){
+    var bd = $("t6Backdrop"); S.popup = null;
+    if (bd){ bd.hidden = true; }
+    document.body.classList.remove("ds-modal-open");
+    if (!keepFocus && S.lastFocus && S.lastFocus.focus && document.body.contains(S.lastFocus)) S.lastFocus.focus();
+  }
+  window.t6OpenLead = openPopup; window.t6ClosePopup = closePopup;
+  /* Enquiries' "Full activity" links open the lead here (the full detail moved to this page). */
+  window.t6OpenFromEnquiries = function(ghl){
+    if (typeof canAccessPage === "function" && !canAccessPage("meta-leads")) return false;
+    fromOverviewPage = null; showPage("meta-leads");
+    var go = function(){ return openPopup(ghl, null); };
+    if (!go()){ var tries = 0, t = setInterval(function(){ if (go() || ++tries > 40) clearInterval(t); }, 150); }
+    return true;
+  };
+
+  /* ---------- events ---------- */
+  function bind(){
+    var pg = $("page-meta-leads"); if (!pg || pg.t6Bound) return; pg.t6Bound = true;
+    $("t6Prev").addEventListener("click", function(){ S.month = mkAdd(S.month, -1); S.animSeq = -1; render(true); });
+    $("t6Next").addEventListener("click", function(){ S.month = mkAdd(S.month, 1); S.animSeq = -1; render(true); });
+    $("t6Search").addEventListener("input", function(){ S.q = this.value || ""; renderList(false); });
+    $("t6ShowTest").addEventListener("change", function(){ S.showTest = !!this.checked; renderList(false); });
+    pg.addEventListener("click", function(ev){
+      var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return; var x;
+      if ((x = t.closest("[data-t6-tab]"))){ S.tab = x.getAttribute("data-t6-tab"); renderList(false); return; }
+      if ((x = t.closest("[data-t6-grp]"))){ var g = x.getAttribute("data-t6-grp"); if (S.tab !== "all") return; S.open[g] = !S.open[g]; renderList(false); return; }
+      if ((x = t.closest("[data-t6-more]"))){ S.showN[x.getAttribute("data-t6-more")] += 25; renderList(false); return; }
+      if ((x = t.closest("[data-t6-showtest]"))){ S.showTest = true; renderList(false); return; }
+      if ((x = t.closest("[data-t6-ads-toggle]"))){ $("t6Ads").classList.toggle("open"); renderAds(); return; }
+      if ((x = t.closest("[data-t6-lead]"))){ openPopup(x.getAttribute("data-t6-lead"), x); return; }
+    });
+    pg.addEventListener("keydown", function(ev){
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      var t = ev.target; if (!t || !t.getAttribute || !t.hasAttribute("data-t6-lead")) return;
+      ev.preventDefault(); openPopup(t.getAttribute("data-t6-lead"), t);
+    });
+  }
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape" && S.popup){ ev.stopPropagation(); closePopup(); } }, true);
+  function onOpen(){ bind(); if (!canRead()) return; render(false); load(false); }
+  var orig = window.showPage;
+  if (typeof orig === "function") window.showPage = function(id){ var r = orig.apply(this, arguments); try { if (window.activePage === "meta-leads") onOpen(); else if (S.popup) closePopup(true); } catch(_) {} return r; };
+  window.t6OnLive = function(lists){ window.T6_LIVE_LEADS = Array.isArray(lists && lists.metaLeads) ? lists.metaLeads : null; try { navBadge(); if (window.activePage === "meta-leads" && S.at && Date.now() - S.at >= 300000) load(true); } catch(_) {} };
+
+  /* ---------- AI Agents: the "Meta speed-to-lead" automation row counts the Meta runs (each form = one run) ---------- */
+  window.t6AutomationRows = function(sb, rows){
+    if (!canRead() || !sb) return rows;
+    return sb.rpc("fn_meta_stl_enquiries").select("*").range(0, 9999).then(function(r){
+      if (r.error || !Array.isArray(r.data)) return rows;
+      var since = Date.now() - 30 * 864e5, q = r.data.filter(function(x){ return x.came_in_at && new Date(x.came_in_at).getTime() >= since; });
+      var called = q.filter(function(x){ return x.seconds_to_first_call != null; }), tests = q.filter(function(x){ return x.is_test; }).length;
+      return rows.map(function(row){
+        if (row.automation_key !== "AUT-04") return row;
+        var o = Object.assign({}, row);
+        o.runs_30d = q.length;
+        o.avg_speed_to_lead_seconds = called.length ? Math.round(called.reduce(function(a, x){ return a + Number(x.seconds_to_first_call); }, 0) / called.length) : null;
+        o.last_run_at = q.length ? q.map(function(x){ return x.came_in_at; }).sort().pop() : row.last_run_at;
+        if (q.length && tests === q.length) o.display_name = row.display_name + " (test runs only)";
+        else if (tests) o.display_name = row.display_name + " (" + tests + " test)";
+        return o;
+      });
+    }, function(){ return rows; });
+  };
+})();
+</script>
+<!-- ===== end TASKS-6 ===== -->
 <style id="tasks3-patients-css">/* 24 Dec 2026 TASKS-3: the moved group on Patients */
 .t3-patpkg{margin-top:32px}.t3-patpkg .t3-patpkg-sub{font-size:var(--fs-label);color:var(--text-3);font-weight:500;font-family:inherit}
 </style>

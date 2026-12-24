@@ -46,3 +46,13 @@ texts, replies, pre-call checks) are left out of the other sources, and
 other agents' internal pre-call check rows (provider `assistant`) are no
 longer shown as Meta. If the function is missing or errors, the page
 behaves exactly as before.
+
+## Version 5 – TASKS-6 (24 Dec 2026): the Meta Ads leads page
+3. `TASKS6_1_CHANGE.sql` (run AFTER `setup.sql`; same copy as fm-physio-testing `packs/TASKS-6/sql/`) — view version 5
+   (the 50 columns above unchanged + 26 at the end: form / ad / ad set, form answers without phone or e-mail, time to the
+   first call, called within 5 minutes, out-of-hours flag, open linked tasks, booked from ANY channel after the lead,
+   `page_group`; the latest reply now decides "Do not contact"; every timeline step also gets `kind / step / day_uk /
+   clock_uk` for the journey by day), the per-form view `dashboard_meta_stl_enquiries`, `fn_meta_lead_calls(ghl_contact_id)`
+   (recordings + transcripts), `fn_meta_stl_enquiries()` and `dashboard_meta_ads_performance` (test leads left out — shared
+   rule: test_mode, contact 117, PracticeHub 5099, campaign "Test campaign", names starting Zztest). One DO block + one check
+   row; stops and changes nothing when something is not as expected. `TASKS6_1_ROLLBACK.sql` puts version 4 back exactly.
