@@ -22559,6 +22559,8 @@ body.pp-on #dateBar{display:none}
   function whoDidWhat(name){
     /* TASKS-10 "Who did what" (owner view) filtered to this person when it is there; until then Team Tasks "Tasks by person" */
     if (typeof window.fmOpenWhoDidWhat === "function") return window.fmOpenWhoDidWhat(name || null);
+    var t10 = $("t10TabWho"); /* TASKS-10 build: Team Tasks · Who did what tab (Stuart only) */
+    if (t10 && typeof showPage === "function"){ showPage("team-tasks"); try { t10.click(); } catch(_) {} return; }
     var b = document.createElement("button"); b.type = "button"; b.hidden = true; b.setAttribute("data-fx186-goto", "team-tasks"); b.setAttribute("data-fx186-anchor", "mxStaffPerf");
     document.body.appendChild(b); try { b.click(); } finally { b.remove(); }
   }
