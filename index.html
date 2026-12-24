@@ -1862,7 +1862,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <details class="fx179-fold" data-slot="mxslot-mxJourney" data-fx179-mgr><summary><span class="fx179-fold-t">Patient journey counts</span><span class="fx179-fold-d">How often each tracked step happened (enquiry, deposit, booking, attendance, discharge&hellip;): all time, last 30 days and the 30 days before.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxJourney"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
         <details class="fx179-fold" id="progPerPatientFold"><summary><span class="fx179-fold-t">Patients by physio</span><span class="fx179-fold-d">Appointments and calls per patient, grouped by most recent physio (patients linked to a contact only &ndash; use Attendance above for everyone).</span><span class="fx179-fold-n" id="progPerPatientCount"></span></summary>
           <div class="panel" style="box-shadow:none;border:0;padding:6px 4px 4px">
-            <div class="toolbar" style="margin-bottom:10px"><span class="fx179-lbl">Physio</span><select class="select" id="progressPhysioFilter" aria-label="Filter patients by physiotherapist"><option value="all">All physios</option><option>Ethan Redmond</option><option>Aadyaa Madhu</option><option>Lucy Byott</option><option>Arek Rogozinski</option><option>Kate Bennett</option></select><span class="spacer"></span><span class="fx179-period">All time</span></div>
+            <div class="toolbar" style="margin-bottom:10px"><span class="fx179-lbl">Physio</span><select class="select" id="progressPhysioFilter" aria-label="Filter patients by physiotherapist"><option value="all">All physios</option><option>Ethan Redmond</option><option>Aadyaa Madhu</option><option>Lucy Byott</option><option>Ryan Wallbanks</option><option>Arek Rogozinski</option><option>Kate Bennett</option></select><span class="spacer"></span><span class="fx179-period">All time</span></div>
             <div id="progressList"></div>
           </div>
         </details>
@@ -4570,7 +4570,9 @@ function bindActionRows(container){
   bindPhysioClicks(container);
 }
 /* Physio file — that physio's own listed tasks only. */
-var PHYSIO_FULL = { Arek:"Arek Rogozinski", Lucy:"Lucy Byott", Ethan:"Ethan Redmond", Aadyaa:"Aadyaa Madhu", Stuart:"Stuart Goldfinch", Kate:"Kate Bennett" };
+/* 24 Dec 2026 FX-182: Ryan Wallbanks (PracticeHub 13) added to this fallback (used only when the live practitioner list did not load);
+   Arek stays so his past appointments / patients keep his name. */
+var PHYSIO_FULL = { Arek:"Arek Rogozinski", Lucy:"Lucy Byott", Ethan:"Ethan Redmond", Aadyaa:"Aadyaa Madhu", Ryan:"Ryan Wallbanks", Stuart:"Stuart Goldfinch", Kate:"Kate Bennett" };
 function openPhysio(name){
   if(!name) return;
   rememberScroll();
