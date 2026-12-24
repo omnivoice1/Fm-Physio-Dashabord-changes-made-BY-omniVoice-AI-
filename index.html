@@ -1462,6 +1462,20 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div id="patientList"></div>
           <div class="empty-note hidden-row" id="patientEmpty">No patients in this group.</div>
         </div>
+        <!-- 24 Dec 2026 TASKS-3: per-patient tables moved here from Progress (Progress shows no patient names any more).
+             Same panels, same ids, same data; attendance per patient is the "Attendance (all patients)" table at the bottom. -->
+        <div class="t3-patpkg" id="t3PatPkg">
+          <h3 class="fx179-group" data-fx179-mgr>Packages and physios per patient <span class="t3-patpkg-sub">(moved from Progress)</span></h3>
+        <details class="fx179-fold" data-t3-moved="1" data-slot="mxslot-mxPkgSales" data-fx179-mgr><summary><span class="fx179-fold-t">Package sales</span><span class="fx179-fold-d">One row per package sold: date, patient, package, price, selling physio.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxPkgSales"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+        <details class="fx179-fold" data-slot="mxslot-mxPackages" data-fx179-mgr><summary><span class="fx179-fold-t">Packages and visits left</span><span class="fx179-fold-d">Every package a patient holds, with visits left and balance.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxPackages"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+        <details class="fx179-fold" data-slot="mxslot-mxCoverage" data-fx179-mgr><summary><span class="fx179-fold-t">Package or pay-as-you-go</span><span class="fx179-fold-d">Per patient: on a package, or paying per session.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxCoverage"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+        <details class="fx179-fold" id="progPerPatientFold"><summary><span class="fx179-fold-t">Patients by physio</span><span class="fx179-fold-d">Appointments and calls per patient, grouped by most recent physio (patients linked to a contact only &ndash; use Attendance above for everyone).</span><span class="fx179-fold-n" id="progPerPatientCount"></span></summary>
+          <div class="panel" style="box-shadow:none;border:0;padding:6px 4px 4px">
+            <div class="toolbar" style="margin-bottom:10px"><span class="fx179-lbl">Physio</span><select class="select" id="progressPhysioFilter" aria-label="Filter patients by physiotherapist"><option value="all">All physios</option></select><span class="spacer"></span><span class="fx179-period">All time</span></div>
+            <div id="progressList"></div>
+          </div>
+        </details>
+        </div>
       </section>
 
       <!-- ======== PATIENT PROFILE ======== -->
@@ -1843,59 +1857,99 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       </section>
 
       <!-- ======== PROGRESS ======== -->
-      <!-- 23 Dec 2026 FX-179: Progress re-laid out for clarity (owner: "the data is not understandable").
-           Every panel now says what it shows and which period it covers; most useful first; long / owner-only
-           tables are folded (collapsed, never removed). Element ids are unchanged, so the renderers are the same. -->
-      <section class="page" id="page-progress">
-        <div class="page-head">
-          <div><h2>Progress</h2><p>How the clinic is doing: appointments attended, cancelled and missed each month, each physio&rsquo;s month, every patient&rsquo;s attendance and package sales.</p></div>
-          <button class="btn ovBackBtn" id="ovBackProgressBtn" data-back-page="progress" type="button" hidden>← Back to Overview</button>
-        </div>
-        <div class="fx179-note" id="progReadNote"><b>Reading this page.</b> Appointment records start on <b>13 Dec 2026</b> (first PracticeHub sync), so earlier months hold only a few test records and are marked <span class="tag grey">Records incomplete</span>. The date bar at the top does <b>not</b> change this page &ndash; pick a month with the month buttons. Hover any number or column name to see exactly what it counts.</div>
-
-        <div class="panel fx179-sec" id="progMonthPanel">
-          <div class="fx179-sec-head"><div><h3 id="progChartTitle">&mdash;</h3><p class="fx179-what">What this shows: the appointments of the month you pick &ndash; how many were booked, attended, cancelled or missed, and how many cancellations were rebooked.</p></div><span class="fx179-period" title="Changes with the month buttons below">Month picked</span></div>
-          <div class="toolbar" style="margin-bottom:12px"><span class="fx179-lbl">Month</span><div class="pills" id="progPills"></div><span class="spacer"></span><span class="cell-sub" id="progChartNote"></span></div>
-          <div class="kpis kpis-5 fx179-kpis" id="progKpis"><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div></div>
-          <div id="progChart"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div>
-        </div>
-
-        <div class="panel fx179-sec" style="margin-bottom:22px">
-          <div class="fx179-sec-head"><div><h3>Month by month</h3><p class="fx179-what">What this shows: one row per month on record. Click a row to show that month above.</p></div><span class="fx179-period" title="Every month on record">All months</span></div>
-          <div class="list-card fx179-flat" id="progMonthTable">
-            <div class="list-head" style="grid-template-columns:1.3fr .7fr .7fr .7fr .7fr .7fr">
-              <span>Month</span><span>Booked</span><span>Attended</span><span>Cancelled</span><span>No-shows</span><span style="text-align:right">Rebooked</span>
-            </div>
-            <div class="list-row" style="grid-template-columns:1.3fr .7fr .7fr .7fr .7fr .7fr"><div class="cell-main"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num" style="text-align:right"><span class="fx179-skel-line"></span></div></div>
+      <!-- 24 Dec 2026 TASKS-3: Progress = the clinic performance page (owner-approved mock-up packs/TASKS-3/mockup_progress.html).
+           Period bar (opens on the current month) -> 6 headline boxes -> Money | Appointments -> Physios (click = popup) -> Task desk ->
+           Where bookings come from -> Care & quality -> About the numbers. NO patient names / lists on this page: the per-patient
+           tables moved to the Patients page (same panels, same ids). Everything is drawn by the TASKS-3 block; numbers for the
+           picked month are loaded when the page opens / the month changes (not on every dashboard load).
+           The FX-179 month panels (journey records) are kept, folded, under "More detail" (same ids, same renderers). -->
+      <section class="page t3-page" id="page-progress">
+        <div class="page-head t3-head">
+          <div><h2>Clinic progress</h2><p>How the clinic did in the period you pick: money, appointments, each physio and the task desk. No patient lists here &ndash; those live on Patients and in each patient file.</p></div>
+          <div class="t3-head-actions">
+            <button class="btn ovBackBtn" id="ovBackProgressBtn" data-back-page="progress" type="button" hidden>&larr; Back to Overview</button>
+            <button class="t3-quiet" id="t3Download" type="button" title="A small CSV file with the numbers on this page for the period (no patient data)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download summary</button>
           </div>
         </div>
 
-        <div class="panel fx179-sec" style="margin-bottom:22px">
-          <div class="fx179-sec-head"><div><h3>Each physio&rsquo;s month</h3><p class="fx179-what">What this shows: each physio&rsquo;s appointments in the month picked above, counted on the appointment date. Patients = how many patients have this physio as their most recent physio (all time).</p></div><span class="fx179-period" id="progPhysioNote" title="Changes with the month buttons above">Month picked</span></div>
-          <div id="progPhysioRows"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div>
+        <div class="t3-period" id="t3Period" role="group" aria-label="Period">
+          <div class="t3-mnav">
+            <button class="t3-arr" id="t3Prev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <div class="t3-cur" id="t3Cur">&nbsp;</div>
+            <button class="t3-arr" id="t3Next" type="button" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <div class="t3-pills" id="t3Pills" role="tablist" aria-label="Month"></div>
+          <span class="t3-range" id="t3Range"></span>
+          <div class="t3-pmeta" id="t3Meta"></div>
         </div>
 
-        <!-- Attendance (all patients) – the metrics block renders it into this slot (FX-179) -->
-        <div class="fx179-slot" id="mxslot-mxAttendProg"><div class="panel" style="margin-bottom:22px"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div></div>
+        <div class="t3-setup" id="t3Setup" hidden></div>
 
-        <h3 class="fx179-group" data-fx179-mgr>Packages &amp; revenue</h3>
-        <div class="panel fx179-sec" id="progRevenuePanel" style="margin-bottom:14px">
-          <div class="fx179-sec-head"><div><h3>Revenue Supabase can prove</h3><p class="fx179-what">What this shows: money from package sales (PracticeHub) and deposits paid online. Session payments taken in clinic are not recorded in Supabase, so this is <b>not</b> total clinic revenue.</p></div><span class="fx179-period">All time</span></div>
-          <div id="progRevenueBody"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div>
+        <div class="t3-kpis" id="t3Kpis" aria-live="polite"></div>
+
+        <div class="t3-g2">
+          <section class="t3-card" id="t3Money" aria-label="Money"></section>
+          <section class="t3-card" id="t3Appts" aria-label="Appointments"></section>
         </div>
-        <details class="fx179-fold" data-slot="mxslot-mxPkgSales" data-fx179-mgr><summary><span class="fx179-fold-t">Package sales</span><span class="fx179-fold-d">One row per package sold: date, patient, package, price, selling physio.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxPkgSales"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
-        <details class="fx179-fold" data-slot="mxslot-mxPackages" data-fx179-mgr><summary><span class="fx179-fold-t">Packages and visits left</span><span class="fx179-fold-d">Every package a patient holds, with visits left and balance.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxPackages"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
-        <details class="fx179-fold" data-slot="mxslot-mxCoverage" data-fx179-mgr><summary><span class="fx179-fold-t">Package or pay-as-you-go</span><span class="fx179-fold-d">Per patient: on a package, or paying per session.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxCoverage"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
-        <details class="fx179-fold" data-slot="mxslot-mxPkgHealth" data-fx179-mgr><summary><span class="fx179-fold-t">Package data check</span><span class="fx179-fold-d">Is the PracticeHub package feed up to date and complete?</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxPkgHealth"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
 
-        <h3 class="fx179-group">More detail</h3>
-        <details class="fx179-fold" data-slot="mxslot-mxJourney" data-fx179-mgr><summary><span class="fx179-fold-t">Patient journey counts</span><span class="fx179-fold-d">How often each tracked step happened (enquiry, deposit, booking, attendance, discharge&hellip;): all time, last 30 days and the 30 days before.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxJourney"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
-        <details class="fx179-fold" id="progPerPatientFold"><summary><span class="fx179-fold-t">Patients by physio</span><span class="fx179-fold-d">Appointments and calls per patient, grouped by most recent physio (patients linked to a contact only &ndash; use Attendance above for everyone).</span><span class="fx179-fold-n" id="progPerPatientCount"></span></summary>
-          <div class="panel" style="box-shadow:none;border:0;padding:6px 4px 4px">
-            <div class="toolbar" style="margin-bottom:10px"><span class="fx179-lbl">Physio</span><select class="select" id="progressPhysioFilter" aria-label="Filter patients by physiotherapist"><option value="all">All physios</option><option>Ethan Redmond</option><option>Aadyaa Madhu</option><option>Lucy Byott</option><option>Ryan Wallbanks</option><option>Arek Rogozinski</option><option>Kate Bennett</option></select><span class="spacer"></span><span class="fx179-period">All time</span></div>
-            <div id="progressList"></div>
+        <div class="t3-sec"><h3>Physios</h3><p>Click a physio for their full month</p></div>
+        <section class="t3-card t3-flush" id="t3Physios" aria-label="Physios"></section>
+
+        <div class="t3-sec"><h3>Task desk</h3><p>Clinic tasks only (system / technical alerts left out)</p></div>
+        <div class="t3-mini4" id="t3TaskKpis"></div>
+        <div class="t3-g2">
+          <section class="t3-card" id="t3TaskBars" aria-label="Done on time vs late"></section>
+          <section class="t3-card" id="t3Flows" aria-label="Passed on"></section>
+        </div>
+
+        <div class="t3-sec"><h3>Where bookings come from</h3><p>New bookings made in the period</p></div>
+        <div class="t3-g2">
+          <section class="t3-card" id="t3Sources" aria-label="Bookings by channel"></section>
+          <section class="t3-card" id="t3Funnel" aria-label="Enquiries to bookings"></section>
+        </div>
+
+        <div class="t3-sec"><h3>Care &amp; quality</h3></div>
+        <section class="t3-card t3-care" id="t3Care" aria-label="Care and quality"></section>
+
+        <details class="t3-about" id="t3About">
+          <summary><b>About the numbers</b> &middot; where each number comes from and what is not available yet</summary>
+          <div id="t3AboutBody"></div>
+        </details>
+
+        <div class="t3-sec t3-more-h"><h3>More detail</h3><p>Older Progress panels and data checks &ndash; folded</p></div>
+        <details class="fx179-fold" id="t3OldFold"><summary><span class="fx179-fold-t">Month by month (journey records)</span><span class="fx179-fold-d">The earlier Progress panels: each month&rsquo;s booked / attended / cancelled / no-shows from the journey records (complete from 13 Dec 2026), each physio&rsquo;s month and the package revenue box.</span><span class="fx179-fold-n"></span></summary>
+          <div class="t3-oldwrap">
+            <div class="fx179-note" id="progReadNote"><b>Reading these panels.</b> They count the journey records, which start on <b>13 Dec 2026</b> (first PracticeHub sync), so earlier months hold only a few test records and are marked <span class="tag grey">Records incomplete</span>. The clinic progress above reads PracticeHub directly and goes back further.</div>
+            <div class="panel fx179-sec" id="progMonthPanel">
+              <div class="fx179-sec-head"><div><h3 id="progChartTitle">&mdash;</h3><p class="fx179-what">What this shows: the appointments of the month you pick &ndash; how many were booked, attended, cancelled or missed, and how many cancellations were rebooked.</p></div><span class="fx179-period" title="Changes with the month buttons below">Month picked</span></div>
+              <div class="toolbar" style="margin-bottom:12px"><span class="fx179-lbl">Month</span><div class="pills" id="progPills"></div><span class="spacer"></span><span class="cell-sub" id="progChartNote"></span></div>
+              <div class="kpis kpis-5 fx179-kpis" id="progKpis"><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div><div class="kpi fx179-skel-kpi"><i></i><i></i></div></div>
+              <div id="progChart"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div>
+            </div>
+            <div class="panel fx179-sec" style="margin-bottom:22px">
+              <div class="fx179-sec-head"><div><h3>Month by month</h3><p class="fx179-what">What this shows: one row per month on record. Click a row to show that month above.</p></div><span class="fx179-period" title="Every month on record">All months</span></div>
+              <div class="list-card fx179-flat" id="progMonthTable">
+                <div class="list-head" style="grid-template-columns:1.3fr .7fr .7fr .7fr .7fr .7fr">
+                  <span>Month</span><span>Booked</span><span>Attended</span><span>Cancelled</span><span>No-shows</span><span style="text-align:right">Rebooked</span>
+                </div>
+                <div class="list-row" style="grid-template-columns:1.3fr .7fr .7fr .7fr .7fr .7fr"><div class="cell-main"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num"><span class="fx179-skel-line"></span></div><div class="num" style="text-align:right"><span class="fx179-skel-line"></span></div></div>
+              </div>
+            </div>
+            <div class="panel fx179-sec" style="margin-bottom:22px">
+              <div class="fx179-sec-head"><div><h3>Each physio&rsquo;s month</h3><p class="fx179-what">What this shows: each physio&rsquo;s appointments in the month picked above, counted on the appointment date. Patients = how many patients have this physio as their most recent physio (all time).</p></div><span class="fx179-period" id="progPhysioNote" title="Changes with the month buttons above">Month picked</span></div>
+              <div id="progPhysioRows"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div>
+            </div>
+            <div class="panel fx179-sec" id="progRevenuePanel" data-fx179-mgr style="margin-bottom:14px">
+              <div class="fx179-sec-head"><div><h3>Revenue Supabase can prove</h3><p class="fx179-what">What this shows: money from package sales (PracticeHub) and deposits paid online. Session payments taken in clinic are not recorded in Supabase, so this is <b>not</b> total clinic revenue.</p></div><span class="fx179-period">All time</span></div>
+              <div id="progRevenueBody"><div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div></div>
+            </div>
           </div>
         </details>
+        <details class="fx179-fold" data-slot="mxslot-mxPkgHealth" data-fx179-mgr><summary><span class="fx179-fold-t">Package data check</span><span class="fx179-fold-d">Is the PracticeHub package feed up to date and complete?</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxPkgHealth"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+        <details class="fx179-fold" data-slot="mxslot-mxJourney" data-fx179-mgr><summary><span class="fx179-fold-t">Patient journey counts</span><span class="fx179-fold-d">How often each tracked step happened (enquiry, deposit, booking, attendance, discharge&hellip;): all time, last 30 days and the 30 days before.</span><span class="fx179-fold-n" data-fold-count></span></summary><div class="fx179-slot" id="mxslot-mxJourney"><div class="fx179-skel" aria-label="Loading"><i></i><i></i></div></div></details>
+        <p class="t3-moved" id="t3MovedNote">Per-patient tables (attendance per patient, package sales, packages and visits left, package or pay-as-you-go, patients by physio) are on the <button type="button" class="t3-link" data-goto="patients">Patients page</button>.</p>
+
+        <div class="t3-backdrop" id="t3Backdrop" hidden><div class="t3-modal" role="dialog" aria-modal="true" aria-labelledby="t3MTitle" id="t3Modal" tabindex="-1"></div></div>
       </section>
 
       <!-- ======== ADMIN TODAY ======== -->
@@ -11934,6 +11988,7 @@ function applyLiveData(data){
   rebuildAdminDncMini(lists.contacts || []);
   rebuildTaskPanels(lists);
   if (typeof window.tasks2Index === "function"){ try { window.tasks2Index(lists); } catch(_t2){} } /* 24 Dec 2026 TASKS-2: referral tasks (opened / completed) */
+  if (typeof window.t3OnLive === "function"){ try { window.t3OnLive(lists); } catch(_t3){} } /* 24 Dec 2026 TASKS-3: Progress reads the loaded lists (no new load) */
   REFERRALS = lists.referrals || [];
   renderReferrals();
   /* New-task notifications (2 Dec 2026): diff the freshly built lists
@@ -14072,7 +14127,11 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   }
 
   /* 23 Dec 2026 CL-147: the attendance table also on Progress – the Owner Overview "Attended appointments" box links there. */
-  (function(){ var a = (CFG.patients || []).filter(function(c){ return c.id === "mxAttend"; })[0];
+  /* 24 Dec 2026 TASKS-3: Progress shows no patient names - the attendance copy is no longer added to Progress (the same table
+     stays on Patients as "Attendance (all patients)"), and the three package-per-patient panels render on Patients. */
+  (function(){ var mv = ["mxPkgSales", "mxPackages", "mxCoverage"]; CFG.patients = CFG.patients || [];
+    CFG.progress = (CFG.progress || []).filter(function(c){ if (mv.indexOf(c.id) >= 0) { CFG.patients.push(c); return false; } return true; }); })();
+  (function(){ var a = false && (CFG.patients || []).filter(function(c){ return c.id === "mxAttend"; })[0]; /* 24 Dec 2026 TASKS-3: off */
     if (a) { CFG.progress = CFG.progress || []; CFG.progress.unshift(Object.assign({}, a, { id: "mxAttendProg",
       /* 23 Dec 2026 FX-179: plain-English title + column names on Progress */
       title: "Attendance per patient", sub: "every PracticeHub patient with appointments · all time",
@@ -15958,6 +16017,963 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 .t2-patlink .t2-patlink-sub{font-size:12.5px;color:var(--muted)}
 @media (max-width:900px){ #page-referrals .t2-row{grid-template-columns:1fr} #page-referrals .t2-acts{justify-content:flex-start} }
 </style>
+<!-- ===== 24 Dec 2026 TASKS-3: Progress = the clinic performance page =====
+     Owner-approved mock-up packs/TASKS-3/mockup_progress.html; where every number comes from: packs/TASKS-3/DATA_SOURCES.md.
+     Calm layout (owner 24 Dec: "information everywhere"): four text sizes only (28 / 18 / 14 / 12 px), 8 px spacing grid, 40 px
+     between sections, 24 px inside cards, no inner borders, one primary button per area, secondary detail behind "Show more".
+     Data: loaded for the picked month when the page opens or the month changes (never on the dashboard's own load):
+       vw_progress_month / vw_progress_day / vw_ph_payments (SQL TASKS3_1_CHANGE - until it runs: "Needs one setup step" and the
+       appointments come from the appointments mirror, complete from 13 Dec 2026), dashboard_package_sales (no patient name
+       selected), vw_task_sla, task_events 'reassigned', journey_events (dnc / discharged), the waiting list;
+       already-loaded lists for tasks, deposits, late fees, refunds, complaints, bookings by channel and enquiries.
+     Metrics with no data source say "Not available yet" (9 kinds, DATA_SOURCES.md) - never a guess. No patient names anywhere. -->
+<style id="tasks3-css">
+#page-progress.t3-page{--t3-xl:28px;--t3-l:18px;--t3-m:14px;--t3-s:12px;--s-att:#A85F2F;--s-can:#4A84C4;--s-late:#D49A2A;--s-ns:#9E3B4E;--s-open:#CFC9BC;--t3-bar:#B26B3F;--t3-bar-soft:#E7D3BF}
+:root[data-theme="dark"] #page-progress.t3-page{--s-att:#C98454;--s-can:#6D9FD6;--s-late:#D9A845;--s-ns:#C2607A;--s-open:#57524A;--t3-bar:#C98454;--t3-bar-soft:#5A4636}
+#page-progress.t3-page{font-size:var(--t3-m)}
+#page-progress .t3-head{display:flex;align-items:flex-end;gap:16px;margin-bottom:24px}
+#page-progress .t3-head h2{font-size:var(--t3-xl)}
+#page-progress .t3-head p{max-width:640px;font-size:var(--t3-m);color:var(--ink-2);margin:8px 0 0}
+#page-progress .t3-head-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+#page-progress .t3-quiet,#page-progress .t3-link{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:8px 8px;border-radius:8px;font:inherit;font-size:var(--t3-m);font-weight:700;color:var(--teal-deep);cursor:pointer;min-height:36px}
+#page-progress .t3-link{padding:0 2px;min-height:0;text-decoration:underline;text-underline-offset:3px}
+#page-progress .t3-quiet svg{width:16px;height:16px}
+#page-progress .t3-quiet:hover{background:var(--surface-3)}
+#page-progress .t3-quiet:focus-visible,#page-progress .t3-link:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.t3-period{position:sticky;top:64px;z-index:15;display:flex;align-items:center;gap:16px;background:var(--surface);border-radius:var(--radius,14px);box-shadow:var(--shadow);padding:8px 16px 8px 8px;margin-bottom:24px}
+.t3-mnav{display:flex;align-items:center;gap:0}
+.t3-arr{width:36px;height:36px;border-radius:8px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink-2);cursor:pointer}
+.t3-arr:hover{background:var(--surface-3)} .t3-arr:disabled{opacity:.3;cursor:default;background:transparent}
+.t3-arr svg{width:16px;height:16px}
+.t3-cur{font-family:"Fraunces",Georgia,serif;font-size:var(--t3-l);font-weight:600;min-width:150px;text-align:center}
+.t3-pills{display:flex;gap:4px;background:var(--surface-3);border-radius:10px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.t3-pills::-webkit-scrollbar{display:none}
+.t3-pills button{border:0;background:transparent;border-radius:8px;height:32px;padding:0 12px;font:inherit;font-size:var(--t3-s);font-weight:700;color:var(--ink-2);white-space:nowrap;cursor:pointer}
+.t3-pills button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(43,38,30,.1)}
+.t3-range{font-size:var(--t3-m);font-weight:700;color:var(--ink-2);white-space:nowrap}
+.t3-pmeta{margin-left:auto;font-size:var(--t3-s);color:var(--muted);text-align:right;line-height:1.4;white-space:nowrap}
+.t3-pmeta b{color:var(--ink-2)}
+.t3-setup{background:var(--amber-bg,#F4E9D2);color:var(--ink);border-radius:var(--radius,14px);padding:16px 24px;margin-bottom:24px;font-size:var(--t3-m);line-height:1.55}
+.t3-setup b{font-weight:800}
+.t3-card{background:var(--surface);border-radius:var(--radius,14px);box-shadow:var(--shadow);padding:24px;min-width:0}
+.t3-card.t3-flush{padding:0;overflow-x:auto;overflow-y:hidden}
+.t3-g2{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:24px;margin-top:24px}
+.t3-sec{display:flex;align-items:baseline;gap:16px;margin:48px 0 16px}
+.t3-sec h3{font-size:var(--t3-l);margin:0}
+.t3-sec p{margin:0;font-size:var(--t3-s);color:var(--muted)}
+.t3-ch{display:flex;align-items:baseline;gap:8px;margin-bottom:16px}
+.t3-ch h4{margin:0;font-size:var(--t3-m);font-weight:800}
+.t3-ch .s{font-size:var(--t3-s);color:var(--muted)}
+.t3-ch .r{margin-left:auto;font-size:var(--t3-s);color:var(--muted)}
+.t3-lbl{font-size:var(--t3-s);color:var(--muted);font-weight:600}
+.t3-big{font-size:var(--t3-xl);font-weight:800;letter-spacing:-.5px;line-height:1.1;margin-top:8px}
+.t3-big small{font-size:var(--t3-m);color:var(--ink-2);font-weight:700;letter-spacing:0}
+.t3-gap{height:24px}
+.t3-num{font-variant-numeric:tabular-nums}
+/* headline boxes */
+.t3-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.t3-kpi{background:var(--surface);border-radius:var(--radius,14px);box-shadow:var(--shadow);padding:16px 16px 12px;display:flex;flex-direction:column;min-width:0}
+.t3-kpi .lb{font-size:var(--t3-s);color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3-kpi .v{font-size:var(--t3-xl);font-weight:800;letter-spacing:-.5px;margin-top:4px;line-height:1.15}
+.t3-kpi .v small{font-size:var(--t3-m);font-weight:700;color:var(--ink-2);letter-spacing:0}
+.t3-kpi .v.na{font-size:var(--t3-m);color:var(--muted);font-weight:700;letter-spacing:0;margin-top:12px}
+.t3-kpi .tr{display:flex;align-items:center;gap:8px;font-size:var(--t3-s);color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3-chip{display:inline-flex;align-items:center;font-weight:800;border-radius:6px;padding:0 6px;height:20px;font-size:var(--t3-s);flex:none}
+.t3-chip.up{color:var(--good,#4F6B45);background:var(--good-bg,#E4EBDD)}
+.t3-chip.dn{color:var(--red);background:var(--red-bg,#F4E1DB)}
+.t3-chip.nt{color:var(--ink-2);background:var(--surface-2)}
+.t3-spark{margin-top:12px;height:28px;width:100%;display:block}
+.t3-spark-l{display:flex;justify-content:space-between;gap:8px;font-size:var(--t3-s);color:var(--muted);margin-top:2px}
+.t3-spark-l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* money */
+.t3-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.t3-two > div{min-width:0}
+.t3-mix{list-style:none;margin:12px 0 0;padding:0}
+.t3-mix li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:var(--t3-m)}
+.t3-mix .n{color:var(--ink-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t3-mix .q{margin-left:auto;font-weight:700;white-space:nowrap}
+.t3-mix .q span{color:var(--muted);font-weight:600;margin-right:8px}
+.t3-mix li.mute .n,.t3-mix li.mute .q{color:var(--muted)}
+.t3-more{background:none;border:0;padding:4px 0;margin-top:4px;font:inherit;font-size:var(--t3-s);font-weight:700;color:var(--teal-deep);cursor:pointer}
+.t3-more:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:4px}
+.t3-hidden-more{display:none}
+.t3-showall .t3-hidden-more{display:revert}
+.t3-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.t3-tile{border-radius:10px;padding:12px;background:var(--surface-3)}
+.t3-tile .t1{font-size:var(--t3-s);color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px}
+.t3-tile .t2{font-size:var(--t3-l);font-weight:800;margin-top:4px}
+.t3-tile .t2 small{font-size:var(--t3-s);color:var(--ink-2);font-weight:700}
+.t3-tile .t3{font-size:var(--t3-s);color:var(--muted);margin-top:2px}
+.t3-d{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.t3-flow{display:flex;align-items:center;gap:8px;font-size:var(--t3-m);color:var(--ink-2);flex-wrap:wrap}
+.t3-flow .st{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:8px;background:var(--surface-3);font-weight:700;color:var(--ink);font-size:var(--t3-s)}
+.t3-flow .st.ok{background:var(--good-bg,#E4EBDD);color:var(--good,#4F6B45)}
+.t3-flow .st.wait{background:var(--amber-bg,#F4E9D2);color:var(--amber,#8F6B2F)}
+.t3-flow .ar{color:var(--line-strong)}
+/* appointments */
+.t3-stack{display:flex;height:28px;gap:2px;border-radius:8px;overflow:hidden;margin:4px 0 16px;background:var(--surface-3)}
+.t3-stack i{display:block;height:100%}
+.t3-leg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.t3-leg div{font-size:var(--t3-s);color:var(--muted);font-weight:600;line-height:1.35}
+.t3-leg b{display:block;font-size:var(--t3-l);color:var(--ink);font-weight:800;margin-top:2px}
+.t3-leg b span{font-size:var(--t3-s);color:var(--muted);font-weight:700;margin-left:4px}
+.t3-leg > div{min-width:0}
+.t3-leg .k{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3-sq{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.t3-weeks{display:grid;gap:16px;align-items:end;height:120px;margin-top:32px;padding:0 4px;border-bottom:1px solid var(--line-strong)}
+.t3-wk{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;position:relative;min-height:2px}
+.t3-wk i{display:block;width:100%}
+.t3-wk i:first-child{border-radius:4px 4px 0 0}
+.t3-wk .top{position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:var(--t3-s);font-weight:800;color:var(--ink-2)}
+.t3-wkl{display:grid;gap:16px;padding:8px 4px 0;font-size:var(--t3-s);color:var(--muted);text-align:center}
+.t3-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:24px}
+.t3-stat{border-radius:10px;padding:12px;background:var(--surface-3);min-width:0}
+.t3-stat .a{font-size:var(--t3-s);color:var(--muted);font-weight:600}
+.t3-stat .b{font-size:var(--t3-l);font-weight:800;margin-top:2px}
+.t3-stat .b small{font-size:var(--t3-s);color:var(--muted);font-weight:700;margin-left:4px}
+.t3-stat .vs{font-size:var(--t3-s);color:var(--muted);margin-top:2px}
+.t3-stat.na{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.t3-stat.na .b{font-size:var(--t3-m);color:var(--muted);font-weight:700;margin-top:4px}
+/* physio table */
+.t3-lbt{width:100%;border-collapse:collapse;font-size:var(--t3-m)}
+.t3-lbt th{font-size:var(--t3-s);font-weight:600;color:var(--muted);text-align:right;padding:16px 12px 12px;white-space:nowrap}
+.t3-lbt th:first-child,.t3-lbt td:first-child{text-align:left;padding-left:24px}
+.t3-lbt td{padding:0 12px;height:64px;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);text-align:right;white-space:nowrap;font-weight:700}
+.t3-lbt tbody tr{cursor:pointer;transition:background .12s}
+.t3-lbt tbody tr:hover,.t3-lbt tbody tr:focus-visible{background:var(--hover,#F6F2EA);outline:none}
+.t3-who{display:flex;align-items:center;gap:12px}
+.t3-av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:var(--t3-s);font-weight:800;color:#fff;background:#8C7B66;flex:none}
+.t3-who .nm{font-weight:800}
+.t3-who .rl{font-size:var(--t3-s);color:var(--muted);font-weight:600}
+.t3-tag{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;font-size:var(--t3-s);font-weight:800;background:var(--surface-2);color:var(--ink-2);margin-left:8px;vertical-align:1px}
+.t3-sub{font-size:var(--t3-s);color:var(--muted);font-weight:600}
+.t3-zero{color:var(--muted);font-weight:600}
+.t3-na-c{color:var(--muted);font-weight:600;font-size:var(--t3-s)}
+.t3-lbt td.t3-na-td{white-space:normal;max-width:88px;line-height:1.3}
+.t3-lbt th{white-space:normal}
+.t3-mbar{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.t3-mbar .tr2{width:44px;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;display:inline-block}
+.t3-mbar .tr2 i{display:block;height:100%;background:var(--t3-bar);border-radius:3px}
+.t3-chev{width:32px;padding-right:16px!important;color:var(--line-strong)}
+.t3-chev svg{width:16px;height:16px;vertical-align:middle}
+.t3-lbt tfoot td{height:48px;background:var(--surface-3);color:var(--ink-2);cursor:default}
+.t3-lb-foot{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:12px 24px;font-size:var(--t3-s);color:var(--muted)}
+.t3-lb-foot b{color:var(--ink-2)}
+/* tasks */
+.t3-mini4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.t3-mini4 .t3-stat{background:var(--surface);box-shadow:var(--shadow);padding:16px}
+.t3-mini4 .t3-stat.na{box-shadow:inset 0 0 0 1px var(--line)}
+.t3-tleg{display:flex;gap:16px;font-size:var(--t3-s);color:var(--muted);margin-bottom:8px;flex-wrap:wrap}
+.t3-tleg span{display:flex;align-items:center;gap:8px}
+.t3-tp{display:grid;grid-template-columns:128px minmax(0,1fr) 96px;align-items:center;gap:12px;padding:8px 0}
+.t3-tp .p{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3-tp .p span{display:block;font-size:var(--t3-s);color:var(--muted);font-weight:600}
+.t3-tp .bar{display:flex;gap:2px;height:12px;min-width:4px}
+.t3-tp .bar i{display:block;height:100%}
+.t3-tp .bar i:first-child{border-radius:4px 0 0 4px}
+.t3-tp .bar i:last-child{border-radius:0 4px 4px 0}
+.t3-tp .pc{text-align:right;font-weight:800}
+.t3-tp .pc span{display:block;font-size:var(--t3-s);color:var(--muted);font-weight:600}
+.t3-fl{display:grid;grid-template-columns:minmax(0,1fr) 48px 96px 104px;align-items:center;gap:8px;padding:8px 0}
+.t3-fl.h{font-size:var(--t3-s);color:var(--muted);font-weight:600;padding-top:0}
+.t3-fl .pr{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3-fl .c{font-weight:800;text-align:right}
+.t3-fl .tm{color:var(--ink-2);text-align:right;white-space:nowrap}
+.t3-fl .dl{text-align:right;white-space:nowrap;font-weight:700;font-size:var(--t3-s)}
+.t3-ok-t{color:var(--good,#4F6B45)} .t3-late-t{color:var(--amber,#8F6B2F)}
+.t3-note{font-size:var(--t3-s);color:var(--muted);margin-top:12px;line-height:1.5}
+/* sources / funnel */
+.t3-hb{display:grid;grid-template-columns:176px minmax(0,1fr) 72px;align-items:center;gap:12px;padding:4px 0}
+.t3-hb .n{font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3-ai{font-size:var(--t3-s);font-weight:800;color:var(--teal-deep);background:var(--teal-soft);border-radius:5px;padding:0 6px;height:18px;display:inline-flex;align-items:center}
+.t3-hb .tr2{height:12px;position:relative}
+.t3-hb .tr2 i{position:absolute;left:0;top:0;bottom:0;background:var(--t3-bar);border-radius:0 4px 4px 0;min-width:3px}
+.t3-hb .tr2 i.lite{background:var(--t3-bar-soft)}
+.t3-hb .v{text-align:right;font-weight:800}
+.t3-hb .v span{font-size:var(--t3-s);color:var(--muted);font-weight:600;margin-left:4px}
+.t3-fs{display:grid;grid-template-columns:152px minmax(0,1fr) 80px;gap:12px;align-items:center;min-height:40px}
+.t3-fs .fn{font-weight:700;line-height:1.3}
+.t3-fs .fn span{display:block;font-size:var(--t3-s);color:var(--muted);font-weight:600}
+.t3-fs .trk{display:flex;align-items:center;gap:8px}
+.t3-fs .trk i{display:block;height:20px;border-radius:0 6px 6px 0;background:var(--t3-bar);min-width:3px}
+.t3-fs .trk b{font-weight:800}
+.t3-fs .cv{text-align:right;font-size:var(--t3-s);color:var(--muted);font-weight:600;line-height:1.3}
+.t3-fs .cv b{display:block;color:var(--ink);font-size:var(--t3-m);font-weight:800}
+/* care */
+.t3-care{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:8px 0}
+.t3-care > div{padding:16px 24px;min-width:0}
+.t3-care > div + div{box-shadow:inset 1px 0 0 color-mix(in srgb,var(--line) 70%,transparent)}
+.t3-care .a{font-size:var(--t3-s);color:var(--muted);font-weight:600}
+.t3-care .b{font-size:var(--t3-l);font-weight:800;margin-top:4px}
+.t3-care .c{font-size:var(--t3-s);color:var(--muted);margin-top:2px}
+/* states */
+.t3-na{font-size:var(--t3-m);color:var(--muted);font-weight:700}
+.t3-needs{border-radius:10px;padding:16px;background:var(--surface-3);color:var(--ink-2);line-height:1.5}
+.t3-needs b{color:var(--ink)}
+.t3-skel{display:grid;gap:12px}
+.t3-skel i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--surface-3),var(--surface-2),var(--surface-3));background-size:200% 100%;animation:t3sk 1.2s linear infinite}
+.t3-skel i:nth-child(2){width:70%} .t3-skel i:nth-child(3){width:45%}
+@keyframes t3sk{from{background-position:200% 0}to{background-position:-200% 0}}
+.t3-about{margin-top:40px;background:var(--surface-3);border-radius:var(--radius,14px);padding:16px 24px;font-size:var(--t3-m);color:var(--ink-2);line-height:1.6}
+.t3-about summary{cursor:pointer;font-size:var(--t3-m);min-height:32px;display:flex;align-items:center}
+.t3-about ul{margin:8px 0 0;padding-left:20px}
+.t3-about li{margin:2px 0}
+.t3-more-h{margin-top:40px}
+.t3-oldwrap{padding:8px 4px 4px}
+.t3-moved{font-size:var(--t3-s);color:var(--muted);margin:16px 0 0}
+/* physio popup (centred; a sheet on the phone) */
+.t3-backdrop{position:fixed;inset:0;z-index:110;background:rgba(37,35,32,.32);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:grid;place-items:center;padding:32px;opacity:0;transition:opacity .2s ease}
+.t3-backdrop[hidden]{display:none}
+.t3-backdrop.on{opacity:1}
+.t3-modal{width:min(960px,100%);max-height:min(88vh,880px);background:var(--surface);border-radius:18px;box-shadow:0 2px 6px rgba(43,38,30,.08),0 30px 80px rgba(43,38,30,.28);display:flex;flex-direction:column;overflow:hidden;transform:translateY(10px) scale(.97);transition:transform .24s cubic-bezier(.2,.8,.2,1);outline:none}
+.t3-backdrop.on .t3-modal{transform:none}
+.t3-mh{padding:24px 24px 16px;display:flex;gap:16px;align-items:center;box-shadow:inset 0 -1px 0 var(--line)}
+.t3-mh .t3-av{width:48px;height:48px;font-size:var(--t3-m)}
+.t3-mh .hd{min-width:0;flex:1}
+.t3-mh h3{font-size:var(--t3-l);margin:0}
+.t3-msub{margin-top:4px;font-size:var(--t3-s);color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
+.t3-msub b{color:var(--ink-2)}
+.t3-x{width:36px;height:36px;border-radius:10px;border:0;background:var(--surface-3);display:grid;place-items:center;color:var(--ink-2);cursor:pointer;flex:none}
+.t3-x svg{width:16px;height:16px}
+.t3-mb{flex:1;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.t3-mc{padding:24px;min-width:0}
+.t3-mc + .t3-mc{background:var(--surface-3)}
+.t3-mc + .t3-mc .t3-stat{background:var(--surface)}
+.t3-blk + .t3-blk{margin-top:32px}
+.t3-blk h5{margin:0 0 12px;font-size:var(--t3-s);font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
+.t3-blk h5 .r{margin-left:auto}
+.t3-mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.t3-pl{border-radius:10px;overflow:hidden;background:var(--surface)}
+.t3-mc:first-child .t3-pl{background:var(--surface-3)}
+.t3-pl .r1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px}
+.t3-pl .r1 + .r1{box-shadow:inset 0 1px 0 var(--line)}
+.t3-pl .ty{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3-pl .to{font-weight:700;color:var(--ink-2);white-space:nowrap}
+.t3-pl .wh{grid-column:1/3;color:var(--muted);font-size:var(--t3-s);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.t3-pl .tg{font-size:var(--t3-s);font-weight:800;border-radius:6px;padding:0 6px;height:20px;display:inline-flex;align-items:center}
+.t3-pl .tg.ok{background:var(--good-bg,#E4EBDD);color:var(--good,#4F6B45)}
+.t3-pl .tg.late{background:var(--red-bg,#F4E1DB);color:var(--red)}
+.t3-wkb{display:grid;gap:8px;align-items:end;height:72px;border-bottom:1px solid var(--line-strong);padding:0 2px;margin-top:32px}
+.t3-wkb div{background:var(--t3-bar);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.t3-wkb div span{position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:var(--t3-s);font-weight:800;color:var(--ink-2)}
+.t3-mf{box-shadow:inset 0 1px 0 var(--line);padding:16px 24px;display:flex;gap:8px;align-items:center}
+.t3-mf .note{font-size:var(--t3-s);color:var(--muted);margin-right:auto}
+.t3-mf .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+@media (max-width:1180px){
+  .t3-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .t3-g2{grid-template-columns:1fr}
+  .t3-lbt .hide-l{display:none}
+}
+@media (max-width:760px){
+  #page-progress .t3-head{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:16px}
+  #page-progress .t3-head-actions{margin-left:0}
+  .t3-period{flex-wrap:wrap;top:56px;padding:8px;gap:8px}
+  .t3-mnav{width:100%;justify-content:space-between}
+  .t3-cur{flex:1}
+  .t3-pills{order:3;width:100%;background:transparent;padding:0;gap:8px}
+  .t3-pills button{background:var(--surface-3);border-radius:99px;height:36px}
+  .t3-pills button.on{background:var(--ink);color:var(--surface)}
+  .t3-range{order:2;flex:1;text-align:center}
+  .t3-pmeta{display:none}
+  .t3-kpis{grid-template-columns:1fr 1fr;gap:8px}
+  .t3-kpi .v{font-size:24px}
+  .t3-two,.t3-mini4{grid-template-columns:1fr 1fr}
+  .t3-two{grid-template-columns:1fr}
+  .t3-tiles{gap:8px}
+  .t3-tile{padding:8px}
+  .t3-leg{grid-template-columns:1fr 1fr;gap:16px 8px}
+  .t3-stats{grid-template-columns:1fr 1fr}
+  .t3-card{padding:16px}
+  .t3-g2{gap:16px;margin-top:16px}
+  .t3-sec{flex-wrap:wrap;margin:40px 0 12px;gap:4px 16px}
+  .t3-sec p{flex-basis:100%}
+  .t3-lbt thead{display:none}
+  .t3-lbt tbody tr{display:grid;grid-template-columns:1fr 1fr 1fr;padding:16px;gap:12px 8px;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+  .t3-lbt td{height:auto;padding:0!important;border:0;text-align:left;white-space:normal}
+  .t3-lbt td:first-child{grid-column:1/4}
+  .t3-lbt td[data-l]::before{content:attr(data-l);display:block;font-size:var(--t3-s);font-weight:600;color:var(--muted)}
+  .t3-lbt td.hide-m,.t3-lbt .t3-chev{display:none}
+  .t3-mbar .tr2{display:none}
+  .t3-lbt tfoot{display:none}
+  .t3-care{grid-template-columns:1fr 1fr}
+  .t3-care > div + div{box-shadow:none}
+  .t3-care > div{padding:12px 16px}
+  .t3-hb{grid-template-columns:128px minmax(0,1fr) 56px}
+  .t3-fs{grid-template-columns:112px minmax(0,1fr) 64px}
+  .t3-fl{grid-template-columns:minmax(0,1fr) 32px 80px}
+  .t3-fl .dl{display:none}
+  .t3-tp{grid-template-columns:104px minmax(0,1fr) 72px}
+  .t3-backdrop{padding:8px 8px 0;place-items:end center}
+  .t3-modal{width:100%;height:calc(100% - 8px);max-height:none;border-radius:18px 18px 0 0;transform:translateY(24px)}
+  .t3-mb{display:block}
+  .t3-mh{padding:16px}
+  .t3-mc{padding:16px}
+  .t3-mg{grid-template-columns:1fr 1fr}
+  .t3-mf{padding:12px 16px 16px}
+  .t3-mf .note{display:none}
+  .t3-mf .btn{flex:1;justify-content:center;min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){.t3-backdrop,.t3-modal{transition:none}.t3-skel i{animation:none}}
+</style>
+<script>
+/* 24 Dec 2026 TASKS-3: Progress = the clinic performance page. Read-only. See the comment above the <style>. */
+(function(){
+  "use strict";
+  var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var MONL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var RECORDS_FROM = "2026-12-13";   /* tasks, deposits, AI bookings, appointments mirror start here (DATA_SOURCES.md) */
+  var STAMPS_FROM = "2026-12-24";    /* TASKS-1 "passed on" stamps (who / when) start here */
+  var CONV_FROM = "2026-12-20";      /* conversation records (interactions) start here */
+  /* FX-182 (owner, clinic-confirmed 24 Dec 2026): Arek Rogozinski has left; Ryan Wallbanks replaces him. Arek still shows in the
+     months he worked, tagged "Left". PracticeHub still lists him as active, so the tag comes from this owner-confirmed list. */
+  var LEFT = { "Arek Rogozinski": "Left" };
+  var ROLE = { "Stuart Goldfinch": "Owner \u00b7 physiotherapist", "Ryan Wallbanks": "Physiotherapist \u00b7 joined Dec 2026" };
+  var AVC = ["#8C7B66","#7A8A6E","#9A6F5A","#B26B3F","#6F7A86","#8A6F86","#6E8A86","#86806F"];
+  var CHANNEL = { practicehub: "PracticeHub (staff)", phone_inbound: "Phone \u2013 AI incoming", web: "Website chat", phone_meta: "Meta ads (AI call-back)",
+    instagram: "Instagram DM", whatsapp: "WhatsApp", sms: "SMS", phone_discharge: "Discharge follow-up call", phone_outbound: "Phone \u2013 AI call-back" };
+  var NA = "Not available yet";
+  var I = {
+    up: '\u2191 ', dn: '\u2193 ',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg>'
+  };
+  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function $(id){ return document.getElementById(id); }
+  function cl(){ return window.__fmSb || null; }
+  function acc(){ return window.ACCESS || {}; }
+  function nf(v){ return Number(v || 0).toLocaleString("en-GB"); }
+  function gbp(v, dp){ var x = Math.round(Number(v || 0) * 100) / 100; var neg = x < 0; x = Math.abs(x);
+    return (neg ? "\u2212" : "") + "\u00a3" + x.toLocaleString("en-GB", { minimumFractionDigits: dp ? 2 : 0, maximumFractionDigits: dp ? 2 : 0 }); }
+  function pct(a, b, dp){ if (!b) return null; var v = a / b * 100; return dp ? Math.round(v * 10) / 10 : Math.round(v); }
+  function pctS(a, b, dp){ var p = pct(a, b, dp); return p == null ? "\u2013" : p + "%"; }
+  function cleanName(n){ return String(n || "").replace(/\s+-\s+(owner|admin|physio|user)\s*$/i, "").trim(); }
+  function first(n){ return String(n || "").split(" ")[0]; }
+  function initials(n){ return String(n || "?").split(/\s+/).map(function(w){ return w.charAt(0); }).join("").slice(0, 2).toUpperCase(); }
+  function dur(ms){ if (ms == null || !isFinite(ms) || ms < 0) return "\u2013"; var m = Math.round(ms / 60000); if (m < 60) return m + " min"; var h = Math.floor(m / 60), r = m % 60; if (h < 48) return h + " h" + (r ? " " + (r < 10 ? "0" : "") + r + " m" : ""); return Math.round(h / 24) + " days"; }
+  function median(a){ if (!a.length) return null; var s = a.slice().sort(function(x, y){ return x - y; }); var k = Math.floor(s.length / 2); return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; }
+  function today(){ var t = (typeof TODAY_ISO === "string" && /^\d{4}-\d{2}-\d{2}$/.test(TODAY_ISO)) ? TODAY_ISO : null;
+    if (t) return t; try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date()); } catch(_) { return new Date().toISOString().slice(0, 10); } }
+  function ukDay(iso){ if (!iso) return ""; var d = new Date(iso); if (isNaN(d)) return String(iso).slice(0, 10);
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(d); } catch(_) { return String(iso).slice(0, 10); } }
+  function addDays(day, n){ var d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function addMonths(mk, n){ var y = +mk.slice(0, 4), m = +mk.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + "-" + (m < 9 ? "0" : "") + (m + 1); }
+  function daysIn(mk){ return new Date(Date.UTC(+mk.slice(0, 4), +mk.slice(5, 7), 0)).getUTCDate(); }
+  function dLabel(day){ return +day.slice(8, 10) + " " + MON[+day.slice(5, 7) - 1]; }
+
+  /* ---------------- the period ---------------- */
+  var S = { month: null, picked: false, data: {}, seq: 0, sql: null, open: null, lists: null, lastFocus: null };
+  function period(mk){
+    var td = today(), cur = td.slice(0, 7), start = mk + "-01", nd = daysIn(mk), isCur = mk === cur;
+    var lastDay = isCur ? td : mk + "-" + (nd < 10 ? "0" : "") + nd;
+    var days = +lastDay.slice(8, 10);
+    var pm = addMonths(mk, -1), pnd = daysIn(pm), cmpDays = isCur ? Math.min(days, pnd) : pnd;
+    var cmpEnd = pm + "-" + (cmpDays < 10 ? "0" : "") + cmpDays;
+    return { mk: mk, start: start, end: lastDay, endEx: addDays(lastDay, 1), isCur: isCur, days: days, nd: nd, future: mk > cur,
+      cmpStart: pm + "-01", cmpEnd: cmpEnd, cmpEndEx: addDays(cmpEnd, 1), pm: pm, sparkStart: addMonths(mk, -5) + "-01",
+      label: MONL[+mk.slice(5, 7) - 1] + " " + mk.slice(0, 4),
+      range: "1 \u2013 " + days + " " + MON[+mk.slice(5, 7) - 1] + " " + mk.slice(0, 4),
+      cmpLabel: "1 \u2013 " + cmpDays + " " + MON[+pm.slice(5, 7) - 1],
+      before: lastDay < RECORDS_FROM, partial: start < RECORDS_FROM && lastDay >= RECORDS_FROM };
+  }
+  function inP(day, a, bEx){ return !!day && day >= a && day < bEx; }
+
+  /* ---------------- data (on demand, per month) ---------------- */
+  function isMissing(err){ var c = String(err && err.code || ""), m = String(err && err.message || "");
+    return c === "42P01" || c === "PGRST205" || c === "PGRST202" || c === "42883" || /does not exist|schema cache|Could not find/i.test(m); }
+  function readAll(build, maxPages){
+    var out = [];
+    function page(i){
+      return build().range(i * 1000, i * 1000 + 999).then(function(r){
+        if (r.error) throw r.error;
+        var d = r.data || []; out = out.concat(d);
+        if (d.length === 1000 && i + 1 < (maxPages || 10)) return page(i + 1);
+        return out;
+      });
+    }
+    return page(0);
+  }
+  function settle(p){ return p.then(function(v){ return { ok: true, v: v }; }, function(err){ return { ok: false, err: err, missing: isMissing(err) }; }); }
+  function load(mk){
+    var sb = cl(); if (!sb) return Promise.resolve(null);
+    if (S.data[mk] && (Date.now() - S.data[mk].at) < 5 * 60000) return Promise.resolve(S.data[mk]);
+    var P = period(mk);
+    var jobs = {
+      month: settle(readAll(function(){ return sb.from("vw_progress_month").select("*").gte("month", P.sparkStart).lte("month", P.start); }, 2)),
+      day: settle(readAll(function(){ return sb.from("vw_progress_day").select("day,practitioner_id,practitioner_name,attended,cancelled,no_show,pending,new_patients,new_second_booked,new_second_attended").gte("day", P.cmpStart).lt("day", P.endEx); })),
+      pay: settle(readAll(function(){ return sb.from("vw_ph_payments").select("payment_id,paid_day,method_name,receipt_class,counts_as_payment,amount_gbp").gte("paid_day", P.cmpStart).lt("paid_day", P.endEx); })),
+      pkg: settle(readAll(function(){ return sb.from("dashboard_package_sales").select("sale_date,price,package_name,selling_physio,attribution_status").gte("sale_date", P.sparkStart).lt("sale_date", P.endEx); }, 3)),
+      first: settle(readAll(function(){ return sb.from("vw_patient_initial_assessor").select("practitioner_id,initial_assessor_name,first_appt_at").gte("first_appt_at", P.cmpStart).lt("first_appt_at", P.endEx); }, 3)),
+      sla: settle(readAll(function(){ return sb.from("vw_task_sla").select("task_id,task_type,status,owner_label,created_at,completed_at,completed_within_sla,sla_due_at,first_response_at,is_overdue,is_system_managed").gte("created_at", P.cmpStart).lt("created_at", P.endEx + "T23:59:59Z"); }, 5)),
+      pass: settle(readAll(function(){ return sb.from("task_events").select("task_id,occurred_at,details").eq("event_type", "reassigned").gte("occurred_at", P.start).lt("occurred_at", P.endEx + "T23:59:59Z"); }, 3)),
+      journey: settle(readAll(function(){ return sb.from("journey_events").select("metric_key,occurred_at").in("metric_key", ["dnc", "discharged_completed"]).gte("occurred_at", P.start).lt("occurred_at", P.endEx + "T23:59:59Z"); }, 3)),
+      wl: settle(sb.from("waiting_list_entries").select("status,joined_at,created_at").limit(2000).then(function(r){ if (r.error) throw r.error; return r.data || []; }))
+    };
+    var keys = Object.keys(jobs);
+    return Promise.all(keys.map(function(k){ return jobs[k]; })).then(function(res){
+      var D = { at: Date.now(), mk: mk };
+      keys.forEach(function(k, i){ D[k] = res[i]; });
+      D.sql = D.month.ok && D.day.ok && D.pay.ok;
+      S.sql = D.sql;
+      S.data[mk] = D;
+      return D;
+    });
+  }
+
+  /* ---------------- compute (pure: easy to test, numbers add up by construction) ---------------- */
+  function lists(){ return S.lists || {}; }
+  function pracNames(){ var m = {}; (lists().practitioners || []).forEach(function(p){ if (p && p.practitioner_id != null) m[String(p.practitioner_id)] = { name: String(p.name || "").trim(), active: p.active !== false }; }); return m; }
+  function dayRowsFromMirror(P){
+    /* Without the SQL: the appointments mirror (appointments table, complete from 13 Dec 2026). Same row shape as vw_progress_day. */
+    var pn = pracNames(), acc0 = {};
+    (lists().appts || []).forEach(function(a){
+      var d = ukDay(a.starts_at); if (!(inP(d, P.cmpStart, P.cmpEndEx) || inP(d, P.start, P.endEx))) return;
+      var nm = (pn[String(a.practitioner_id)] || {}).name || "Physio not known"; var k = d + "|" + nm;
+      var r = acc0[k] || (acc0[k] = { day: d, practitioner_id: a.practitioner_id, practitioner_name: nm, attended: 0, cancelled: 0, no_show: 0, pending: 0, new_patients: 0, new_second_booked: 0, new_second_attended: 0 });
+      var st = String(a.status || "");
+      if (st === "processed" || st === "arrived") r.attended++; else if (st === "cancelled") r.cancelled++; else if (st === "missed") r.no_show++; else r.pending++;
+    });
+    return Object.keys(acc0).map(function(k){ return acc0[k]; });
+  }
+  function compute(D, P){
+    var L = lists(), C = { P: P, sql: D.sql, phys: {}, na: {} };
+    var tdy = today();
+    function phys(name){ name = String(name || "").trim() || "Physio not known";
+      return C.phys[name] || (C.phys[name] = { name: name, att: 0, can: 0, ns: 0, pen: 0, np: 0, np2: 0, lateCan: 0, pk: 0, pkv: 0, mix: {}, wk: [], hrs: 0, hrsKnown: false,
+        t: { inn: 0, ok: 0, late: 0, open: 0, od: 0, doneMs: [], respN: 0 }, passed: [], got: {}, gotN: 0, refunds: 0, fees: { n: 0, approved: 0, waived: 0, pending: 0, amt: 0 }, cmpAtt: 0 }); }
+    /* every active physio is listed (Ryan shows with 0); a physio who left only in the months with numbers (FX-182) */
+    var pn0 = pracNames(); Object.keys(pn0).forEach(function(id){ var p = pn0[id]; if (p.name && p.active && !LEFT[p.name] && !P.future && !P.before) phys(p.name); });
+    /* weeks of the month (Mon-Sun, clipped to the period) */
+    var weeks = [], d0 = P.start;
+    while (d0 <= P.end){ var dow = new Date(d0 + "T12:00:00Z").getUTCDay(), len = dow === 0 ? 1 : 8 - dow, wEnd = addDays(d0, len - 1); if (wEnd > P.end) wEnd = P.end;
+      weeks.push({ a: d0, b: wEnd, label: +d0.slice(8, 10) === +wEnd.slice(8, 10) ? dLabel(d0) : (+d0.slice(8, 10)) + " \u2013 " + dLabel(wEnd), v: [0, 0, 0, 0] }); d0 = addDays(wEnd, 1); }
+    C.weeks = weeks;
+    function wkOf(day){ for (var i = 0; i < weeks.length; i++) if (day >= weeks[i].a && day <= weeks[i].b) return i; return -1; }
+    /* appointments */
+    var rows = D.sql ? (D.day.v || []) : dayRowsFromMirror(P);
+    C.apptSource = D.sql ? "practicehub" : (P.before ? "none" : "mirror");
+    var A = { att: 0, can: 0, ns: 0, pen: 0, np: 0, np2: 0 }, Ac = { att: 0, can: 0, ns: 0, np: 0 };
+    rows.forEach(function(r){
+      var d = String(r.day || "").slice(0, 10);
+      if (inP(d, P.start, P.endEx)){
+        var p = phys(r.practitioner_name); p.att += +r.attended || 0; p.can += +r.cancelled || 0; p.ns += +r.no_show || 0; p.pen += +r.pending || 0; p.np += +r.new_patients || 0; p.np2 += +r.new_second_booked || 0;
+        A.att += +r.attended || 0; A.can += +r.cancelled || 0; A.ns += +r.no_show || 0; A.pen += +r.pending || 0; A.np += +r.new_patients || 0; A.np2 += +r.new_second_booked || 0;
+        var w = wkOf(d); if (w >= 0){ weeks[w].v[0] += +r.attended || 0; weeks[w].v[1] += +r.cancelled || 0; weeks[w].v[3] += +r.no_show || 0; p.wk[w] = (p.wk[w] || 0) + (+r.attended || 0); }
+      } else if (inP(d, P.cmpStart, P.cmpEndEx)){ Ac.att += +r.attended || 0; Ac.can += +r.cancelled || 0; Ac.ns += +r.no_show || 0; Ac.np += +r.new_patients || 0; phys(r.practitioner_name).cmpAtt += +r.attended || 0; }
+    });
+    /* new patients without the SQL: first visits from vw_patient_initial_assessor (in the past; attended not checked) */
+    C.npSource = D.sql ? "sql" : (D.first.ok ? "first" : "none");
+    if (!D.sql && D.first.ok){
+      (D.first.v || []).forEach(function(r){ var d = ukDay(r.first_appt_at); if (d > tdy) return;
+        if (inP(d, P.start, P.endEx)){ A.np++; phys(cleanName(r.initial_assessor_name)).np++; } else if (inP(d, P.cmpStart, P.cmpEndEx)) Ac.np++; });
+    }
+    /* late cancellations (appointments mirror, from 13 Dec) + their fee decision (FX-184 tasks) */
+    var pn = pracNames(), lateN = 0, fee = { approved: 0, waived: 0, pending: 0, amt: 0, noTask: 0 };
+    var lateSt = window.fx184LateState || function(){ return "pending"; };
+    (L.appts || []).forEach(function(a){
+      var d = ukDay(a.starts_at); if (!inP(d, P.start, P.endEx)) return;
+      var nm = (pn[String(a.practitioner_id)] || {}).name || "Physio not known";
+      if (a.status === "cancelled" && a.cancellation_class === "late"){
+        lateN++; phys(nm).lateCan++;
+        var t = typeof window.fx184TaskForAppt === "function" ? window.fx184TaskForAppt(a.id) : null;
+        var st = t ? lateSt(t.metadata) : "none"; var pf = phys(nm).fees; pf.n++;
+        if (st === "approved"){ fee.approved++; pf.approved++; var v = Number(t.metadata && t.metadata.fee_amount_gbp); if (isFinite(v)){ fee.amt += v; pf.amt += v; } }
+        else if (st === "waived"){ fee.waived++; pf.waived++; } else if (st === "pending"){ fee.pending++; pf.pending++; } else { fee.noTask++; pf.pending++; }
+      }
+      if (a.ends_at && a.status !== "cancelled"){ var ms = new Date(a.ends_at) - new Date(a.starts_at); if (ms > 0 && ms < 12 * 3600000){ var pp = phys(nm); pp.hrs += ms / 3600000; pp.hrsKnown = true; } }
+    });
+    C.late = { n: lateN, fee: fee };
+    C.hours = 0; Object.keys(C.phys).forEach(function(k){ C.hours += C.phys[k].hrs; });
+    /* when the SQL is not run, the mirror rows already carry the late cancellations inside "cancelled" */
+    C.A = A; C.Ac = Ac; C.due = A.att + A.can + A.ns;
+    /* packages (derived seller) */
+    var K = { n: 0, v: 0, byName: {}, unknown: { n: 0, v: 0 }, cmpN: 0, cmpV: 0, months: {} };
+    if (D.pkg.ok) (D.pkg.v || []).forEach(function(r){
+      var d = String(r.sale_date || "").slice(0, 10), v = Number(r.price) || 0, mk = d.slice(0, 7);
+      K.months[mk] = (K.months[mk] || 0) + v;
+      if (inP(d, P.start, P.endEx)){
+        K.n++; K.v += v; var pk = String(r.package_name || "Package").trim(); var b = K.byName[pk] || (K.byName[pk] = { n: 0, v: 0 }); b.n++; b.v += v;
+        var sp = String(r.selling_physio || "").trim();
+        if (!sp || /^unattributed$/i.test(sp)){ K.unknown.n++; K.unknown.v += v; }
+        else { var p = phys(sp); p.pk++; p.pkv += v; var m = p.mix[pk] || (p.mix[pk] = { n: 0, v: 0 }); m.n++; m.v += v; }
+      } else if (inP(d, P.cmpStart, P.cmpEndEx)){ K.cmpN++; K.cmpV += v; }
+    });
+    C.K = K; C.pkgOk = D.pkg.ok;
+    /* payments (vw_ph_payments) */
+    var M = { n: 0, v: 0, byMethod: {}, other: { n: 0, v: 0 }, cmpV: 0 };
+    if (D.pay.ok) (D.pay.v || []).forEach(function(r){
+      var d = String(r.paid_day || "").slice(0, 10), v = Number(r.amount_gbp) || 0;
+      if (inP(d, P.start, P.endEx)){
+        if (r.counts_as_payment){ M.n++; M.v += v; var nm = String(r.method_name || "Other"); var b = M.byMethod[nm] || (M.byMethod[nm] = { n: 0, v: 0 }); b.n++; b.v += v; }
+        else { M.other.n++; M.other.v += v; }
+      } else if (inP(d, P.cmpStart, P.cmpEndEx) && r.counts_as_payment) M.cmpV += v;
+    });
+    C.M = M;
+    /* deposits (the Payments page rows: one per invoice) */
+    var dep = { ok: false };
+    try { dep.ok = typeof payDepositRows === "function" && (typeof PAY_EVENTS !== "undefined") && PAY_EVENTS !== null; } catch(_) { dep.ok = false; }
+    if (dep.ok){
+      var inR = function(r){ return inP(ukDay(r.occurred_at), P.start, P.endEx); };
+      var sum = function(list, f){ var s = 0, all = true; list.forEach(function(r){ var m = r.metadata || {}, v = Number(m[f] != null ? m[f] : m.total); if (isFinite(v)) s += v; else all = false; }); return all ? s : null; };
+      var asked = payDepositRows("pending").filter(inR), paid = payDepositRows("paid").filter(inR), unpaid = payDepositRows("unpaid").filter(inR);
+      var rel = (typeof paySlotRows === "function" ? paySlotRows() : []).filter(inR);
+      dep.asked = asked.length; dep.paid = paid.length; dep.unpaid = unpaid.length; dep.rel = rel.length;
+      dep.paidV = sum(paid, "amount_paid"); dep.unpaidV = sum(unpaid, "total"); dep.relV = null;
+    }
+    C.dep = dep;
+    /* refunds / complaints / red flags (tasks created in the period) */
+    var refSt = window.fx184RefState || function(){ return "pending"; };
+    var R = { n: 0, approved: 0, rejected: 0, pending: 0 };
+    (L.crRefund || (L.tasks || []).filter(function(t){ return t.task_type === "refund"; })).forEach(function(t){
+      if (!inP(ukDay(t.created_at), P.start, P.endEx)) return; R.n++; R[refSt(t.metadata)]++;
+      var pnm = t.metadata && t.metadata.physio_name; if (pnm) phys(cleanName(pnm)).refunds++; });
+    C.R = R;
+    var Q = { complaints: 0, redflags: 0 };
+    (L.crComplaint || (L.tasks || []).filter(function(t){ return t.task_type === "complaint"; })).forEach(function(t){ if (inP(ukDay(t.created_at), P.start, P.endEx)) Q.complaints++; });
+    (L.tasks || []).forEach(function(t){ var md = t.metadata || {};
+      if (t.task_type === "clinical_concern" && (md.red_flag === true || md.red_flag_screen) && !md.copy_of_task_id && inP(ukDay(t.created_at), P.start, P.endEx)) Q.redflags++; });
+    if (D.journey.ok) (D.journey.v || []).forEach(function(r){ if (!inP(ukDay(r.occurred_at), P.start, P.endEx)) return; if (r.metric_key === "dnc") Q.dnc = (Q.dnc || 0) + 1; if (r.metric_key === "discharged_completed") Q.discharged = (Q.discharged || 0) + 1; });
+    Q.journeyOk = D.journey.ok;
+    if (D.wl.ok){ Q.wl = 0; Q.wlSlot = 0; (D.wl.v || []).forEach(function(r){ if (!inP(ukDay(r.joined_at || r.created_at), P.start, P.endEx)) return; Q.wl++; if (/booked/.test(String(r.status || ""))) Q.wlSlot++; }); }
+    C.Q = Q;
+    /* tasks (vw_task_sla, clinic only) + who holds them (tasks.metadata.assigned_label) */
+    var taskById = {}; (L.tasks || []).forEach(function(t){ if (t && t.id != null) taskById[String(t.id)] = t; });
+    var T = { inn: 0, ok: 0, late: 0, open: 0, od: 0, doneMs: [], people: {}, ok_: D.sla.ok, cmpOk: 0, cmpDone: 0 }, nowIso = new Date().toISOString();
+    if (D.sla.ok) (D.sla.v || []).forEach(function(r){
+      if (r.is_system_managed) return;
+      var d = ukDay(r.created_at), tk = taskById[String(r.task_id)] || {}, md = tk.metadata || {};
+      var done = !!r.completed_at || r.status === "completed", cancelled = r.status === "cancelled";
+      if (inP(d, P.cmpStart, P.cmpEndEx)){ if (done){ T.cmpDone++; if (r.completed_within_sla === true) T.cmpOk++; } return; }
+      if (!inP(d, P.start, P.endEx)) return;
+      var who = cleanName(md.assigned_label || r.owner_label || "Not assigned");
+      var pp = T.people[who] || (T.people[who] = { name: who, role: String(md.assigned_role || ""), inn: 0, ok: 0, late: 0, open: 0, od: 0 });
+      T.inn++; pp.inn++;
+      if (done){ if (r.completed_within_sla === true){ T.ok++; pp.ok++; } else { T.late++; pp.late++; }
+        var ms = new Date(r.completed_at) - new Date(r.created_at); if (ms >= 0) T.doneMs.push(ms); }
+      else if (!cancelled){ T.open++; pp.open++; if (r.is_overdue === true || (r.sla_due_at && r.sla_due_at < nowIso)){ T.od++; pp.od++; } }
+      var ph = C.phys[who]; if (ph){ ph.t.inn++; if (done){ if (r.completed_within_sla === true) ph.t.ok++; else ph.t.late++; var ms2 = new Date(r.completed_at) - new Date(r.created_at); if (ms2 >= 0) ph.t.doneMs.push(ms2); } else if (!cancelled){ ph.t.open++; if (r.is_overdue === true || (r.sla_due_at && r.sla_due_at < nowIso)) ph.t.od++; } }
+    });
+    C.T = T;
+    /* passed on (task_events 'reassigned', TASKS-1 stamps from 24 Dec) */
+    var slaById = {}; if (D.sla.ok) (D.sla.v || []).forEach(function(r){ slaById[String(r.task_id)] = r; });
+    var F = {}, passes = [];
+    if (D.pass.ok) (D.pass.v || []).forEach(function(ev){
+      var d = ukDay(ev.occurred_at); if (!inP(d, P.start, P.endEx)) return;
+      if ((slaById[String(ev.task_id)] || {}).is_system_managed) return; /* technical alerts are not clinic work */
+      var det = ev.details || {}, from = cleanName(det.from_name || det.by_name || "Not known"), to = cleanName(det.to_name || "Not known"), by = cleanName(det.by_name || from);
+      var tk = taskById[String(ev.task_id)] || {}, sl = slaById[String(ev.task_id)] || {};
+      var created = tk.created_at || sl.created_at, due = sl.sla_due_at || null;
+      var after = created ? (new Date(ev.occurred_at) - new Date(created)) : null;
+      var before = due ? (String(ev.occurred_at) <= String(due) ? true : false) : null;
+      var lateBy = (due && before === false) ? (new Date(ev.occurred_at) - new Date(due)) : null;
+      var type = String(tk.task_type || sl.task_type || "task").replace(/_/g, " "); type = type.charAt(0).toUpperCase() + type.slice(1);
+      var p = { from: from, to: to, by: by, after: after, before: before, lateBy: lateBy, type: type };
+      passes.push(p);
+      var k = from + "\u2192" + to, f = F[k] || (F[k] = { from: from, to: to, n: 0, afters: [], before: 0, known: 0 });
+      f.n++; if (after != null && after >= 0) f.afters.push(after); if (before != null){ f.known++; if (before) f.before++; }
+      if (C.phys[by]) C.phys[by].passed.push(p); else if (C.phys[from]) C.phys[from].passed.push(p);
+      if (C.phys[to]){ C.phys[to].gotN++; C.phys[to].got[from] = (C.phys[to].got[from] || 0) + 1; }
+    });
+    C.passes = passes; C.flows = Object.keys(F).map(function(k){ return F[k]; }).sort(function(a, b){ return b.n - a.n || (a.from + a.to < b.from + b.to ? -1 : 1); });
+    C.passOk = D.pass.ok;
+    /* bookings by channel (appointments mirror created in the period + vw_appointment_source) */
+    var srcById = {}; (L.apptSource || []).forEach(function(r){ if (r && r.appointment_id != null) srcById[String(r.appointment_id)] = r; });
+    var B = { total: 0, ai: 0, by: {} };
+    (L.appts || []).forEach(function(a){ var d = ukDay(a.created_at); if (!inP(d, P.start, P.endEx)) return;
+      var s = srcById[String(a.id)], key = s && s.booking_platform_key ? String(s.booking_platform_key) : (a.fx163_ch ? String(a.fx163_ch) : "unknown");
+      var label = CHANNEL[key] || (s && s.booking_platform) || (key === "unknown" ? "Not known yet" : key.replace(/_/g, " "));
+      var b = B.by[label] || (B.by[label] = { n: 0, ai: key !== "practicehub" && key !== "unknown" }); b.n++; B.total++; if (b.ai) B.ai++; });
+    C.B = B;
+    /* enquiries -> bookings (new people only; the Enquiries page list, conversations from 20 Dec) */
+    var EQ = (typeof ENQUIRIES !== "undefined" && ENQUIRIES) ? ENQUIRIES : [];
+    var people = {}, apptsByContact = {};
+    (L.appts || []).forEach(function(a){ if (a.contact_id != null) (apptsByContact[String(a.contact_id)] = apptsByContact[String(a.contact_id)] || []).push(a); });
+    EQ.forEach(function(x){ if (!x || !x.isNew || !inP(x.date, P.start, P.endEx)) return; var k = x.pid != null ? "c" + x.pid : x.id;
+      var p = people[k] || (people[k] = { pid: x.pid, first: x.date, spoke: false, booked: false, came: false, meta: false });
+      if (x.date < p.first) p.first = x.date; if (x.src !== "mastl") p.spoke = true; else p.meta = true; if (x.booked) p.booked = true; });
+    var FN = { all: 0, spoke: 0, booked: 0, came: 0 };
+    Object.keys(people).forEach(function(k){ var p = people[k]; FN.all++; if (p.spoke) FN.spoke++;
+      var aps = p.pid != null ? (apptsByContact[String(p.pid)] || []).filter(function(a){ return ukDay(a.created_at || a.starts_at) >= p.first; }) : [];
+      if (p.booked || aps.length){ FN.booked++; if (aps.some(function(a){ return a.status === "processed" || a.status === "arrived"; })) FN.came++; } });
+    C.FN = FN;
+    var ML = { leads: 0, reached: 0, booked: B.by[CHANNEL.phone_meta] ? B.by[CHANNEL.phone_meta].n : 0, ok: Array.isArray(L.metaLeads) };
+    (L.metaLeads || []).forEach(function(l){ if (!inP(ukDay(l.latest_enquiry_at), P.start, P.endEx)) return; ML.leads++; if (l.picked_up || l.replied) ML.reached++; });
+    C.ML = ML;
+    /* the physio list: anyone with numbers in the period + every active physio (Ryan shows with 0); "Physio not known" last */
+    var activeNow = {}; Object.keys(pn).forEach(function(id){ if (pn[id].active && !LEFT[pn[id].name]) activeNow[pn[id].name] = 1; });
+    var list = Object.keys(C.phys).map(function(k){ return C.phys[k]; }).filter(function(p){
+      var appts = p.att + p.can + p.ns + p.pen > 0;
+      if (p.name === "Physio not known") return appts;
+      return appts || p.np > 0 || p.pk > 0 || p.lateCan > 0 || (!!activeNow[p.name] && !P.future && !P.before); });
+    list.sort(function(a, b){ if (a.name === "Physio not known") return 1; if (b.name === "Physio not known") return -1; return b.att - a.att || (a.name < b.name ? -1 : 1); });
+    C.list = list;
+    return C;
+  }
+
+  /* ---------------- render helpers ---------------- */
+  function chip(cur, prev, goodUp, rate){
+    if (prev == null || !isFinite(prev)) return '<span class="t3-chip nt">first month</span>';
+    if (rate){ var dp = Math.round((cur - prev) * 10) / 10; if (!dp) return '<span class="t3-chip nt">same</span>'; var good = goodUp ? dp > 0 : dp < 0; return '<span class="t3-chip ' + (good ? "up" : "dn") + '">' + (dp > 0 ? I.up + "+" : I.dn) + dp + ' pts</span>'; }
+    if (!prev) return cur ? '<span class="t3-chip nt">new</span>' : '<span class="t3-chip nt">same</span>';
+    var p = Math.round((cur - prev) / prev * 100); if (!p) return '<span class="t3-chip nt">same</span>';
+    var g = goodUp ? p > 0 : p < 0; return '<span class="t3-chip ' + (g ? "up" : "dn") + '">' + (p > 0 ? I.up + "+" : I.dn) + p + '%</span>';
+  }
+  function spark(vals, labels, note){
+    if (!vals) return '<svg class="t3-spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="22" x2="120" y2="22" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 3"/></svg><div class="t3-spark-l"><span>' + e(note || "no earlier data") + '</span><span>' + e(labels[labels.length - 1] || "") + '</span></div>';
+    var w = 120, h = 28, p = 4, mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals.concat([0])), n = vals.length;
+    var pts = vals.map(function(v, i){ return [p + i * (w - 2 * p) / Math.max(n - 1, 1), h - p - (v - mn) / ((mx - mn) || 1) * (h - 2 * p)]; });
+    var solid = pts.slice(0, n - 1).map(function(q){ return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "), last = pts[n - 1], prev = pts[n - 2] || last;
+    return '<svg class="t3-spark" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + solid + '" fill="none" stroke="var(--t3-bar)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><line x1="' + prev[0].toFixed(1) + '" y1="' + prev[1].toFixed(1) + '" x2="' + last[0].toFixed(1) + '" y2="' + last[1].toFixed(1) + '" stroke="var(--t3-bar)" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><div class="t3-spark-l"><span>' + e(labels[0]) + '</span><span>' + e(labels[n - 1]) + '</span></div>';
+  }
+  function naStat(label, why, key, cls){ return '<div class="t3-stat na ' + (cls || "") + '" data-t3-na="' + e(key) + '"><div class="a">' + e(label) + '</div><div class="b">' + NA + '</div><div class="vs">' + e(why) + '</div></div>'; }
+  function needs(what){ return '<div class="t3-needs" data-t3-needs="1"><b>Needs one setup step.</b> ' + what + ' The SQL is ready (packs/TASKS-3/sql/TASKS3_1_CHANGE.sql, read-only views).</div>'; }
+  function beforeNote(what){ return '<div class="t3-needs" data-t3-na="before13"><b>' + NA + '.</b> ' + e(what) + ' are recorded from 13 Dec 2026.</div>'; }
+  function moreList(items, keep, label){ /* items = html <li>; extra behind "Show more" */
+    if (items.length <= keep) return '<ul class="t3-mix t3-num">' + items.join("") + '</ul>';
+    return '<ul class="t3-mix t3-num">' + items.slice(0, keep).join("") + items.slice(keep).map(function(li){ return li.replace('<li', '<li class="t3-hidden-more"'); }).join("") + '</ul><button type="button" class="t3-more" data-t3-more="1" aria-expanded="false">' + e(label || ("Show " + (items.length - keep) + " more")) + '</button>';
+  }
+
+  /* ---------------- render ---------------- */
+  function renderPeriod(){
+    var P = period(S.month), td = today(), cur = td.slice(0, 7);
+    $("t3Cur").textContent = P.label;
+    $("t3Next").disabled = S.month >= cur; $("t3Prev").disabled = S.month <= "2024-08";
+    var pills = [], endM = S.month > addMonths(cur, -6) ? cur : addMonths(S.month, 2);
+    if (endM > cur) endM = cur;
+    for (var i = 5; i >= 0; i--){ var m = addMonths(endM, -i); pills.push('<button type="button" role="tab" data-t3-month="' + m + '" aria-selected="' + (m === S.month) + '"' + (m === S.month ? ' class="on"' : '') + ' title="' + e(MONL[+m.slice(5, 7) - 1] + " " + m.slice(0, 4)) + '">' + MON[+m.slice(5, 7) - 1] + (m.slice(0, 4) !== cur.slice(0, 4) ? " " + m.slice(2, 4) : "") + '</button>'); }
+    $("t3Pills").innerHTML = pills.join("");
+    $("t3Range").textContent = P.range;
+    $("t3Meta").innerHTML = P.isCur ? '<b>Month so far</b> \u00b7 ' + P.days + ' of ' + P.nd + ' days<br>compared with ' + e(P.cmpLabel) : '<b>Whole month</b><br>compared with ' + e(MONL[+P.pm.slice(5, 7) - 1]);
+  }
+  function skel(){
+    var sk = '<div class="t3-skel" aria-label="Loading"><i></i><i></i><i></i></div>';
+    $("t3Kpis").innerHTML = [0,1,2,3,4,5].map(function(){ return '<div class="t3-kpi">' + sk + '</div>'; }).join("");
+    ["t3Money","t3Appts","t3Physios","t3TaskBars","t3Flows","t3Sources","t3Funnel","t3Care"].forEach(function(id){ $(id).innerHTML = '<div style="padding:' + (id === "t3Physios" ? "24px" : "0") + '">' + sk + '</div>'; });
+    $("t3TaskKpis").innerHTML = "";
+  }
+  function render(D){
+    var P = period(S.month), C = compute(D, P); S.C = C;
+    var setup = $("t3Setup");
+    if (!D.sql){ setup.hidden = false; setup.innerHTML = '<b>Needs one setup step.</b> Payments recorded in PracticeHub, full-month appointments per physio, new patients and 1st &rarr; 2nd visit need three read-only views (SQL <b>TASKS3_1_CHANGE.sql</b>, about a minute in the Supabase SQL editor). Until then those panels say so, and appointments come from the dashboard&rsquo;s own copy, which is complete from 13 Dec 2026.'; }
+    else { setup.hidden = true; setup.innerHTML = ""; }
+    renderKpis(D, C); renderMoney(D, C); renderAppts(D, C); renderPhysios(D, C); renderTasks(D, C); renderSources(D, C); renderCare(D, C); renderAbout(D, C);
+    bindMore($("page-progress"));
+  }
+  function monthsBack(P){ var out = []; for (var i = 5; i >= 0; i--) out.push(addMonths(P.mk, -i)); return out; }
+  function renderKpis(D, C){
+    var P = C.P, ms = monthsBack(P), lab = [MON[+ms[0].slice(5, 7) - 1], (P.isCur ? MON[+P.mk.slice(5, 7) - 1] + " so far" : MON[+P.mk.slice(5, 7) - 1])];
+    var mrow = {}; if (D.month.ok) (D.month.v || []).forEach(function(r){ mrow[String(r.month).slice(0, 7)] = r; });
+    function series(f){ if (!D.month.ok) return null; var v = ms.map(function(m){ return mrow[m] ? f(mrow[m]) : 0; }); return v; }
+    var A = C.A, Ac = C.Ac, k = [];
+    var cmpOk = D.sql || P.cmpStart >= RECORDS_FROM;
+    var rate = pct(A.can + A.ns, A.att + A.can + A.ns, true), rateC = pct(Ac.can + Ac.ns, Ac.att + Ac.can + Ac.ns, true);
+    var lblC = MON[+P.pm.slice(5, 7) - 1];
+    function card(id, lb, v, chipH, vs, sp, title){ return '<div class="t3-kpi" data-t3-kpi="' + id + '" title="' + e(title || "") + '"><div class="lb">' + e(lb) + '</div><div class="v t3-num">' + v + '</div><div class="tr">' + chipH + '<span>' + vs + '</span></div>' + sp + '</div>'; }
+    var noApp = C.apptSource === "none";
+    k.push(card("attended", "Appointments attended", noApp ? '<span class="na">' + NA + '</span>' : nf(A.att), cmpOk && !noApp ? chip(A.att, Ac.att, true) : '<span class="t3-chip nt">' + (D.sql ? "first month" : "from 13 Dec") + '</span>', cmpOk && !noApp ? e(lblC + " " + nf(Ac.att)) : "", spark(series(function(r){ return +r.attended; }), lab, D.sql ? null : "needs setup"), "Appointments with status processed (attended) in the period"));
+    var npOk = C.npSource !== "none";
+    k.push(card("new", "New patients", npOk ? nf(A.np) : '<span class="na">' + NA + '</span>', npOk ? chip(A.np, Ac.np, true) : "", npOk ? e(lblC + " " + nf(Ac.np)) : "", spark(series(function(r){ return +r.new_patients; }), lab, D.sql ? null : "needs setup"), "Patients whose first visit was in the period" + (D.sql ? " and attended" : " (attended not checked until the setup step)")));
+    var pkS = C.pkgOk ? ms.map(function(m){ return C.K.months[m] || 0; }) : null;
+    k.push(card("packages", "Packages sold", C.pkgOk ? gbp(C.K.v) + '<small> \u00b7 ' + nf(C.K.n) + '</small>' : '<span class="na">' + NA + '</span>', C.pkgOk ? chip(C.K.v, C.K.cmpV, true) : "", C.pkgOk ? e(lblC + " " + gbp(C.K.cmpV)) : "", spark(pkS, lab), "Package list price; seller worked out from the first visit"));
+    k.push(card("payments", "Payments recorded", D.pay.ok ? gbp(C.M.v) : '<span class="na">Needs setup</span>', D.pay.ok ? chip(C.M.v, C.M.cmpV, true) : "", D.pay.ok ? e(lblC + " " + gbp(C.M.cmpV)) : "one SQL step", spark(series(function(r){ return +r.payments_gbp; }), lab, "needs setup"), "Payments recorded in PracticeHub (card, card terminal, GHL invoices, cash, direct debit) \u2013 not bank-settled"));
+    k.push(card("cancel", "Cancelled + no-show", noApp || rate == null ? '<span class="na">' + (noApp ? NA : "\u2013") + '</span>' : Math.round(rate) + "%", cmpOk && rate != null && rateC != null ? chip(rate, rateC, false, true) : '<span class="t3-chip nt">' + (D.sql ? "first month" : "from 13 Dec") + '</span>', cmpOk && rateC != null ? e(lblC + " " + rateC + "%") : "", spark(series(function(r){ var t = +r.attended + +r.cancelled + +r.no_show; return t ? (+r.cancelled + +r.no_show) / t * 100 : 0; }), lab, D.sql ? null : "needs setup"), "(Cancelled + no-shows) \u00f7 (attended + cancelled + no-shows)"));
+    var tdone = C.T.ok + C.T.late, tcmp = C.T.cmpDone;
+    k.push(card("tasks", "Tasks done on time", !C.T.ok_ || P.before ? '<span class="na">' + NA + '</span>' : pctS(C.T.ok, tdone), tcmp ? chip(pct(C.T.ok, tdone), pct(C.T.cmpOk, tcmp), true, true) : '<span class="t3-chip nt">first month</span>', tcmp ? e(lblC + " " + pctS(C.T.cmpOk, tcmp)) : "from 13 Dec", spark(null, lab, "no earlier data"), "Clinic tasks done before their reply deadline \u00f7 tasks done"));
+    $("t3Kpis").innerHTML = k.join("");
+  }
+  function renderMoney(D, C){
+    var h = '<div class="t3-ch"><h4>Money</h4><span class="s">what the system can prove</span></div><div class="t3-two"><div>';
+    h += '<div class="t3-lbl">Payments recorded in PracticeHub</div>';
+    if (D.pay.ok){
+      var ms = Object.keys(C.M.byMethod).sort(function(a, b){ return C.M.byMethod[b].v - C.M.byMethod[a].v; });
+      h += '<div class="t3-big t3-num" data-t3="payments">' + gbp(C.M.v) + '<small> \u00b7 ' + nf(C.M.n) + '</small></div>';
+      var items = ms.map(function(m){ return '<li><span class="n">' + e(m) + '</span><span class="q">' + gbp(C.M.byMethod[m].v) + '</span></li>'; });
+      if (C.M.other.n) items.push('<li class="mute"><span class="n">Not counted: ' + nf(C.M.other.n) + ' system entries / credits (net ' + gbp(C.M.other.v) + ')</span><span class="q"></span></li>');
+      h += moreList(items, 4, "Show all");
+      h += '<div class="t3-note" data-t3-na="bank">Bank-settled: ' + NA + ' \u2013 these are payments recorded in PracticeHub, not money seen in the bank.</div>';
+    } else h += '<div style="margin-top:8px">' + needs("Payments are in PracticeHub&rsquo;s reporting copy but need a read-only view (vw_ph_payments).") + '</div>';
+    h += '</div><div><div class="t3-lbl">Packages sold</div>';
+    if (C.pkgOk){
+      var pn = Object.keys(C.K.byName).sort(function(a, b){ return C.K.byName[b].v - C.K.byName[a].v; });
+      h += '<div class="t3-big t3-num" data-t3="packages">' + nf(C.K.n) + '<small> \u00b7 ' + gbp(C.K.v) + '</small></div>';
+      var it = pn.map(function(n){ return '<li><span class="n">' + e(n) + '</span><span class="q"><span>' + nf(C.K.byName[n].n) + ' \u00d7</span>' + gbp(C.K.byName[n].v) + '</span></li>'; });
+      if (C.K.unknown.n) it.push('<li class="mute"><span class="n">Seller not known</span><span class="q"><span>' + nf(C.K.unknown.n) + ' \u00d7</span>' + gbp(C.K.unknown.v) + '</span></li>');
+      h += it.length ? moreList(it, 4, "Show all") : '<div class="t3-note">No packages sold in this period.</div>';
+      h += '<div class="t3-note" data-t3-na="seller">Confirmed seller: ' + NA + ' \u2013 the seller is worked out from the first visit.</div>';
+    } else h += '<div class="t3-note">Package sales are not available for this login.</div>';
+    h += '</div></div><div class="t3-gap"></div>';
+    var P = C.P;
+    h += '<div class="t3-lbl">\u00a320 session deposits' + (C.dep.ok && !P.before ? ' \u00b7 ' + nf(C.dep.asked) + ' asked for' : '') + '</div>';
+    if (P.before) h += '<div style="margin-top:8px">' + beforeNote("Deposits") + '</div>';
+    else if (!C.dep.ok) h += '<div class="t3-note">Deposits are not available for this login.</div>';
+    else h += '<div class="t3-tiles t3-num">'
+      + '<div class="t3-tile"><div class="t1"><span class="t3-d" style="background:var(--good,#4F6B45)"></span>Paid</div><div class="t2">' + (C.dep.paidV != null ? gbp(C.dep.paidV) + ' <small>\u00b7 ' + nf(C.dep.paid) + '</small>' : nf(C.dep.paid)) + '</div><div class="t3">' + (C.dep.asked ? pctS(C.dep.paid, C.dep.asked) + ' of asked' : 'none asked') + '</div></div>'
+      + '<div class="t3-tile"><div class="t1"><span class="t3-d" style="background:var(--amber-dot,#BE9848)"></span>Still unpaid</div><div class="t2">' + (C.dep.unpaidV != null ? gbp(C.dep.unpaidV) + ' <small>\u00b7 ' + nf(C.dep.unpaid) + '</small>' : nf(C.dep.unpaid)) + '</div><div class="t3">slot still held or released</div></div>'
+      + '<div class="t3-tile"><div class="t1"><span class="t3-d" style="background:var(--muted)"></span>Released</div><div class="t2">' + nf(C.dep.rel) + '</div><div class="t3">not paid in time, slot freed</div></div></div>';
+    h += '<div class="t3-gap"></div><div class="t3-two"><div><div class="t3-lbl" style="margin-bottom:8px">Late-cancellation fees</div>';
+    if (P.before) h += '<div class="t3-note" data-t3-na="before13">' + NA + ' \u2013 late / in-time is recorded from 13 Dec 2026.</div>';
+    else { var f = C.late.fee; h += '<div class="t3-flow t3-num"><span>' + nf(C.late.n) + ' late cancellation' + (C.late.n === 1 ? "" : "s") + '</span><span class="ar">\u2192</span><span class="st ok">' + nf(f.approved) + ' approved \u00b7 ' + gbp(f.amt) + '</span><span class="st">' + nf(f.waived) + ' not valid</span><span class="st wait">' + nf(f.pending + f.noTask) + ' to decide</span></div>'; }
+    h += '</div><div><div class="t3-lbl" style="margin-bottom:8px">Refunds</div>';
+    h += '<div class="t3-flow t3-num"><span>' + nf(C.R.n) + ' requested</span><span class="ar">\u2192</span><span class="st ok">' + nf(C.R.approved) + ' approved</span><span class="st wait">' + nf(C.R.pending) + ' with Stuart</span>' + (C.R.rejected ? '<span class="st">' + nf(C.R.rejected) + ' rejected</span>' : '') + '</div>';
+    h += '<div class="t3-note" data-t3-na="refund_amount">Refund amounts (\u00a3): ' + NA + ' \u2013 a refund decision has no amount field yet.</div></div></div>';
+    $("t3Money").innerHTML = h;
+  }
+  function renderAppts(D, C){
+    var A = C.A, P = C.P, due = C.due, h = '<div class="t3-ch"><h4>Appointments</h4><span class="s">' + nf(due) + ' due in the period</span><span class="r">' + (C.apptSource === "practicehub" ? "PracticeHub" : (C.apptSource === "mirror" ? "dashboard copy \u00b7 from 13 Dec" : "")) + '</span></div>';
+    if (C.apptSource === "none"){ $("t3Appts").innerHTML = h + needs("Appointments before 13 Dec 2026 are only in PracticeHub&rsquo;s copy; the read-only view vw_progress_day shows them."); return; }
+    var late = C.late.n, canIn = Math.max(A.can - late, 0);
+    if (C.apptSource === "mirror" && P.partial) h += '<div class="t3-note" style="margin:-8px 0 12px">Only 13 \u2013 ' + +P.end.slice(8, 10) + ' ' + MON[+P.mk.slice(5, 7) - 1] + ' until the setup step runs.</div>';
+    var segs = [[A.att, "var(--s-att)", "Attended"], [canIn, "var(--s-can)", "Cancelled in time"], [late, "var(--s-late)", "Late cancelled"], [A.ns, "var(--s-ns)", "No-show"]];
+    h += '<div class="t3-stack" role="img" aria-label="' + e(segs.map(function(s){ return s[2] + " " + s[0]; }).join(", ")) + '">' + segs.map(function(s){ return s[0] ? '<i style="flex:' + s[0] + ';background:' + s[1] + '"></i>' : ''; }).join("") + '</div>';
+    h += '<div class="t3-leg t3-num">' + segs.map(function(s, i){ return '<div' + (i === 2 && P.start < RECORDS_FROM ? ' title="Late / in time is recorded from 13 Dec 2026; earlier cancellations count as in time"' : '') + '><span class="k"><span class="t3-sq" style="background:' + s[1] + '"></span>' + s[2] + '</span><b data-t3-leg="' + i + '">' + nf(s[0]) + '<span>' + (due ? pctS(s[0], due, i > 1) : "") + '</span></b></div>'; }).join("") + '</div>';
+    var W = C.weeks, wmax = 1; W.forEach(function(w){ w.v[2] = 0; wmax = Math.max(wmax, w.v[0] + w.v[1] + w.v[3]); });
+    var cols = "repeat(" + W.length + ",1fr)";
+    h += '<div class="t3-lbl" style="margin-top:24px">By week</div><div class="t3-weeks t3-num" style="grid-template-columns:' + cols + '">' + W.map(function(w){ var tot = w.v[0] + w.v[1] + w.v[3];
+      return '<div class="t3-wk" style="height:' + Math.max(tot / wmax * 100, 1) + '%" title="' + e(w.label + ": " + w.v[0] + " attended, " + w.v[1] + " cancelled, " + w.v[3] + " no-show") + '"><span class="top">' + tot + '</span>' + (w.v[3] ? '<i style="flex:' + w.v[3] + ';background:var(--s-ns)"></i>' : '') + (w.v[1] ? '<i style="flex:' + w.v[1] + ';background:var(--s-can)"></i>' : '') + (w.v[0] ? '<i style="flex:' + w.v[0] + ';background:var(--s-att)"></i>' : '') + '</div>'; }).join("") + '</div>';
+    h += '<div class="t3-wkl" style="grid-template-columns:' + cols + '">' + W.map(function(w){ return '<span>' + e(w.label) + '</span>'; }).join("") + '</div>';
+    h += '<div class="t3-stats t3-num">';
+    h += naStat("Rebooked", "after cancel / no-show \u2013 not recorded as a fact", "rebooked");
+    h += C.npSource === "none" ? naStat("New patients", "needs the first-visit view", "newpat") : '<div class="t3-stat"><div class="a">New patients</div><div class="b">' + nf(A.np) + (C.Ac.np ? '<small>' + chip(A.np, C.Ac.np, true).replace(/<[^>]+>/g, "") + '</small>' : '') + '</div><div class="vs">first visit in period</div></div>';
+    h += D.sql ? '<div class="t3-stat"><div class="a">Came back</div><div class="b">' + pctS(A.np2, A.np) + '</div><div class="vs">1st visit \u2192 2nd on the diary</div></div>' : '<div class="t3-stat na" data-t3-needs="1"><div class="a">Came back</div><div class="b">Needs setup</div><div class="vs">1st \u2192 2nd visit view</div></div>';
+    h += (P.before ? naStat("Hours booked", "recorded from 13 Dec 2026", "hours_before") : '<div class="t3-stat"><div class="a">Hours booked</div><div class="b">' + nf(Math.round(C.hours)) + ' h</div><div class="vs">all physios' + (P.start < RECORDS_FROM ? ' \u00b7 from 13 Dec' : '') + '</div></div>');
+    h += C.Q.journeyOk && !P.before ? '<div class="t3-stat"><div class="a">Discharged</div><div class="b">' + nf(C.Q.discharged || 0) + '</div><div class="vs">course completed</div></div>' : naStat("Discharged", P.before ? "recorded from 13 Dec 2026" : "not readable for this login", "discharged");
+    h += naStat("Diary filled", "needs each physio\u2019s working hours", "diary");
+    h += '</div>';
+    $("t3Appts").innerHTML = h;
+  }
+  function physRole(p){ return ROLE[p.name] || (p.name === "Physio not known" ? "appointments without a physio" : "Physiotherapist"); }
+  function avColor(name){ var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 997; return name === "Stuart Goldfinch" ? "#B26B3F" : AVC[h % AVC.length]; }
+  function renderPhysios(D, C){
+    var list = C.list, P = C.P;
+    if (C.apptSource === "none" && !list.length){ $("t3Physios").innerHTML = '<div style="padding:24px">' + needs("Each physio&rsquo;s month before 13 Dec 2026 needs the read-only view vw_progress_day.") + '</div>'; return; }
+    var maxAtt = Math.max.apply(null, list.map(function(p){ return p.att; }).concat([1]));
+    var tot = { att: 0, np: 0, can: 0, ns: 0, pk: 0, pkv: 0, ok: 0, done: 0, passed: 0 };
+    var body = list.map(function(p, i){
+      var bad = p.can + p.ns, rate = pctS(bad, p.att + bad), done = p.t.ok + p.t.late;
+      tot.att += p.att; tot.np += p.np; tot.can += p.can; tot.ns += p.ns; tot.pk += p.pk; tot.pkv += p.pkv; tot.ok += p.t.ok; tot.done += done; tot.passed += p.passed.length;
+      var left = LEFT[p.name] ? '<span class="t3-tag" data-t3-left="1">' + e(LEFT[p.name]) + '</span>' : '';
+      return '<tr tabindex="0" data-t3-physio="' + e(p.name) + '" aria-label="' + e("Open " + p.name + "\u2019s month") + '">'
+        + '<td><div class="t3-who"><div class="t3-av" style="background:' + avColor(p.name) + '">' + e(initials(p.name)) + '</div><div><div class="nm">' + e(p.name) + left + '</div><div class="rl">' + e(physRole(p)) + '</div></div></div></td>'
+        + '<td data-l="Attended" data-t3-c="att"><span class="t3-mbar">' + nf(p.att) + '<span class="tr2"><i style="width:' + (p.att / maxAtt * 100).toFixed(0) + '%"></i></span></span></td>'
+        + '<td data-l="New patients" data-t3-c="np">' + (C.npSource === "none" ? '<span class="t3-na-c">\u2013</span>' : (p.np ? nf(p.np) : '<span class="t3-zero">0</span>')) + '</td>'
+        + '<td data-l="Cancel / no-show">' + (p.att + bad ? rate : '<span class="t3-zero">\u2013</span>') + ' <span class="t3-sub">\u00b7 ' + nf(p.can) + ' / ' + nf(p.ns) + '</span></td>'
+        + '<td data-l="Complaints" class="hide-m hide-l t3-na-td" data-t3-na="complaints_physio"><span class="t3-na-c" title="No complaint record names the physio yet">' + NA + '</span></td>'
+        + '<td data-l="Packages" data-t3-c="pk">' + (C.pkgOk ? (p.pk ? gbp(p.pkv) + ' <span class="t3-sub">\u00b7 ' + nf(p.pk) + '</span>' : '<span class="t3-zero">0</span>') : '\u2013') + '</td>'
+        + '<td data-l="Tasks on time">' + (done ? pctS(p.t.ok, done) + ' <span class="t3-sub">\u00b7 ' + p.t.ok + '/' + done + '</span>' : '<span class="t3-zero">' + (p.t.inn ? "none done" : "no tasks") + '</span>') + '</td>'
+        + '<td data-l="Avg response" class="hide-m hide-l t3-na-td" data-t3-na="first_response"><span class="t3-na-c">' + NA + '</span></td>'
+        + '<td data-l="Passed on" class="hide-m">' + (p.passed.length ? nf(p.passed.length) : '<span class="t3-zero">0</span>') + '</td>'
+        + '<td class="t3-chev">' + I.chev + '</td></tr>';
+    }).join("");
+    var foot = '<tfoot><tr><td>Whole clinic</td><td data-t3-tot="att">' + nf(tot.att) + '</td><td data-t3-tot="np">' + (C.npSource === "none" ? "\u2013" : nf(tot.np)) + '</td><td>' + pctS(tot.can + tot.ns, tot.att + tot.can + tot.ns) + ' <span class="t3-sub">\u00b7 ' + nf(tot.can + tot.ns) + '</span></td><td class="hide-l"><span class="t3-na-c">' + nf(C.Q.complaints) + ' in total</span></td><td data-t3-tot="pk">' + (C.pkgOk ? gbp(tot.pkv) + ' <span class="t3-sub">\u00b7 ' + nf(tot.pk) + '</span>' : "\u2013") + '</td><td>' + pctS(tot.ok, tot.done) + '</td><td class="hide-l">\u2013</td><td>' + nf(tot.passed) + '</td><td class="t3-chev"></td></tr></tfoot>';
+    var leftNames = Object.keys(LEFT).filter(function(n){ return !list.some(function(p){ return p.name === n; }); });
+    var h = '<table class="t3-lbt t3-num"><thead><tr><th>Physio</th><th>Attended</th><th>New patients</th><th>Cancel / no-show</th><th class="hide-l">Complaints</th><th>Packages sold</th><th>Tasks on time</th><th class="hide-l">Avg response</th><th>Passed on</th><th class="t3-chev"></th></tr></thead><tbody>' + (body || '<tr><td colspan="10" style="height:auto;padding:24px;cursor:default">No appointments for this month yet.</td></tr>') + '</tbody>' + (list.length ? foot : '') + '</table>';
+    h += '<div class="t3-lb-foot"><span>' + (leftNames.length ? 'Physios who have left (' + e(leftNames.join(", ")) + ') show in the months they worked.' : 'Physios who have left show in the months they worked, tagged <b>Left</b>.') + '</span><span style="margin-left:auto">Packages: seller worked out from the first visit (not yet confirmed by the clinic) \u00b7 complaints and response time per physio: ' + NA.toLowerCase() + '</span></div>';
+    $("t3Physios").innerHTML = h;
+    Array.prototype.forEach.call($("t3Physios").querySelectorAll("tr[data-t3-physio]"), function(tr){
+      tr.addEventListener("click", function(){ openPopup(tr.getAttribute("data-t3-physio"), tr); });
+      tr.addEventListener("keydown", function(ev){ if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openPopup(tr.getAttribute("data-t3-physio"), tr); } });
+    });
+  }
+  function renderTasks(D, C){
+    var T = C.T, P = C.P, done = T.ok + T.late;
+    var k = '';
+    if (P.before || !T.ok_){
+      k = naStat("Tasks came in", P.before ? "tasks are recorded from 13 Dec 2026" : "not readable for this login", "before13") + naStat("Done on time", "", "before13") + naStat("Avg first response", "first reply is not stamped yet", "first_response") + naStat("Open and past deadline", "", "before13");
+      $("t3TaskKpis").innerHTML = k;
+      $("t3TaskBars").innerHTML = '<div class="t3-ch"><h4>Done on time vs late</h4><span class="s">per person</span></div>' + beforeNote("Tasks");
+      $("t3Flows").innerHTML = '<div class="t3-ch"><h4>Passed on</h4><span class="s">who handed tasks to whom</span></div>' + beforeNote("Tasks passed on");
+      return;
+    }
+    k += '<div class="t3-stat"><div class="a">Tasks came in</div><div class="b" data-t3="tasks_in">' + nf(T.inn) + '</div></div>';
+    k += '<div class="t3-stat"><div class="a">Done on time</div><div class="b">' + pctS(T.ok, done) + '<small>' + nf(T.ok) + ' of ' + nf(done) + ' done</small></div></div>';
+    k += naStat("Avg first response", "first reply is not stamped yet \u00b7 avg time to done " + dur(T.doneMs.length ? T.doneMs.reduce(function(a, b){ return a + b; }, 0) / T.doneMs.length : null), "first_response");
+    k += '<div class="t3-stat"><div class="a">Open and past deadline</div><div class="b" style="' + (T.od ? "color:var(--red)" : "") + '">' + nf(T.od) + '</div></div>';
+    $("t3TaskKpis").innerHTML = k;
+    var people = Object.keys(T.people).map(function(n){ return T.people[n]; }).sort(function(a, b){ return b.inn - a.inn; });
+    var phys = C.list.filter(function(p){ return p.name !== "Physio not known" && !T.people[p.name] && !LEFT[p.name]; });
+    var tmax = Math.max.apply(null, people.map(function(p){ return p.inn; }).concat([1]));
+    var rows = people.map(function(p){ var d = p.ok + p.late, tot = p.ok + p.late + p.open;
+      return '<div class="t3-tp" data-t3-person="' + e(p.name) + '"><div class="p">' + e(p.name) + '<span>' + e(p.role === "owner" ? "owner" : (p.role === "admin" ? "front desk" : (p.role === "physio" ? "physio" : "team label"))) + '</span></div>'
+        + (tot ? '<div class="bar" style="width:' + (tot / tmax * 100).toFixed(0) + '%">' + (p.ok ? '<i style="flex:' + p.ok + ';background:var(--s-att)"></i>' : '') + (p.late ? '<i style="flex:' + p.late + ';background:var(--s-late)"></i>' : '') + (p.open ? '<i style="flex:' + p.open + ';background:var(--s-open)"></i>' : '') + '</div>' : '<div class="t3-sub">no tasks yet</div>')
+        + '<div class="pc">' + (d ? pctS(p.ok, d) : "\u2013") + '<span>' + nf(p.late) + ' late of ' + nf(d) + '</span></div></div>'; });
+    phys.forEach(function(p){ rows.push('<div class="t3-tp" data-t3-person="' + e(p.name) + '"><div class="p">' + e(p.name) + '<span>physio</span></div><div class="t3-sub">no tasks yet</div><div class="pc">\u2013<span>0 late of 0</span></div></div>'); });
+    var h = '<div class="t3-ch"><h4>Done on time vs late</h4><span class="s">per person</span></div><div class="t3-tleg"><span><span class="t3-sq" style="background:var(--s-att)"></span>On time</span><span><span class="t3-sq" style="background:var(--s-late)"></span>Late</span><span><span class="t3-sq" style="background:var(--s-open)"></span>Still open</span></div>';
+    h += '<div class="t3-num">' + rows.join("") + '</div><div class="t3-note" data-t3-na="who_before24">Per person = who holds the task now. Who actually completed or passed a task: ' + NA.toLowerCase() + ' before 24 Dec 2026 (recorded from then).</div>';
+    $("t3TaskBars").innerHTML = h;
+    var f = '<div class="t3-ch"><h4>Passed on</h4><span class="s">who handed tasks to whom</span></div>';
+    if (P.endEx <= STAMPS_FROM) f += '<div class="t3-needs" data-t3-na="who_before24"><b>' + NA + '.</b> Who passed a task to whom is recorded from 24 Dec 2026.</div>';
+    else if (!C.passOk) f += '<div class="t3-note">Not readable for this login.</div>';
+    else if (!C.flows.length) f += '<div class="t3-note">Nothing passed on in this period (recorded from 24 Dec 2026).</div>';
+    else {
+      var fl = C.flows.map(function(x){ var md = median(x.afters);
+        return '<div class="t3-fl"><span class="pr">' + e(x.from) + ' \u2192 ' + e(x.to) + '</span><span class="c">' + nf(x.n) + '</span><span class="tm">' + dur(md) + '</span><span class="dl ' + (x.known && x.before === x.known ? "t3-ok-t" : "t3-late-t") + '">' + (x.known ? x.before + ' of ' + x.known + ' before' : '\u2013') + '</span></div>'; });
+      f += '<div class="t3-fl h"><span>From \u2192 to</span><span style="text-align:right">Tasks</span><span style="text-align:right">Passed after</span><span style="text-align:right">Reply deadline</span></div>';
+      f += '<div class="t3-num t3-flows-list">' + fl.slice(0, 6).join("") + fl.slice(6).map(function(x){ return x.replace('class="t3-fl"', 'class="t3-fl t3-hidden-more"'); }).join("") + '</div>';
+      if (fl.length > 6) f += '<button type="button" class="t3-more" data-t3-more="1" aria-expanded="false">Show ' + (fl.length - 6) + ' more</button>';
+      f += '<div class="t3-note">\u201cPassed after\u201d = median time from the task coming in to it being passed on. \u201cBefore\u201d = passed on before the reply deadline. Recorded from 24 Dec 2026.</div>';
+    }
+    $("t3Flows").innerHTML = f;
+  }
+  function renderSources(D, C){
+    var B = C.B, P = C.P;
+    var h = '<div class="t3-ch"><h4>Bookings by channel</h4><span class="s">' + nf(B.total) + ' bookings</span><span class="r"><span class="t3-ai">AI</span> = booked by the AI \u00b7 ' + nf(B.ai) + ' (' + pctS(B.ai, B.total) + ')</span></div>';
+    if (P.before) h = '<div class="t3-ch"><h4>Bookings by channel</h4></div>' + beforeNote("Bookings with their channel");
+    else {
+      var keys = Object.keys(B.by).sort(function(a, b){ return B.by[b].n - B.by[a].n; }), mx = keys.length ? B.by[keys[0]].n : 1;
+      h += keys.length ? '<div class="t3-num">' + keys.map(function(k){ var b = B.by[k]; return '<div class="t3-hb"><span class="n">' + e(k) + (b.ai ? '<span class="t3-ai">AI</span>' : '') + '</span><span class="tr2"><i class="' + (b.ai ? "" : "lite") + '" style="width:' + (b.n / mx * 100).toFixed(0) + '%"></i></span><span class="v">' + nf(b.n) + '<span>' + pctS(b.n, B.total) + '</span></span></div>'; }).join("") + '</div>' : '<div class="t3-note">No new bookings recorded in this period.</div>';
+      if (P.start < RECORDS_FROM) h += '<div class="t3-note">Bookings with their channel are recorded from 13 Dec 2026.</div>';
+    }
+    $("t3Sources").innerHTML = h;
+    var FN = C.FN, f = '<div class="t3-ch"><h4>Enquiries \u2192 bookings</h4><span class="s">new people only</span></div>';
+    if (P.endEx <= CONV_FROM) f += '<div class="t3-needs" data-t3-na="before13"><b>' + NA + '.</b> Conversation records start on 20 Dec 2026.</div>';
+    else {
+      var mx2 = Math.max(FN.all, 1), st = [["All enquiries", "calls, chat, Meta, forms", FN.all, null], ["Spoke to us", "a call or chat took place", FN.spoke, [FN.spoke, FN.all, "reached"]], ["Booked a 1st visit", "", FN.booked, [FN.booked, FN.all, "of enquiries"]], ["Came to the 1st visit", "", FN.came, [FN.came, FN.booked, "of booked"]]];
+      f += '<div class="t3-num" style="display:grid;gap:8px">' + st.map(function(s){ return '<div class="t3-fs"><span class="fn">' + e(s[0]) + (s[1] ? '<span>' + e(s[1]) + '</span>' : '') + '</span><span class="trk"><i style="width:' + (s[2] / mx2 * 80).toFixed(0) + '%"></i><b>' + nf(s[2]) + '</b></span><span class="cv">' + (s[3] ? '<b>' + pctS(s[3][0], s[3][1]) + '</b>' + e(s[3][2]) : '') + '</span></div>'; }).join("") + '</div>';
+      if (P.start < CONV_FROM) f += '<div class="t3-note">Conversations are recorded from 20 Dec 2026, so this month is partial.</div>';
+      f += '<div class="t3-gap"></div><div class="t3-lbl" style="margin-bottom:8px">Meta ads leads (speed-to-lead)</div>';
+      f += C.ML.ok ? '<div class="t3-flow t3-num"><span class="st">' + nf(C.ML.leads) + ' leads</span><span class="ar">\u2192</span><span class="st">' + nf(C.ML.reached) + ' reached</span><span class="ar">\u2192</span><span class="st ok">' + nf(C.ML.booked) + ' booked' + (C.ML.leads ? ' \u00b7 ' + pctS(C.ML.booked, C.ML.leads) : '') + '</span></div>' : '<div class="t3-note">Meta leads are not available for this login.</div>';
+    }
+    $("t3Funnel").innerHTML = f;
+  }
+  function renderCare(D, C){
+    var Q = C.Q, P = C.P, pre = P.before;
+    function cell(a, b, c, na){ return '<div' + (na ? ' data-t3-na="' + na + '"' : '') + '><div class="a">' + e(a) + '</div><div class="b t3-num">' + b + '</div><div class="c">' + c + '</div></div>'; }
+    var h = cell("Complaints", pre ? '<span class="t3-na">' + NA + '</span>' : nf(Q.complaints), 'about a physio: ' + NA.toLowerCase(), "complaints_physio")
+      + cell("Refund requests", pre ? '<span class="t3-na">' + NA + '</span>' : nf(C.R.n), pre ? "" : nf(C.R.approved) + ' approved \u00b7 ' + nf(C.R.pending) + ' waiting')
+      + cell("Red flags raised", pre ? '<span class="t3-na">' + NA + '</span>' : nf(Q.redflags), 'test calls not yet left out')
+      + cell("Asked not to be contacted", !Q.journeyOk || pre ? '<span class="t3-na">' + NA + '</span>' : nf(Q.dnc || 0), 'texts / calls stopped')
+      + cell("Waiting list", Q.wl == null ? '<span class="t3-na">' + NA + '</span>' : nf(Q.wl), Q.wl == null ? 'not readable for this login' : 'joined \u00b7 ' + nf(Q.wlSlot) + ' got a slot');
+    $("t3Care").innerHTML = h;
+  }
+  function renderAbout(D, C){
+    var items = [
+      "Detailed records in the new system start on <b>13 Dec 2026</b> (tasks, deposits, late / in-time cancellations, AI bookings); conversations from 20 Dec. Appointments, payments and packages come from PracticeHub and go back further" + (D.sql ? "." : " once the setup step has run."),
+      "\u201cPassed on\u201d with names and times is recorded from 24 Dec 2026; \u201cdone on time\u201d per person is the person who holds the task now.",
+      "Payments = payments recorded in PracticeHub (card, card terminal, GHL invoices, cash, direct debit). PracticeHub \u201cSystem entry\u201d lines and account credits are not counted. Bank-settled money is not available.",
+      "Package seller = the physio who saw the patient first (worked out, not yet confirmed by the clinic). Package \u00a3 = list price.",
+      "<b>Not available yet</b> (no data source today, so no number is shown): diary filled (working hours), average first response, complaints about a physio, refund amounts, rebooked after a cancellation, bank-settled money, who completed / passed a task before 24 Dec, anything before 13 Dec for tasks / deposits / AI bookings / enquiries, a confirmed package seller."
+    ];
+    $("t3AboutBody").innerHTML = '<ul>' + items.map(function(x){ return '<li>' + x + '</li>'; }).join("") + '</ul>';
+  }
+  function bindMore(root){
+    Array.prototype.forEach.call(root.querySelectorAll("[data-t3-more]"), function(b){
+      if (b.__t3) return; b.__t3 = 1;
+      b.addEventListener("click", function(){ var box = b.parentNode; var on = !box.classList.contains("t3-showall"); box.classList.toggle("t3-showall", on); b.setAttribute("aria-expanded", String(on)); b.textContent = on ? "Show less" : (b.getAttribute("data-t3-lbl") || b.textContent); });
+      b.setAttribute("data-t3-lbl", b.textContent);
+    });
+  }
+
+  /* ---------------- physio popup ---------------- */
+  function openPopup(name, from){
+    var C = S.C; if (!C) return; var p = null; C.list.forEach(function(x){ if (x.name === name) p = x; }); if (!p) return;
+    S.lastFocus = from || document.activeElement; S.open = name;
+    var P = C.P, A = C.A, nPhys = C.list.filter(function(x){ return x.name !== "Physio not known" && (x.att || x.can || x.ns); }).length || 1;
+    var bad = p.can + p.ns, due = p.att + bad, t = p.t, done = t.ok + t.late, fn = first(p.name);
+    var clinicCan = pctS(A.can, C.due), clinicNs = pctS(A.ns, C.due, true), clinicOn = pctS(C.T.ok, C.T.ok + C.T.late);
+    var avgDone = t.doneMs.length ? t.doneMs.reduce(function(a, b){ return a + b; }, 0) / t.doneMs.length : null, clinicDone = C.T.doneMs.length ? C.T.doneMs.reduce(function(a, b){ return a + b; }, 0) / C.T.doneMs.length : null;
+    var wk = C.weeks.map(function(w, i){ return p.wk[i] || 0; }), wmx = Math.max.apply(null, wk.concat([1]));
+    var mix = Object.keys(p.mix).sort(function(a, b){ return p.mix[b].v - p.mix[a].v; });
+    var got = Object.keys(p.got).map(function(k){ return first(k) + " " + p.got[k]; }).join(", ");
+    var st = function(a, b, vs, extra){ return '<div class="t3-stat"' + (extra || "") + '><div class="a">' + a + '</div><div class="b">' + b + '</div><div class="vs">' + vs + '</div></div>'; };
+    var h = '<div class="t3-mh"><div class="t3-av" style="background:' + avColor(p.name) + '">' + e(initials(p.name)) + '</div><div class="hd"><h3 id="t3MTitle">' + e(p.name) + (LEFT[p.name] ? '<span class="t3-tag">' + e(LEFT[p.name]) + '</span>' : '') + '</h3><div class="t3-msub"><span>' + e(physRole(p)) + '</span><span>\u00b7</span><b>' + e(P.range) + '</b><span>\u00b7</span><span>compared with the clinic average</span></div></div><button type="button" class="t3-x" id="t3MClose" title="Close (Esc)" aria-label="Close">' + I.x + '</button></div>';
+    h += '<div class="t3-mb t3-num"><div class="t3-mc">';
+    h += '<div class="t3-blk"><h5>Patients &amp; appointments</h5><div class="t3-mg">'
+      + st("Attended", nf(p.att), "clinic avg " + nf(Math.round(A.att / nPhys)), ' data-t3-pop="att"')
+      + st("New patients seen", C.npSource === "none" ? "\u2013" : nf(p.np), "1st assessments")
+      + (P.before ? naStat("Hours booked", "recorded from 13 Dec", "hours_before") : st("Hours booked", nf(Math.round(p.hrs)) + " h", "diary hours: " + NA.toLowerCase(), ' data-t3-na="diary"'))
+      + st("Cancelled", nf(p.can) + (P.before ? "" : '<small>' + nf(p.lateCan) + ' late</small>'), pctS(p.can, due) + " \u00b7 clinic " + clinicCan)
+      + st("No-shows", nf(p.ns), pctS(p.ns, due, true) + " \u00b7 clinic " + clinicNs)
+      + naStat("Rebooked", "after cancel / no-show", "rebooked")
+      + '</div>';
+    h += '<div class="t3-wkb" style="grid-template-columns:repeat(' + wk.length + ',1fr)">' + wk.map(function(v){ return '<div style="height:' + Math.max(v / wmx * 100, 2) + '%"><span>' + v + '</span></div>'; }).join("") + '</div><div class="t3-wkl" style="grid-template-columns:repeat(' + wk.length + ',1fr);gap:8px">' + C.weeks.map(function(w){ return '<span>' + e(w.label) + '</span>'; }).join("") + '</div></div>';
+    h += '<div class="t3-blk"><h5>Packages sold <span class="r">' + nf(p.pk) + ' \u00b7 ' + gbp(p.pkv) + '</span></h5>' + (mix.length ? '<ul class="t3-mix" style="margin:0">' + mix.map(function(m){ return '<li><span class="n">' + e(m) + '</span><span class="q"><span>' + nf(p.mix[m].n) + ' \u00d7</span>' + gbp(p.mix[m].v) + '</span></li>'; }).join("") + '</ul>' : '<div class="t3-note" style="margin:0">None in this period.</div>')
+      + '<div class="t3-note">1st visit \u2192 2nd visit on the diary: ' + (C.sql ? '<b style="color:var(--ink)">' + pctS(p.np2, p.np) + '</b> (clinic ' + pctS(A.np2, A.np) + ')' : 'needs the setup step') + '</div></div>';
+    var feeTxt = p.fees.n ? (p.fees.approved ? nf(p.fees.approved) + " approved " + gbp(p.fees.amt) : "") + (p.fees.waived ? (p.fees.approved ? " \u00b7 " : "") + nf(p.fees.waived) + " not valid" : "") + (p.fees.pending ? ((p.fees.approved || p.fees.waived) ? " \u00b7 " : "") + nf(p.fees.pending) + " to decide" : "") : "none";
+    h += '<div class="t3-blk"><h5>Complaints, refunds, fees</h5><div class="t3-pl">'
+      + '<div class="r1" data-t3-na="complaints_physio"><span class="ty">Complaints naming ' + e(fn) + '</span><span class="to t3-na-c">' + NA + '</span></div>'
+      + '<div class="r1"><span class="ty">Refunds on ' + e(fn) + '\u2019s patients</span><span class="to">' + nf(p.refunds) + '</span></div>'
+      + '<div class="r1"><span class="ty">Late-cancellation fees (' + nf(p.lateCan) + ' late)</span><span class="to">' + e(feeTxt) + '</span></div></div>'
+      + '<div class="t3-note">Refunds count only refund requests that name the physio.</div></div>';
+    h += '</div><div class="t3-mc">';
+    var tot = t.ok + t.late + t.open;
+    h += '<div class="t3-blk"><h5>Tasks <span class="r">' + nf(t.inn) + ' came in</span></h5>'
+      + (tot ? '<div class="t3-tp" style="grid-template-columns:minmax(0,1fr);padding:0 0 8px"><div class="bar" style="height:16px;width:100%">' + (t.ok ? '<i style="flex:' + t.ok + ';background:var(--s-att)"></i>' : '') + (t.late ? '<i style="flex:' + t.late + ';background:var(--s-late)"></i>' : '') + (t.open ? '<i style="flex:' + t.open + ';background:var(--s-open)"></i>' : '') + '</div></div>' : '')
+      + '<div class="t3-mg">'
+      + st('<span class="t3-sq" style="background:var(--s-att);margin-right:6px"></span>On time', nf(t.ok), done ? pctS(t.ok, done) + " \u00b7 clinic " + clinicOn : "\u2013")
+      + st('<span class="t3-sq" style="background:var(--s-late);margin-right:6px"></span>Late', nf(t.late), "done after deadline")
+      + st('<span class="t3-sq" style="background:var(--s-open);margin-right:6px"></span>Still open', nf(t.open), '<span style="' + (t.od ? "color:var(--red)" : "") + '">' + nf(t.od) + ' past deadline</span>')
+      + naStat("Avg first response", "first reply not stamped yet", "first_response")
+      + st("Avg time to done", dur(avgDone), "clinic " + dur(clinicDone))
+      + st("Passed to " + e(fn), nf(p.gotN), got ? "from " + e(got) : (P.endEx <= STAMPS_FROM ? "recorded from 24 Dec" : "\u2013"))
+      + '</div><div class="t3-note">Tasks = the tasks ' + e(fn) + ' holds now (who completed them is recorded from 24 Dec 2026).</div></div>';
+    h += '<div class="t3-blk"><h5>Passed on to others <span class="r">' + nf(p.passed.length) + '</span></h5>';
+    if (P.endEx <= STAMPS_FROM) h += '<div class="t3-note" style="margin:0" data-t3-na="who_before24">' + NA + ' \u2013 recorded from 24 Dec 2026.</div>';
+    else if (!p.passed.length) h += '<div class="t3-note" style="margin:0">Nothing passed on in this period.</div>';
+    else h += '<div class="t3-pl">' + p.passed.slice(0, 8).map(function(x){ return '<div class="r1"><span class="ty">' + e(x.type) + '</span><span class="to">\u2192 ' + e(x.to) + '</span><span class="wh"><span>' + dur(x.after) + ' after it came in</span>' + (x.before == null ? '' : '<span class="tg ' + (x.before ? "ok" : "late") + '">' + (x.before ? "before deadline" : dur(x.lateBy).replace(" min", " m") + " after deadline") + '</span>') + '</span></div>'; }).join("") + '</div>';
+    h += '<div class="t3-note">Task type only \u2013 patient names stay in the task itself.</div></div>';
+    h += '</div></div>';
+    var canOpen = typeof window.openPhysio === "function" && p.name !== "Physio not known";
+    h += '<div class="t3-mf"><span class="note">Numbers for the selected period only</span><button type="button" class="t3-quiet" id="t3MClose2">Close</button>' + (canOpen ? '<button type="button" class="btn primary" id="t3MOpen">Open ' + e(fn) + '\u2019s page</button>' : '') + '</div>';
+    var bd = $("t3Backdrop"), m = $("t3Modal");
+    m.innerHTML = h; bd.hidden = false;
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(function(){ bd.classList.add("on"); });
+    $("t3MClose").addEventListener("click", closePopup); $("t3MClose2").addEventListener("click", closePopup);
+    if (canOpen) $("t3MOpen").addEventListener("click", function(){ closePopup(true); try { window.openPhysio(p.name); } catch(_) {} });
+    try { m.focus(); } catch(_) {}
+  }
+  function closePopup(noFocus){
+    var bd = $("t3Backdrop"); if (!bd || bd.hidden) return;
+    bd.classList.remove("on"); bd.hidden = true; $("t3Modal").innerHTML = ""; S.open = null; document.body.style.overflow = "";
+    if (noFocus !== true && S.lastFocus && S.lastFocus.focus) try { S.lastFocus.focus(); } catch(_) {}
+  }
+  window.t3ClosePopup = closePopup;
+
+  /* ---------------- download (numbers only, no patient data) ---------------- */
+  function download(){
+    var C = S.C; if (!C) return; var P = C.P, rows = [["FM Physio - clinic progress", P.range], ["", ""]];
+    function r(a, b){ rows.push([a, b == null ? "" : b]); }
+    r("Appointments attended", C.A.att); r("Cancelled", C.A.can); r("Late cancelled (from 13 Dec)", C.late.n); r("No-shows", C.A.ns); r("New patients", C.npSource === "none" ? NA : C.A.np);
+    r("Payments recorded in PracticeHub (GBP)", C.sql ? C.M.v.toFixed(2) : "Needs one setup step"); r("Packages sold", C.K.n); r("Packages sold (GBP, list price)", C.K.v.toFixed(2));
+    r("Tasks came in", C.T.inn); r("Tasks done on time", C.T.ok); r("Tasks done late", C.T.late); r("Tasks open past deadline", C.T.od);
+    r("Complaints", C.Q.complaints); r("Refund requests", C.R.n); r("", "");
+    rows.push(["Physio", "Attended", "New patients", "Cancelled", "No-shows", "Packages", "Packages GBP", "Tasks on time", "Tasks done"]);
+    C.list.forEach(function(p){ rows.push([p.name + (LEFT[p.name] ? " (left)" : ""), p.att, p.np, p.can, p.ns, p.pk, p.pkv.toFixed(2), p.t.ok, p.t.ok + p.t.late]); });
+    var csv = rows.map(function(x){ return x.map(function(c){ c = String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\n");
+    try { var blob = new Blob([csv], { type: "text/csv" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "clinic-progress-" + P.mk + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 0); } catch(_) {}
+    window.__t3LastCsv = csv;
+  }
+
+  /* ---------------- wiring ---------------- */
+  function go(mk, picked){
+    if (picked) S.picked = true; S.month = mk; renderPeriod(); closePopup(true);
+    var seq = ++S.seq; if (!S.data[mk]) skel();
+    return load(mk).then(function(D){ if (seq !== S.seq || !D) return; render(D); }).catch(function(err){ if (seq !== S.seq) return; $("t3Kpis").innerHTML = '<div class="t3-needs" style="grid-column:1/-1">Could not load this month (' + e(err && err.message || "error") + '). <button type="button" class="t3-quiet" id="t3Retry">Try again</button></div>'; var b = $("t3Retry"); if (b) b.addEventListener("click", function(){ delete S.data[mk]; go(mk); }); });
+  }
+  window.t3Open = function(){ var cur = today().slice(0, 7); if (!S.month || !S.picked) S.month = cur; return go(S.month); };
+  window.t3OnLive = function(L){ S.lists = L; if (window.activePage === "progress" && S.month && S.data[S.month]) { try { render(S.data[S.month]); } catch(_) {} } };
+  window.t3State = S; window.t3Compute = compute; window.t3Period = period;
+  function wire(){
+    var pg = $("page-progress"); if (!pg || pg.__t3) return; pg.__t3 = 1;
+    $("t3Prev").addEventListener("click", function(){ go(addMonths(S.month, -1), true); });
+    $("t3Next").addEventListener("click", function(){ go(addMonths(S.month, 1), true); });
+    $("t3Pills").addEventListener("click", function(ev){ var b = ev.target.closest ? ev.target.closest("[data-t3-month]") : null; if (b) go(b.getAttribute("data-t3-month"), true); });
+    $("t3Download").addEventListener("click", download);
+    $("t3Backdrop").addEventListener("click", function(ev){ if (ev.target && ev.target.id === "t3Backdrop") closePopup(); });
+    document.addEventListener("keydown", function(ev){
+      if (S.open && ev.key === "Escape"){ ev.preventDefault(); closePopup(); return; }
+      if (S.open && ev.key === "Tab"){ var f = $("t3Modal").querySelectorAll("button"); if (!f.length) return; var a = f[0], z = f[f.length - 1];
+        if (ev.shiftKey && document.activeElement === a){ ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z){ ev.preventDefault(); a.focus(); } }
+    });
+  }
+  wire();
+  var orig = window.showPage;
+  if (typeof orig === "function") window.showPage = function(id){ var r = orig.apply(this, arguments); try { if ((window.activePage || id) === "progress") window.t3Open(); else closePopup(true); } catch(_) {} return r; };
+})();
+</script>
+<!-- ===== end TASKS-3 ===== -->
+<style id="tasks3-patients-css">/* 24 Dec 2026 TASKS-3: the moved group on Patients */
+.t3-patpkg{margin-top:32px}.t3-patpkg .t3-patpkg-sub{font-size:12px;color:var(--muted);font-weight:600;font-family:inherit}
+</style>
 <!-- ===== 23 Dec 2026 FX-179: Progress clarity, Waiting list page, Users & Access redesign (styles + Waiting list script) ===== -->
 <style>
 /* shared: notes, section heads, period chips, folds */
@@ -16120,8 +17136,8 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
 
   /* ---------- Progress: fold summaries + hide owner/admin-only groups for other logins ---------- */
   window.fx179AfterMx = function(page, c, rows){
-    if (page !== "progress") return;
-    document.querySelectorAll("#page-progress .fx179-fold[data-slot]").forEach(function(f){
+    if (page !== "progress" && page !== "patients") return; /* 24 Dec 2026 TASKS-3: + Patients (folds moved there) */
+    document.querySelectorAll("#page-" + page + " .fx179-fold[data-slot]").forEach(function(f){
       var slot = document.getElementById(f.getAttribute("data-slot"));
       var has = !!(slot && slot.querySelector(".panel"));
       f.hidden = !has;
@@ -16131,7 +17147,7 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
       else if (c.kind === "kpi") cnt.textContent = rows[0] ? (rows[0].any_problem ? "Needs a look" : "All fine") : "No data yet";
       else cnt.textContent = rows.length ? n(rows.length) + (rows.length === 1 ? " row" : " rows") + (!c.all && !c.transform && !c.compute && rows.length >= (c.limit || 200) ? " (latest)" : "") : "No data yet";
     });
-    document.querySelectorAll("#page-progress [data-fx179-mgr]").forEach(function(x){ if (x.tagName !== "DETAILS") x.hidden = !isMgr(); });
+    document.querySelectorAll("#page-" + page + " [data-fx179-mgr]").forEach(function(x){ if (x.tagName !== "DETAILS") x.hidden = !isMgr(); });
   };
 
   /* ---------- Waiting list ---------- */
@@ -16601,11 +17617,11 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
   var SEE = {
     "owner-overview": [["Tasks by person and who gets which task", "team-tasks", "mxStaffPerf", true], ["The invoices behind the deposit numbers", "payments", null, false], ["Late-cancellation fees per appointment", "cancellations", null, false]],
     "team-tasks": [["Task totals and tasks past escalation", "owner-overview", "mxTaskMetrics", true], ["Who gets which task (rules)", "team-tasks", "fx186Rules", false]],
-    "performance": [["Tasks by person / passed on", "team-tasks", "mxStaffPerf", true], ["Package sales and packages per patient", "progress", "progRevenuePanel", true], ["Cancellations and rebooking per patient", "cancellations", null, false]],
-    "progress": [["Each physio\u2019s month, packages sold and revenue", "performance", null, false], ["Deposits behind the revenue box", "payments", null, false]],
+    "performance": [["Clinic progress \u2013 each physio\u2019s month with tasks and packages (click a physio)", "progress", "t3Physios", false] /* 24 Dec 2026 TASKS-3 */, ["Tasks by person / passed on", "team-tasks", "mxStaffPerf", true], ["Package sales and packages per patient", "patients", "t3PatPkg", true] /* 24 Dec 2026 TASKS-3: moved to Patients */, ["Cancellations and rebooking per patient", "cancellations", null, false]],
+    "progress": [["Physio Performance (the earlier per-physio table)", "performance", null, false], ["Deposits list", "payments", null, false], ["Attendance and packages per patient", "patients", "t3PatPkg", false]], /* 24 Dec 2026 TASKS-3 */
     "cancellations": [["Follow-ups paused per patient", "patients", "mxHolds", false], ["Discharge follow-ups", "discharged", null, false], ["Which automations are switched on", "ai", "mxAutomation", true]],
     "discharged": [["Cancellation follow-ups by type", "cancellations", "mxRecovery", true], ["Which automations are switched on", "ai", "mxAutomation", true]],
-    "payments": [["Deposit strip on Overview (same numbers)", "overview", "ovPayStrip", false], ["Late-cancellation fees", "cancellations", null, false], ["Package revenue", "progress", "progRevenuePanel", true]],
+    "payments": [["Deposit strip on Overview (same numbers)", "overview", "ovPayStrip", false], ["Late-cancellation fees", "cancellations", null, false], ["Payments recorded and package sales by month", "progress", "t3Money", true] /* 24 Dec 2026 TASKS-3 */],
     "dnc": [["Follow-ups paused (complaint, red flag, Do Not Call…)", "patients", "mxHolds", false]],
     "complaints": [["Complaints and refunds needing your decision", "owner-overview", "ooDecisionList", true]],
     "ai": [["AI conversations by channel and their cost (Enquiries · AI usage & costs)", "enquiries", null, true], ["Recovery follow-ups by type", "cancellations", "mxRecovery", true], ["Did messages arrive?", "ai", "fx186Delivery", true]]
