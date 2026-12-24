@@ -684,10 +684,7 @@ body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
 @media (max-width:1100px){.dx-kpis{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:860px){.dx-facts{grid-template-columns:1fr 1fr}.dx-kpis{grid-template-columns:1fr 1fr}}
 
-/* Team & Performance */
-.perf-grid{grid-template-columns:1.2fr .52fr .48fr .52fr .62fr .58fr .92fr .68fr .72fr .62fr .78fr;font-size:var(--fs-body)}
-.perf-grid-9{grid-template-columns:1.2fr .52fr .48fr .52fr .62fr .58fr .92fr .68fr .72fr;font-size:var(--fs-body)}
-.perf-grid .cell-main{font-size:var(--fs-body)}
+/* 24 Dec 2026 PHYSIO-PERF: .perf-grid (old Physio Performance table) removed - the page has its own styles (physio-perf-css) */
 /* Progress month chart — pure CSS bars, one distinct colour per metric */
 .prog-bar-row{display:grid;grid-template-columns:110px 1fr 56px;gap:10px;align-items:center;margin:12px 0}
 .prog-bar-track{height:18px;background:var(--surface-2);border-radius:9px;overflow:hidden}
@@ -738,7 +735,6 @@ body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
 .nd{color:var(--text-3);font-size:var(--fs-label);font-weight:500}
 .team-counts{display:flex;gap:16px;flex-wrap:wrap;font-size:var(--fs-body);color:var(--ink-2);margin-top:2px}
 .team-counts b{color:var(--ink)}
-@media (max-width:860px){.perf-grid,.perf-grid-9{grid-template-columns:1fr !important}}
 
 .kpi-link{cursor:pointer;text-align:left;font:inherit;width:100%;color:var(--ink)}
 .kpi-link:hover{border-color:var(--teal)}
@@ -1486,11 +1482,8 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div id="profileWrap"></div>
       </section>
 
-      <!-- ======== PHYSIO FILE (that physio's tasks) ======== -->
-      <section class="page" id="page-physio">
-        <button class="btn" id="physioBackBtn" style="margin-bottom:16px">← Back</button>
-        <div id="physioWrap"></div>
-      </section>
+      <!-- 24 Dec 2026 PHYSIO-PERF: the physio file page (#page-physio: every pending appointment listed as a task) is retired - a physio name opens
+           the ONE physio popup (Progress v3 sheet, tabs This month | Patterns), Admin Today opens Unprocessed filtered to that physio -->
 
       <!-- ======== ENQUIRIES ======== -->
       <section class="page" id="page-enquiries">
@@ -1537,25 +1530,47 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
 
       <!-- ======== TEAM & PACKAGES ======== -->
       <!-- ======== PHYSIO PERFORMANCE ======== -->
+      <!-- 24 Dec 2026 PHYSIO-PERF: the owner-approved rebuild (packs/PHYSIO-PERF-ANALYSIS/mockup_physio_performance.html). Stuart's login only.
+           ONE header line (title | period switcher + ⋯; the global date bar is hidden here) -> 4 KPI boxes -> each physio against the
+           clinic middle (sorted by name, never ranked; click = the ONE physio popup on "Patterns") -> one muted footnote -> About the numbers.
+           Rendered by the physio-perf-js script (data: PhysioPerfData, rpc fn_physioperf_all). No patient names on this page. -->
       <section class="page" id="page-performance">
-        <div class="page-head">
-          <div><h2>Physio Performance</h2></div>
-          <button class="btn ovBackBtn" id="ovBackPerformanceBtn" data-back-page="performance" type="button" hidden>← Back to Overview</button>
-        </div>
-        <div class="toolbar">
-          <span class="fx179-lbl">Month</span>
-          <div class="pills" id="perfPills"><!-- 23 Dec 2026 FX-180: built from the months on record (renderPerformance); opens on the current month (was hard-coded Sep-Nov 2026 with Nov active while the table showed Feb 2027) --><span class="fx179-skel-line" style="width:220px;height:34px;border-radius:99px"></span></div>
-          <span class="spacer"></span>
-          <span class="cell-sub" id="perfNote"></span>
-        </div>
-        <div class="list-card">
-          <div class="list-head perf-grid" id="perfHead">
-            <span>Physio</span><span title="Appointments with this physio in the month that were processed (attended) in PracticeHub. (Was headed &quot;Booked&quot; - it never counted bookings.)">Attended</span><span title="Patients whose first appointment on record with this physio falls in the month">New</span><span title="Appointments in the month that were cancelled (by appointment date)">Cancels</span><span title="Appointments in the month marked did-not-attend">No-shows</span><span title="Of this physio's cancellations / no-shows in the month that are linked to a patient, the share that has a later appointment booked">Rebook rate</span><span title="Complaint and refund tasks about this physio's patients created in the month">Complaints / Refunds</span><span title="Open tasks linked to this physio that are past their deadline right now (not limited to the month)">Tasks overdue</span><span title="Appointments with this physio still marked pending in PracticeHub right now - includes future bookings (not limited to the month)">Unprocessed</span><span title="Packages sold by this physio in the month (owner only)">Packages</span><span title="Value of those packages (owner only)">Revenue</span><!-- 23 Dec 2026 FX-180: header definitions; "Booked" renamed Attended (it counts processed) -->
+        <div class="page-head pp-ph">
+          <h2 class="pp-title">Physio performance</h2>
+          <div class="pp-right">
+            <button class="btn ovBackBtn" id="ovBackPerformanceBtn" data-back-page="performance" type="button" hidden>&larr; Back to Overview</button>
+            <div class="pp-wrap pp-period" id="ppPeriodWrap">
+              <button type="button" class="pp-ib pp-arrow" id="ppPrev" aria-label="Previous period"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <button type="button" class="pp-cur" id="ppPeriodBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="ppPeriodMenu"><span class="pp-long" id="ppPLong">&nbsp;</span><span class="pp-short" id="ppPShort">&nbsp;</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+              <button type="button" class="pp-ib pp-arrow" id="ppNext" aria-label="Next period"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+              <div class="pp-menu" role="menu" id="ppPeriodMenu" aria-label="Pick a period" hidden></div>
+            </div>
+            <div class="pp-wrap" id="ppMoreWrap">
+              <button type="button" class="pp-ib" id="ppMoreBtn" aria-label="More" aria-haspopup="menu" aria-expanded="false" aria-controls="ppMoreMenu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+              <div class="pp-menu" role="menu" id="ppMoreMenu" hidden>
+                <span class="pp-mlabel">See also</span>
+                <button type="button" class="pp-mi" role="menuitem" data-fx186-goto="progress" data-fx186-anchor="t3Physios">Clinic progress<span class="r">month totals</span></button>
+                <button type="button" class="pp-mi" role="menuitem" id="ppWho">Who did what<span class="r">tasks</span></button>
+                <div class="pp-sep" role="separator"></div>
+                <button type="button" class="pp-mi" role="menuitem" id="ppAboutBtn">About the numbers</button>
+              </div>
+            </div>
           </div>
-          <div id="perfList"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
-        <p class="foot-note" style="text-align:left" id="perfFoot">Hover a column name to see what it counts. Attended / New / Cancels / No-shows / Rebook rate / Complaints follow the month you pick; Tasks overdue and Unprocessed are as of now. Appointment records start on 13 Dec 2026, so earlier months hold only a few test records. The date bar at the top does not change this page.</p><!-- 23 Dec 2026 FX-180: was "complaints / refunds per physio and rebook rate: no data yet" (both are calculated) -->
-        <div class="fx186-moved" id="fx186PerfMoved" data-fx186-mgr hidden><!-- 24 Dec 2026 FX-186 --><span id="mxStaffPerf-moved"></span><b>Tasks by person</b> and <b>Tasks passed on</b> are now on Team Tasks, next to the other task numbers. <button type="button" class="link-btn" data-fx186-goto="team-tasks" data-fx186-anchor="mxStaffPerf">Open them on Team Tasks &rarr;</button></div>
+
+        <div class="pp-state" id="ppState" role="status" hidden></div>
+
+        <div class="pp-kpis" id="ppKpis"></div>
+
+        <section class="pp-sec" id="ppSecRows" aria-labelledby="ppHRows"><h3 id="ppHRows">Each physio<span class="pp-h-sub">&middot; compared with the clinic middle (the dark tick), not with each other</span></h3>
+          <div class="pp-card" id="ppRows"></div>
+          <p class="pp-foot" id="ppFoot"></p>
+        </section>
+
+        <div class="pp-folds" id="ppFolds">
+          <details class="ds-fold" id="ppAbout"><summary><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>About the numbers<span class="peek">which new patients each number uses, the clinic middle, what is today&rsquo;s</span></summary>
+            <div class="ds-fold-body" id="ppAboutBody"></div></details>
+        </div>
       </section>
 
       <!-- ======== CANCELLATIONS & DNA ======== -->
@@ -2290,6 +2305,10 @@ function canAccessPage(id){
   /* 24 Dec 2026 TASKS-6 -> FIX-1 (owner decision 24 Dec): Meta Ads leads is a normal tickable page (PAGE_DEFS "meta-leads"): the owner
      always, anyone else when the owner ticked it in Users & Access - the same gate as fn_meta_stl_leads() / fn_meta_stl_enquiries() /
      fn_meta_lead_calls() after TASKS6_1_CHANGE.sql (falls through to ACCESS.allowed below). */
+  /* 24 Dec 2026 PHYSIO-PERF (owner): Physio performance is Stuart's login only - the same rule as the SQL gate fn_physioperf_can_read() (other
+     owner logins - developer / test - get 0 rows from it, so the page is hidden for them too) */
+  if(id==="performance") return ACCESS.role === "owner" && /^\s*stuart goldfinch/i.test(String(ACCESS.displayName || ""));
+  if(id==="physio") return false; /* 24 Dec 2026 PHYSIO-PERF: the physio file page is retired */
   if(ACCESS.isOwner) return true;
   /* Global Patients / Progress — and the patient file itself
      ("patient") — are owner-only (30 Nov 2026): the admin has no
@@ -2301,7 +2320,7 @@ function canAccessPage(id){
      otherwise. The assistant reads everything via service role. */
   if(id==="ai") return false;
   if(id==="users") return false;
-  if(id==="patient" || id==="physio") return ACCESS.allowed.has("patients");
+  if(id==="patient") return ACCESS.allowed.has("patients"); /* 24 Dec 2026 PHYSIO-PERF: the "physio" page is retired */
   return ACCESS.allowed.has(id);
 }
 /* Landing page after login, by role. The owner lands on the bird's-eye
@@ -2477,7 +2496,7 @@ var SLA_RULES = null;
 var APPOINTMENTS = [];
 
 /* ================= NAVIGATION ================= */
-var pages = ["overview","my-appointments","my-patients","my-tasks","team-tasks","owner-overview","admin-today","appointments","unprocessed","patients","progress","enquiries","cancellations","complaints","referrals" /* 24 Dec 2026 TASKS-2 */,"meta-leads" /* 24 Dec 2026 TASKS-6 */,"discharged","performance","payments","waiting-list","ai","dnc","patient","physio","users","denied"];
+var pages = ["overview","my-appointments","my-patients","my-tasks","team-tasks","owner-overview","admin-today","appointments","unprocessed","patients","progress","enquiries","cancellations","complaints","referrals" /* 24 Dec 2026 TASKS-2 */,"meta-leads" /* 24 Dec 2026 TASKS-6 */,"discharged","performance","payments","waiting-list","ai","dnc","patient" /* 24 Dec 2026 PHYSIO-PERF: "physio" retired */,"users","denied"];
 var lastPage = "overview";
 var activePage = "overview";
 var returnPage = "overview";
@@ -3558,7 +3577,7 @@ function openPatient(id){
   showPage("patient");
 }
 document.getElementById("backBtn").addEventListener("click", function(){ showPage(returnPage, returnScrollY); });
-document.getElementById("physioBackBtn").addEventListener("click", function(){ showPage(returnPage, returnScrollY); });
+/* 24 Dec 2026 PHYSIO-PERF: #physioBackBtn went with the physio file page */
 
 function bindPatientClicks(scope){
   (scope||document).querySelectorAll("[data-patient]").forEach(function(el){
@@ -4524,11 +4543,7 @@ var COMPLETED_TASKS = [];
 var CANCELLED_TASKS = [];
 var URGENT_EXTRA = [];
 URGENT_EXTRA.forEach(function(a){ a.done=false; a.outcome=""; a.custom=""; });
-/* Tasks carry no physio assignment, so the per-physio task lists are built
-   from each physio's pending (unprocessed) appointments — the same rows
-   behind the per-physio pending counts. */
-var PHYSIO_TASKS = [];
-var PHYSIO_WEEK = [];
+/* 24 Dec 2026 PHYSIO-PERF: PHYSIO_TASKS / PHYSIO_WEEK removed with the physio file page */
 
 function ageHours(iso){ var a = new Date(TODAY_ISO+"T09:00:00"), b = new Date(iso+"T09:00:00"); return Math.round((a-b)/3600000); }
 /* Overdue now comes from the SLA view (is_overdue) when a task has an
@@ -4627,59 +4642,18 @@ function bindActionRows(container){
   bindPatientClicks(container);
   bindPhysioClicks(container);
 }
-/* Physio file — that physio's own listed tasks only. */
+/* Physio short names -> full names. 24 Dec 2026 PHYSIO-PERF: the physio file page (openPhysio) is retired. */
 /* 24 Dec 2026 FX-182: Ryan Wallbanks (PracticeHub 13) added to this fallback (used only when the live practitioner list did not load);
    Arek stays so his past appointments / patients keep his name. */
 var PHYSIO_FULL = { Arek:"Arek Rogozinski", Lucy:"Lucy Byott", Ethan:"Ethan Redmond", Aadyaa:"Aadyaa Madhu", Ryan:"Ryan Wallbanks", Stuart:"Stuart Goldfinch", Kate:"Kate Bennett" };
-function openPhysio(name){
-  if(!name) return;
-  rememberScroll();
-  var short = name.split(" ")[0];
-  var full = PHYSIO_FULL[short] || name;
-  var initials = full.split(" ").map(function(w){ return w.charAt(0); }).join("").slice(0,2).toUpperCase();
-  /* The physio file's tasks come from PHYSIO_TASKS (pending appointments
-     for that physio — the Team page's TEAM_TASKS list was the same data
-     and was removed with the page, 1 Dec 2026). */
-  var allTasks = PHYSIO_TASKS.filter(function(t){ return t.physio===short; }).map(function(t){ return {physio:full, req:t.req, pid:t.pid, patient:t.patient, waitH:t.waitH, createdISO:t.createdISO}; });
-  var tasks = allTasks.filter(function(t){ return inRange(t.createdISO); });
-  var week = null;
-  PHYSIO_WEEK.forEach(function(p){ if(p.n===short) week = p; });
-  var rows = tasks.length ? tasks.map(function(t){
-    var w = (t.waitH==null) ? '<span class="tag grey">Open</span>' : (t.waitH>24 ? '<span class="wait-red">'+t.waitH+'h</span> <span class="tag red">\u2192 Stuart</span>' : (t.waitH>4 ? t.waitH+'h <span class="tag amber">With admin</span>' : t.waitH+'h'));
-    return '<div class="list-row" style="grid-template-columns:1.3fr 1fr .9fr"><div class="cell-main">'+escHtml(t.req)+'</div><div><button class="link-btn" style="padding:0;min-height:0" data-patient-link="'+t.pid+'">'+escHtml(t.patient)+'</button></div><div style="text-align:right">'+w+'</div></div>';
-  }).join("") : '<div class="empty-note">No tasks listed for '+full+' in this date range.</div>';
-  /* This physio's patients only (live snapshot). */
-  var myPatients = [];
-  /* PATIENTS[].physio is always "—" in the snapshot, so match by the
-     via-patient practitioner map (most recent appointment) — the same
-     derivation as the Progress grouped list, so the counts agree. */
-  Object.keys(PATIENTS).forEach(function(k){ var ph = ((typeof CONTACT_PHYSIO !== "undefined") && CONTACT_PHYSIO[k]) ? CONTACT_PHYSIO[k] : PATIENTS[k].physio; if(ph===full) myPatients.push({pid:k, p:PATIENTS[k]}); });
-  Object.keys(window.EXTRA_PATIENTS||{}).forEach(function(k){ var p=(window.EXTRA_PATIENTS||{})[k]; if(p && p.physio===full) myPatients.push({pid:k, p:p}); });
-  var patRows = myPatients.length ? myPatients.map(function(m){
-    return '<div class="list-row clickable" data-patient="'+m.pid+'" style="grid-template-columns:1.4fr .7fr 1fr"><div class="cell-main">'+escHtml(m.p.name)+'</div><div class="num">'+m.p.appts+' appts</div><div class="cell-sub" style="text-align:right">Next: '+escHtml(m.p.next)+'</div></div>';
-  }).join("") : '<div class="empty-note">No patients listed for '+full+'.</div>';
-  var counts = (typeof TEAM_COUNTS!=="undefined" && TEAM_COUNTS[full]) ? TEAM_COUNTS[full] : null;
-  document.getElementById("physioWrap").innerHTML =
-    '<div class="profile-head"><span class="avatar lg">'+initials+'</span>'
-    + '<div class="ph-main"><h2>'+full+'</h2><div class="ph-sub">Physio \u00b7 tasks and patients for this physio only</div>'
-    + (counts ? '<div class="ph-sub">Processed '+counts.processed+' \u00b7 Cancelled '+counts.cancelled+' \u00b7 No-shows '+counts.missed+' \u00b7 Pending '+counts.pending+'</div>' : '')
-    + '</div>'
-    + '<div class="ph-stats"><div class="ph-stat"><div class="v num">'+tasks.length+'</div><div class="l">Listed tasks</div></div>'
-    + '<div class="ph-stat"><div class="v num">'+myPatients.length+'</div><div class="l">Patients</div></div>'
-    + '<div class="ph-stat"><div class="v num">'+(week ? week.r : "\u2014")+'</div><div class="l">Received \u00b7 week</div></div>'
-    + '<div class="ph-stat"><div class="v num">'+(week ? week.c : "\u2014")+'</div><div class="l">Completed \u00b7 week</div></div></div></div>'
-    + '<div class="panel"><h3>'+full.split(" ")[0]+'\u2019s tasks</h3>'
-    + '<div class="list-head" style="grid-template-columns:1.3fr 1fr .9fr"><span>Request</span><span>Patient</span><span style="text-align:right">Waiting</span></div>'
-    + rows + '</div>'
-    + '<div class="panel" style="margin-top:14px"><h3>'+full.split(" ")[0]+'\u2019s patients</h3>' + patRows + '</div>';
-  bindPatientClicks(document.getElementById("physioWrap"));
-  showPage("physio");
-}
+/* 24 Dec 2026 PHYSIO-PERF: a physio name (data-physio) opens what that person needs - Admin Today: the Unprocessed page filtered to that physio;
+   owner: the ONE physio popup on "This month"; others: the Patients page filtered (window.fmOpenPhysio, physio-perf-js) */
 function bindPhysioClicks(scope){
+  function go(el){ if (typeof window.fmOpenPhysio === "function") window.fmOpenPhysio(el.getAttribute("data-physio"), el); }
   (scope||document).querySelectorAll("[data-physio]").forEach(function(el){
     if(el._physioBound) return; el._physioBound = true;
-    el.addEventListener("click", function(){ openPhysio(el.getAttribute("data-physio")); });
-    el.addEventListener("keydown", function(e){ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); openPhysio(el.getAttribute("data-physio")); } });
+    el.addEventListener("click", function(){ go(el); });
+    el.addEventListener("keydown", function(e){ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); go(el); } });
   });
 }
 /* Admin Today top boxes — six, no duplicated information:
@@ -8150,91 +8124,10 @@ function bindDetailOutcome(det, a){
   if (sel) sel.addEventListener("change", function(){ a.outcome = sel.value; a.custom = txt ? txt.value : ""; });
   if (txt) txt.addEventListener("input", function(){ a.outcome = sel ? sel.value : ""; a.custom = txt.value; });
 }
-/* Clinic monthly totals are LIVE (29 Nov 2026): dashboard_monthly_
-   performance rows for the months on record, with the per-physio
-   booked / cancelled / no-show split from live countRangeQ counts
-   (fetchLive). "New" per physio is the first appointment with that
-   physio, rebook rate from linked cancellations, complaints/refunds
-   from the targeted task fetches — all derived from the fetched
-   appointments and tasks, never the old 25 Nov snapshot. */
-var PERF_MONTHS = {"2026-09":{"label":"Sep 2026","rows":{}},"2026-10":{"label":"Oct 2026","rows":{}},"2026-11":{"label":"Nov 2026","rows":{}}};
-
-var PERF_MONTH = "2026-11";
-/* 23 Dec 2026 FX-180: month pills come from the months on record (PERF_DATA_MONTHS, set in applyLiveData) and the
-   page opens on the current month (fx179DefaultMonth - the same rule as Progress). It used to keep three hard-coded
-   pills (Sep / Oct / Nov 2026, Nov active) while the table silently showed the LAST month on record (Feb 2027 -
-   bookings only, so every physio read 0). A month the user picks is kept across refreshes (PERF_MONTH_PICKED). */
-var PERF_DATA_MONTHS = null, PERF_MONTH_PICKED = false;
-function fx180PerfPills(){
-  var host = document.getElementById("perfPills"); if (!host || !PERF_DATA_MONTHS) return;
-  var keys = PERF_DATA_MONTHS.filter(function(k){ return !!PERF_MONTHS[k]; });
-  if (keys.length && keys.indexOf(PERF_MONTH) === -1) PERF_MONTH = (typeof fx179DefaultMonth === "function") ? fx179DefaultMonth(keys.map(function(k){ return { report_month: k + "-01" }; })) : keys[keys.length - 1];
-  host.innerHTML = keys.map(function(k){
-    var st = (typeof fx179MonthState === "function") ? fx179MonthState(k) : "";
-    var tip = st === "early" ? "Records incomplete - appointment records start on 13 Dec 2026" : (st === "future" ? "Upcoming - bookings only, nothing attended yet" : (st === "current" ? "This month so far" : (st === "partial" ? "From 13 Dec 2026 (first PracticeHub sync)" : "")));
-    return '<button class="pill' + (k === PERF_MONTH ? " active" : "") + (st === "early" ? " fx179-dim" : "") + '" type="button" data-perfmonth="' + k + '" aria-pressed="' + (k === PERF_MONTH ? "true" : "false") + '"' + (tip ? ' title="' + tip + '"' : "") + '>' + escHtml(PERF_MONTHS[k].label) + "</button>";
-  }).join("");
-}
-function renderPerformance(){
-  var wrap = document.getElementById("perfList"); if(!wrap) return;
-  if (!FX180_LOADED) return; /* 23 Dec 2026 FX-180: keep the loading skeleton until the first live load */
-  fx180PerfPills(); /* 23 Dec 2026 FX-180 */
-  var M = PERF_MONTHS[PERF_MONTH];
-  var note = document.getElementById("perfNote");
-  if (!M){ if(note) note.textContent = ""; wrap.innerHTML = '<div class="empty-note">No data yet – each physio&rsquo;s month appears once appointments are synced from PracticeHub.</div>'; return; } /* 23 Dec 2026 FX-180 */
-  if(note){ var st0 = (typeof fx179MonthState === "function") ? fx179MonthState(PERF_MONTH) : ""; note.innerHTML = escHtml(M.label) + (st0 === "future" ? ' · <span class="tag blue">Upcoming</span> bookings only – nothing attended yet' : (st0 === "early" ? ' · <span class="tag grey">Records incomplete</span> records start 13 Dec 2026' : (st0 === "current" ? ' · <span class="tag green">This month</span> so far' : (st0 === "partial" ? ' · <span class="tag grey">From 13 Dec</span>' : "")))); } /* 23 Dec 2026 FX-180: was the bare label */
-  /* Packages + Revenue are owner-only (1 Dec 2026): the admin CAN open
-     Performance, but package figures stay hidden — the grid drops back
-     to 9 columns and the two header cells hide, so there is no "—" and
-     no fake 0 for a non-owner. The owner sees the full 11 columns. */
-  var showPkg = !!(typeof ACCESS !== "undefined" && ACCESS && ACCESS.isOwner);
-  var head = document.getElementById("perfHead");
-  if (head){
-    head.className = "list-head " + (showPkg ? "perf-grid" : "perf-grid-9");
-    var spans = head.children;
-    if (spans && spans.length >= 11){ spans[9].style.display = showPkg ? "" : "none"; spans[10].style.display = showPkg ? "" : "none"; }
-  }
-  /* Stuart takes no appointments now (1 Dec 2026), so his row is
-     skipped here only — TEAM_ORDER / PHYSIO_FULL keep him, as they
-     are used elsewhere and were deliberately kept. */
-  wrap.innerHTML = TEAM_ORDER.filter(function(full){ return full !== "Stuart Goldfinch" && M.rows[full]; /* 23 Dec 2026 FX-180: skip a name with no row instead of throwing */ }).map(function(full){
-    var r = M.rows[full];
-    var c = TEAM_COUNTS[full];
-    /* Packages + package revenue per physio for the selected month
-       (1 Dec 2026) — from the package sales summary view. pkgOk is
-       false only when the summary fetch failed: then both cells stay
-       honest ("—" / "No data yet") instead of a fake 0. A real 0
-       renders as 0 / £0. */
-    var pkgOk = (typeof PKG_SUMMARY !== "undefined" && PKG_SUMMARY) != null;
-    return '<div class="list-row clickable ' + (showPkg ? "perf-grid" : "perf-grid-9") + '" data-physio="'+full+'" role="button" tabindex="0" title="Open '+full+'\u2019s file">'
-      + '<div class="cell-main">'+full+'</div>'
-      + '<div class="num" style="font-weight:600">'+r.b+'</div>'
-      + '<div class="num">'+r.n+'</div>'
-      + '<div class="num">'+r.c+'</div>'
-      + '<div class="num">'+r.d+'</div>'
-      + '<div class="num" style="font-weight:600">'+r.rb+'</div>'
-      + '<div class="num">'+r.cr+'</div>'
-      + '<div class="num">'+r.od+'</div>'
-      + '<div class="num">'+c.pending+'</div>'
-      + (showPkg
-        ? '<div class="num" style="font-weight:600">' + (pkgOk ? fmtNum(r.pkg || 0) : "—") + '</div>'
-          + (pkgOk ? '<div class="num">' + fmtGBP(r.pkgVal || 0) + '</div>' : '<div class="nd">No data yet</div>')
-        : '')
-      + '</div>';
-  }).join("");
-  /* 23 Dec 2026 FX-180: phones hide the column header, so each number carries its column name (shown by CSS on small screens) */
-  var fxLabs = head ? [].map.call(head.children, function(x){ return x.textContent; }) : [];
-  [].forEach.call(wrap.querySelectorAll(".list-row"), function(r){ [].forEach.call(r.children, function(c, i){ if (i && fxLabs[i]) c.setAttribute("data-l", fxLabs[i]); }); });
-  bindPhysioClicks(wrap);
-}
-/* 23 Dec 2026 FX-180: delegated - the pills are rebuilt from the data */
-(function(){ var host = document.getElementById("perfPills"); if (!host) return;
-  host.addEventListener("click", function(ev){
-    var b = ev.target && ev.target.closest ? ev.target.closest("[data-perfmonth]") : null; if (!b) return;
-    PERF_MONTH = b.getAttribute("data-perfmonth"); PERF_MONTH_PICKED = true;
-    renderPerformance();
-  });
-})();
+/* 24 Dec 2026 PHYSIO-PERF: the old Physio Performance month table (PERF_MONTHS / PERF_MONTH / PERF_DATA_MONTHS / PERF_MONTH_PICKED, month pills,
+   fx180PerfPills, 11 columns) is gone - the page is drawn by the physio-perf-js script (window.ppOpen) from its own ONE read
+   (rpc fn_physioperf_all). The date filter and the dashboard's lists do not change it, so this name does no work any more. */
+function renderPerformance(){}
 
 /* ================= DATE FILTER WIRING ================= */
 /* NOTE: the old inferStaticDate/tagStaticDates helpers were deleted
@@ -10099,7 +9992,7 @@ function fetchAll(){
   var listJobs = [
     gated(["patients","overview","owner-overview","enquiries","dnc","admin-today"], function(){ return listAll("contacts","id,first_name,last_name,email,phone_e164,dnc,human_takeover,ghl_contact_id,practicehub_patient_id,created_at,red_flag:metadata->red_flag_state","created_at",false).then(function(d){ lists.contacts = d; }); }, function(d){ lists.contacts = d; }),
     gated(["admin-today","overview","owner-overview","team-tasks","complaints","enquiries"], function(){ return listAll("tasks",TASK_COLS,"created_at",false).then(function(d){ lists.tasks = d; }); }, function(d){ lists.tasks = d; }),
-    gated(["appointments","overview","owner-overview","admin-today","unprocessed","patients","cancellations","performance","progress","enquiries"], function(){ return listAll("appointments",APPT_COLS,"starts_at",false).then(function(d){ lists.appts = d; }); }, function(d){ lists.appts = d; }),
+    gated(["appointments","overview","owner-overview","admin-today","unprocessed","patients","cancellations","progress","enquiries"] /* 24 Dec 2026 PHYSIO-PERF: - performance */, function(){ return listAll("appointments",APPT_COLS,"starts_at",false).then(function(d){ lists.appts = d; }); }, function(d){ lists.appts = d; }),
     /* 23 Dec 2026: PracticeHub names for appointments with no linked contact (table ph_patient_names, filled by the n8n names job;
        read access for signed-in staff: managers all, a physio only their own patients). A failed read just keeps "No contact linked". No order column: the table has no "id" for listAll's tie-break. */
     /* 23 Dec 2026 APPT-BOXES: reschedule log for the Appointments "Rescheduled" box. Table created by
@@ -10137,7 +10030,7 @@ function fetchAll(){
        only and never a second cost source. */
     gated(["ai","enquiries","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("calls","id,duration_seconds,interaction_id,provider_call_id","created_at",false).then(function(d){ lists.calls = d; }).catch(function(){ lists.calls = []; }); }, function(d){ lists.calls = d; }),
     gated(["patients","enquiries","overview","owner-overview","referrals"], function(){ var RC = "id,contact_id,referred_by,detail,status,created_at,decided_at,decided_by"; /* 24 Dec 2026 TASKS-2: + who / when; metadata = history (after the TASKS-2 SQL) */ return listAll("referrals", RC + ",metadata", "created_at", false).catch(function(err){ if (err && (err.code === "42703" || /metadata/.test(String(err.message || "")))) return listAll("referrals", RC, "created_at", false); throw err; }).then(function(d){ lists.referrals = d; }); }, function(d){ lists.referrals = d; }),
-    gated(["performance","progress","overview","owner-overview"], function(){ return listQ("dashboard_monthly_performance","report_month,attended,no_shows,cancellations,bookings","report_month",true,12) /* 23 Dec 2026 FX-179: + bookings for Progress */.then(function(d){ lists.monthly = d; }); }, function(d){ lists.monthly = d; }),
+    gated(["progress","overview","owner-overview"] /* 24 Dec 2026 PHYSIO-PERF: - performance */, function(){ return listQ("dashboard_monthly_performance","report_month,attended,no_shows,cancellations,bookings","report_month",true,12) /* 23 Dec 2026 FX-179: + bookings for Progress */.then(function(d){ lists.monthly = d; }); }, function(d){ lists.monthly = d; }),
     gated(["patients","discharged","cancellations"], function(){ return listAll("sequence_instances","id,contact_id,sequence_key,status,current_stage,started_at,created_at","created_at",false).then(function(d){ lists.sequences = d; }); }, function(d){ lists.sequences = d; }),
     /* Recovery-sequence definitions (display names + stage plans) and
        stage events (follow-up counts) — the Cancellations "Recovery
@@ -10251,26 +10144,9 @@ function fetchAll(){
       });
     });
     return Promise.all(pracJobs).then(function(){
-      /* Per-practitioner monthly split for the months on record */
-      var months = (lists.monthly || []).map(function(m){ return String(m.report_month || "").slice(0,7); }).filter(function(x){ return x.length === 7; });
-      var perf = {};
-      var perfJobs = [];
-      months.forEach(function(mk){
-        perf[mk] = {};
-        var from = mk + "-01";
-        var y = parseInt(mk.slice(0,4),10), mo = parseInt(mk.slice(5,7),10);
-        var to = (mo === 12 ? (y + 1) + "-01" : y + "-" + ("0" + (mo + 1)).slice(-2)) + "-01";
-        (lists.practitioners || []).forEach(function(p){
-          perf[mk][p.name] = { b: 0, c: 0, d: 0 };
-          [["processed","b"],["cancelled","c"],["missed","d"]].forEach(function(pair){
-            perfJobs.push(countRangeQ("appointments", [["practitioner_id", p.practitioner_id], ["status", pair[0]]], "starts_at", from, to)
-              .then(function(n){ perf[mk][p.name][pair[1]] = n; }).catch(function(){}));
-          });
-        });
-      });
-      return Promise.all(perfJobs).then(function(){
-        return { counts: counts, lists: lists, perPhysio: perPhysio, perf: perf, months: months };
-      });
+      /* 24 Dec 2026 PHYSIO-PERF: the per-physio month split (3 count reads per physio per month on record, ~250 reads) fed only the old Physio
+         Performance month table - gone with it (the page reads its own view, fn_physioperf_all) */
+      return { counts: counts, lists: lists, perPhysio: perPhysio, perf: {}, months: [] };
     });
   });
 }
@@ -11709,56 +11585,7 @@ function applyLiveData0(data){
      alone never hides it; see dcIsLive (script 2). */
   DC_LIVE = dcIsLive(lists.seqDefs, dcSeq, dcJm.discharged_completed || 0);
 
-  /* Per-physio monthly "New" (first appointment with that physio),
-     rebook rate (cancelled + missed with a contact, rebooked = later
-     appointment exists), complaints/refunds, and current overdue tasks
-     — all derived from the fetched appointments and tasks, never the
-     snapshot. A physio with no linked cancellations in a month shows —. */
-  var PERF_NEW = {}, PERF_RB = {}, PERF_CR = {};
-  var firstWith = {};
-  (lists.appts || []).slice().sort(function(a, b){ return String(a.starts_at || "") < String(b.starts_at || "") ? -1 : 1; }).forEach(function(a){
-    if (a.contact_id == null || a.practitioner_id == null) return;
-    var fk = String(a.contact_id) + "|" + String(a.practitioner_id);
-    if (firstWith[fk]) return; firstWith[fk] = 1;
-    var fmk = (a.starts_at || "").slice(0,7), fnm = pracName[a.practitioner_id];
-    if (!fnm || fmk.length !== 7) return;
-    if (!PERF_NEW[fmk]) PERF_NEW[fmk] = {};
-    PERF_NEW[fmk][fnm] = (PERF_NEW[fmk][fnm] || 0) + 1;
-  });
-  CX_ROWS.forEach(function(r){
-    if (r.rebooked == null || !r.mk) return;
-    if (!PERF_RB[r.mk]) PERF_RB[r.mk] = {};
-    if (!PERF_RB[r.mk][r.physio]) PERF_RB[r.mk][r.physio] = { n: 0, r: 0 };
-    PERF_RB[r.mk][r.physio].n++;
-    if (r.rebooked) PERF_RB[r.mk][r.physio].r++;
-  });
-  (CR_TASKS || []).forEach(function(t){
-    var cmk = (t.dateISO || "").slice(0,7);
-    if (cmk.length !== 7) return;
-    if (!PERF_CR[cmk]) PERF_CR[cmk] = {};
-    PERF_CR[cmk][t.physio] = (PERF_CR[cmk][t.physio] || 0) + 1;
-  });
-  var PERF_OD = {};
-  ADMIN_ACTIONS.forEach(function(a){
-    if (!a.slaOverdue) return;
-    var ofull = a.pid ? contactPhysio[String(a.pid)] : null;
-    if (!ofull) return;
-    PERF_OD[ofull] = (PERF_OD[ofull] || 0) + 1;
-  });
-
-  /* Packages + package revenue per physio per month (1 Dec 2026) —
-     from the package sales summary view (physio + sale_month). A
-     physio with no row in a month sold 0 that month; a failed fetch
-     (lists.pkgSummary null) leaves every month at 0 here — the
-     renderer tells the two apart via the PKG_SUMMARY global and shows
-     "No data yet" instead of a fake 0. */
-  var PERF_PKG = {};
-  (lists.pkgSummary || []).forEach(function(r){
-    var mk = String(r.sale_month || "");
-    if (mk.length !== 7 || !r.physio) return;
-    if (!PERF_PKG[mk]) PERF_PKG[mk] = {};
-    PERF_PKG[mk][r.physio] = { sold: Number(r.packages_sold) || 0, val: Number(r.total_value_gbp) || 0 };
-  });
+  /* 24 Dec 2026 PHYSIO-PERF: PERF_NEW / PERF_RB / PERF_CR / PERF_OD / PERF_PKG (old Physio Performance columns) removed */
 
   /* Deposits — event counts from vw_journey_metrics_plus (GHL payment
      workflow events, all time; NOT per-appointment deposit status).
@@ -11766,51 +11593,8 @@ function applyLiveData0(data){
      value rows. Anything unrecognised leaves the boxes at "—". */
   applyDeposits(lists.journey);
 
-  /* Physio task lists — tasks carry no physio assignment, so a physio's
-     outstanding work is their pending (unprocessed) appointments, the same
-     rows behind the per-physio pending counts. */
-  PHYSIO_TASKS = [];
-  (lists.appts || []).forEach(function(a){
-    if (a.status !== "pending") return;
-    var full = pracName[a.practitioner_id];
-    if (!full) return;
-    var entry = { req: "Unprocessed appointment", pid: pidOf(a.contact_id), patient: nameOf(a.contact_id),
-      waitH: null, createdISO: (a.starts_at || "").slice(0,10) };
-    PHYSIO_TASKS.push({ physio: full.split(" ")[0], req: entry.req, pid: entry.pid, patient: entry.patient, waitH: null, createdISO: entry.createdISO });
-  });
-
-  /* This week (Mon–Sun) — tasks received and completed, grouped by the
-     patient's practitioner (via patient, as above). Received and completed
-     use the SAME Mon–Sun window and the SAME attribution. The completion
-     date is the one the Admin Today completed counts use (COMPLETED_TASKS):
-     completed_at, falling back to created_at for tasks closed without a
-     completion stamp — without that fallback every unstamped completion
-     fell outside the window and the column read 0 for everyone. Tasks whose
-     patient has no practitioner sit under "Not assigned", so every task
-     created or completed this week is counted exactly once. */
-  PHYSIO_WEEK = [];
-  var wkStart = isoAdd(TODAY_ISO, -((new Date(TODAY_ISO + "T12:00:00").getDay() + 6) % 7));
-  var wkEnd = isoAdd(wkStart, 6);
-  var wkMap = {};
-  function wkKey(full){ return full ? full.split(" ")[0] : "Not assigned"; }
-  function wkRow(key){ if (!wkMap[key]) wkMap[key] = { n: key, r: 0, c: 0 }; return wkMap[key]; }
-  /* Every practitioner starts with a row — taken from the practitioner list
-     and from every via-patient attribution on record — so a physio with any
-     activity this week can never be missing from the table. */
-  (lists.practitioners || []).forEach(function(p){ var nm = pracName[p.practitioner_id]; if (nm) wkRow(wkKey(nm)); });
-  Object.keys(contactPhysio).forEach(function(cid){ wkRow(wkKey(contactPhysio[cid])); });
-  function wkAdd(cid, field){
-    var full = cid ? contactPhysio[cid] : null;
-    wkRow(wkKey(full))[field]++;
-  }
-  (lists.tasks || []).forEach(function(t){
-    var cid = t.contact_id == null ? null : String(t.contact_id);
-    var created = (t.created_at || "").slice(0,10);
-    if (created >= wkStart && created <= wkEnd) wkAdd(cid, "r");
-    var doneD = (t.completed_at || t.created_at || "").slice(0,10);
-    if (t.status === "completed" && doneD >= wkStart && doneD <= wkEnd) wkAdd(cid, "c");
-  });
-  PHYSIO_WEEK = Object.keys(wkMap).map(function(k){ return wkMap[k]; }).sort(function(a, b){ return (b.r - a.r) || (b.c - a.c); });
+  /* 24 Dec 2026 PHYSIO-PERF: PHYSIO_TASKS (every pending appointment as an "Unprocessed appointment" task) and PHYSIO_WEEK fed only the retired
+     physio file page - removed */
 
   /* Appointments by id — for the task detail view (linked appointment). */
   var apptById = {};
@@ -11899,33 +11683,7 @@ function applyLiveData0(data){
   }
   if (typeof rebuildPhysioFilters === "function"){ try { rebuildPhysioFilters(); } catch(e){} }
 
-  /* Monthly performance split */
-  var MONL = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  PERF_MONTHS = {};
-  data.months.forEach(function(mk){
-    var rows = {};
-    (lists.practitioners || []).forEach(function(p){
-      var r = (data.perf[mk] && data.perf[mk][p.name]) || { b: 0, c: 0, d: 0 };
-      var rb = (PERF_RB[mk] && PERF_RB[mk][p.name]) || null;
-      var pk = (PERF_PKG[mk] && PERF_PKG[mk][p.name]) || { sold: 0, val: 0 };
-      rows[p.name] = { b: r.b, n: (PERF_NEW[mk] && PERF_NEW[mk][p.name]) || 0, c: r.c, d: r.d,
-        rb: rb ? Math.round(100 * rb.r / rb.n) + "%" : "—",
-        cr: (PERF_CR[mk] && PERF_CR[mk][p.name]) || 0,
-        od: PERF_OD[p.name] || 0,
-        pkg: pk.sold, pkgVal: pk.val };
-    });
-    PERF_MONTHS[mk] = { label: MONL[parseInt(mk.slice(5,7),10) - 1] + " " + mk.slice(0,4), rows: rows };
-  });
-  /* 23 Dec 2026 FX-180: open on the current month (was the LAST month on record = a future month, bookings only); keep a month the user picked */
-  PERF_DATA_MONTHS = data.months.slice().sort();
-  if (data.months.length && (!PERF_MONTH_PICKED || data.months.indexOf(PERF_MONTH) === -1)) PERF_MONTH = (typeof fx179DefaultMonth === "function") ? fx179DefaultMonth(data.months.map(function(k){ return { report_month: k + "-01" }; })) : data.months[data.months.length - 1];
-  ["2026-09","2026-10","2026-11"].forEach(function(mk){
-    if (!PERF_MONTHS[mk]){
-      var zrows = {};
-      (lists.practitioners || []).forEach(function(p){ zrows[p.name] = { b: 0, n: 0, c: 0, d: 0, rb: "—", cr: 0, od: PERF_OD[p.name] || 0, pkg: 0, pkgVal: 0 }; });
-      PERF_MONTHS[mk] = { label: mk, rows: zrows };
-    }
-  });
+  /* 24 Dec 2026 PHYSIO-PERF: the old Physio Performance month split (PERF_MONTHS) is gone */
 
   /* Package sales for the Team panel + Owner Overview KPI — set before
      updateLiveTotals so the KPI reads them on this same render. */
@@ -12850,7 +12608,7 @@ var PHYSIO_PAGE_KEYS = ["my-appointments", "my-patients", "my-tasks"];
    the My Work pages belong to physios, not to the admin. Admin Today
    is in this list — and it is also role-gated (canAccessPage), so the
    tick alone could never grant it to a non-admin. */
-var ADMIN_PAGE_KEYS = ["admin-today", "appointments", "unprocessed", "enquiries", "cancellations", "complaints", "dnc", "discharged", "waiting-list", "performance", "payments"];
+var ADMIN_PAGE_KEYS = ["admin-today", "appointments", "unprocessed", "enquiries", "cancellations", "complaints", "dnc", "discharged", "waiting-list", "payments"]; /* 24 Dec 2026 PHYSIO-PERF: "performance" out (Stuart only) */
 /* Pure default tick set per user type (no document access) so the node
    harness can assert the invite defaults on fixtures. */
 function inviteDefaultPages(type){
@@ -13882,7 +13640,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       { id:"mxProf", title:"Professional enquiries", sub:"owner only", view:"dashboard_professional_inquiries", cols:["received_at","inquiry_details","about_patient","channel","status","assigned_to","completed_at"], limit:50, mgr:true },
       { id:"mxAlerts", title:"Open alerts", sub:"operational alerts", view:"dashboard_alert_feed", cols:["occurred_at","severity","title","summary","status","linked_task_title"], order:"occurred_at", limit:30, mgr:true }
     ],
-    "performance": [ /* 24 Dec 2026 FX-186: "Tasks by person" + "Tasks passed on" moved to Team Tasks (all task numbers on one page); Physio Performance links there */ ],
+    /* 24 Dec 2026 PHYSIO-PERF: no metrics panels on Physio performance */
     "fx186-moved": [
       { id:"mxStaffPerf", title:"Tasks by person", sub:"given, done, open, overdue, on time · clinic tasks only (technical alerts are not counted)", view:"dashboard_task_board", select:"assigned_to_name,assigned_clinic_role,status,is_overdue,sla_due_at,completed_at", limit:5000, transform:staffPerf, cols:["person","role","given","done","open","overdue","done_on_time","done_late","on_time_rate"], mgr:true },
       { id:"mxHandovers", title:"Tasks passed on", sub:"who passed which task to whom, and why", view:"task_events", select:"task_id,occurred_at,details", filter:["event_type","reassigned"], order:"occurred_at", limit:100, transform:function(rows){ return rows.map(function(r){ var d = r.details || {}; return { occurred_at:r.occurred_at, task_id:r.task_id, from:d.from_name || "Unassigned", to:d.to_name || "", by:d.by_name || "System", reason:d.reason || "" }; }); }, cols:["occurred_at","task_id","from","to","by","reason"] }
@@ -14188,21 +13946,20 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       setBox("ooPayIssues", String(r.data.length), p + " deposit pending · " + rel + " slot released unpaid");
     });
   }
-  /* New patient to package conversion = new patients (first appointment in the last 90 days) who bought a package after it */
+  /* 24 Dec 2026 PHYSIO-PERF (owner): ONE conversion rule - new patients whose 30 days are up (last 3 months, sales from Oct 2026) who bought a
+     package on the first-visit day or within 30 days = Physio performance's column. PhysioPerfData.conversionBox(): the page's cached
+     data, else ONE small read of vw_physioperf_cohorts. Stuart's login only (anyone else: the box is hidden, never "0%"). */
   function loadConversion(){
-    var sb = window.__fmSb; if (!sb || !document.getElementById("ooConv")) return;
-    var since = new Date(Date.now() - 90*864e5).toISOString();
-    Promise.all([
-      sb.from("vw_patient_initial_assessor").select("practicehub_patient_id,first_appt_at").gte("first_appt_at", since).limit(5000),
-      sb.from("package_sales").select("practicehub_patient_id,sale_date").gte("sale_date", since).limit(5000)
-    ]).then(function(rs){
-      if (rs[0].error || rs[1].error || !rs[0].data) return;
-      var first = {}; rs[0].data.forEach(function(x){ first[String(x.practicehub_patient_id)] = x.first_appt_at; });
-      var bought = {}; (rs[1].data || []).forEach(function(x){ var k = String(x.practicehub_patient_id), f = first[k]; if (f && x.sale_date >= f) bought[k] = 1; });
-      var n = Object.keys(first).length, b = Object.keys(bought).length;
-      setBox("ooConv", n ? Math.round(b / n * 100) + "%" : "0%", b + " of " + n + " new patients bought a package · last 90 days");
-    });
+    var el = document.getElementById("ooConv"); if (!el) return;
+    var box = el.closest ? el.closest(".kpi") : null, a = typeof window.ppApi === "function" ? window.ppApi() : null;
+    if (!a){ if (box) box.style.display = "none"; return; }
+    a.conversionBox().then(function(c){
+      if (!c || c.hidden || c.value == null){ if (box) box.style.display = "none"; return; }
+      if (box){ box.style.display = ""; box.title = c.sub + " \u00b7 " + c.note; }
+      setBox("ooConv", c.value + "%", c.sub);
+    }, function(){ if (box) box.style.display = "none"; });
   }
+  window.ppLoadConversion = loadConversion; /* 24 Dec 2026 PHYSIO-PERF: tests / a later refresh can draw the box again */
   var n = 0, t = setInterval(function(){ n++; if (window.__fmSb && window.ACCESS && ACCESS.loaded) { clearInterval(t); try { loadPayIssues(); loadConversion(); } catch(_) {} } else if (n > 120) clearInterval(t); }, 1000);
 })();
 </script>
@@ -17447,7 +17204,7 @@ body.t3-on #dateBar{display:none}
     renderSections(m);
     if (mode === "open") playOpen(m);
     else { renderKpis(m, mode === "switch" ? "switch" : "static"); if (mode === "switch") regrow(); }
-    if (S.open){ var still = (m.physios.rows || []).some(function(p){ return p.name === S.open; }); if (still) openPopup(S.open, null, true); else closePopup(true); }
+    if (S.open && S.tab !== "patterns"){ var still = (m.physios.rows || []).some(function(p){ return p.name === S.open; }); if (still) openPopup(S.open, null, true); else closePopup(true); } /* 24 Dec 2026 PHYSIO-PERF: Patterns stays */
   }
 
   /* ---------------- loading ---------------- */
@@ -17499,7 +17256,7 @@ body.t3-on #dateBar{display:none}
     (T.people || []).forEach(function(x){ if (x.name === p.name || x.name === sn) me = x; });
     var flows = (T.passed || []).filter(function(f){ return f.from === p.name || f.to === p.name || f.from === sn || f.to === sn; });
     var tags = (p.tag === "Left" ? '<span class="tag">' + e(p.tagText || "Left") + '</span>' : "") + (p.tag && p.tag !== "Left" ? '<span class="tag">' + e(p.tag.charAt(0).toUpperCase() + p.tag.slice(1)) + '</span>' : "");
-    var h = '<div class="ds-sheet-head">' + (tags ? '<div class="ds-sheet-tags">' + tags + '</div>' : '') + '<h2 class="ds-sheet-title" id="t3MTitle">' + e(p.name) + '</h2>'
+    var h = '<div class="ds-sheet-head">' + ppTabsHTML() /* 24 Dec 2026 PHYSIO-PERF */ + (tags ? '<div class="ds-sheet-tags">' + tags + '</div>' : '') + '<h2 class="ds-sheet-title" id="t3MTitle">' + e(p.name) + '</h2>'
       + '<div class="ds-sheet-meta">' + e(mLong(m.month)) + (P.isCur ? " so far" : "") + ' \u00b7 ' + e(P.cmpRule) + '</div>'
       + '<button type="button" class="ds-close" id="t3MClose" aria-label="Close" title="Close (Esc)">' + I.x + '</button></div>';
     h += '<div class="ds-sheet-body" id="t3MBody" tabindex="0" aria-label="' + e(p.name + "\u2019s month") + '"><div class="ds-sheet-cols"><div>';
@@ -17531,9 +17288,20 @@ body.t3-on #dateBar{display:none}
     else h += '<dl class="ds-kv" data-t3-pop="passed">' + flows.map(function(f){ return kv(e(f.from) + " \u2192 " + e(f.to), int(f.n) + '<span class="sub">' + (f.afterText ? "after " + e(f.afterText) + " \u00b7 " : "") + e(f.beforeText) + '</span>'); }).join("") + '</dl>';
     h += '</section></div></div></div>';
     h += '<button type="button" class="t3-cue" id="t3MCue" aria-label="Scroll down for more">More below' + I.down + '</button>';
-    var canOpen = typeof window.openPhysio === "function";
-    h += '<div class="ds-actionbar"><span class="note">Numbers for ' + e(mLong(m.month)) + ' only \u00b7 no patient names</span><button type="button" class="btn" id="t3MClose2">Close</button>' + (canOpen ? '<button type="button" class="btn primary" id="t3MOpen">Open ' + e(first(p.name)) + '\u2019s page</button>' : '') + '</div>';
+    /* 24 Dec 2026 PHYSIO-PERF: See who did what | Close | Open X's patients (the physio file page is retired) */
+    h += ppBarHTML(p.name, 'Numbers for ' + e(mLong(m.month)) + ' only \u00b7 no patient names');
     return h;
+  }
+  /* 24 Dec 2026 PHYSIO-PERF: the ONE physio popup has two tabs - "This month" (popupHTML, Progress) | "Patterns" (Stuart's login only, drawn by the
+     physio-perf-js block: window.PhysioPerfPopup). Progress opens it on This month, Physio performance on Patterns (its period). */
+  function ppX(){ var X = window.PhysioPerfPopup; return X && X.can() ? X : null; }
+  function ppTabsHTML(){ var X = ppX(); return X ? X.tabsHTML(S.tab) : ""; }
+  function ppBarHTML(name, note){ var X = window.PhysioPerfPopup; return X ? X.barHTML(name, note) : '<div class="ds-actionbar"><span class="note">' + note + '</span><button type="button" class="btn" id="t3MClose2">Close</button></div>'; }
+  function noMonthHTML(name, m){
+    return '<div class="ds-sheet-head">' + ppTabsHTML() + '<h2 class="ds-sheet-title" id="t3MTitle">' + e(name) + '</h2><div class="ds-sheet-meta">' + (m ? e(mLong(m.month)) + (m.period && m.period.isCur ? " so far" : "") : "This month") + '</div>'
+      + '<button type="button" class="ds-close" id="t3MClose" aria-label="Close" title="Close (Esc)">' + I.x + '</button></div>'
+      + '<div class="ds-sheet-body" id="t3MBody" tabindex="0" aria-label="' + e(name + "\u2019s month") + '">' + (m ? '<p class="t3-pempty" data-t3-pop="nomonth">' + (S.popErr ? "Couldn\u2019t load this month." : "No appointments for " + e(first(name)) + " in " + e(mLong(m.month)) + ".") + '</p>' : (S.popErr ? '<p class="t3-pempty" data-t3-pop="nomonth">Couldn\u2019t load this month.</p>' : '<div class="skel"></div><div class="skel" style="width:60%;margin-top:12px"></div>')) + '</div>'
+      + '<button type="button" class="t3-cue" id="t3MCue" aria-label="Scroll down for more">More below' + I.down + '</button>' + ppBarHTML(name, "No patient names here");
   }
   function cue(){
     var b = $("t3MBody"), c = $("t3MCue"); if (!b) return;
@@ -17542,17 +17310,28 @@ body.t3-on #dateBar{display:none}
     if (c) c.classList.toggle("on", more && !atEnd);
   }
   window.t3PopupCue = cue;
-  function openPopup(name, from, keep){
-    var m = S.model; if (!m) return; var p = null; (m.physios.rows || []).forEach(function(x){ if (x.name === name) p = x; }); if (!p) return;
+  function openPopup(name, from, keep, opt){
+    /* 24 Dec 2026 PHYSIO-PERF: opt = { tab: "month" | "patterns", key: Physio performance period } - a Progress row opens This month as before */
+    opt = opt || {}; if (opt.tab) S.tab = opt.tab; else if (!keep) S.tab = "month";
+    if (opt.key != null) S.ppKey = opt.key;
+    if (S.tab === "patterns" && !ppX()) S.tab = "month";
+    var m = S.model || S.popModel, p = null; if (m) (m.physios.rows || []).forEach(function(x){ if (x.name === name) p = x; });
+    if (S.tab === "month" && !opt.tab && !keep && !p) return;
     if (!keep){ S.lastFocus = from || document.activeElement; }
     S.open = name; closeMenus();
-    var bd = backdrop(), sheet = $("t3Modal"), keepTop = keep && $("t3MBody") ? $("t3MBody").scrollTop : 0;
-    sheet.innerHTML = popupHTML(p, m); bd.hidden = false; document.body.classList.add("ds-modal-open");
+    var bd = backdrop(), sheet = $("t3Modal"), keepTop = keep && !opt.tab && $("t3MBody") ? $("t3MBody").scrollTop : 0;
+    sheet.innerHTML = S.tab === "patterns" ? ppX().shellHTML(name) : (p ? popupHTML(p, m) : noMonthHTML(name, m)); bd.hidden = false; document.body.classList.add("ds-modal-open");
     var body = $("t3MBody"); body.scrollTop = keepTop;
     body.addEventListener("scroll", cue, { passive: true });
     $("t3MCue").addEventListener("click", function(){ body.scrollBy ? body.scrollBy({ top: Math.round(body.clientHeight * 0.7), behavior: reduced() ? "auto" : "smooth" }) : (body.scrollTop += Math.round(body.clientHeight * 0.7)); });
     $("t3MClose").addEventListener("click", function(){ closePopup(); }); $("t3MClose2").addEventListener("click", function(){ closePopup(); });
-    var op = $("t3MOpen"); if (op) op.addEventListener("click", function(){ closePopup(true); try { window.openPhysio(p.name); } catch(_) {} });
+    if (window.PhysioPerfPopup) window.PhysioPerfPopup.bindBar(sheet, name, function(){ closePopup(true); }); /* 24 Dec 2026 PHYSIO-PERF */
+    Array.prototype.forEach.call(sheet.querySelectorAll("[data-pp-tab]"), function(b){ b.addEventListener("click", function(){
+      var t = b.getAttribute("data-pp-tab"); if (t === S.tab) return; openPopup(S.open, null, true, { tab: t });
+      var nb = sheet.querySelector('[data-pp-tab="' + t + '"]'); if (nb) try { nb.focus(); } catch(_) {} }); });
+    if (S.tab === "patterns") ppX().fill(name, S.ppKey, sheet).then(function(){ cue(); setTimeout(cue, 60); });
+    else if (!m && !S.popErr){ var pa = api(); if (pa) pa.all(today().slice(0, 7)).then(function(mm){ S.popModel = mm; if (S.open === name && S.tab === "month") openPopup(name, null, true, { tab: "month" }); },
+      function(){ S.popErr = true; if (S.open === name && S.tab === "month") openPopup(name, null, true, { tab: "month" }); S.popErr = false; }); }
     cue(); setTimeout(cue, 60);
     if (!keep) try { sheet.focus(); } catch(_) {}
   }
@@ -17562,6 +17341,8 @@ body.t3-on #dateBar{display:none}
     if (noFocus !== true && S.lastFocus && S.lastFocus.focus && document.contains(S.lastFocus)) try { S.lastFocus.focus(); } catch(_) {}
   }
   window.t3ClosePopup = closePopup;
+  /* 24 Dec 2026 PHYSIO-PERF: open the ONE physio popup from anywhere: opt = { tab: "month" | "patterns", key, from } */
+  window.t3OpenPhysioPopup = function(name, opt){ opt = opt || {}; openPopup(name, opt.from || null, false, { tab: opt.tab || "month", key: opt.key == null ? null : opt.key }); };
   function bindRows(){
     Array.prototype.forEach.call($("t3Physios").querySelectorAll("tr[data-t3-physio]"), function(tr){
       tr.addEventListener("click", function(){ openPopup(tr.getAttribute("data-t3-physio"), tr); });
@@ -18973,7 +18754,7 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
   var SEE = {
     "owner-overview": [["Tasks by person and who gets which task", "team-tasks", "mxStaffPerf", true], ["The invoices behind the deposit numbers", "payments", null, false], ["Late-cancellation fees per appointment", "cancellations", null, false]],
     "team-tasks": [["Task totals and tasks past escalation", "owner-overview", "mxTaskMetrics", true], ["Who gets which task (rules)", "team-tasks", "fx186Rules", false]],
-    "performance": [["Clinic progress \u2013 each physio\u2019s month with tasks and packages (click a physio)", "progress", "t3Physios", false] /* 24 Dec 2026 TASKS-3 */, ["Tasks by person / passed on", "team-tasks", "mxStaffPerf", true], ["Package sales and packages per patient", "patients", "t3PatPkg", true] /* 24 Dec 2026 TASKS-3: moved to Patients */, ["Cancellations and rebooking per patient", "cancellations", null, false]],
+    /* 24 Dec 2026 PHYSIO-PERF: Physio performance has its See also in the header's ⋯ menu (Clinic progress · Who did what) - no row here */
     /* 24 Dec 2026 TASKS-3 v3: Progress has its See also in the header's ⋯ menu (owner point 3: one header line) - no row here */
     "cancellations": [["Follow-ups paused per patient", "patients", "mxHolds", false], ["Discharge follow-ups", "discharged", null, false], ["Which automations are switched on", "ai", "mxAutomation", true]],
     "discharged": [["Cancellation follow-ups by type", "cancellations", "mxRecovery", true], ["Which automations are switched on", "ai", "mxAutomation", true]],
@@ -19055,7 +18836,7 @@ html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-ra
 .fx180-filters{flex-wrap:wrap;gap:10px}
 .fx180-filters input[type=search]{min-width:200px}
 .row-side .fx180-sub{font-size:var(--fs-label);color:var(--text-3);font-weight:500}
-@media (max-width:860px){#perfList .list-row{grid-template-columns:1fr 1fr !important;gap:8px 14px}#perfList .list-row > div:first-child{grid-column:1 / -1}#perfList .list-row > div[data-l]::before{content:attr(data-l);display:block;font-size:var(--fs-label);font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-3);margin-bottom:1px}}
+/* 24 Dec 2026 PHYSIO-PERF: #perfList phone rules removed */
 @media (prefers-reduced-motion:reduce){.kpi-link:hover,.btn:active,.pill:active,.kpi-link:active{transform:none}.k-value.fx180-sk,.t.num.fx180-sk,html.fx180-busy .kpi .k-value,html.fx180-busy .row-side .t{animation:none}}
 </style>
 <script>
@@ -19068,7 +18849,7 @@ html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-ra
   /* ---- 1. Date bar: which pages ignore it (verified in the renderers: none of these read inRange / rangeBounds) ---- */
   var FX180_DATE_OFF = {
     "progress": ["Not used on this page – use the month buttons", "The date filter does not change this page – pick a month with the month buttons."],
-    "performance": ["Not used on this page – use the month buttons", "The date filter does not change this page – pick a month with the month buttons."],
+    /* 24 Dec 2026 PHYSIO-PERF: Physio performance hides the date bar (body.pp-on) - its period switcher is the only date control */
     "waiting-list": ["Not used on this page – use “Added” below", "The date filter does not change this page – use “Added” in the filters below."],
     "unprocessed": ["Not used on this page – use the buttons below", "The date filter does not change this page – it lists the pending appointments chosen with the buttons below."],
     "dnc": ["Not used on this page – everyone is listed", "The date filter does not change this page – everyone on the Do Not Call list is shown."]
@@ -19110,7 +18891,7 @@ html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-ra
     "package revenue": "Value of packages sold (PracticeHub package sales) – not total clinic revenue",
     "owner-overview|new patients": "New contacts in the AI system in the period",
     "packages sold": "Number of packages sold (PracticeHub package sales)",
-    "new patient to package conversion": "New patients (first appointment in the last 90 days) who bought a package after it",
+    "new patient to package conversion": "New patients whose 30 days are up (last 3 months, sales from Oct 2026) who bought a package on the first-visit day or within 30 days – seller worked out from the visit on the sale day", /* 24 Dec 2026 PHYSIO-PERF */
     "attended appointments": "Appointments processed as attended in PracticeHub",
     "rebook rate": "Share of cancellations linked to a patient that have a later appointment booked",
     "cancel no rebook": "Cancellations linked to a patient with no later appointment booked",
@@ -19376,14 +19157,7 @@ html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-ra
   .action-row > .a-outcome{flex-direction:row;flex-wrap:wrap}
   .action-row > .a-outcome select,.action-row > .a-outcome input{width:auto;flex:1 1 120px;min-width:0}
 }
-/* 24 Dec 2026 FX-188 - Physio Performance on a laptop (861-1180 px): 11 columns did not fit (the page scrolled sideways
-   by up to 160 px). Same card layout as on the phone: each number carries its column name. */
-@media (min-width:861px) and (max-width:1180px){
-  #perfHead{display:none}
-  #perfList .list-row{grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:8px 14px}
-  #perfList .list-row > div:first-child{grid-column:1 / -1}
-  #perfList .list-row > div[data-l]::before{content:attr(data-l);display:block;font-size:var(--fs-label);font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-3);margin-bottom:1px}
-}
+/* 24 Dec 2026 PHYSIO-PERF: the FX-188 laptop card layout of the old Physio Performance table removed (the new rows fit: physio-perf-css) */
 /* 24 Dec 2026 FX-188 - phones: lists whose header row is hidden showed bare numbers ("4 / 0 / 6 / 2 / 0 / 0" under a
    name). Each number now carries its column name (same wording as the header) and they sit in a small grid. */
 @media (max-width:860px){
@@ -21884,6 +21658,1061 @@ body.t6-on #dateBar{display:none}
   window.designBExcludeTests = excludeTests;
 })();
 </script>
+
+<!-- ===== 24 Dec 2026 PHYSIO-PERF: Physio performance (owner-approved rebuild) =====
+     packs/PHYSIO-PERF (README "build"): the page (Stuart's login only), the ONE physio popup's Patterns tab, the Owner Overview
+     conversion box. Data: PhysioPerfData (packs/PHYSIO-PERF/src/physioPerfData.js, inline below) - ONE call rpc fn_physioperf_all
+     (owner SQL PHYSIOPERF_1, live), 5-minute cache shared by the page, the popup and the box. Read-only. -->
+<style id="physio-perf-css">
+/* 24 Dec 2026 PHYSIO-PERF: Physio performance page (owner-approved mock-up packs/PHYSIO-PERF-ANALYSIS/mockup_physio_performance.html).
+   DESIGN-A tokens + the Progress v3 KPI box (same sizes and colours: 28 px number, one tiny line, a 6-month line / a meter), the
+   ONE physio popup (.ds-sheet on <body>, #t3Backdrop) gets a "This month | Patterns" tab strip. 8 px grid, weights 400 / 500 / 600.
+   Motion: boxes rise + fade (70 ms apart), numbers count up, lines draw, bars grow, rows fade up; prefers-reduced-motion: none. */
+#page-performance{--fs-display:28px;--lh-display:36px;--pp-ease:cubic-bezier(.22,.61,.36,1);--pp-dur:750ms;
+  --pp-main:#B26B3F;--pp-soft:#D9C7B0;--pp-amber:#BE9848;--pp-red:#AE584A;--pp-track:#ECE8E0;--pp-tick:#25272A;--pp-good:#4F7A55;--pp-bad:var(--red)}
+:root[data-theme="dark"] #page-performance{--pp-main:#D29A6B;--pp-soft:#6B5844;--pp-amber:#D8AE6A;--pp-red:#DE9A8C;--pp-track:#2E2A25;--pp-tick:#EDE8DF;--pp-good:#9CC29A;--pp-bad:#E8A797}
+#page-performance.page.active{animation:dsFade .18s ease-out}
+/* the global date bar is not used here (the period switcher is the only date control) */
+body.pp-on #dateBar{display:none}
+#page-performance .pp-num,#page-performance .pp-k-val,#page-performance .pp-v{font-variant-numeric:tabular-nums}
+
+/* ---------- 1. one-line header ---------- */
+#page-performance .pp-ph{display:flex;align-items:center;flex-wrap:nowrap;gap:var(--sp-3);min-height:44px;margin-bottom:0}
+#page-performance .pp-title{font:var(--fw-semi) var(--fs-title)/var(--lh-title) var(--font-title);color:var(--text-1);margin:0;letter-spacing:-.1px;white-space:nowrap}
+#page-performance .pp-right{margin-left:auto;display:flex;align-items:center;gap:var(--sp-1);min-width:0}
+#page-performance .pp-wrap{position:relative;display:inline-flex;align-items:center}
+#page-performance .pp-period{gap:2px}
+#page-performance .pp-ib{width:var(--ctl-h);height:var(--ctl-h);min-height:var(--ctl-h);padding:0;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--text-2);display:inline-grid;place-items:center;cursor:pointer}
+#page-performance .pp-ib svg{width:16px;height:16px}
+#page-performance .pp-ib:hover:not(:disabled){background:var(--q-fill-hover);color:var(--text-1)}
+#page-performance .pp-ib:disabled{opacity:.3;cursor:default}
+#page-performance .pp-arrow{width:32px;height:32px;min-height:32px}
+#page-performance .pp-cur{display:inline-flex;align-items:center;gap:var(--sp-2);height:32px;min-height:32px;padding:0 10px;min-width:150px;justify-content:center;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--text-1);font:var(--fw-semi) var(--fs-body)/var(--lh-body) var(--font-ui);cursor:pointer;white-space:nowrap}
+#page-performance .pp-cur:hover,#page-performance .pp-cur[aria-expanded="true"]{background:var(--q-fill-hover)}
+#page-performance .pp-cur svg{width:14px;height:14px;color:var(--icon)}
+#page-performance .pp-cur .pp-short{display:none}
+#page-performance .pp-ib:focus-visible,#page-performance .pp-cur:focus-visible,#page-performance .pp-mi:focus-visible,#page-performance .pp-row:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+#page-performance .pp-menu{position:absolute;top:calc(100% + var(--sp-2));right:0;z-index:40;width:280px;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:var(--sp-2)}
+#page-performance .pp-menu[hidden]{display:none}
+#page-performance .pp-period .pp-menu{width:260px}
+#page-performance .pp-mi{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-height:var(--ctl-h);padding:var(--sp-2);border:0;background:none;border-radius:var(--r-ctl);color:var(--text-1);text-align:left;cursor:pointer;font:var(--fw-regular) var(--fs-body)/var(--lh-body) var(--font-ui)}
+#page-performance .pp-mi:hover,#page-performance .pp-mi.on{background:var(--q-fill)}
+#page-performance .pp-mi.on{font-weight:var(--fw-medium)}
+#page-performance .pp-mi .r{margin-left:auto;color:var(--text-3);font-size:var(--fs-label)}
+#page-performance .pp-sep{height:1px;background:var(--hair);margin:var(--sp-2) 0}
+#page-performance .pp-mlabel{display:block;padding:var(--sp-1) var(--sp-2);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+
+/* ---------- states: loading / no data yet / setup / could not load ---------- */
+#page-performance .pp-state{margin-top:var(--sp-3);background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-6) var(--sp-5);text-align:center;color:var(--text-2)}
+#page-performance .pp-state[hidden]{display:none}
+#page-performance .pp-state b{display:block;color:var(--text-1);font-weight:var(--fw-medium);margin-bottom:var(--sp-1)}
+#page-performance .pp-state.err b{color:var(--red)}
+#page-performance .pp-state .btn{margin-top:var(--sp-3)}
+
+/* ---------- 2. KPI boxes (= Progress v3 t3-kpi) ---------- */
+#page-performance .pp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin-top:var(--sp-3)}
+#page-performance .pp-kpis[hidden]{display:none}
+#page-performance .pp-kpis.pp-loading{opacity:.55;transition:opacity .2s}
+#page-performance .pp-kpi{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4) var(--sp-3) var(--sp-3);display:flex;flex-direction:column;min-height:188px;min-width:0}
+#page-performance .pp-k-name{color:var(--text-2);font-weight:var(--fw-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-performance .pp-k-val{margin-top:var(--sp-2);font:var(--fw-semi) var(--fs-display)/var(--lh-display) var(--font-title);color:var(--text-1);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+#page-performance .pp-k-val.pp-na{color:var(--text-3)}
+#page-performance .pp-k-cmp,#page-performance .pp-k-win{margin-top:var(--sp-1);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3);white-space:normal;min-height:var(--lh-label);transition:opacity .3s}
+#page-performance .pp-k-win{margin-top:0;font-weight:var(--fw-regular)}
+#page-performance .pp-k-cmp b{font-weight:var(--fw-medium)}
+#page-performance .pp-bad{color:var(--pp-bad)} #page-performance .pp-good{color:var(--pp-good)}
+#page-performance .pp-k-viz{margin-top:auto;padding-top:var(--sp-3);height:56px;position:relative}
+#page-performance .pp-k-viz svg{display:block;width:100%;height:40px;overflow:visible}
+#page-performance .pp-k-bar{position:absolute;left:0;right:0;bottom:8px;height:8px;border-radius:4px;background:var(--pp-track);overflow:hidden}
+#page-performance .pp-k-bar i{display:block;height:100%;border-radius:4px;background:var(--pp-main);width:0}
+#page-performance .pp-kpi .skel{margin-top:var(--sp-3)} #page-performance .pp-kpi .skel + .skel{width:60%}
+
+/* ---------- 3. each physio vs the clinic middle ---------- */
+#page-performance .pp-sec{margin-top:var(--sp-6)}
+#page-performance .pp-sec[hidden]{display:none}
+#page-performance .pp-sec > h3{margin:0 0 var(--sp-2);font:var(--fw-semi) var(--fs-heading)/var(--lh-heading) var(--font-ui);color:var(--text-1)}
+#page-performance .pp-sec > h3 .pp-h-sub{font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3);margin-left:var(--sp-1)}
+#page-performance .pp-card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-2) var(--sp-5);min-width:0}
+#page-performance .pp-g{display:grid;grid-template-columns:minmax(200px,1.7fr) minmax(128px,1.2fr) minmax(64px,.6fr) minmax(80px,.7fr) minmax(64px,.6fr) 100px minmax(200px,1.9fr);column-gap:var(--sp-4);align-items:center}
+#page-performance .pp-hd{min-height:48px;font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+#page-performance .pp-hd > span{cursor:help}
+#page-performance .pp-row{min-height:56px;border-top:1px solid var(--hair);cursor:pointer;border-radius:0}
+#page-performance .pp-row:hover{background:var(--surface-3)}
+#page-performance .pp-row > *{min-width:0}
+#page-performance .pp-who{display:flex;align-items:center;gap:var(--sp-2);font-weight:var(--fw-medium);color:var(--text-1);white-space:nowrap;min-width:0}
+#page-performance .pp-who{flex-wrap:wrap;row-gap:2px;white-space:normal}
+#page-performance .pp-who .nm{min-width:0}
+#page-performance .pp-who .tag{flex:none}
+#page-performance .pp-who .pp-joined{font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3);flex:none}
+#page-performance .pp-av{width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--text-2);font:var(--fw-semi) var(--fs-label)/28px var(--font-ui);text-align:center;flex:none}
+#page-performance .pp-cell{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:var(--sp-2);align-items:center}
+#page-performance .pp-cell .pp-v{text-align:right}
+#page-performance .pp-mb{position:relative;height:8px;border-radius:4px;background:var(--pp-track)}
+#page-performance .pp-mb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--pp-main);transform-origin:left center}
+#page-performance .pp-mb i.lo{background:var(--pp-amber)}
+#page-performance .pp-mb b{position:absolute;top:-4px;width:2px;height:16px;margin-left:-1px;background:var(--pp-tick);border-radius:1px}
+#page-performance .pp-v{color:var(--text-1)}
+#page-performance .pp-lo{color:var(--amber)}
+#page-performance .pp-na{color:var(--text-3)}
+#page-performance .pp-few{font:var(--fw-regular) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+#page-performance .pp-ws{display:block;width:100px;height:24px;overflow:visible}
+#page-performance .pp-chips{display:flex;gap:var(--sp-2);flex-wrap:wrap;min-width:0}
+#page-performance .pp-chips .tag{max-width:100%;white-space:normal;text-align:left;line-height:var(--lh-label);padding-top:2px;padding-bottom:2px}
+#page-performance .pp-row.pp-mid{cursor:default;color:var(--text-3)}
+#page-performance .pp-row.pp-mid:hover{background:none}
+#page-performance .pp-row.pp-mid .pp-who{font-weight:var(--fw-regular);color:var(--text-3)}
+#page-performance .pp-row.pp-mid .pp-v{color:var(--text-3)}
+#page-performance .pp-ph2{display:none}
+#page-performance .pp-foot{margin:var(--sp-2) 0 0;font:var(--fw-regular) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+#page-performance .pp-folds{margin-top:var(--sp-6)}
+#page-performance .pp-folds .ds-fold-body{color:var(--text-2)}
+#page-performance .pp-folds ul{margin:0;padding-left:18px} #page-performance .pp-folds li{margin:4px 0}
+
+/* ---------- motion (classes are never added with prefers-reduced-motion) ---------- */
+#page-performance.pp-anim .pp-kpi{opacity:0;transform:translateY(16px)}
+#page-performance.pp-anim.pp-ready .pp-kpi{opacity:1;transform:none;transition:opacity var(--pp-dur) var(--pp-ease),transform var(--pp-dur) var(--pp-ease);transition-delay:calc(var(--i,0) * 70ms)}
+#page-performance .pp-card.pp-in .pp-row{animation:ppRow .45s var(--pp-ease) both;animation-delay:calc(300ms + var(--i,0) * 50ms)}
+#page-performance .pp-card.pp-in .pp-mb i{animation:ppGrow .8s var(--pp-ease) both;animation-delay:calc(450ms + var(--i,0) * 60ms)}
+@keyframes ppRow{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes ppGrow{from{transform:scaleX(0)}to{transform:none}}
+
+/* ---------- the ONE physio popup: tab strip + Patterns tab (#t3Backdrop is the Progress v3 sheet) ---------- */
+#t3Backdrop .pp-tabs{display:flex;gap:var(--sp-4);margin:0 0 var(--sp-3);border-bottom:1px solid var(--hair)}
+#t3Backdrop .pp-tab{height:36px;min-height:36px;padding:0;border:0;border-radius:0;background:none;color:var(--text-3);font:var(--fw-medium) var(--fs-body)/var(--lh-body) var(--font-ui);box-shadow:inset 0 -2px 0 transparent;cursor:pointer;white-space:nowrap}
+#t3Backdrop .pp-tab:hover{color:var(--text-1)}
+#t3Backdrop .pp-tab.on{color:var(--text-1);font-weight:var(--fw-semi);box-shadow:inset 0 -2px 0 var(--teal)}
+#t3Backdrop .pp-tab:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+#t3Backdrop .pp-note{font:var(--fw-regular) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3);margin:var(--sp-2) 0 0}
+#t3Backdrop .pp-how{grid-template-columns:200px minmax(0,1fr)}
+#t3Backdrop .pp-how dd .v{font-weight:var(--fw-medium);color:var(--text-1);font-variant-numeric:tabular-nums}
+#t3Backdrop .pp-how dd .v.lo{color:var(--amber)}
+#t3Backdrop .pp-how dd .sub{display:inline;margin-left:6px}
+#t3Backdrop .pp-few{color:var(--text-2);margin:0}
+#t3Backdrop .pp-six{display:block;width:100%;height:auto;overflow:visible}
+#t3Backdrop .pp-six text{font:500 12px/16px var(--font-ui);fill:var(--text-3)}
+#t3Backdrop .pp-six .v{fill:var(--text-1)}
+#t3Backdrop .pp-leg{display:flex;gap:var(--sp-1) var(--sp-4);flex-wrap:wrap;margin-top:var(--sp-2)}
+#t3Backdrop .pp-leg span{display:inline-flex;align-items:center;gap:6px;font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+#t3Backdrop .pp-leg i{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
+#t3Backdrop .pp-leg i.ln{height:2px;width:12px;border-radius:1px}
+#t3Backdrop .pp-stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface-2)}
+#t3Backdrop .pp-stack i{display:block;height:100%}
+#t3Backdrop .pp-smalls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3) var(--sp-4)}
+#t3Backdrop .pp-smalls .k{font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+#t3Backdrop .pp-smalls .v{font:var(--fw-semi) var(--fs-heading)/var(--lh-heading) var(--font-ui);color:var(--text-1);font-variant-numeric:tabular-nums}
+#t3Backdrop .pp-side .ds-kv{grid-template-columns:148px minmax(0,1fr)}
+#t3Backdrop .pp-side .ds-kv dd .sub{display:block}
+#t3Backdrop .pp-hand dd{color:var(--text-1)}
+#t3Backdrop .pp-c1{background:#B26B3F} #t3Backdrop .pp-c2{background:#CF9C74} #t3Backdrop .pp-c3{background:#8C6A4F}
+#t3Backdrop .pp-c4{background:#BE9848} #t3Backdrop .pp-c5{background:#D9C7B0} #t3Backdrop .pp-c6{background:#A9A397}
+:root[data-theme="dark"] #t3Backdrop .pp-c1{background:#D29A6B} :root[data-theme="dark"] #t3Backdrop .pp-c2{background:#A87450} :root[data-theme="dark"] #t3Backdrop .pp-c3{background:#E6C3A2}
+:root[data-theme="dark"] #t3Backdrop .pp-c4{background:#D8AE6A} :root[data-theme="dark"] #t3Backdrop .pp-c5{background:#6B5844} :root[data-theme="dark"] #t3Backdrop .pp-c6{background:#7D776D}
+#t3Backdrop .pp-sk .skel{margin-top:var(--sp-3)}
+
+/* ---------- laptop / phone ---------- */
+@media (max-width:1280px){
+  #page-performance .pp-g{grid-template-columns:minmax(170px,1.5fr) minmax(112px,1.2fr) minmax(60px,.6fr) minmax(76px,.7fr) minmax(60px,.6fr) minmax(170px,1.7fr);column-gap:var(--sp-3)}
+  #page-performance .pp-g > .pp-wl{display:none}
+  #page-performance .pp-card{padding:var(--sp-2) var(--sp-4)}
+}
+/* laptop: the notes go under the numbers (second line of the row), the header drops "Worth a look" */
+@media (min-width:861px) and (max-width:1180px){
+  #page-performance .pp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #page-performance .pp-g{grid-template-columns:minmax(150px,1.4fr) minmax(104px,1.2fr) minmax(56px,.6fr) minmax(72px,.7fr) minmax(56px,.6fr);row-gap:var(--sp-1);padding:var(--sp-2) 0}
+  #page-performance .pp-g > .pp-chips{grid-column:2 / -1}
+  #page-performance .pp-g > .pp-chips:empty,#page-performance .pp-hd > span:last-child{display:none}
+}
+@media (max-width:860px){
+  #page-performance .pp-ph{gap:var(--sp-1);flex-wrap:wrap}
+  #page-performance .pp-right{margin-left:-6px;flex:1 0 100%}
+  #page-performance .pp-right #ppMoreWrap{margin-left:auto}
+  #page-performance .pp-title{font-size:20px}
+  #page-performance .pp-cur{min-width:0;padding:0 6px}
+  #page-performance .pp-cur .pp-long{display:none} #page-performance .pp-cur .pp-short{display:inline}
+  #page-performance .pp-arrow{width:28px;min-width:28px}
+  #page-performance .pp-ib,#page-performance .pp-arrow,#page-performance .pp-cur{height:var(--ctl-h-touch);min-height:var(--ctl-h-touch)}
+  #page-performance .pp-ib{width:var(--ctl-h-touch)}
+  #page-performance .pp-mi{min-height:var(--ctl-h-touch)}
+  #page-performance .pp-menu{width:min(280px,calc(100vw - 32px))}
+  #page-performance .pp-kpis{grid-template-columns:1fr 1fr;gap:12px;margin-top:var(--sp-2)}
+  #page-performance .pp-kpi{min-height:164px;padding:var(--sp-3)}
+  #page-performance .pp-k-viz{height:48px}
+  #page-performance .pp-k-viz svg{height:32px}
+  #page-performance .pp-sec{margin-top:var(--sp-5)}
+  #page-performance .pp-sec > h3 .pp-h-sub{display:block;margin:2px 0 0}
+  #page-performance .pp-card{padding:var(--sp-1) var(--sp-3)}
+  /* 2-line rows: name + chip, then "Came back 71 % · in care 46 %" */
+  #page-performance .pp-g.pp-hd{display:none}
+  #page-performance .pp-k-name{white-space:normal}
+  #page-performance .pp-g{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-2);row-gap:4px;padding:var(--sp-2) 0}
+  #page-performance .pp-g > *{display:none}
+  #page-performance .pp-g > .pp-who{display:flex;flex:1 1 auto}
+  #page-performance .pp-g > .pp-chips{display:flex;flex:0 1 auto;justify-content:flex-end;max-width:60%}
+  #page-performance .pp-g > .pp-chips .tag:nth-child(n+2){display:none}
+  #page-performance .pp-g > .pp-ph2{display:block;flex:1 0 100%;padding-left:36px;font:var(--fw-regular) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-2)}
+  #page-performance .pp-row.pp-mid > .pp-ph2{padding-left:0}
+  #page-performance .pp-row.pp-mid > .pp-who{display:none}
+  #page-performance .pp-row{min-height:var(--ctl-h-touch)}
+  #page-performance .ds-fold>summary .peek{display:none}
+  #t3Backdrop .pp-tabs{margin-bottom:var(--sp-2)}
+  #t3Backdrop .pp-tab{height:var(--ctl-h-touch);min-height:var(--ctl-h-touch)}
+  #t3Backdrop .pp-side .ds-kv{grid-template-columns:112px minmax(0,1fr)}
+  #t3Backdrop .pp-how{grid-template-columns:minmax(0,1fr)}
+  #t3Backdrop .pp-how dt{white-space:normal;padding-bottom:0;min-height:0}
+  #t3Backdrop .pp-how dd{padding-top:2px}
+  #t3Backdrop .pp-bar{flex-wrap:wrap}
+  #t3Backdrop .pp-bar .btn{white-space:nowrap}
+  #t3Backdrop .pp-bar .btn.primary{flex:1 0 100%}
+  #t3Backdrop .ds-sheet:has(.pp-bar #t3MWho) .t3-cue{bottom:140px}
+  #page-performance .pp-hd + .pp-row{border-top:0}
+}
+</style>
+<script id="physio-perf-js">
+/* 24 Dec 2026 PHYSIO-PERF: inline copy of packs/PHYSIO-PERF/src/physioPerfData.js (unit tests: tests/physioPerfData_test.js) */
+/* physioPerfData.js - the REAL data layer for the owner-approved Physio performance page (24 Dec 2026, PHYSIO-PERF).
+   Mock-up: packs/PHYSIO-PERF-ANALYSIS/mockup_physio_performance.html. Analysis + owner answers: reports/PHYSIO_PERFORMANCE_ANALYSIS.md.
+   Read-only: ONE call, rpc fn_physioperf_all (PHYSIOPERF_1_CHANGE.sql - one pass over the snapshot for the whole page; ctx.read = "views"
+   reads the three views instead), through the Supabase client the page already has. STUART's login only - any other login gets 0 rows.
+   Plain ES5, no library. Build 24 Dec (PHYSIO-PERF build): N3 old physios tagged "Left", N7 still-in-care middle without leavers.
+   REVIEW-8 fixes 24 Dec: M1 one shared instance (PP.get) + the Overview box reads only the cohorts view;
+   M2 one-call read; S2 own 60 / 90-day windows; S3 paused = not seen 3+ weeks; S4 "empty" for the owner. Works in the dashboard (window.PhysioPerfData) and in node (tests).
+
+   PP.get(sb, ctx) -> the ONE shared api (use this on every page: Physio performance, the physio popup, the Overview box)
+   PP.create(sb, ctx) -> api                      ctx = { today: "YYYY-MM-DD" (UK), isOwner: bool, joined: { "Full Name": "YYYY-MM" }, read: "all" | "views" }
+     api.load(force)            ONE call, cached 5 minutes -> { status (ok / owner_only / empty / setup / failed), message, cohorts, months, now }
+     api.periods()              the period menu: Last 3 months (default) / Last 6 months / each of the last 6 months
+     api.page(key)              everything above the popup for one period:
+                                  period  { key, len, from, to, label ("Last 3 months · Oct – Dec"), prevKey, nextKey }
+                                  cohort  { from, to, label ("Aug – Oct"), months[], filling60[], filling90[], why }
+                                  kpis    { cameBack, visits, stillInCare, paused }      - the 4 boxes
+                                  rows[]  one per physio, sorted by NAME (never ranked)    - the table
+                                  middle  the muted "Clinic middle" row
+                                  footnote, status
+     api.patterns(name, key)    the popup's "Patterns" tab for one physio (the "This month" tab stays Progress v3's popupHTML)
+     api.conversionBox()        Overview "New patient to package conversion" (30-day rule); hidden: true when not ok / no rows
+   Rules kept here so the page cannot drift (owner decisions 24 Dec):
+     - Compared with the CLINIC MIDDLE (median of the physios with >= 10 new physio patients in the window), never ranked;
+       physios with < 10 new physio patients show "Too few new patients yet" and are left out of the middle.
+     - Massage and Pilates first visits are NOT in "came back" / 3rd visit / visits per new patient / same physio (SQL: new_physio).
+     - ONE conversion rule: a package bought on the first-visit day or within 30 days, counted for the first-visit physio, sales
+       recorded from Oct 2026, seller "worked out from the visit on the sale day" (shown as a note).
+     - A cohort month is judged only once its follow-up is up for every patient in it (SQL follow_up_days): the window is the
+       period's length, ending at the latest such month - came back / same physio / conversion 30 days (24 Dec: Aug – Oct), 3rd visit
+       60 days (Jul – Sep), visits per new patient 90 days (Jun – Aug). Each number says its window. A physio with < 10 new physio
+       patients in the 30-day window shows no rates at all.
+     - Test patients and phone calls are left out in the SQL. No patient name / id reaches this file.
+     - "Worth a look" chips: at most 2 per physio, in this order: red hand-over (a physio who left with future visits) ->
+       grey recent patients with no next visit (left, nothing booked) -> amber cancel + no-show high 2+ months running -> grey
+       packages paused (>= 3; not seen 3+ weeks, nothing booked) -> grey many massage / Pilates first visits (>= 15 % of new patients). Values are amber when clearly
+       below the middle (came back / 3rd visit / conversion: 10 pts, still in care: 15 pts, visits: 0.8). No green / red league colours. */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.PhysioPerfData = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var VIEWS = { cohorts: "vw_physioperf_cohorts", months: "vw_physioperf_months", now: "vw_physioperf_now" };
+  var RPC_ALL = "fn_physioperf_all";
+  var CACHE_MS = 5 * 60000;
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var RULES = {
+    minNew: 10,            /* fewer new physio patients in the window: not compared */
+    minSeen: 10,           /* fewer patients seen in 60 days: still in care not compared */
+    minBookedMonth: 20,    /* a month counts for the cancel + no-show pattern only with >= 20 booked visits */
+    highPts: 5,            /* cancel + no-show "high" = >= 5 pts above that month's clinic middle */
+    highRun: 2,            /* ... for 2+ months running */
+    pausedChip: 3,         /* "N packages paused" chip from 3 */
+    massageShare: 0.15,    /* "Many massage first visits" from 15 % of new patients (and >= 5) */
+    massageMin: 5,
+    belowPts: 10,          /* amber value: came back / 3rd visit / conversion this many points under the middle */
+    belowCarePts: 15,      /* amber value: still in care */
+    belowVisits: 0.8,      /* amber value: visits per new patient */
+    followUp: 30           /* a cohort month is judged once 30 days are up */
+  };
+  /* FX-182 (owner-confirmed): Ryan joined in Dec 2026 (no visit yet on 24 Dec). The SQL says who LEFT (is_left). */
+  var JOINED = { "Ryan Wallbanks": "2026-12" };
+  var DIARY = [["phase", "att_phase", "Package visits"], ["assessment", "att_assessment", "Assessments"], ["follow_up", "att_follow_up", "Follow-ups"],
+               ["massage", "att_massage", "Massage"], ["pilates", "att_pilates", "Pilates"], ["other", "att_other", "Other"]];
+  var SOURCES = [["standard", "src_standard", "Standard assessment"], ["ad", "src_ad", "Meta / Instagram ad"], ["offer", "src_offer", "Offer or voucher"],
+                 ["massage_pilates", "src_massage_pilates", "Massage or Pilates first"], ["vitality", "src_vitality", "Vitality"], ["friends", "src_friends", "Friends & family / referee"]];
+  var SELLER_NOTE = "seller worked out from the visit on the sale day";
+
+  /* ---------------------------------------------------------------- small helpers */
+  function num(x) { var n = Number(x); return isFinite(n) ? n : 0; }
+  function mk(d) { return String(d || "").slice(0, 7); }
+  function addMonths(m, k) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + k; y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12; return y + "-" + (mo < 9 ? "0" : "") + (mo + 1); }
+  function monthsBetween(a, b) { var out = [], m = a; while (m <= b && out.length < 60) { out.push(m); m = addMonths(m, 1); } return out; }
+  function mShort(m) { return MON[+m.slice(5, 7) - 1]; }
+  function mLabel(m) { return mShort(m) + " " + m.slice(0, 4); }
+  function rangeLabel(a, b) { if (a === b) return mLabel(a); return mShort(a) + (a.slice(0, 4) !== b.slice(0, 4) ? " " + a.slice(0, 4) : "") + " \u2013 " + mShort(b) + (a.slice(0, 4) !== b.slice(0, 4) ? " " + b.slice(0, 4) : ""); }
+  function pct(a, b) { return b > 0 ? 100 * a / b : null; }
+  function r0(x) { return x == null ? null : Math.round(x); }
+  function r1(x) { return x == null ? null : Math.round(x * 10) / 10; }
+  function median(xs) {
+    xs = xs.filter(function (x) { return x != null && isFinite(x); }).sort(function (a, b) { return a - b; });
+    if (!xs.length) return null; var h = Math.floor(xs.length / 2);
+    return xs.length % 2 ? xs[h] : (xs[h - 1] + xs[h]) / 2;
+  }
+  function firstName(n) { return String(n || "").split(" ")[0]; }
+  function initials(n) { var p = String(n || "").trim().split(/\s+/); return ((p[0] || "")[0] || "").toUpperCase() + ((p.length > 1 ? p[p.length - 1][0] : "") || "").toUpperCase(); }
+  function sum(rows, f) { var s = 0; rows.forEach(function (r) { s += num(r[f]); }); return s; }
+  function signPts(d) { return (d > 0 ? "\u2191 " : (d < 0 ? "\u2193 " : "")) + Math.abs(d) + " pts"; }
+  function signNum(d) { return (d > 0 ? "\u2191 " : (d < 0 ? "\u2193 " : "")) + Math.abs(d).toFixed(1); }
+
+  /* the same error classes as progressData.js: a missing view = the SQL has not run ("setup"), anything else = "failed" */
+  function classifyError(err, name) {
+    if (!err) return null;
+    var code = String(err.code || ""), msg = String(err.message || "");
+    if ((code === "42P01" || code === "PGRST205" || code === "42883" || code === "PGRST202") && msg.indexOf(name) >= 0) return "not_installed";
+    return "failed";
+  }
+
+  /* ---------------------------------------------------------------- periods */
+  /* key = "<len>m:<YYYY-MM end month>", e.g. "3m:2026-12" (default: last 3 months ending this month) */
+  function periodFor(key, today) {
+    var cur = mk(today), m = /^(\d+)m:(\d{4}-\d{2})$/.exec(String(key || "")), len = m ? Math.max(1, Math.min(12, +m[1])) : 3, end = m ? m[2] : cur;
+    if (end > cur) end = cur;
+    var from = addMonths(end, -(len - 1)), isCur = end === cur;
+    var label = (len === 1 ? mLabel(end) + (isCur ? " \u00b7 so far" : "") : (isCur ? "Last " + len + " months" : len + " months") + " \u00b7 " + rangeLabel(from, end));
+    var nextEnd = addMonths(end, len);
+    return { key: len + "m:" + end, len: len, from: from, to: end, isCur: isCur, label: label, months: monthsBetween(from, end),
+             prevKey: len + "m:" + addMonths(end, -len), nextKey: nextEnd <= cur ? len + "m:" + nextEnd : (isCur ? null : len + "m:" + cur) };
+  }
+  function periodMenu(today) {
+    var cur = mk(today), out = [periodFor("3m:" + cur, today), periodFor("6m:" + cur, today)];
+    for (var i = 0; i < 6; i++) out.push(periodFor("1m:" + addMonths(cur, -i), today));
+    return out.map(function (p) { return { key: p.key, label: p.label }; });
+  }
+
+  /* the cohort window: the period's length, ending at the latest month (<= period end) whose follow-up (30 / 60 / 90 days) is up for
+     every patient in it. REVIEW-8 S2: came back uses 30, the 3rd visit 60, visits per new patient 90 - no month "still filling". */
+  function cohortWindow(period, cohorts, today, days) {
+    days = days || RULES.followUp;
+    var fu = {}; cohorts.forEach(function (c) { var m = mk(c.cohort_month); fu[m] = num(c.follow_up_days); });
+    function follow(m) { if (fu[m] != null) return fu[m]; var d = new Date(addMonths(m, 1) + "-01T00:00:00Z"), t = new Date(today + "T00:00:00Z"); return Math.round((t - d) / 864e5); }
+    var end = period.to, guard = 0;
+    while (follow(end) < days && guard++ < 12) end = addMonths(end, -1);
+    var from = addMonths(end, -(period.len - 1)), months = monthsBetween(from, end);
+    return { from: from, to: end, label: rangeLabel(from, end), months: months, shifted: end !== period.to,
+             filling60: months.filter(function (m) { return follow(m) < 60; }), filling90: months.filter(function (m) { return follow(m) < 90; }),
+             days: days, why: end !== period.to ? "New patients up to " + mLabel(end) + ": later months do not have " + days + " days of follow-up yet" : null };
+  }
+
+  /* ---------------------------------------------------------------- aggregation */
+  function byName(rows) { var o = {}; rows.forEach(function (r) { var n = r.practitioner_name || "Physio not known"; (o[n] = o[n] || []).push(r); }); return o; }
+  function inMonths(rows, field, months) { return rows.filter(function (r) { return months.indexOf(mk(r[field])) >= 0; }); }
+  function cohortStats(rows) {
+    return { n: sum(rows, "new_physio"), all: sum(rows, "new_patients"), cb: sum(rows, "came_back_30"), t3: sum(rows, "third_60"), v90: sum(rows, "visits_90"),
+             ca: sum(rows, "came_back_any"), sp: sum(rows, "same_physio_2nd"), booked: sum(rows, "booked_2nd"), conv: sum(rows, "converted_30"),
+             mp: sum(rows, "src_massage_pilates") };
+  }
+  /* cancel + no-show % for one month's rows */
+  function cnp(rows) {
+    var booked = 0, miss = 0;
+    rows.forEach(function (r) { var m = num(r.cancelled_in_time) + num(r.late_cancelled) + num(r.no_show); miss += m; booked += m + num(r.attended); });
+    return { booked: booked, pct: booked ? 100 * miss / booked : null };
+  }
+
+  function create(sb, ctx) {
+    ctx = ctx || {};
+    var today = ctx.today || new Date().toISOString().slice(0, 10), joined = ctx.joined || JOINED;
+    var cache = null, cacheAt = 0, boxCache = null, boxAt = 0;
+    /* REVIEW-8 M2: ONE call (rpc fn_physioperf_all = one pass over the snapshot) by default; ctx.read = "views" reads the 3 views */
+    var mode = ctx.read === "views" ? "views" : "all";
+
+    function read(view, cols) {
+      return Promise.resolve(sb.from(VIEWS[view]).select(cols || "*").range(0, 4999)).then(function (r) {
+        if (r && r.error) return { error: r.error, kind: classifyError(r.error, VIEWS[view]) };
+        return { rows: (r && r.data) || [] };
+      }, function (e) { return { error: e, kind: "failed" }; });
+    }
+    function readAll() {
+      return Promise.resolve(sb.rpc(RPC_ALL, {})).then(function (r) {
+        if (r && r.error) return [{ error: r.error, kind: classifyError(r.error, RPC_ALL) }];
+        var d = (r && r.data) || {}; if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { d = {}; } }
+        return [{ rows: d.cohorts || [] }, { rows: d.months || [] }, { rows: d.now || [] }];
+      }, function (e) { return [{ error: e, kind: "failed" }]; });
+    }
+    /* what the page says for each state (REVIEW-8 S4: an owner who gets 0 rows is NOT told "only Stuart") */
+    var MESSAGE = { owner_only: "Only Stuart can see Physio performance.", empty: "No data yet \u2013 the PracticeHub copy may be updating, try again in a few minutes.",
+                    setup: "Needs one setup step (PHYSIOPERF_1 SQL).", failed: "Couldn\u2019t load the physio numbers. Try again." };
+    function state(st, extra) { var o = { status: st, message: MESSAGE[st] || null }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o; }
+    function load(force) {
+      if (ctx.isOwner === false) return Promise.resolve(state("owner_only", { cohorts: [], months: [], now: [] }));
+      if (!force && cache && Date.now() - cacheAt < CACHE_MS) return Promise.resolve(cache);
+      var go = mode === "all" ? readAll() : Promise.all([read("cohorts"), read("months"), read("now")]);
+      return go.then(function (rs) {
+        var bad = rs.filter(function (x) { return x.error; });
+        var out = { status: "ok", cohorts: (rs[0] && rs[0].rows) || [], months: (rs[1] && rs[1].rows) || [], now: (rs[2] && rs[2].rows) || [] };
+        if (bad.length) out.status = bad.some(function (x) { return x.kind === "not_installed"; }) ? "setup" : "failed";
+        else if (!out.cohorts.length && !out.months.length && !out.now.length) out.status = ctx.isOwner === true ? "empty" : "owner_only";
+        out.message = MESSAGE[out.status] || null;
+        if (out.status === "ok") { cache = out; cacheAt = Date.now(); }   /* a failed / empty read is never cached */
+        return out;
+      });
+    }
+
+    /* everything for one period, from loaded data (pure - used by page() and patterns()) */
+    function build(D, key) {
+      var P = periodFor(key, today), W = cohortWindow(P, D.cohorts, today, 30), W60 = cohortWindow(P, D.cohorts, today, 60), W90 = cohortWindow(P, D.cohorts, today, 90);
+      function before(w) { var ms = monthsBetween(addMonths(w.from, -P.len), addMonths(w.from, -1)); return { months: ms, label: rangeLabel(ms[0], ms[ms.length - 1]) }; }
+      var prevW = before(W), prevW90 = before(W90);
+      var sales = {}; D.cohorts.forEach(function (c) { if (c.sales_recorded) sales[mk(c.cohort_month)] = 1; });
+      var convMonths = W.months.filter(function (m) { return sales[m]; });
+      var six = monthsBetween(addMonths(P.to, -5), P.to);
+      var C = byName(inMonths(D.cohorts, "cohort_month", W.months)), C60 = byName(inMonths(D.cohorts, "cohort_month", W60.months)),
+          C90 = byName(inMonths(D.cohorts, "cohort_month", W90.months)), Cconv = byName(inMonths(D.cohorts, "cohort_month", convMonths)),
+          Cp = byName(inMonths(D.cohorts, "cohort_month", P.months)), Mp = byName(inMonths(D.months, "month", P.months)),
+          M6 = byName(inMonths(D.months, "month", six)), N = {};
+      D.now.forEach(function (r) { N[r.practitioner_name] = r; });
+
+      /* who gets a row: worked in the period, new patients in the window, or visits under their name now */
+      var names = {};
+      /* only the 30-day window adds a row - the 60 / 90-day windows go further back and would bring back physios long gone */
+      Object.keys(C).forEach(function (n) { if (cohortStats(C[n]).all > 0) names[n] = 1; });
+      Object.keys(Mp).forEach(function (n) { if (sum(Mp[n], "attended") > 0) names[n] = 1; });
+      D.now.forEach(function (r) { if (num(r.future_visits) > 0 || num(r.seen_60) > 0) names[r.practitioner_name] = 1; });
+      delete names["Physio not known"]; delete names["Seller not known"];
+      var list = Object.keys(names).sort(function (a, b) { return a.localeCompare(b); });
+
+      /* the cancel + no-show clinic middle per month (physios with enough booked visits) */
+      var mid6 = {};
+      six.forEach(function (m) {
+        var xs = []; Object.keys(M6).forEach(function (n) { var c = cnp(M6[n].filter(function (r) { return mk(r.month) === m; })); if (c.booked >= RULES.minBookedMonth) xs.push(c.pct); });
+        mid6[m] = xs.length >= 3 ? median(xs) : null;
+      });
+
+      var rows = list.map(function (name) {
+        var cs = cohortStats(C[name] || []), c60 = cohortStats(C60[name] || []), c90 = cohortStats(C90[name] || []), cv = cohortStats(Cconv[name] || []), now = N[name] || {}, mo = Mp[name] || [];
+        var tooFew = cs.n < RULES.minNew, seen = num(now.seen_60);
+        /* 24 Dec 2026 PHYSIO-PERF build (REVIEW-8 N3): a physio with no row in the "now" block is not on the PracticeHub practitioner
+           list any more (old physios: Charlie, Jordan, Zoe) - shown as "Left" too (no hand-over numbers: nothing is booked under them) */
+        var left = !!now.is_left || (D.now.length > 0 && !N[name]);
+        var r = {
+          name: name, first: firstName(name), initials: initials(name), isLeft: left,
+          tag: left ? "Left" : (joined[name] && joined[name] >= addMonths(mk(today), -2) ? "joined " + mShort(joined[name]) : null),
+          tooFew: tooFew, newPhysio: cs.n, newAll: cs.all,
+          cameBack: tooFew ? null : { pct: pct(cs.cb, cs.n), n: cs.cb, of: cs.n },
+          third: tooFew || c60.n < RULES.minNew ? null : { pct: pct(c60.t3, c60.n), n: c60.t3, of: c60.n },
+          visits: tooFew || c90.n < RULES.minNew ? null : { v: c90.v90 / c90.n, of: c90.n },
+          samePhysio: tooFew || !cs.ca ? null : { pct: pct(cs.sp, cs.ca), n: cs.sp, of: cs.ca },
+          conversion: cv.all < RULES.minNew ? null : { pct: pct(cv.conv, cv.all), n: cv.conv, of: cv.all },
+          stillInCare: seen < RULES.minSeen ? null : { pct: pct(num(now.next_booked), seen), n: num(now.next_booked), of: seen, noNext: num(now.no_next_over_14) },
+          paused: { n: sum(mo, "pkg_paused_21d"), visitsLeft: sum(mo, "pkg_paused_21d_visits_left"), sold: sum(mo, "pkg_sold") },
+          workload: { months: six, values: six.map(function (m) { return sum((M6[name] || []).filter(function (x) { return mk(x.month) === m; }), "attended"); }), partialLast: P.isCur },
+          massageFirst: { n: cs.mp, of: cs.all },
+          handover: now.is_left ? { futureVisits: num(now.future_visits), futurePatients: num(now.future_patients), thisMonth: num(now.future_this_month),
+                                    nextMonth: num(now.future_next_month), later: num(now.future_later), noNextOver14: num(now.no_next_over_14), noNextRecent: num(now.no_next_recent) } : null
+        };
+        /* months this physio's cancel + no-show was high, and the longest run */
+        var run = 0, best = 0, bestMonths = [], cur = [];
+        r.cancelMonths = six.map(function (m) {
+          var c = cnp((M6[name] || []).filter(function (x) { return mk(x.month) === m; })), hi = c.booked >= RULES.minBookedMonth && mid6[m] != null && c.pct >= mid6[m] + RULES.highPts;
+          if (hi) { run++; cur.push(m); if (run > best) { best = run; bestMonths = cur.slice(); } } else { run = 0; cur = []; }
+          return { month: m, pct: c.pct, booked: c.booked, middle: mid6[m], high: hi };
+        });
+        r.cancelHigh = best >= RULES.highRun ? { months: bestMonths, n: best } : null;
+        return r;
+      });
+
+      /* the clinic middle (medians of the physios that are compared) */
+      var cmp = rows.filter(function (r) { return !r.tooFew; });
+      var middle = {
+        cameBack: median(cmp.map(function (r) { return r.cameBack.pct; })), third: median(cmp.map(function (r) { return r.third && r.third.pct; })),
+        visits: median(cmp.map(function (r) { return r.visits && r.visits.v; })), samePhysio: median(cmp.map(function (r) { return r.samePhysio && r.samePhysio.pct; })),
+        conversion: median(rows.map(function (r) { return r.conversion && r.conversion.pct; })),
+        /* 24 Dec 2026 PHYSIO-PERF build (REVIEW-8 N7): a physio who left cannot book next visits - left out of the still-in-care middle */
+        stillInCare: median(rows.filter(function (r) { return !r.isLeft; }).map(function (r) { return r.stillInCare && r.stillInCare.pct; })),
+        compared: cmp.map(function (r) { return r.name; })
+      };
+      rows.forEach(function (r) {
+        r.below = {
+          cameBack: !!(r.cameBack && middle.cameBack != null && r.cameBack.pct <= middle.cameBack - RULES.belowPts),
+          third: !!(r.third && middle.third != null && r.third.pct <= middle.third - RULES.belowPts),
+          visits: !!(r.visits && middle.visits != null && r.visits.v <= middle.visits - RULES.belowVisits),
+          conversion: !!(r.conversion && middle.conversion != null && r.conversion.pct <= middle.conversion - RULES.belowPts),
+          stillInCare: !!(r.stillInCare && middle.stillInCare != null && r.stillInCare.pct <= middle.stillInCare - RULES.belowCarePts)
+        };
+        r.chips = chipsFor(r);
+      });
+
+      /* KPI boxes - clinic level, everyone pooled */
+      function pooled(months) { return cohortStats(inMonths(D.cohorts, "cohort_month", months)); }
+      var cw = pooled(W.months), cp = pooled(prevW.months), c9 = pooled(W90.months), c9p = pooled(prevW90.months);
+      var sparkMonths = monthsBetween(addMonths(W.to, -5), W.to), spark90 = monthsBetween(addMonths(W90.to, -5), W90.to);
+      var cbNow = r0(pct(cw.cb, cw.n)), cbPrev = r0(pct(cp.cb, cp.n)), vNow = c9.n ? c9.v90 / c9.n : null, vPrev = c9p.n ? c9p.v90 / c9p.n : null;
+      var seenAll = sum(D.now, "seen_60"), nextAll = sum(D.now, "next_booked");
+      var pausedP = inMonths(D.months, "month", P.months);
+      /* packages are recorded from the first month with a sale (Oct 2026): no sparkline point before it */
+      var firstSale = null; D.months.forEach(function (x) { if (num(x.pkg_sold) > 0 && (!firstSale || mk(x.month) < firstSale)) firstSale = mk(x.month); });
+      var hasSales = !!firstSale && P.to >= firstSale;
+      var kpis = {
+        cameBack: { value: cbNow, n: cw.cb, of: cw.n, window: W.label, cmpText: cbPrev == null || cbNow == null ? null : signPts(cbNow - cbPrev) + " vs " + prevW.label,
+                    worse: cbPrev != null && cbNow != null && cbNow < cbPrev,
+                    spark: sparkMonths.map(function (m) { var s = pooled([m]); return s.n ? r0(pct(s.cb, s.n)) : null; }), sparkMonths: sparkMonths },
+        visits: { value: r1(vNow), window: W90.label, cmpText: vPrev == null || vNow == null ? null : signNum(r1(vNow) - r1(vPrev)) + " vs " + prevW90.label,
+                  worse: vPrev != null && vNow != null && r1(vNow) < r1(vPrev),
+                  spark: spark90.map(function (m) { var s = pooled([m]); return s.n ? r1(s.v90 / s.n) : null; }), sparkMonths: spark90 },
+        stillInCare: { value: r0(pct(nextAll, seenAll)), n: nextAll, of: seenAll, noNext: sum(D.now, "no_next_over_14"), meter: seenAll ? nextAll / seenAll : null,
+                       sub: sum(D.now, "no_next_over_14") + " with no next visit" },
+        /* REVIEW-8 S3: paused = sold in the period, visits left, nothing booked AND not seen for 3+ weeks; "–" (null) before sales were recorded */
+        paused: { value: hasSales ? sum(pausedP, "pkg_paused_21d") : null, visitsLeft: hasSales ? sum(pausedP, "pkg_paused_21d_visits_left") : null, sold: sum(pausedP, "pkg_sold"),
+                  sub: hasSales ? sum(pausedP, "pkg_paused_21d_visits_left") + " visits left \u00b7 not seen 3+ weeks, nothing booked" : "Package sales are recorded from " + (firstSale ? mLabel(firstSale) : "Oct 2026"),
+                  spark: six.map(function (m) { return firstSale && m >= firstSale ? sum(D.months.filter(function (x) { return mk(x.month) === m; }), "pkg_paused_21d") : null; }),
+                  sparkMonths: six, salesFrom: firstSale }
+      };
+      return { status: D.status, period: P, cohort: W, cohort60: W60, cohort90: W90, previous: prevW, conversionMonths: convMonths, kpis: kpis, rows: rows, middle: middle,
+               cohortsByName: Cp, monthsByName: Mp, six: six, mid6: mid6,
+               footnote: "Test patients and phone calls left out \u00b7 massage and Pilates first visits not in \u201cCame back\u201d \u00b7 compared with the clinic middle of the physios with 10+ new patients" };
+    }
+
+    function chipsFor(r) {
+      var c = [];
+      if (r.handover && r.handover.futureVisits > 0) c.push({ key: "handover", tone: "red", text: r.handover.futureVisits + " future visit" + (r.handover.futureVisits === 1 ? "" : "s") + " to hand over" });
+      else if (r.handover && r.handover.noNextOver14 + r.handover.noNextRecent > 0) c.push({ key: "no_next", tone: "grey", text: (r.handover.noNextOver14 + r.handover.noNextRecent) + " recent patients, no next visit" });
+      if (r.cancelHigh) c.push({ key: "cancel_high", tone: "amber", text: "Cancel + no-show high " + r.cancelHigh.n + " months",
+                                 title: r.cancelHigh.months.map(mLabel).join(", ") + ": 5+ points above the clinic middle" });
+      if (r.paused.n >= RULES.pausedChip) c.push({ key: "paused", tone: "grey", text: r.paused.n + " packages paused" });
+      if (r.massageFirst.n >= RULES.massageMin && r.massageFirst.of && r.massageFirst.n / r.massageFirst.of >= RULES.massageShare)
+        c.push({ key: "massage", tone: "grey", text: "Many massage first visits", title: r.massageFirst.n + " of " + r.massageFirst.of + " new patients started with massage or Pilates" });
+      return c.slice(0, 2);
+    }
+
+    function page(key) { return load().then(function (D) { return D.status === "ok" ? build(D, key) : state(D.status); }); }
+
+    function patterns(name, key) {
+      return load().then(function (D) {
+        if (D.status !== "ok") return state(D.status);
+        var B = build(D, key), r = null; B.rows.forEach(function (x) { if (x.name === name) r = x; });
+        if (!r) return { status: "no_physio" };
+        var mid = B.middle, P = B.period, W = B.cohort, W60 = B.cohort60, W90 = B.cohort90;
+        /* clinic pooled figures for the muted "clinic" text - each over its own window */
+        var cw = cohortStats(inMonths(D.cohorts, "cohort_month", W.months)), c6 = cohortStats(inMonths(D.cohorts, "cohort_month", W60.months)),
+            c9 = cohortStats(inMonths(D.cohorts, "cohort_month", W90.months)), cc = cohortStats(inMonths(D.cohorts, "cohort_month", B.conversionMonths));
+        var how = r.tooFew ? null : [
+          { key: "cameBack", label: "Came back within 30 days", value: r.cameBack.pct, clinic: pct(cw.cb, cw.n), middle: mid.cameBack, below: r.below.cameBack, base: r.cameBack.n + " of " + r.cameBack.of + " new physio patients", window: W.label },
+          { key: "third", label: "3rd visit within 60 days", value: r.third ? r.third.pct : null, clinic: pct(c6.t3, c6.n), middle: mid.third, below: r.below.third, window: W60.label,
+            base: r.third ? r.third.n + " of " + r.third.of + " \u00b7 new patients " + W60.label : "too few new patients in " + W60.label },
+          { key: "visits", label: "Visits per new patient", value: r.visits ? r.visits.v : null, clinic: c9.n ? c9.v90 / c9.n : null, middle: mid.visits, below: r.below.visits, window: W90.label,
+            base: r.visits ? "first 90 days \u00b7 new patients " + W90.label : "too few new patients in " + W90.label },
+          { key: "samePhysio", label: "Saw the same physio again", value: r.samePhysio ? r.samePhysio.pct : null, clinic: pct(cw.sp, cw.ca), middle: mid.samePhysio, base: "of patients who came back" }
+        ];
+        var mo = B.monthsByName[name] || [], tot = sum(mo, "attended");
+        var diary = DIARY.map(function (d) { var n = sum(mo, d[1]); return { key: d[0], label: d[2], n: n, pct: tot ? 100 * n / tot : 0 }; }).filter(function (d) { return d.n > 0; });
+        var cp = B.cohortsByName[name] || [];
+        var sources = SOURCES.map(function (s) { return { key: s[0], label: s[2], n: sum(cp, s[1]) }; }).filter(function (s) { return s.n > 0; });
+        var gl = goLive(), chRows = gl ? cp.filter(function (c) { return mk(c.cohort_month) >= mk(gl); }) : [];
+        return {
+          status: "ok", name: name, tag: r.tag, period: P, cohort: W, tooFew: r.tooFew,
+          meta: P.label + " \u00b7 compared with the clinic middle" + (W.shifted ? " \u00b7 new patients " + W.label : ""),
+          note: "Each line uses new patients whose 30 / 60 / 90 days are up, so the months can differ",
+          howPatientsDo: how,
+          sixMonths: { months: B.six, labels: B.six.map(mShort), attended: r.workload.values, cancelPct: r.cancelMonths.map(function (x) { return x.pct == null ? null : r1(x.pct); }),
+                       clinicMiddlePct: r.cancelMonths.map(function (x) { return x.middle == null ? null : r1(x.middle); }), high: r.cancelMonths.map(function (x) { return x.high; }), partialLast: P.isCur },
+          diary: { total: tot, segments: diary },
+          sources: { total: sum(cp, "new_patients"), items: sources,
+                     channel: gl ? { from: gl, team: sum(chRows, "ch_team"), ai: sum(chRows, "ch_ai"), notKnown: sum(chRows, "ch_not_known") } : null },
+          packages: { conversion: r.conversion, clinic: pct(cc.conv, cc.all), middle: mid.conversion, below: r.below.conversion,
+                      window: B.conversionMonths.length ? "new patients " + rangeLabel(B.conversionMonths[0], B.conversionMonths[B.conversionMonths.length - 1]) : "sales are recorded from Oct 2026",
+                      note: SELLER_NOTE, paused: r.paused },
+          care: null,   /* complaints / refunds do not record the physio yet (planned field - README); shown only when > 0 once they do */
+          handover: r.handover,
+          actions: { whoDidWhat: name, patients: name },
+          footer: "No patient names here \u00b7 the patients are on the Patients page"
+        };
+      });
+    }
+
+    /* Overview "New patient to package conversion" box (owner decision 24 Dec: ONE 30-day rule, replaces the 90-day box):
+       clinic, the same new patients as this page's conversion column (last 3 months whose 30 days are up, sales recorded) */
+    /* REVIEW-8 M1: the Overview box never triggers the whole page read - it uses the page's data when it is already loaded, else ONE
+       small read of the cohorts view (5 columns). Not ok / no rows -> hidden: true (the box is hidden, never "0 %"). */
+    function conversionBox() {
+      if (ctx.isOwner === false) return Promise.resolve(state("owner_only", { hidden: true }));
+      var src = cache && Date.now() - cacheAt < CACHE_MS ? Promise.resolve(cache)
+        : (boxCache && Date.now() - boxAt < CACHE_MS ? Promise.resolve(boxCache)
+           : read("cohorts", "cohort_month,follow_up_days,sales_recorded,new_patients,converted_30,practitioner_name").then(function (r) {
+               var D = { status: r.error ? (r.kind === "not_installed" ? "setup" : "failed") : (r.rows.length ? "ok" : (ctx.isOwner === true ? "empty" : "owner_only")),
+                         cohorts: r.rows || [], months: [], now: [] };
+               if (D.status === "ok") { boxCache = D; boxAt = Date.now(); }
+               return D;
+             }));
+      return src.then(function (D) {
+        if (D.status !== "ok") return state(D.status, { hidden: true });
+        var B = build(D, ""), c = cohortStats(inMonths(D.cohorts, "cohort_month", B.conversionMonths));
+        var win = B.conversionMonths.length ? rangeLabel(B.conversionMonths[0], B.conversionMonths[B.conversionMonths.length - 1]) : null;
+        return { status: "ok", hidden: !c.all, value: c.all ? r0(pct(c.conv, c.all)) : null, n: c.conv, of: c.all, window: win,
+                 sub: win ? c.conv + " of " + c.all + " new patients bought a package within 30 days · new patients " + win : "Package sales are recorded from Oct 2026",
+                 note: SELLER_NOTE };
+      });
+    }
+
+    return { load: load, page: page, patterns: patterns, conversionBox: conversionBox, periods: function () { return periodMenu(today); }, build: build };
+  }
+  function goLive() { var g = typeof FM_GO_LIVE !== "undefined" ? FM_GO_LIVE : (typeof self !== "undefined" && self && self.FM_GO_LIVE); return /^\d{4}-\d{2}-\d{2}$/.test(String(g || "")) ? String(g) : null; }
+
+  /* ONE shared instance per page load (REVIEW-8 M1): Physio performance, the physio popup and the Overview box share its 5-minute cache */
+  var shared = null;
+  function get(sb, ctx) {
+    var k = JSON.stringify([ctx && ctx.today, ctx && ctx.isOwner, ctx && ctx.read]);
+    if (!shared || shared.sb !== sb || shared.k !== k) shared = { sb: sb, k: k, api: create(sb, ctx) };
+    return shared.api;
+  }
+
+  return { create: create, get: get, RPC_ALL: RPC_ALL, periodFor: periodFor, periodMenu: periodMenu, cohortWindow: cohortWindow, median: median, classifyError: classifyError,
+           RULES: RULES, VIEWS: VIEWS, JOINED: JOINED, SELLER_NOTE: SELLER_NOTE };
+});
+/* 24 Dec 2026 PHYSIO-PERF: Physio performance page (owner-approved mock-up packs/PHYSIO-PERF-ANALYSIS/mockup_physio_performance.html,
+   README packs/PHYSIO-PERF "build"). Read-only. Every number comes from PhysioPerfData (inline above): ONE call, rpc fn_physioperf_all
+   (owner SQL PHYSIOPERF_1, live), cached 5 minutes and shared with the physio popup's Patterns tab and the Owner Overview conversion
+   box. Stuart's login only: the page is hidden from everyone else (canAccessPage) and the SQL gives any other login 0 rows.
+   One header line (title | period switcher + ⋯) -> 4 KPI boxes -> one row per physio against the clinic middle (a tick on a bar),
+   sorted by name, never ranked -> one muted footnote -> About the numbers (fold). No patient names anywhere on this page. */
+(function(){
+  "use strict";
+  var PP = window.PhysioPerfData; if (!PP) return;
+  var F = window.fmFmt || {};
+  function e(s){ return F.esc ? F.esc(s) : String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function $(id){ return document.getElementById(id); }
+  function acc(){ return window.ACCESS || {}; }
+  /* Stuart's login = the SQL gate fn_physioperf_can_read() (TASKS-10 / FX-184b rule): an owner login named "Stuart Goldfinch…" */
+  function isStuart(){ var a = acc(); return !!a.loaded && a.role === "owner" && /^\s*stuart goldfinch/i.test(String(a.displayName || "")); }
+  window.fmIsStuart = isStuart;
+  function can(p){ return typeof canAccessPage !== "function" || canAccessPage(p); }
+  var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function today(){ var t = (typeof TODAY_ISO === "string" && /^\d{4}-\d{2}-\d{2}$/.test(TODAY_ISO)) ? TODAY_ISO : null; if (t) return t;
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date()); } catch(_) { return new Date().toISOString().slice(0, 10); } }
+  function addMonths(mk, n){ var y = +mk.slice(0, 4), m = +mk.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + "-" + (m < 9 ? "0" : "") + (m + 1); }
+  function mShort(mk){ return MON[+mk.slice(5, 7) - 1]; }
+  function first(n){ return String(n || "").split(" ")[0]; }
+  function int(v){ return Math.round(Number(v) || 0).toLocaleString("en-GB"); }
+  function pct(v){ return v == null || !isFinite(v) ? "\u2013" : Math.round(v) + "%"; }
+  function dec(v){ return v == null || !isFinite(v) ? "\u2013" : (Math.round(v * 10) / 10).toFixed(1); }
+  function reduced(){ try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch(_) { return false; } }
+  function raf(fn){ return (window.requestAnimationFrame || function(f){ return setTimeout(function(){ f(Date.now()); }, 16); })(fn); }
+  function now(){ return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  var ease = function(t){ return 1 - Math.pow(1 - t, 3); };
+  var I = {
+    left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+    right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>'
+  };
+
+  /* ---------------- the ONE shared data instance (page + popup + Overview box) ---------------- */
+  function api(){ var sb = window.__fmSb || null; if (!sb) return null; return PP.get(sb, { today: today(), isOwner: isStuart() }); }
+  window.ppApi = api;
+  var S = { key: "", seq: 0, B: null, shown: {}, earliest: null, opened: false };
+  window.ppState = S;
+
+  /* ---------------- animation helpers (the Progress v3 ones) ---------------- */
+  function countTo(draw, dur, delay, done){
+    if (reduced() || !dur){ draw(1); if (done) done(); return; }
+    draw(0); var t0 = now() + (delay || 0);
+    (function step(){ raf(function(){ var t = Math.min(1, Math.max(0, (now() - t0) / dur)); draw(ease(t)); if (t < 1) step(); else if (done) done(); }); })();
+  }
+  var spN = 0;
+  /* a line: vals (nulls skipped), the last segment dashed when that month is still running; drawn left to right */
+  function spark(svg, vals, partial, delay, animate, W0, H0, dot){
+    if (!svg) return;
+    var W = W0 || svg.clientWidth || 200, H = H0 || svg.clientHeight || 40, pad = 4, n = vals.length;
+    var pts = []; vals.forEach(function(v, i){ if (v != null && isFinite(v)) pts.push([n > 1 ? (i / (n - 1)) * (W - 6) + 3 : W / 2, v, i]); });
+    svg.setAttribute("data-pp-points", String(pts.length));
+    if (pts.length < 2){ svg.innerHTML = ""; return; }
+    var lo = Math.min.apply(null, pts.map(function(p){ return p[1]; })), hi = Math.max.apply(null, pts.map(function(p){ return p[1]; })), span = (hi - lo) || 1;
+    pts = pts.map(function(p){ return [p[0], pad + (1 - (p[1] - lo) / span) * (H - 2 * pad), p[2]]; });
+    var d = function(a){ return a.map(function(p, i){ return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" "); };
+    var last = pts[pts.length - 1], dashed = partial && last[2] === n - 1, solid = dashed ? pts.slice(0, -1) : pts, id = "ppsp" + (++spN);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = '<defs><clipPath id="' + id + '"><rect x="-4" y="-6" width="' + (animate ? 0 : W + 8) + '" height="' + (H + 12) + '"/></clipPath>'
+      + (dot ? '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pp-main);stop-opacity:.16"/><stop offset="1" style="stop-color:var(--pp-main);stop-opacity:0"/></linearGradient>' : '') + '</defs>'
+      + '<g clip-path="url(#' + id + ')">' + (dot ? '<path d="' + d(pts) + ' L' + last[0].toFixed(1) + ' ' + H + ' L' + pts[0][0].toFixed(1) + ' ' + H + ' Z" style="fill:url(#' + id + 'g)"/>' : '')
+      + (solid.length > 1 ? '<path d="' + d(solid) + '" style="fill:none;stroke:var(--pp-main);stroke-width:' + (dot ? 2 : 1.6) + ';stroke-linejoin:round;stroke-linecap:round"/>' : '')
+      + (dashed ? '<path d="' + d(pts.slice(-2)) + '" style="fill:none;stroke:var(--pp-main);stroke-width:' + (dot ? 2 : 1.6) + ';stroke-dasharray:3 4;stroke-linecap:round"/>' : '') + '</g>'
+      + (dot ? '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.5" style="fill:var(--surface);stroke:var(--pp-main);stroke-width:2;opacity:' + (animate ? 0 : 1) + ';transition:opacity .3s"/>' : '');
+    if (!animate) return;
+    var rect = svg.querySelector("rect"), c = svg.querySelector("circle");
+    countTo(function(p){ rect.setAttribute("width", ((W + 8) * p).toFixed(1)); }, 900, delay, function(){ if (c) c.style.opacity = 1; });
+  }
+
+  /* ---------------- header: period switcher + ⋯ ---------------- */
+  function shortLabel(P){ return P.len === 1 ? mShort(P.to) + " " + P.to.slice(0, 4) : String(P.label).split(" \u00b7 ").pop(); }
+  function renderHeader(P){
+    $("ppPLong").textContent = P.label; $("ppPShort").textContent = shortLabel(P);
+    $("ppPeriodBtn").setAttribute("aria-label", "Period: " + P.label + ". Pick a period");
+    $("ppPrev").disabled = !!(S.earliest && P.from <= S.earliest); $("ppNext").disabled = !P.nextKey;
+    var items = PP.periodMenu(today());
+    if (!items.some(function(x){ return x.key === P.key; })) items.push({ key: P.key, label: P.label });
+    $("ppPeriodMenu").innerHTML = '<span class="pp-mlabel">Pick a period</span>' + items.map(function(x, i){
+      return (i === 2 ? '<div class="pp-sep" role="separator"></div>' : '') + '<button type="button" class="pp-mi' + (x.key === P.key ? ' on' : '') + '" role="menuitemradio" aria-checked="' + (x.key === P.key) + '" data-pp-period="' + e(x.key) + '">' + e(x.label) + '</button>'; }).join("");
+  }
+  function menu(which, open){
+    ["ppPeriodMenu", "ppMoreMenu"].forEach(function(id){
+      var m = $(id), btn = $(id === "ppPeriodMenu" ? "ppPeriodBtn" : "ppMoreBtn"), on = id === which && open !== false && m.hidden;
+      m.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on){ var f = m.querySelector(".pp-mi.on") || m.querySelector(".pp-mi"); if (f) try { f.focus(); } catch(_) {} }
+    });
+  }
+  function closeMenus(){ ["ppPeriodMenu", "ppMoreMenu"].forEach(function(id){ var m = $(id); if (m && !m.hidden){ m.hidden = true; $(id === "ppPeriodMenu" ? "ppPeriodBtn" : "ppMoreBtn").setAttribute("aria-expanded", "false"); } }); }
+
+  /* ---------------- KPI boxes ---------------- */
+  var KPI = [
+    { k: "cameBack", name: "Came back within 30 days", full: "New physio patients (massage and Pilates first visits left out) who came back for a 2nd visit within 30 days", fmt: function(v){ return Math.round(v) + "%"; } },
+    { k: "visits", name: "Visits per new patient", full: "Average attended visits in the first 90 days, per new physio patient", fmt: function(v){ return (Math.round(v * 10) / 10).toFixed(1); } },
+    { k: "stillInCare", name: "Still in care", full: "Patients seen in the last 60 days who have a next visit booked (with any physio). A past visit that is still not marked in PracticeHub does not count as a next visit.", fmt: function(v){ return Math.round(v) + "%"; }, bar: true },
+    { k: "paused", name: "Packages paused", full: "Packages sold in the period with visits left, nothing booked and not seen for 3+ weeks", fmt: function(v){ return int(v); } }
+  ];
+  function kpiShell(){
+    return KPI.map(function(c, i){
+      return '<div class="pp-kpi" data-pp-kpi="' + c.k + '" style="--i:' + i + '" title="' + e(c.full) + '"><div class="pp-k-name">' + e(c.name) + '</div>'
+        + '<div class="pp-k-val" data-pp-val>&ndash;</div><div class="pp-k-cmp" data-pp-cmp>&nbsp;</div><div class="pp-k-win" data-pp-win>&nbsp;</div>'
+        + '<div class="pp-k-viz">' + (c.bar ? '<div class="pp-k-bar"><i></i></div>' : '<svg aria-hidden="true"></svg>') + '</div></div>';
+    }).join("");
+  }
+  function cmpHTML(b){
+    var t = String(b.cmpText || ""); if (!t) return "";
+    var m = /^([\u2191\u2193] [^ ]+(?: pts?)?) (vs .+)$/.exec(t);
+    if (m) return '<b class="' + (b.worse ? "pp-bad" : "pp-good") + '">' + e(m[1]) + '</b> ' + e(m[2]);
+    return e(t);
+  }
+  function kpiLines(c, b, B){
+    var P = B.period;
+    if (c.k === "cameBack") return [cmpHTML(b), b.n != null && b.of ? e(int(b.n) + " of " + int(b.of) + " \u00b7 new patients " + b.window) : e("new patients " + (b.window || ""))];
+    if (c.k === "visits") return [cmpHTML(b) || (b.value == null ? "too few new patients yet" : ""), e("first 90 days \u00b7 new patients " + (b.window || ""))];
+    /* REVIEW-8 N8: these two are today's figures, whatever period is picked */
+    if (c.k === "stillInCare") return [e(b.sub || ""), P.isCur ? e(int(b.n) + " of " + int(b.of) + " seen in the last 60 days") : "<b>today</b> \u00b7 not for the period picked"];
+    return [e(b.sub || ""), b.value == null ? "" : e("sold " + String(P.label).split(" \u00b7 ").pop())];
+  }
+  function renderKpis(B, mode){
+    var host = $("ppKpis"); if (!host.querySelector("[data-pp-val]")) host.innerHTML = kpiShell();
+    var K = B.kpis, anim = mode !== "static" && !reduced();
+    KPI.forEach(function(c, i){
+      var b = K[c.k], box = host.querySelector('[data-pp-kpi="' + c.k + '"]'), el = box.querySelector("[data-pp-val]");
+      var d = mode === "open" ? 150 + i * 70 : 0, val = b.value, from = S.shown[c.k];
+      box.querySelector(".pp-k-name").textContent = c.name + (c.k === "stillInCare" && !B.period.isCur ? " \u00b7 today" : "");
+      if (val == null){ el.className = "pp-k-val pp-na"; el.innerHTML = "&ndash;"; el.setAttribute("data-pp-final", "\u2013"); S.shown[c.k] = null; }
+      else {
+        el.className = "pp-k-val";
+        var a0 = mode === "open" || from == null ? 0 : from;
+        el.setAttribute("data-pp-final", c.fmt(val));
+        countTo(function(p){ var v = a0 + (val - a0) * p; el.textContent = c.k === "visits" && p < 1 ? (Math.round(v * 10) / 10).toFixed(1) : c.fmt(p < 1 && c.k !== "visits" ? Math.round(v) : v); }, anim ? (mode === "open" ? 900 : 700) : 0, d);
+        S.shown[c.k] = val;
+      }
+      var L = kpiLines(c, b, B), cl = box.querySelector("[data-pp-cmp]"), wl = box.querySelector("[data-pp-win]");
+      var paint = function(){ cl.innerHTML = L[0] || "&nbsp;"; wl.innerHTML = L[1] || "&nbsp;"; cl.style.opacity = 1; wl.style.opacity = 1; };
+      if (anim){ cl.style.opacity = 0; wl.style.opacity = 0; setTimeout(paint, d + (mode === "open" ? 400 : 150)); } else paint();
+      if (c.bar){
+        var bar = box.querySelector(".pp-k-bar i"), w = b.meter == null ? 0 : Math.max(0, Math.min(100, b.meter * 100));
+        bar.style.transition = "none"; bar.style.width = anim ? "0" : w + "%";
+        if (anim){ void bar.offsetWidth; bar.style.transition = "width 900ms cubic-bezier(.22,.61,.36,1) " + (d + 150) + "ms"; bar.style.width = w + "%"; }
+      } else spark(box.querySelector("svg"), b.spark || [], c.k === "paused" && B.period.isCur, d + 150, anim, null, null, true);
+    });
+  }
+  function skeleton(){
+    $("ppKpis").innerHTML = KPI.map(function(c, i){ return '<div class="pp-kpi" data-pp-kpi="' + c.k + '" style="--i:' + i + '"><div class="pp-k-name">' + e(c.name) + '</div><div class="skel"></div><div class="skel"></div></div>'; }).join("");
+    $("ppRows").innerHTML = '<div class="skel" style="margin:16px 0"></div><div class="skel" style="width:70%;margin-bottom:16px"></div>';
+    S.shown = {};
+  }
+
+  /* ---------------- each physio vs the clinic middle ---------------- */
+  var COLS = [
+    ["Physio", "Sorted by name \u2013 never ranked"],
+    ["Came back (30 days)", "New physio patients back within 30 days. The dark tick is the clinic middle"],
+    ["Visits / new patient", "Attended visits in the first 90 days, per new physio patient"],
+    ["First visit \u2192 package", "New patients who bought a package on the first-visit day or within 30 days (sales recorded from Oct 2026)"],
+    ["Still in care", "Seen in the last 60 days with a next visit booked (today)"],
+    ["Workload", "Attended per month, last 6 months (phone calls left out)", "pp-wl"],
+    ["Worth a look", "At most two notes per physio"]
+  ];
+  function chipHTML(c){ return '<span class="tag ' + (c.tone === "red" ? "red" : (c.tone === "amber" ? "amber" : "grey")) + '" data-pp-chip="' + e(c.key) + '"' + (c.title ? ' title="' + e(c.title) + '"' : '') + '>' + e(c.text) + '</span>'; }
+  function rowHTML(r, M, i, B){
+    var tag = r.tag === "Left" ? '<span class="tag grey" data-pp-left>Left</span>' : (r.tag ? '<span class="pp-joined">' + e(r.tag) + '</span>' : "");
+    var h = '<div class="pp-g pp-row" role="button" tabindex="0" style="--i:' + i + '" data-pp-physio="' + e(r.name) + '" aria-label="' + e("Open " + r.name + "\u2019s patterns") + '">'
+      + '<div class="pp-who"><span class="pp-av" aria-hidden="true">' + e(r.initials) + '</span><span class="nm">' + e(r.name) + '</span>' + tag + '</div>';
+    var line2;
+    if (r.tooFew){
+      h += '<span class="pp-few" data-pp-c="cameBack">Too few new patients yet</span><span class="pp-na">&ndash;</span><span class="pp-na">&ndash;</span><span class="pp-na">&ndash;</span>';
+      line2 = "Too few new patients yet";
+    } else {
+      var cb = r.cameBack, w = Math.max(0, Math.min(100, cb.pct || 0)), tick = M.cameBack == null ? null : Math.max(0, Math.min(100, M.cameBack));
+      h += '<div class="pp-cell" data-pp-c="cameBack" title="' + e(cb.n + " of " + cb.of + " new physio patients came back within 30 days \u00b7 new patients " + B.cohort.label) + '"><div class="pp-mb"><i class="' + (r.below.cameBack ? "lo" : "") + '" style="width:' + w.toFixed(1) + '%"></i>' + (tick != null ? '<b style="left:' + tick.toFixed(1) + '%"></b>' : '') + '</div><span class="pp-v' + (r.below.cameBack ? " pp-lo" : "") + '">' + pct(cb.pct) + '</span></div>'
+        + '<span class="pp-v' + (r.visits ? (r.below.visits ? " pp-lo" : "") : " pp-na") + '" data-pp-c="visits"' + (r.visits ? ' title="' + e("first 90 days \u00b7 new patients " + B.cohort90.label) + '"' : ' title="' + e("too few new patients in " + B.cohort90.label) + '"') + '>' + (r.visits ? dec(r.visits.v) : "&ndash;") + '</span>'
+        + '<span class="pp-v' + (r.conversion ? (r.below.conversion ? " pp-lo" : "") : " pp-na") + '" data-pp-c="conversion"' + (r.conversion ? ' title="' + e(r.conversion.n + " of " + r.conversion.of + " new patients") + '"' : '') + '>' + (r.conversion ? pct(r.conversion.pct) : "&ndash;") + '</span>'
+        + '<span class="pp-v' + (r.stillInCare ? (r.below.stillInCare ? " pp-lo" : "") : " pp-na") + '" data-pp-c="stillInCare"' + (r.stillInCare ? ' title="' + e(r.stillInCare.n + " of " + r.stillInCare.of + " seen in the last 60 days have a next visit") + '"' : '') + '>' + (r.stillInCare ? pct(r.stillInCare.pct) : "&ndash;") + '</span>';
+      line2 = "Came back " + pct(cb.pct) + (r.stillInCare ? " \u00b7 in care " + pct(r.stillInCare.pct) : "");
+    }
+    var wv = r.workload.values;
+    h += '<span class="pp-wl" title="' + e("Attended per month " + r.workload.months.map(mShort).join(" \u00b7 ") + ": " + wv.join(" \u00b7 ")) + '"><svg class="pp-ws" data-pp-ws="' + i + '" aria-hidden="true"></svg></span>'
+      + '<div class="pp-chips">' + r.chips.map(chipHTML).join("") + '</div>'
+      + '<div class="pp-ph2">' + e(line2) + '</div></div>';
+    return h;
+  }
+  function renderRows(B, animate){
+    var M = B.middle, host = $("ppRows");
+    var h = '<div class="pp-g pp-hd" role="presentation">' + COLS.map(function(c){ return '<span' + (c[2] ? ' class="' + c[2] + '"' : '') + ' title="' + e(c[1]) + '">' + e(c[0]) + '</span>'; }).join("") + '</div>';
+    h += B.rows.length ? B.rows.map(function(r, i){ return rowHTML(r, M, i, B); }).join("")
+      : '<div class="pp-g pp-row pp-mid"><span class="pp-few">No physio had new patients or visits in this period.</span></div>';
+    var midLine = "Clinic middle \u00b7 came back " + pct(M.cameBack) + " \u00b7 in care " + pct(M.stillInCare);
+    h += '<div class="pp-g pp-row pp-mid" data-pp-middle style="--i:' + B.rows.length + '" title="' + e("The middle value of the physios with 10+ new patients (" + (M.compared.join(", ") || "none") + "); still in care leaves out physios who left") + '"><div class="pp-who">Clinic middle</div>'
+      + '<span class="pp-v" data-pp-m="cameBack">' + pct(M.cameBack) + '</span><span class="pp-v" data-pp-m="visits">' + dec(M.visits) + '</span><span class="pp-v" data-pp-m="conversion">' + pct(M.conversion) + '</span><span class="pp-v" data-pp-m="stillInCare">' + pct(M.stillInCare) + '</span>'
+      + '<span class="pp-wl"></span><span class="pp-few">Under 10 new patients: not compared</span><div class="pp-ph2">' + e(midLine) + '</div></div>';
+    host.classList.remove("pp-in"); host.innerHTML = h;
+    clearTimeout(S.inT);
+    if (animate){ void host.offsetWidth; host.classList.add("pp-in"); S.inT = setTimeout(function(){ host.classList.remove("pp-in"); }, 1400 + B.rows.length * 60); } /* motion over: plain rows again */
+    B.rows.forEach(function(r, i){ spark(host.querySelector('[data-pp-ws="' + i + '"]'), r.workload.values, r.workload.partialLast, animate ? 500 + i * 60 : 0, animate, 100, 24, false); });
+    $("ppFoot").textContent = B.footnote;
+  }
+  function bindRows(){
+    Array.prototype.forEach.call($("ppRows").querySelectorAll("[data-pp-physio]"), function(row){
+      function open(){ if (typeof window.t3OpenPhysioPopup === "function") window.t3OpenPhysioPopup(row.getAttribute("data-pp-physio"), { tab: "patterns", key: S.key, from: row }); }
+      row.addEventListener("click", open);
+      row.addEventListener("keydown", function(ev){ if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); open(); } });
+    });
+  }
+  function renderAbout(B){
+    var items = [
+      "Each physio is compared with the <b>clinic middle</b> (the middle value of the physios with 10+ new patients), never with each other. Rows are sorted by name.",
+      "Each number uses new patients whose follow-up is complete: came back and first visit \u2192 package after 30 days (now new patients " + e(B.cohort.label) + "), the 3rd visit after 60 days (" + e(B.cohort60.label) + "), visits per new patient after 90 days (" + e(B.cohort90.label) + ").",
+      "Massage and Pilates first visits are not in \u201cCame back\u201d, the 3rd visit, visits per new patient or \u201csame physio\u201d.",
+      "First visit \u2192 package: a package bought on the first-visit day or within 30 days, counted for the first-visit physio. Package sales are recorded from Oct 2026; the seller is worked out from the visit on the sale day.",
+      "Still in care and the hand-over numbers are <b>today\u2019s</b>, whatever period you pick. A past visit that is still not marked in PracticeHub does not count as a next visit. Physios who left are not in the still-in-care middle.",
+      "Packages paused: sold in the period, visits left, nothing booked and not seen for 3+ weeks.",
+      "Physios no longer on the PracticeHub list are shown as Left. Under 10 new patients: \u201cToo few new patients yet\u201d, not compared.",
+      "Test patients and phone calls are left out everywhere. The month totals (attended, new patients, cancellations, packages sold) are on Clinic progress; tasks are on Who did what.",
+      "No patient names on this page \u2013 they are on the Patients page."
+    ];
+    $("ppAboutBody").innerHTML = '<ul>' + items.map(function(x){ return '<li>' + x + '</li>'; }).join("") + '</ul>';
+  }
+
+  /* ---------------- states ---------------- */
+  var STATE_TEXT = {
+    owner_only: ["Only Stuart can see Physio performance.", ""],
+    empty: ["No data yet", "The PracticeHub copy may be updating \u2013 try again in a few minutes."],
+    setup: ["Needs a one-time setup step (owner).", ""],
+    failed: ["Couldn\u2019t load the physio numbers.", ""]
+  };
+  function renderState(st){
+    var s = (st && st.status) || "failed", T = STATE_TEXT[s] || STATE_TEXT.failed, el = $("ppState");
+    var retry = s === "empty" || s === "failed";
+    el.className = "pp-state" + (s === "failed" ? " err" : ""); el.setAttribute("data-pp-state", s);
+    el.innerHTML = '<b>' + e(T[0]) + '</b>' + (T[1] ? e(T[1]) : "") + (retry ? '<div><button type="button" class="btn" id="ppRetry">Try again</button></div>' : "");
+    el.hidden = false; $("ppKpis").hidden = true; $("ppSecRows").hidden = true; $("ppFolds").hidden = true;
+    var b = $("ppRetry"); if (b) b.addEventListener("click", function(){ var a = api(); if (!a) return; el.innerHTML = '<div class="skel"></div>'; a.load(true).then(function(){ go(S.key, "open"); }, function(){ go(S.key, "open"); }); });
+  }
+  function clearState(){ $("ppState").hidden = true; $("ppKpis").hidden = false; $("ppSecRows").hidden = false; $("ppFolds").hidden = false; }
+
+  /* ---------------- loading + motion ---------------- */
+  function earliest(D){ var m = null; (D.months || []).concat(D.cohorts || []).forEach(function(r){ var k = String(r.month || r.cohort_month || "").slice(0, 7); if (/^\d{4}-\d{2}$/.test(k) && (!m || k < m)) m = k; }); return m; }
+  function playOpen(B){
+    var pg = $("page-performance");
+    pg.classList.remove("pp-anim", "pp-ready");
+    if (reduced()){ renderKpis(B, "static"); renderRows(B, false); return; }
+    pg.classList.add("pp-anim"); void pg.offsetWidth; pg.classList.add("pp-ready");
+    renderKpis(B, "open"); renderRows(B, true);
+  }
+  function render(B, mode){
+    S.B = B; clearState(); renderHeader(B.period); renderAbout(B);
+    $("ppKpis").classList.remove("pp-loading");
+    if (mode === "open") playOpen(B);
+    else { renderKpis(B, mode === "switch" ? "switch" : "static"); renderRows(B, mode === "switch" && !reduced()); }
+    bindRows();
+  }
+  function go(key, mode){
+    S.key = key || ""; closeMenus();
+    var P = PP.periodFor(S.key, today()); S.key = P.key; renderHeader(P);
+    var a = api(), seq = ++S.seq;
+    if (!a){ renderState({ status: "failed" }); return Promise.resolve(null); }
+    if (!isStuart()){ renderState({ status: "owner_only" }); return Promise.resolve(null); }
+    var had = !!(S.B && $("ppKpis").querySelector("[data-pp-val]"));
+    if (mode === "switch" && had) $("ppKpis").classList.add("pp-loading"); else if (!had){ clearState(); skeleton(); }
+    return a.page(S.key).then(function(B){
+      if (seq !== S.seq) return null;
+      if (!B || B.status !== "ok" || !B.period){ S.B = null; $("ppKpis").classList.remove("pp-loading"); renderState(B); return B; }
+      return a.load().then(function(D){ S.earliest = earliest(D); render(B, mode === "switch" && !had ? "open" : mode); return B; });
+    }, function(){ if (seq !== S.seq) return null; S.B = null; renderState({ status: "failed" }); return null; });
+  }
+  function pick(key){ if (!key || key === S.key){ closeMenus(); return; } return go(key, "switch"); }
+  window.ppOpen = function(){ document.body.classList.add("pp-on"); S.opened = true; return go(S.key, "open"); };
+  window.ppGo = go;
+
+  /* ---------------- where a physio name leads (the physio file page is retired) ---------------- */
+  function setSelect(id, name){
+    var sel = $(id); if (!sel) return null;
+    if (!Array.prototype.some.call(sel.options, function(o){ return o.value === name; })){ var o = document.createElement("option"); o.textContent = name; o.value = name; sel.appendChild(o); }
+    sel.value = name; return sel;
+  }
+  function openPatientsFor(name){
+    if (typeof showPage !== "function") return;
+    showPage("patients");
+    try { if (typeof patientPhysio !== "undefined") patientPhysio = name; } catch(_) {}
+    setSelect("patientPhysioFilter", name);
+    try { if (typeof renderPatients === "function") renderPatients(typeof patientFilter !== "undefined" ? patientFilter : "all", ($("globalSearch") || {}).value || ""); } catch(_) {}
+  }
+  function openUnprocessedFor(name){
+    if (typeof showPage !== "function") return;
+    showPage("unprocessed");
+    var all = document.querySelector('#unprocPills [data-unproc="all"]');
+    if (all && !all.classList.contains("active")) all.click();
+    setSelect("unprocPhysio", name);
+    try { if (typeof window.fx180UnprocRerender === "function") window.fx180UnprocRerender(); } catch(_) {}
+  }
+  function whoDidWhat(name){
+    /* TASKS-10 "Who did what" (owner view) filtered to this person when it is there; until then Team Tasks "Tasks by person" */
+    if (typeof window.fmOpenWhoDidWhat === "function") return window.fmOpenWhoDidWhat(name || null);
+    var b = document.createElement("button"); b.type = "button"; b.hidden = true; b.setAttribute("data-fx186-goto", "team-tasks"); b.setAttribute("data-fx186-anchor", "mxStaffPerf");
+    document.body.appendChild(b); try { b.click(); } finally { b.remove(); }
+  }
+  window.ppOpenPatientsFor = openPatientsFor; window.ppOpenUnprocessedFor = openUnprocessedFor; window.ppWhoDidWhat = whoDidWhat;
+  /* a physio name anywhere (data-physio): Admin Today -> the Unprocessed page filtered to that physio; owner -> the ONE physio popup on
+     "This month"; anyone else -> the Patients page filtered (or Unprocessed when Patients is not theirs) */
+  window.fmOpenPhysio = function(name, el){
+    if (!name) return;
+    if (el && el.closest && el.closest("#page-admin-today")) return openUnprocessedFor(name);
+    if (can("progress") && typeof window.t3OpenPhysioPopup === "function") return window.t3OpenPhysioPopup(name, { tab: "month", from: el || null });
+    if (can("patients")) return openPatientsFor(name);
+    if (can("unprocessed")) return openUnprocessedFor(name);
+  };
+
+  /* ---------------- the ONE physio popup: tabs + the Patterns tab (the sheet itself is Progress v3's #t3Backdrop) ---------------- */
+  function patternsBody(X){
+    var h = '<div class="ds-sheet-cols"><div>';
+    h += '<section class="ds-section"><h3>How patients do</h3>';
+    if (!X.howPatientsDo) h += '<p class="pp-few" data-pp-pop="toofew">Too few new patients yet \u2013 patterns show from 10 new patients.</p>';
+    else h += '<dl class="ds-kv pp-how" data-pp-pop="how">' + X.howPatientsDo.map(function(x){
+        var v = x.value == null ? "\u2013" : (x.key === "visits" ? dec(x.value) : pct(x.value)), cl = x.clinic == null ? "" : "clinic " + (x.key === "visits" ? dec(x.clinic) : pct(x.clinic));
+        var sub = [cl, x.base].concat(x.key === "cameBack" ? ["new patients " + x.window] : []).filter(Boolean).join(" \u00b7 ");
+        return '<dt>' + e(x.label) + '</dt><dd data-pp-how="' + e(x.key) + '"><span class="v' + (x.below ? " lo" : "") + '">' + v + '</span><span class="sub">' + e(sub) + '</span></dd>'; }).join("") + '</dl>'
+      + '<p class="pp-note">' + e(X.note) + '</p>';
+    var six = X.sixMonths;
+    h += '</section><section class="ds-section"><h3>Last 6 months</h3>' + sixHTML(six)
+      + '<div class="pp-leg"><span><i class="ln" style="background:var(--pp-main,#B26B3F)"></i>Attended per month</span><span><i class="ln" style="background:#BE9848"></i>Cancel + no-show %</span><span><i class="ln" style="background:var(--text-3);opacity:.5"></i>clinic middle</span>' + (six.partialLast ? '<span>dashed = month so far</span>' : '') + '</div></section>';
+    h += '</div><div class="ds-side pp-side">';
+    var dy = X.diary;
+    h += '<section class="ds-section"><h3>What the diary holds</h3>';
+    if (!dy.total) h += '<p class="pp-few">No attended visits in this period.</p>';
+    else h += '<div class="pp-stack" data-pp-pop="diary" title="' + e(int(dy.total) + " attended visits") + '">' + dy.segments.map(function(s, i){ return '<i class="pp-c' + (i + 1) + '" style="width:' + s.pct.toFixed(1) + '%" title="' + e(s.label + ": " + s.n) + '"></i>'; }).join("") + '</div>'
+      + '<div class="pp-leg">' + dy.segments.map(function(s, i){ return '<span><i class="pp-c' + (i + 1) + '"></i>' + e(s.label) + ' ' + (s.pct < 1 ? "&lt;1" : Math.round(s.pct)) + '%</span>'; }).join("") + '</div>';
+    h += '</section><section class="ds-section"><h3>Where new patients came from</h3>';
+    var src = X.sources.items.slice().sort(function(a, b){ return b.n - a.n; }).slice(0, 4);
+    if (!src.length) h += '<p class="pp-few">No new patients in this period.</p>';
+    else h += '<div class="pp-smalls" data-pp-pop="sources">' + src.map(function(s){ return '<div><div class="k">' + e(s.label) + '</div><div class="v">' + int(s.n) + '</div></div>'; }).join("") + '</div>';
+    if (X.sources.channel) h += '<p class="pp-note">Booked from ' + e(X.sources.channel.from) + ': by the team ' + int(X.sources.channel.team) + ' \u00b7 by the AI ' + int(X.sources.channel.ai) + (X.sources.channel.notKnown ? ' \u00b7 not known ' + int(X.sources.channel.notKnown) : '') + '</p>';
+    var pk = X.packages;
+    h += '</section><section class="ds-section"><h3>Packages</h3><dl class="ds-kv" data-pp-pop="packages">'
+      + '<dt>First visit \u2192 package</dt><dd><span class="' + (pk.below ? "pp-lo" : "") + '">' + (pk.conversion ? pct(pk.conversion.pct) : "\u2013") + '</span><span class="sub">clinic ' + pct(pk.clinic) + ' \u00b7 ' + e(pk.window) + (pk.conversion ? ' \u00b7 ' + int(pk.conversion.n) + ' of ' + int(pk.conversion.of) : ' \u00b7 too few new patients') + '</span></dd>'
+      + '<dt>Paused</dt><dd>' + int(pk.paused.n) + '<span class="sub">' + int(pk.paused.visitsLeft) + ' visits left \u00b7 not seen 3+ weeks, nothing booked</span></dd></dl>'
+      + '<p class="pp-note">Seller ' + e(pk.note.replace(/^seller /, "")) + '.</p></section>';
+    if (X.care) h += '<section class="ds-section"><h3>Care and quality</h3><p class="pp-few">' + e(String(X.care)) + '</p></section>';
+    if (X.handover){
+      var ho = X.handover, cur = X.period && today().slice(0, 7), nx = cur ? addMonths(cur, 1) : null;
+      h += '<section class="ds-section pp-hand" data-pp-pop="handover"><h3>Hand-over <span class="t-label">today</span></h3><dl class="ds-kv">'
+        + '<dt>Future visits</dt><dd>' + int(ho.futureVisits) + '<span class="sub">' + (cur ? int(ho.thisMonth) + ' ' + mShort(cur) + ' \u00b7 ' + int(ho.nextMonth) + ' ' + mShort(nx) + ' \u00b7 ' + int(ho.later) + ' later \u00b7 ' : '') + int(ho.futurePatients) + ' patients</span></dd>'
+        + '<dt>No next visit</dt><dd>' + int(ho.noNextOver14) + '<span class="sub">recent patients not seen for 2+ weeks</span></dd></dl></section>';
+    }
+    return h + '</div></div>';
+  }
+  /* two small lines on one month axis (never two scales on one chart): attended, then cancel + no-show % with the clinic middle */
+  function sixHTML(six){
+    var W = 560, H = 150, n = six.labels.length, x = function(i){ return 16 + i * (W - 48) / Math.max(1, n - 1); };
+    function line(vals, y0, h, color, dashLast, faint){
+      var pts = []; vals.forEach(function(v, i){ if (v != null && isFinite(v)) pts.push([x(i), v, i]); });
+      if (!pts.length) return "";
+      var lo = Math.min.apply(null, pts.map(function(p){ return p[1]; })), hi = Math.max.apply(null, pts.map(function(p){ return p[1]; }));
+      return { pts: pts, lo: lo, hi: hi, y: function(v){ return y0 + h - (hi === lo ? h / 2 : (v - lo) / (hi - lo) * h); } };
+    }
+    var att = six.attended, cp = six.cancelPct, mid = six.clinicMiddlePct;
+    var A = line(att, 18, 34), allC = cp.concat(mid).filter(function(v){ return v != null; });
+    var cLo = allC.length ? Math.min.apply(null, allC) : 0, cHi = allC.length ? Math.max.apply(null, allC) : 1;
+    var cy = function(v){ return 86 + 34 - (cHi === cLo ? 17 : (v - cLo) / (cHi - cLo) * 34); };
+    function path(pts, yf){ return pts.map(function(p, i){ return (i ? "L" : "M") + p[0].toFixed(1) + " " + yf(p[1]).toFixed(1); }).join(" "); }
+    var s = '<svg class="pp-six" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + e("Attended per month " + six.labels.join(" ") + ": " + att.join(", ") + "; cancel + no-show %: " + cp.map(function(v){ return v == null ? "-" : v; }).join(", ")) + '" data-pp-pop="six">';
+    if (A && A.pts.length){
+      var solid = six.partialLast && A.pts[A.pts.length - 1][2] === n - 1 ? A.pts.slice(0, -1) : A.pts;
+      if (solid.length > 1) s += '<path d="' + path(solid, A.y) + '" style="fill:none;stroke:var(--pp-main,#B26B3F);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>';
+      if (solid.length < A.pts.length) s += '<path d="' + path(A.pts.slice(-2), A.y) + '" style="fill:none;stroke:var(--pp-main,#B26B3F);stroke-width:2;stroke-dasharray:3 4"/>';
+      A.pts.forEach(function(p){ s += '<text class="v" x="' + p[0].toFixed(1) + '" y="' + (A.y(p[1]) - 6).toFixed(1) + '" text-anchor="middle">' + int(p[1]) + '</text>'; });
+    }
+    var mp = []; mid.forEach(function(v, i){ if (v != null) mp.push([x(i), v, i]); });
+    if (mp.length > 1) s += '<path d="' + path(mp, cy) + '" style="fill:none;stroke:var(--text-3);stroke-opacity:.45;stroke-width:1.5;stroke-dasharray:2 3"/>';
+    var cpp = []; cp.forEach(function(v, i){ if (v != null) cpp.push([x(i), v, i]); });
+    if (cpp.length > 1) s += '<path d="' + path(cpp, cy) + '" style="fill:none;stroke:#BE9848;stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>';
+    cpp.forEach(function(p){ s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + cy(p[1]).toFixed(1) + '" r="' + (six.high[p[2]] ? 4 : 2.5) + '" style="fill:' + (six.high[p[2]] ? "#BE9848" : "var(--surface)") + ';stroke:#BE9848;stroke-width:1.5"><title>' + e(six.labels[p[2]] + ": " + p[1] + "%" + (mid[p[2]] != null ? " (clinic middle " + mid[p[2]] + "%)" : "")) + '</title></circle>'; });
+    six.labels.forEach(function(l, i){ s += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle">' + e(l) + '</text>'; });
+    return s + '</svg>';
+  }
+  function tabsHTML(tab){
+    return '<div class="pp-tabs" role="tablist" aria-label="Physio views">' + [["month", "This month"], ["patterns", "Patterns"]].map(function(t){ var on = (tab || "month") === t[0];
+      return '<button type="button" role="tab" class="pp-tab' + (on ? " on" : "") + '" aria-selected="' + on + '" data-pp-tab="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>';
+  }
+  function barHTML(name, note){
+    return '<div class="ds-actionbar pp-bar"><span class="note">' + note + '</span>'
+      + (isStuart() ? '<button type="button" class="btn" id="t3MWho">See who did what</button>' : '')
+      + '<button type="button" class="btn" id="t3MClose2">Close</button>'
+      + (can("patients") ? '<button type="button" class="btn primary" id="t3MOpen">Open ' + e(first(name)) + '\u2019s patients</button>' : '') + '</div>';
+  }
+  var CUE = '<button type="button" class="t3-cue" id="t3MCue" aria-label="Scroll down for more">More below' + I.down + '</button>';
+  window.PhysioPerfPopup = {
+    can: isStuart,
+    tabsHTML: tabsHTML,
+    barHTML: barHTML,
+    bindBar: function(sheet, name, close){
+      var w = sheet.querySelector("#t3MWho"), o = sheet.querySelector("#t3MOpen");
+      if (w) w.addEventListener("click", function(){ close(); whoDidWhat(name); });
+      if (o) o.addEventListener("click", function(){ close(); openPatientsFor(name); });
+    },
+    shellHTML: function(name){
+      return '<div class="ds-sheet-head">' + tabsHTML("patterns") + '<div class="ds-sheet-tags" data-pp-tags hidden></div><h2 class="ds-sheet-title" id="t3MTitle">' + e(name) + '</h2>'
+        + '<div class="ds-sheet-meta" data-pp-meta>&nbsp;</div><button type="button" class="ds-close" id="t3MClose" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
+        + '<div class="ds-sheet-body" id="t3MBody" tabindex="0" aria-label="' + e(name + "\u2019s patterns") + '"><div class="pp-sk"><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:50%"></div></div></div>'
+        + CUE + barHTML(name, "No patient names here \u00b7 the patients are on the Patients page");
+    },
+    /* fills the Patterns tab of the open sheet; resolves when drawn */
+    fill: function(name, key, sheet){
+      var a = api(); if (!a) return Promise.resolve(null);
+      return a.patterns(name, key || S.key || "").then(function(X){
+        var body = sheet.querySelector("#t3MBody"); if (!body || !sheet.querySelector('[data-pp-tab="patterns"].on')) return null;
+        if (!X || X.status !== "ok"){
+          var T = X && X.status === "no_physio" ? "No patterns for " + first(name) + " in this period." : ((STATE_TEXT[(X && X.status) || "failed"] || STATE_TEXT.failed).join(" ")).trim();
+          body.innerHTML = '<p class="pp-few" data-pp-pop="state">' + e(T) + '</p>'; return X;
+        }
+        var tags = sheet.querySelector("[data-pp-tags]"), meta = sheet.querySelector("[data-pp-meta]");
+        if (tags){ tags.innerHTML = X.tag ? '<span class="tag">' + e(X.tag.charAt(0).toUpperCase() + X.tag.slice(1)) + '</span>' : ""; tags.hidden = !X.tag; }
+        if (meta) meta.textContent = X.meta;
+        body.innerHTML = patternsBody(X); return X;
+      }, function(){ var body = sheet.querySelector("#t3MBody"); if (body) body.innerHTML = '<p class="pp-few" data-pp-pop="state">' + e(STATE_TEXT.failed[0]) + '</p>'; return null; });
+    }
+  };
+
+  /* ---------------- wiring ---------------- */
+  function wire(){
+    var pg = $("page-performance"); if (!pg || pg.__pp) return; pg.__pp = 1;
+    $("ppPrev").addEventListener("click", function(){ var P = PP.periodFor(S.key, today()); pick(P.prevKey); });
+    $("ppNext").addEventListener("click", function(){ var P = PP.periodFor(S.key, today()); if (P.nextKey) pick(P.nextKey); });
+    $("ppPeriodBtn").addEventListener("click", function(ev){ ev.stopPropagation(); menu("ppPeriodMenu"); });
+    $("ppMoreBtn").addEventListener("click", function(ev){ ev.stopPropagation(); menu("ppMoreMenu"); });
+    $("ppPeriodMenu").addEventListener("click", function(ev){ var b = ev.target.closest ? ev.target.closest("[data-pp-period]") : null; if (b) pick(b.getAttribute("data-pp-period")); });
+    $("ppMoreMenu").addEventListener("click", function(ev){
+      var b = ev.target.closest ? ev.target.closest(".pp-mi") : null; if (!b) return; closeMenus();
+      if (b.id === "ppWho") whoDidWhat(null);
+      if (b.id === "ppAboutBtn"){ var f = $("ppAbout"); f.open = true; try { f.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" }); } catch(_) {} }
+    });
+    document.addEventListener("click", function(ev){ if (!ev.target.closest || !ev.target.closest("#page-performance .pp-wrap")) closeMenus(); });
+    document.addEventListener("keydown", function(ev){
+      if (ev.key === "Escape" && ($("ppPeriodMenu") && (!$("ppPeriodMenu").hidden || !$("ppMoreMenu").hidden))){ var w = !$("ppPeriodMenu").hidden ? "ppPeriodBtn" : "ppMoreBtn"; closeMenus(); try { $(w).focus(); } catch(_) {} }
+    });
+    /* only a WIDTH change redraws (the lines are drawn to the box width); a height change (phone address bar) does nothing */
+    var rt = 0, lastW = window.innerWidth; window.addEventListener("resize", function(){ clearTimeout(rt); rt = setTimeout(function(){ if (window.innerWidth === lastW) return; lastW = window.innerWidth; if (window.activePage === "performance" && S.B){ renderKpis(S.B, "static"); renderRows(S.B, false); bindRows(); } }, 200); }, { passive: true });
+  }
+  wire();
+  var orig = window.showPage;
+  if (typeof orig === "function") window.showPage = function(id){
+    var r = orig.apply(this, arguments);
+    try { var on = (window.activePage || id) === "performance"; document.body.classList.toggle("pp-on", on); if (on) window.ppOpen(); else closeMenus(); } catch(_) {}
+    return r;
+  };
+})();
+</script>
+<!-- ===== end PHYSIO-PERF ===== -->
 
 </body>
 </html>
