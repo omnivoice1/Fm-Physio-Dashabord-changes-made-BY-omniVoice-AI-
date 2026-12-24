@@ -1272,7 +1272,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <div class="panel-head"><h3>Growth</h3><button class="link-btn" id="ovGrowthLink" data-goto="enquiries">Enquiries →</button></div>
             <div class="rows">
               <div class="row-item" data-goto="enquiries" id="ovNewRow"><div class="row-main"><div class="row-title">New patients</div><div class="row-sub" id="ovNewSub">New contacts</div></div><div class="row-side"><div class="t num" id="ovNewPatients">—</div></div></div>
-              <div class="row-item" data-goto="appointments" data-goto-appt-box="attended" id="ovAttendedRow"><!-- 23 Dec 2026 APPT-BOXES: opens Appointments with the Attended box selected (was Progress) --><div class="row-main"><div class="row-title">Attended appointments</div><div class="row-sub" id="ovAttendedSub"></div></div><div class="row-side"><div class="t num" id="ovAttended">—</div></div></div>
+              <div class="row-item" data-goto="progress" id="ovAttendedRow"><!-- 24 Dec 2026 FIX-2 (REVIEW-5 #5): opens Progress - the same number (was: Appointments, a different count) --><div class="row-main"><div class="row-title">Attended appointments</div><div class="row-sub" id="ovAttendedSub"></div></div><div class="row-side"><div class="t num" id="ovAttended">—</div></div></div>
               <div class="row-item" data-goto="enquiries" id="ovLostRow"><div class="row-main"><div class="row-title">Lost leads</div><div class="row-sub" id="ovLostSub">New enquiries lost · all dates · not counting left no details</div></div><div class="row-side"><div class="t num" id="ovLost">—</div></div></div>
             </div>
           </div>
@@ -1325,7 +1325,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <p class="fx179-what fx181-oow">New patients, attendance and what happens after a cancellation or a missed appointment.</p>
         <div class="kpis kpis-3">
           <button class="kpi kpi-link" data-goto="enquiries"><div class="k-label">New patients</div><div class="k-value num" id="ooNewPatients">—</div><div class="k-sub" id="ooNewPatientsSub">New contacts</div></button>
-          <button class="kpi kpi-link" data-goto="appointments" data-goto-appt-box="attended" id="ooAttendedBtn"><!-- 23 Dec 2026 APPT-BOXES: was Progress --><div class="k-label">Attended appointments</div><div class="k-value num" id="ooAttended">—</div><div class="k-sub" id="ooAttendedSub"></div></button>
+          <button class="kpi kpi-link" data-goto="progress" id="ooAttendedBtn"><!-- 24 Dec 2026 FIX-2 (REVIEW-5 #5): Progress = the same number --><div class="k-label">Attended appointments</div><div class="k-value num" id="ooAttended">—</div><div class="k-sub" id="ooAttendedSub"></div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">Rebook rate</div><div class="k-value num" id="ooRebookRate">—</div><div class="k-sub" id="ooRebookRateSub">—</div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">Cancel no rebook</div><div class="k-value num" id="ooCancelNoRebook">—</div><div class="k-sub" id="ooCancelNoRebookSub">—</div></button>
           <button class="kpi kpi-link" data-goto="cancellations"><div class="k-label">DNAs</div><div class="k-value num" id="ooDna">—</div><div class="k-sub" id="ooDnaSub">All time</div></button>
@@ -2411,6 +2411,9 @@ var CHEV = '<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="curr
 /* Anchor "today" is Wed 25 Nov 2026 — the live snapshot date, as shown in the top bar. */
 var DATE_STATE = { preset:"all", custom:"2026-11-25", from:"2026-11-19", to:"2026-11-25" };
 var TODAY_ISO = "2026-11-25";
+/* 24 Dec 2026 FIX-2 (REVIEW-5 #8): THE go-live date for the whole dashboard ("YYYY-MM-DD"; null = not live yet). From that day
+   enquiries with no linked patient count on Progress (one per caller). Set it here only. */
+var FM_GO_LIVE = null;
 var USER_EXPANDED = {}; /* Users-page card expansion, keyed by user id (1 Dec 2026) — non-owner cards render collapsed by default; the toggle flips the entry and the render honours it, so expansion survives a pill re-filter. */
 function isoAdd(iso, days){ var d = new Date(iso+"T12:00:00"); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10); }
 function rangeBounds(){
@@ -8564,7 +8567,7 @@ var OV_GATE_LINKS = [
   ["ovDncRow", "dnc", "dnc"],
   ["ovGrowthLink", "enquiries", "enquiries"],
   ["ovNewRow", "enquiries", "enquiries"],
-  ["ovAttendedRow", "appointments", "my-appointments"], /* 23 Dec 2026 APPT-BOXES: was progress */
+  ["ovAttendedRow", "progress", "my-appointments"], /* 24 Dec 2026 FIX-2: Progress again (same number as the row) */
   ["ovLostRow", "enquiries", "enquiries"],
   ["ovReactivationLink", "discharged", "discharged"],
   ["ovReactivatedRow", "discharged", "discharged"],
@@ -12228,7 +12231,7 @@ function updateLiveTotals(counts, lists){
   setText("ovCompSub", fmtNum(counts.tasksComplaint) + " complaints / " + fmtNum(counts.tasksRefund) + " refunds \u00b7 all time");
   setText("ovNewPatients", fmtNum(newThisMonth));
   setText("ovNewSub", "New contacts \u00b7 " + (lp2 ? lp2.mon + " " + lp2.year : ""));
-  if (lm){ setText("ovAttended", fmtNum(lm.attended)); setText("ovAttendedSub", lab); }
+  if (lm && !(window.t3State && window.t3State.att)){ setText("ovAttended", fmtNum(lm.attended)); setText("ovAttendedSub", lab); } /* FIX-2: a refresh does not flash the journey number back */
   /* 24 Dec 2026 TASKS-3 v3 (REVIEW-1 #25): owner / admin see THE Progress number (PracticeHub, test patients left out, ONE definition);
      other logins keep the journey count, labelled "from 13 Dec" */
   if (typeof window.t3ApplyAttended === "function"){ try { window.t3ApplyAttended(lm ? lab : ""); } catch(_t3a){} }
@@ -14941,7 +14944,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
         p_reason: reasonElC ? reasonElC.value : ""
       }).then(function(r){
         if (r.error){
-          msgC.textContent = "Not saved: " + friendlyError(r.error.message);
+          msgC.textContent = "Not saved \u2013 " + friendlyError(r.error.message);
           confirmBtn.disabled = false;
           return;
         }
@@ -15000,7 +15003,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
         refresh(); loadCreated();
       }).catch(function(err){
         btn.disabled = false;
-        msgEl.textContent = "Not saved: " + err.message;
+        msgEl.textContent = "Not saved \u2013 " + err.message;
       });
       return;
     }
@@ -15074,7 +15077,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
         p_reason: reasonM ? reasonM.value : ""
       }).then(function(r){
         if (r.error){
-          if (msgM) msgM.textContent = "Not saved: " + friendlyError(r.error.message);
+          if (msgM) msgM.textContent = "Not saved \u2013 " + friendlyError(r.error.message);
           modalConfirm.disabled = false;
           return;
         }
@@ -15777,7 +15780,27 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     }).join("") : '<li class="cell-sub">Only the last decision is stored' + (r.decided_at ? ': ' + e(LABEL[stateOf(r)]) + ' \u00b7 ' + e(when(r.decided_at)) + (window.tasks2DecidedBy(r) ? ' \u00b7 ' + e(window.tasks2DecidedBy(r)) : '') : '') + '. The full history starts after a one-time setup step.</li>';
     return btn + '<ul class="t2-hist">' + body + '</ul>';
   }
+  /* 24 Dec 2026 FIX-2 (REVIEW-6 M2): ONE calm line per referral (the task-row pattern): dot · name + note · referred by · came in ·
+     state; Valid / Not valid appear on hover only (not tab stops - the row is the one tab stop, the popup has them too); the task line,
+     history and Change live in the popup. Phone: 2 lines. */
   function rowHTML(r, rows){
+    var s = stateOf(r), pid = r.contact_id != null ? String(r.contact_id) : null, p = pid && window.PATIENTS ? window.PATIENTS[pid] : null;
+    var nm = p ? p.name : (pid ? "Patient #" + pid : "No contact linked");
+    var tag = s === "valid" ? '<span class="tag green">Valid</span>' : (s === "notvalid" ? '<span class="tag red">Not valid</span>' : '<span class="tag amber">To check</span>');
+    var acts = "";
+    if (s === "pending" && canDecide()) acts = T2.busy[r.id] ? '<span class="t2-saving">Saving\u2026</span>' : '<button type="button" class="db-act" data-t2-decide="valid" data-t2-ref="' + e(r.id) + '" tabindex="-1">Valid</button><button type="button" class="db-act" data-t2-decide="notvalid" data-t2-ref="' + e(r.id) + '" tabindex="-1">Not valid</button>';
+    var msg = T2.msg[r.id] ? '<div class="t2-msg' + (T2.msg[r.id].warn ? ' warn' : '') + '" role="status">' + e(T2.msg[r.id].text) + '</div>' : "";
+    return '<div class="list-row t2-row t2-line" data-t2-row="' + e(r.id) + '" title="Referral #' + e(r.id) + '">'
+      + '<span class="db-dot' + (s === "pending" ? " orange" : "") + '" aria-hidden="true"></span>'
+      + '<div class="t2-l-main"><span class="t2-l-name">' + e(nm) + '</span><span class="t2-l-note">' + e(r.detail || "") + '</span></div>'
+      + '<div class="t2-l-by" title="Referred by">' + e(referredBy(r)) + '</div>'
+      + '<div class="t2-l-when">' + e(when(r.created_at) || "\u2014") + '</div>'
+      + '<div class="t2-l-state">' + tag + '</div>'
+      + '<div class="db-acts t2-l-acts">' + acts + '</div></div>' + confirmBox(r) + msg;
+  }
+  /* the full multi-line detail of a referral (what the row used to show) - kept for the popup-less fallback and the earlier tests */
+  window.tasks2RowDetailHTML = function(id){ var rows = window.REFERRALS || [], r = rows.filter(function(x){ return String(x.id) === String(id); })[0]; return r ? rowHTMLv1(r, rows) : ""; };
+  function rowHTMLv1(r, rows){
     var s = stateOf(r), others = otherTasks(r, rows);
     var tag = s === "valid" ? '<span class="tag green">Valid</span>' : (s === "notvalid" ? '<span class="tag red">Not valid</span>' : '<span class="tag amber">To check</span>');
     var dec = "";
@@ -15901,11 +15924,11 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
           var tt = (o && o.ok) ? " \u00b7 task #" + t.id + " closed" : ((o && o.msg) ? " \u00b7 task #" + t.id + " not closed: " + o.msg : "");
           done(r, "Saved: " + LABEL[to] + tt, !!(o && !o.ok)); /* 24 Dec 2026 FIX-1 (REVIEW-1 #20): a saved decision is a success */
         }, function(){ done(r, "Saved: " + LABEL[to] + " \u2013 the task could not be closed (close it from the task list)", true); });
-      }).catch(function(err){ fail(r, "Not saved: " + friendly(err && err.message)); });
+      }).catch(function(err){ fail(r, "Not saved \u2013 " + friendly(err && err.message)); });
     }
     c.rpc("fn_referral_decide", { p_id: Number(r.id), p_status: to, p_note: note || null }).then(function(res){
       /* 24 Dec 2026 FIX-1 (REVIEW-3 #16): the TASKS-2 SQL is live - a "not found" is a moment of schema reload: try again, never a direct write */
-      if (res.error){ if (missing(res.error)){ fail(r, "Not saved \u2013 the server is updating, try again in a minute."); return; } fail(r, "Not saved: " + friendly(res.error.message)); return; }
+      if (res.error){ if (missing(res.error)){ fail(r, "Not saved \u2013 the server is updating, try again in a minute."); return; } fail(r, "Not saved \u2013 " + friendly(res.error.message)); return; }
       T2.rpc = "ok";
       var d = res.data || {};
       localApply(r, to, d.decided_by || myName(), note);
@@ -16015,7 +16038,27 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 #page-referrals .kpis .kpi-link{border:1px solid transparent}
 .t2-patlink{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:22px}
 .t2-patlink .t2-patlink-sub{font-size:var(--fs-label);color:var(--text-3)}
-@media (max-width:1180px){ #page-referrals .t2-row{grid-template-columns:1fr} #page-referrals .t2-acts{justify-content:flex-start} } /* 24 Dec 2026 FIX-1 (REVIEW-2 #1): was 900px - at 1024 the 3 columns pushed "Not valid" off the right edge */
+@media (max-width:1180px){ #page-referrals .t2-row{grid-template-columns:1fr} #page-referrals .t2-acts{justify-content:flex-start} }
+/* 24 Dec 2026 FIX-2 (REVIEW-6 M2): one-line referral rows (48 px), like the task rows */
+#page-referrals .t2-row.t2-line{display:grid;grid-template-columns:16px minmax(0,1fr) minmax(120px,180px) minmax(110px,150px) 96px;column-gap:var(--sp-3);align-items:center;min-height:var(--row-h,48px);padding:0 var(--sp-2);position:relative}
+#page-referrals .t2-line .t2-l-main{display:flex;align-items:baseline;gap:var(--sp-2);min-width:0;white-space:nowrap;overflow:hidden}
+#page-referrals .t2-line .t2-l-name{color:var(--text-1);font-weight:var(--fw-medium,500);flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+#page-referrals .t2-line .t2-l-note{color:var(--text-3);overflow:hidden;text-overflow:ellipsis;min-width:0}
+#page-referrals .t2-line .t2-l-by,#page-referrals .t2-line .t2-l-when{color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#page-referrals .t2-line .t2-l-state{justify-self:end}
+#page-referrals .t2-line .t2-l-acts{position:absolute;right:var(--sp-2);top:50%;transform:translateY(-50%);display:none;gap:var(--sp-1);background:var(--surface-3);padding-left:var(--sp-2)}
+#page-referrals .t2-line:hover .t2-l-acts,#page-referrals .t2-line:focus-within .t2-l-acts{display:flex;pointer-events:auto}
+#page-referrals .t2-line:hover .db-act,#page-referrals .t2-line:focus-within .db-act{opacity:1;pointer-events:auto}
+#page-referrals .t2-line .t2-saving{position:absolute;right:var(--sp-2)}
+@media (max-width:1180px){ #page-referrals .t2-row.t2-line{grid-template-columns:16px minmax(0,1fr) minmax(100px,140px) 96px} #page-referrals .t2-line .t2-l-by{display:none} }
+@media (max-width:860px){
+  #page-referrals .t2-row.t2-line{grid-template-columns:16px minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:2px;padding:var(--sp-2) var(--sp-1);min-height:56px}
+  #page-referrals .t2-line .db-dot{grid-row:1 / span 2;align-self:start;margin-top:7px}
+  #page-referrals .t2-line .t2-l-main{grid-column:2;grid-row:1}
+  #page-referrals .t2-line .t2-l-state{grid-column:3;grid-row:1}
+  #page-referrals .t2-line .t2-l-when{grid-column:2 / span 2;grid-row:2;color:var(--text-3);font-size:var(--fs-label)}
+  #page-referrals .t2-line .t2-l-acts,#page-referrals .t2-line .t2-l-by{display:none !important}
+} /* 24 Dec 2026 FIX-1 (REVIEW-2 #1): was 900px - at 1024 the 3 columns pushed "Not valid" off the right edge */
 </style>
 <!-- ===== 24 Dec 2026 TASKS-3 v3: Progress = the owner-approved v3 =====
      packs/TASKS-3/mockup_progress_v3.html + V3_NOTES.md (owner: "now it looks perfect - build it"), REVIEW-1 TASKS-3 #1-3 #6 #21-25,
@@ -16105,7 +16148,15 @@ body.t3-on #dateBar{display:none}
 #page-progress .t3-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-4);margin-top:var(--sp-5);padding-top:var(--sp-4);border-top:1px solid var(--hair)}
 #page-progress .t3-figs.five{grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0;border:0}
 #page-progress .t3-figs.three{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 var(--sp-4);padding:0;border:0}
+#page-progress .t3-figs.n5{grid-template-columns:repeat(5,minmax(0,1fr))} /* 24 Dec 2026 FIX-2: + phone calls */
 #page-progress .t3-fig{min-width:0}
+/* 24 Dec 2026 FIX-2 (owner TASKS-3e a): the red open-past-deadline line of the Tasks box */
+#page-progress .t3-k-alert{position:absolute;left:0;right:0;bottom:4px;font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--t3-bad)}
+#page-progress .t3-k-alert[hidden]{display:none}
+#page-progress .t3-note.t3-sys{margin-top:var(--sp-1)}
+/* FIX-2: "Left – appointments to February" wraps inside the name cell (never widens the table) */
+#page-progress .t3-tbl td.who{white-space:normal;padding-top:var(--sp-1);padding-bottom:var(--sp-1)}
+#page-progress .t3-tbl td.who .tag[data-t3-left]{display:inline-block;max-width:100%;white-space:normal;text-align:left;line-height:var(--lh-label)}
 #page-progress .t3-fig .v{font:var(--fw-semi) var(--fs-heading)/var(--lh-heading) var(--font-ui);color:var(--text-1)}
 #page-progress .t3-fig .l{font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3);margin-top:2px}
 #page-progress .t3-empty{color:var(--text-3);margin:0;padding:var(--sp-2) 0}
@@ -16199,12 +16250,15 @@ body.t3-on #dateBar{display:none}
 /* ---------- laptop / phone ---------- */
 @media (max-width:1280px){
   #page-progress .t3-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #page-progress .t3-hb{grid-template-columns:160px minmax(0,1fr) 96px}
+  #page-progress .t3-hb{grid-template-columns:minmax(120px,200px) minmax(80px,1fr) auto}
+  /* 24 Dec 2026 FIX-2 (REVIEW-5 #3): one column below 1280 px - the bars keep their length at 1024 */
+  #page-progress .t3-cols{grid-template-columns:1fr;gap:var(--sp-5)}
+  #page-progress .ds-fold>summary .peek{white-space:normal}
 }
 @media (max-width:1180px){
   #page-progress .t3-tbl .att .t3-track{width:72px}
 }
-@media (min-width:861px){ #t3Backdrop .t3-cue{display:none !important} }
+/* 24 Dec 2026 FIX-2 (REVIEW-5 #9): the "More below" cue at every width (laptop popups hide rows too) */
 @media (max-width:860px){
   #page-progress .t3-ph{gap:var(--sp-1)}
   #page-progress .t3-title{font-size:20px}
@@ -16228,6 +16282,8 @@ body.t3-on #dateBar{display:none}
   #page-progress .t3-figs{grid-template-columns:1fr 1fr;row-gap:var(--sp-3)}
   #page-progress .t3-figs.five{grid-template-columns:1fr 1fr}
   #page-progress .t3-figs.three{grid-template-columns:1fr 1fr 1fr}
+  #page-progress .t3-figs.n5{grid-template-columns:1fr 1fr}
+  #t3Backdrop .ds-kv{grid-template-columns:minmax(132px,auto) minmax(0,1fr)} #t3Backdrop .ds-kv dt{white-space:nowrap} /* FIX-2 (REVIEW-5 #10) */
   #page-progress .t3-tbl .hide-phone{display:none}
   #page-progress .t3-tbl .att .t3-track{display:none}
   #page-progress .t3-tbl th,#page-progress .t3-tbl td{padding-left:12px}
@@ -16246,9 +16302,12 @@ body.t3-on #dateBar{display:none}
 @media (max-width:380px){ #page-progress .t3-title{font-size:var(--fs-heading)} }
 </style>
 <script id="progress-data">
-/* 24 Dec 2026 TASKS-3 v3: inline copy of packs/TASKS-3/v3_data/progressData.js (the TASKS-3 v3 data layer, unit tests 56/56) */
+/* 24 Dec 2026 FIX-2: inline copy of packs/TASKS-3/v3_fix2/data/progressData.js (the Progress data layer, unit tests 69/69) */
 /* progressData.js - the REAL data layer for the approved Progress v3 page (packs/TASKS-3/mockup_progress_v3.html).
-   24 Dec 2026 (TASKS-3c prep). Read-only: every call is a SELECT through the Supabase client the page already has.
+   24 Dec 2026 (TASKS-3c prep). 24 Dec 2026 FIX-2: fewer, faster reads (no month view - the 6-month lines come from ONE day-view
+   read; the contacts list only when the database test list is missing), phone calls left out of attended / new patients when
+   TASKS3_3 has run (vw_progress_day_v3.calls), tasks on time counts REAL completions only, enquiries grouped per caller,
+   one go-live setting (window.FM_GO_LIVE), Overview reads one row (vw_progress_month_to_date) and never the day view. Read-only: every call is a SELECT through the Supabase client the page already has.
    Plain ES5, no library. Works in the dashboard (window.ProgressData) and in node (module.exports) for the unit tests.
 
    One function per Progress v3 block, each taking the supabase client + a month ("2026-12"):
@@ -16296,7 +16355,17 @@ body.t3-on #dateBar{display:none}
   /* owner TASKS-3d Q2 (24 Dec 2026): conversations with no linked patient on 20 - 23 Dec were test traffic - they are left out and
      counted from go-live. GO_LIVE stays null until the go-live day is set (then: "YYYY-MM-DD"); until then no unlinked
      conversation is counted on Progress. */
-  var GO_LIVE = null;
+  /* 24 Dec 2026 FIX-2 (REVIEW-5 #8): ONE go-live setting for the whole dashboard - window.FM_GO_LIVE ("YYYY-MM-DD", set in
+     index.html next to TODAY_ISO); this file has no copy of its own. null = not live yet. */
+  function goLive() { var g = typeof FM_GO_LIVE !== "undefined" ? FM_GO_LIVE : (typeof self !== "undefined" && self && self.FM_GO_LIVE); return /^\d{4}-\d{2}-\d{2}$/.test(String(g || "")) ? String(g) : null; }
+  var GO_LIVE = null;   /* kept for old callers; goLive() is the setting */
+  /* 24 Dec 2026 FIX-2 (owner TASKS-3e b): phone calls = PracticeHub appointment types with the WORD "call" in the name
+     (TASKS3_3: fn_progress_call_types). On 24 Dec: 9, 16, 29, 35. Listed in About the numbers. */
+  var CALL_TYPES = [[9, "Not sure what you need? Free 15-minute call with a physio"], [16, "Free 15 min Advice Call (Personal Trainer)"], [29, "Give a shit call"], [35, "Free 15 Min runner assessment call"]];
+  /* 24 Dec 2026 FIX-2 (REVIEW-5 #4): short package names (full name in the tooltip) */
+  var PKG_SHORT = [[/^phase 1\s*&\s*phase 2\s*\(8 sessions?\)$/i, "Phase 1 & 2 (8 sessions)"], [/^phase 1\s*\(3 sessions?\s*\+\s*reassessment\)$/i, "Phase 1 (3 + reassessment)"],
+    [/^phase 2\s*\(4 sessions?\)$/i, "Phase 2 (4 sessions)"]];
+  function pkgShort(n) { n = String(n || "").trim(); for (var i = 0; i < PKG_SHORT.length; i++) if (PKG_SHORT[i][0].test(n)) return PKG_SHORT[i][1]; return n.length > 28 ? n.slice(0, 27).replace(/\s+\S*$/, "") + "\u2026" : n; }
   /* FX-182 (owner-confirmed): Arek has left (shown in the months he worked, tagged Left); Ryan joined in Dec 2026. */
   var LEFT = { "Arek Rogozinski": "Left" };
   var JOINED = { "Ryan Wallbanks": "2026-12" };
@@ -16334,6 +16403,7 @@ body.t3-on #dateBar{display:none}
   function addMonths(mk, n) { var y = +mk.slice(0, 4), m = +mk.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + "-" + pad(m + 1); }
   function daysIn(mk) { return new Date(Date.UTC(+mk.slice(0, 4), +mk.slice(5, 7), 0)).getUTCDate(); }
   function dLabel(day) { return +day.slice(8, 10) + " " + MON[+day.slice(5, 7) - 1]; }
+  function dLong(day) { return +day.slice(8, 10) + " " + MONL[+day.slice(5, 7) - 1] + " " + day.slice(0, 4); }
   function inP(day, a, bEx) { return !!day && day >= a && day < bEx; }
   function num(v) { var x = Number(v); return isFinite(x) ? x : 0; }
   function r2(v) { return Math.round(v * 100) / 100; }
@@ -16443,7 +16513,7 @@ body.t3-on #dateBar{display:none}
   /* ---------------- reads ---------------- */
   /* tasks: only the metadata keys the page needs (no transcripts / notes) */
   var TASK_META = ["patient_ref", "contact_ref", "practicehub_patient_ref", "reported_patient_name", "patient_name", "test_mode",
-    "assigned_label", "done_by_name", "copy_of_task_id", "red_flag", "fee_decision", "fee_amount_gbp", "appointment_id", "refund_decision"];
+    "assigned_label", "done_by_name", "done_by_user_id", "copy_of_task_id", "red_flag", "fee_decision", "fee_amount_gbp", "appointment_id", "refund_decision"];
   var TASK_COLS = "id,task_type,status,contact_id,created_at,completed_at," + TASK_META.map(function (k) { return "m_" + k + ":metadata->>" + k; }).join(",") + ",m_red_flag_screen:metadata->red_flag_screen";
   function taskRow(t) {
     var md = {}; TASK_META.concat(["red_flag_screen"]).forEach(function (k) { if (t["m_" + k] != null) md[k] = t["m_" + k]; });
@@ -16477,13 +16547,14 @@ body.t3-on #dateBar{display:none}
       if (ruleP) return ruleP;
       /* 24 Dec 2026 TASKS-3 v3 build: the database list (when installed) + the built-in copy of the same ONE list, with the ids of the
          test contacts derived from the contacts table (ids, PracticeHub / GHL ids; names only to match, never shown) */
-      ruleP = Promise.all([
-        settle(readAll(function () { return sb.from("vw_progress_test_identities").select("kind,value"); }, 2), "vw_progress_test_identities"),
-        settle(readAll(function () { return sb.from("contacts").select("id,first_name,last_name,practicehub_patient_id,ghl_contact_id"); }, 5), "contacts")
-      ]).then(function (res) {
+      /* 24 Dec 2026 FIX-2: the database list already holds the derived ids - the contacts list is read only when it is missing */
+      ruleP = settle(readAll(function () { return sb.from("vw_progress_test_identities").select("kind,value"); }, 2), "vw_progress_test_identities").then(function (r0) {
+        if (r0.state === "ok" && r0.v.length) return [r0, { state: "ok", v: null }];
+        return settle(readAll(function () { return sb.from("contacts").select("id,first_name,last_name,practicehub_patient_id,ghl_contact_id"); }, 5), "contacts").then(function (c0) { return [r0, c0]; });
+      }).then(function (res) {
         var r = res[0], c = res[1], sqlOk = r.state === "ok" && r.v.length;
         var rows = (sqlOk ? r.v.slice() : []).concat(TEST_RULE_FALLBACK.map(function (x) { return { kind: x[0], value: x[1] }; }));
-        var R = buildTestRule(rows, c.state === "ok" ? c.v : [], sqlOk ? "sql" : "fallback");
+        var R = buildTestRule(rows, c.state === "ok" ? (c.v || null) : [], sqlOk ? "sql" : "fallback");
         R.contactsState = c.state;
         if (r.state === "failed" || c.state === "failed") { ruleP = null; if (!sqlOk) R.source = "fallback_after_error"; }  /* read again next time */
         return R;
@@ -16496,15 +16567,19 @@ body.t3-on #dateBar{display:none}
       if (hit && Date.now() - hit.at < CACHE_MS) return Promise.resolve(hit.raw);
       var P = period(mk, today());
       var J = {
-        month3: settle(readAll(function () { return sb.from("vw_progress_month_v3").select("*").gte("month", P.sparkStart).lte("month", P.start); }, 2), "vw_progress_month_v3"),
-        day3: settle(readAll(function () { return sb.from("vw_progress_day_v3").select("*").gte("day", P.cmpStart).lt("day", P.endEx); }), "vw_progress_day_v3"),
-        pay3: settle(readAll(function () { return sb.from("vw_progress_pay_day").select("*").gte("day", P.cmpStart).lt("day", P.endEx); }), "vw_progress_pay_day"),
+        /* 24 Dec 2026 FIX-2 (REVIEW-5 must-fix 1): no month view - ONE day-view read from the first month of the 6-month lines
+           (the current month also reads its future days: pending appointments of a physio who has left) */
+        month3: { state: "skipped", v: [] },
+        day3: settle(readAll(function () { return sb.from("vw_progress_day_v3").select("*").gte("day", P.sparkStart).lt("day", P.isCur ? addDays(P.endEx, 120) : P.endEx); }), "vw_progress_day_v3"),
+        pay3: settle(readAll(function () { return sb.from("vw_progress_pay_day").select("day,method_name,counts_as_payment,payments,amount_gbp,test_payments").gte("day", P.sparkStart).lt("day", P.endEx); }), "vw_progress_pay_day"),
         book3: settle(readAll(function () { return sb.from("vw_progress_bookings_day").select("*").gte("day", P.start).lt("day", P.endEx); }), "vw_progress_bookings_day"),
         pkg: settle(readAll(function () { return sb.from("dashboard_package_sales").select("sale_date,price,package_name,selling_physio,patient_name").gte("sale_date", P.sparkStart).lt("sale_date", P.endEx); }, 5), "dashboard_package_sales"),
         sla: settle(readAll(function () { return sb.from("vw_task_sla").select("task_id,task_type,status,owner_label,created_at,completed_at,completed_within_sla,sla_due_at,is_overdue,is_system_managed").gte("created_at", P.cmpStart).lt("created_at", P.endEx + "T23:59:59Z"); }, 10), "vw_task_sla"),
         tasks: settle(readAll(function () { return sb.from("tasks").select(TASK_COLS).gte("created_at", P.cmpStart).lt("created_at", P.endEx + "T23:59:59Z"); }, 10), "tasks"),
         lateTasks: settle(readAll(function () { return sb.from("tasks").select(TASK_COLS).eq("task_type", "late_cancellation_review"); }, 5), "tasks"),
         pass: settle(readAll(function () { return sb.from("task_events").select("task_id,occurred_at,details").eq("event_type", "reassigned").gte("occurred_at", P.start).lt("occurred_at", P.endEx + "T23:59:59Z"); }, 5), "task_events"),
+        /* 24 Dec 2026 FIX-2 (owner: "count what's real"): completions made by a person = a task event with a login (actor) that closed the task */
+        doneBy: settle(readAll(function () { return sb.from("task_events").select("task_id,actor_user_id,to_status,occurred_at").eq("to_status", "completed").not("actor_user_id", "is", null).gte("occurred_at", P.cmpStart); }, 5), "task_events"),
         journey: settle(readAll(function () { return sb.from("journey_events").select("metric_key,occurred_at,contact_id,metadata").in("metric_key", ["dnc", "discharged_completed"]).gte("occurred_at", P.start).lt("occurred_at", P.endEx + "T23:59:59Z"); }, 5), "journey_events"),
         wl: settle(readAll(function () { return sb.from("waiting_list_entries").select("status,joined_at,created_at,contact_id,practicehub_patient_id,test_mode"); }, 2), "waiting_list_entries"),
         payev: settle(readAll(function () { return sb.from("integration_events").select("id,event_type,occurred_at,metadata").eq("event_type", "payment_status"); }, 5), "integration_events"),
@@ -16512,7 +16587,8 @@ body.t3-on #dateBar{display:none}
         appts: settle(readAll(function () { return sb.from("appointments").select("id,contact_id,practicehub_patient_id,practitioner_id,starts_at,status,cancellation_class").gte("starts_at", P.start).lt("starts_at", P.endEx + "T23:59:59Z"); }, 5), "appointments")
       };
       if (!ctx.fx164Rows) {
-        J.ints = settle(readAll(function () { return sb.from("interactions").select("id,contact_id,channel,direction,provider,provider_interaction_id,outcome,summary,created_at").gte("created_at", addDays(P.start, -1)).lt("created_at", P.endEx + "T23:59:59Z"); }, 5), "interactions");
+        /* FIX-2: the caller fields (for one enquiry per caller) are read only once go-live is set - before that no unlinked enquiry counts */
+        J.ints = settle(readAll(function () { return sb.from("interactions").select("id,contact_id,channel,direction,provider,provider_interaction_id,outcome,summary,created_at" + (goLive() ? ",from_number:metadata->>from_number,session_root:metadata->>fx160_session_root" : "")).gte("created_at", addDays(P.start, -1)).lt("created_at", P.endEx + "T23:59:59Z"); }, 5), "interactions");
         J.enqAppts = settle(readAll(function () { return sb.from("appointments").select("id,contact_id,starts_at,created_at,status").not("contact_id", "is", null); }, 5), "appointments");
         J.src = settle(readAll(function () { return sb.from("vw_appointment_source").select("appointment_id,interaction_id,booking_platform_key"); }, 5), "vw_appointment_source");
       }
@@ -16521,7 +16597,7 @@ body.t3-on #dateBar{display:none}
         var raw = { mk: mk, P: P, rule: res[0] };
         keys.forEach(function (k, i) { raw[k] = res[i + 1]; });
         /* v3 views not installed -> the TASKS-3 views (tests NOT left out from PracticeHub numbers; the page says so) */
-        var need = raw.day3.state === "not_installed" || raw.pay3.state === "not_installed" || raw.month3.state === "not_installed";
+        var need = raw.day3.state === "not_installed" || raw.pay3.state === "not_installed";
         var fb = need ? fallbackV1(sb, P) : Promise.resolve(null);
         return fb.then(function (v1) {
           raw.v1 = v1;
@@ -16534,12 +16610,12 @@ body.t3-on #dateBar{display:none}
     /* TASKS-3 views mapped to the v3 shapes */
     function fallbackV1(sb2, P) {
       return Promise.all([
-        settle(readAll(function () { return sb2.from("vw_progress_month").select("*").gte("month", P.sparkStart).lte("month", P.start); }, 2), "vw_progress_month"),
-        settle(readAll(function () { return sb2.from("vw_progress_day").select("*").gte("day", P.cmpStart).lt("day", P.endEx); }), "vw_progress_day"),
-        settle(readAll(function () { return sb2.from("vw_ph_payments").select("paid_day,method_name,counts_as_payment,amount_gbp").gte("paid_day", P.cmpStart).lt("paid_day", P.endEx); }), "vw_ph_payments")
+        Promise.resolve({ state: "skipped", v: [] }),
+        settle(readAll(function () { return sb2.from("vw_progress_day").select("*").gte("day", P.sparkStart).lt("day", P.endEx); }), "vw_progress_day"),
+        settle(readAll(function () { return sb2.from("vw_ph_payments").select("paid_day,method_name,counts_as_payment,amount_gbp").gte("paid_day", P.sparkStart).lt("paid_day", P.endEx); }), "vw_ph_payments")
       ]).then(function (r) {
         var out = { failed: r.some(function (x) { return x.state === "failed"; }), setup: r.some(function (x) { return x.state === "not_installed"; }) };
-        if (r[0].state === "ok") out.month3 = r[0].v.map(function (m) { return { month: m.month, attended: m.attended, cancelled_in_time: m.cancelled, late_cancelled: null, no_show: m.no_show, pending: m.pending, minutes_booked: null, new_patients: m.new_patients, new_second_booked: m.new_second_booked, payments: m.payments, payments_gbp: m.payments_gbp, test_appointments: null }; });
+        if (r[0].state === "ok" && r[0].v.length) out.month3 = r[0].v.map(function (m) { return { month: m.month, attended: m.attended, cancelled_in_time: m.cancelled, late_cancelled: null, no_show: m.no_show, pending: m.pending, minutes_booked: null, new_patients: m.new_patients, new_second_booked: m.new_second_booked, payments: m.payments, payments_gbp: m.payments_gbp, test_appointments: null }; });
         if (r[1].state === "ok") out.day3 = r[1].v.map(function (d) { return { day: d.day, practitioner_id: d.practitioner_id, practitioner_name: d.practitioner_name, attended: d.attended, cancelled_in_time: d.cancelled, late_cancelled: 0, no_show: d.no_show, pending: d.pending, minutes_booked: null, new_patients: d.new_patients, new_second_booked: d.new_second_booked, test_appointments: null, lateUnknown: true }; });
         if (r[2].state === "ok") {
           var g = {};
@@ -16565,19 +16641,21 @@ body.t3-on #dateBar{display:none}
       attendedThisMonth: function () { var mk = today().slice(0, 7); return run(mk, function (r, P) { var a = apptSource(r); return { value: a.ok ? sumDays(a.day, P.start, P.endEx).att : null, status: a.status, testsLeftOut: a.testsLeftOut, definition: ATTENDED_DEFINITION, period: P.start + ".." + P.end }; }); },
       /* 24 Dec 2026 TASKS-3 v3 build: the same number for Overview / Owner overview with ONE small read (day rows of this month only);
          a month already loaded by Progress is reused. Failures are not cached. */
+      /* 24 Dec 2026 FIX-2 (REVIEW-5 #1 / #5): Overview / Owner overview read ONE row (vw_progress_month_to_date, TASKS3_3) - never the
+         day view. Before that SQL: status "setup" and no number (the page keeps its own, labelled). A month already loaded by
+         Progress is reused. Gives attended, cancelled, no-show, new patients and calls from the same source. Failures not cached. */
       attendedLight: function () {
         var mk = today().slice(0, 7), P = period(mk, today()), hit = cache[mk];
-        function out(a) { return { value: a.ok ? sumDays(a.day, P.start, P.endEx).att : null, status: a.status, testsLeftOut: a.testsLeftOut, definition: ATTENDED_DEFINITION, period: P.start + ".." + P.end }; }
-        if (hit && Date.now() - hit.at < CACHE_MS) return Promise.resolve(out(apptSource(hit.raw)));
+        function fromDays(a) { var s = sumDays(a.day, P.start, P.endEx); return { value: s.att, cancelled: s.cit + s.late, noShow: s.ns, newPatients: s.np, calls: a.callsSeparated ? s.calls : null }; }
+        function out(v, st) { v = v || {}; return { value: v.value == null ? null : v.value, cancelled: v.cancelled, noShow: v.noShow, newPatients: v.newPatients, calls: v.calls, status: st, testsLeftOut: st === "ok", definition: ATTENDED_DEFINITION, period: P.start + ".." + P.end }; }
+        if (hit && Date.now() - hit.at < CACHE_MS) { var A = apptSource(hit.raw); if (A.ok && A.callsSeparated) return Promise.resolve(out(fromDays(A), "ok")); }
         if (light[mk] && Date.now() - light[mk].at < CACHE_MS) return Promise.resolve(light[mk].v);
-        return settle(readAll(function () { return sb.from("vw_progress_day_v3").select("day,attended").gte("day", P.start).lt("day", P.endEx); }), "vw_progress_day_v3").then(function (d3) {
-          if (d3.state !== "not_installed") return { day3: d3, month3: { state: "skipped" } };
-          return settle(readAll(function () { return sb.from("vw_progress_day").select("day,attended").gte("day", P.start).lt("day", P.endEx); }), "vw_progress_day").then(function (d1) {
-            return { day3: d3, month3: { state: "skipped" }, v1: d1.state === "ok" ? { day3: d1.v } : { failed: d1.state === "failed" } };
-          });
-        }).then(function (raw) {
-          var v = out(apptSource(raw));
-          if (v.status === "ok") light[mk] = { at: Date.now(), v: v };
+        return settle(readAll(function () { return sb.from("vw_progress_month_to_date").select("month,through_day,attended,cancelled,no_show,new_patients,calls"); }, 1), "vw_progress_month_to_date").then(function (r) {
+          if (r.state !== "ok") return out(null, r.state === "not_installed" ? "setup" : "failed");
+          var x = (r.v || [])[0];
+          if (!x || String(x.month || "").slice(0, 7) !== mk) return out(null, "failed");
+          var v = out({ value: num(x.attended), cancelled: num(x.cancelled), noShow: num(x.no_show), newPatients: num(x.new_patients), calls: num(x.calls) }, "ok");
+          light[mk] = { at: Date.now(), v: v };
           return v;
         });
       },
@@ -16586,29 +16664,30 @@ body.t3-on #dateBar{display:none}
     return api;
   }
 
-  var ATTENDED_DEFINITION = "Appointments in PracticeHub marked attended (processed / arrived) with a start date in the month up to today (UK date), test patients left out. Source: vw_progress_day_v3 (before that SQL: vw_progress_day).";
+  var ATTENDED_DEFINITION = "Appointments in PracticeHub marked attended (processed / arrived) with a start date in the month up to today (UK date), test patients and phone calls left out. Source: vw_progress_month_to_date / vw_progress_day_v3 (TASKS3_3).";
 
   /* ---------------- compute (pure) ---------------- */
   function stateOf(r) { return r ? r.state : "failed"; }
   function apptSource(raw) {
-    if (raw.day3.state === "ok") return { ok: true, day: raw.day3.v, month: raw.month3.state === "ok" ? raw.month3.v : [], status: "ok", testsLeftOut: true, lateKnown: true };
-    if (raw.v1 && raw.v1.day3) return { ok: true, day: raw.v1.day3, month: raw.v1.month3 || [], status: "ok", testsLeftOut: false, lateKnown: false, fallback: true };
+    /* 24 Dec 2026 FIX-2: calls are apart only when the day rows carry the TASKS3_3 'calls' column */
+    if (raw.day3.state === "ok") { var d0 = raw.day3.v || []; return { ok: true, day: d0, month: [], status: "ok", testsLeftOut: true, lateKnown: true, callsSeparated: !d0.length || Object.prototype.hasOwnProperty.call(d0[0], "calls") }; }
+    if (raw.v1 && raw.v1.day3) return { ok: true, day: raw.v1.day3, month: [], status: "ok", testsLeftOut: false, lateKnown: false, fallback: true, callsSeparated: false };
     var st = raw.day3.state === "failed" || (raw.v1 && raw.v1.failed) ? "failed" : "setup";
     return { ok: false, day: [], month: [], status: st, testsLeftOut: false, lateKnown: false };
   }
   function paySource(raw) {
-    if (raw.pay3.state === "ok") return { ok: true, rows: raw.pay3.v, month: raw.month3.state === "ok" ? raw.month3.v : [], testsLeftOut: true, status: "ok" };
-    if (raw.v1 && raw.v1.pay3) return { ok: true, rows: raw.v1.pay3, month: raw.v1.month3 || [], testsLeftOut: false, status: "ok", fallback: true };
+    if (raw.pay3.state === "ok") return { ok: true, rows: raw.pay3.v, month: [], testsLeftOut: true, status: "ok" };
+    if (raw.v1 && raw.v1.pay3) return { ok: true, rows: raw.v1.pay3, month: [], testsLeftOut: false, status: "ok", fallback: true };
     return { ok: false, rows: [], month: [], testsLeftOut: false, status: raw.pay3.state === "failed" || (raw.v1 && raw.v1.failed) ? "failed" : "setup" };
   }
   function sumDays(rows, a, bEx, byName) {
-    var s = { att: 0, cit: 0, late: 0, ns: 0, pen: 0, mins: 0, minsKnown: true, np: 0, np2: 0, tst: 0, tstKnown: true };
+    var s = { att: 0, cit: 0, late: 0, ns: 0, pen: 0, mins: 0, minsKnown: true, np: 0, np2: 0, tst: 0, tstKnown: true, calls: 0 };
     rows.forEach(function (r) {
       var d = String(r.day || "").slice(0, 10); if (!inP(d, a, bEx)) return;
       if (byName && String(r.practitioner_name || "").trim() !== byName) return;
       s.att += num(r.attended); s.cit += num(r.cancelled_in_time); s.late += num(r.late_cancelled); s.ns += num(r.no_show); s.pen += num(r.pending);
       if (r.minutes_booked == null) s.minsKnown = false; else s.mins += num(r.minutes_booked);
-      s.np += num(r.new_patients); s.np2 += num(r.new_second_booked);
+      s.np += num(r.new_patients); s.np2 += num(r.new_second_booked); s.calls += num(r.calls);
       if (r.test_appointments == null) s.tstKnown = false; else s.tst += num(r.test_appointments);
     });
     s.due = s.att + s.cit + s.late + s.ns; s.notGo = s.cit + s.late + s.ns;
@@ -16631,14 +16710,20 @@ body.t3-on #dateBar{display:none}
     });
     s.v = r2(s.v); return s;
   }
-  function slaRows(raw, R) {
+  function slaRows(raw, R, nowIso) {
     if (raw.sla.state !== "ok" || raw.tasks.state !== "ok") return null;
     var byId = {}; raw.tasks.v.forEach(function (t) { var x = taskRow(t); byId[String(x.id)] = x; });
+    var actor = {}; if (raw.doneBy && raw.doneBy.state === "ok") raw.doneBy.v.forEach(function (e) { if (e.actor_user_id) actor[String(e.task_id)] = 1; });
+    nowIso = nowIso || new Date().toISOString();
     return raw.sla.v.filter(function (s) { return !s.is_system_managed && !isTest(byId[String(s.task_id)] || {}, R); })
-      .map(function (s) { var t = byId[String(s.task_id)] || { metadata: {} }; return { s: s, t: t, day: ukDay(s.created_at),
-        done: !!s.completed_at || s.status === "completed", cancelled: s.status === "cancelled" }; });
+      .map(function (s) { var t = byId[String(s.task_id)] || { metadata: {} }, md = t.metadata || {}; return { s: s, t: t, day: ukDay(s.created_at),
+        done: !!s.completed_at || s.status === "completed", cancelled: s.status === "cancelled",
+        real: !!(md.done_by_name || md.done_by_user_id || actor[String(s.task_id)]),
+        past: s.is_overdue === true || !!(s.sla_due_at && s.sla_due_at < nowIso) }; });
   }
-  function tasksOnTime(rows, a, bEx) { var ok = 0, done = 0; rows.forEach(function (x) { if (!inP(x.day, a, bEx) || !x.done) return; done++; if (x.s.completed_within_sla === true) ok++; }); return { ok: ok, done: done, pct: pct(ok, done) }; }
+  /* 24 Dec 2026 FIX-2 (owner "count what's real"): only completions made by a person count - the task carries the TASKS-1 stamp
+     (done_by_name / done_by_user_id) or a task event with a login closed it. Batch / system closes (no person) are left out. */
+  function tasksOnTime(rows, a, bEx) { var ok = 0, done = 0, sys = 0, open = 0, past = 0; rows.forEach(function (x) { if (!inP(x.day, a, bEx)) return; if (!x.done) { if (!x.cancelled) { open++; if (x.past) past++; } return; } if (!x.real) { sys++; return; } done++; if (x.s.completed_within_sla === true) ok++; }); return { ok: ok, done: done, pct: pct(ok, done), systemClosed: sys, open: open, pastDeadline: past }; }
 
   function cmpPct(cur, prev) { if (cur == null || prev == null || !prev) return null; return Math.round((cur / prev - 1) * 100); }
 
@@ -16648,12 +16733,15 @@ body.t3-on #dateBar{display:none}
     var cur = sumDays(A.day, P.start, P.endEx), prev = sumDays(A.day, P.cmpStart, P.cmpEndEx);
     var pc = payRows(Y, P.start, P.endEx), pp = payRows(Y, P.cmpStart, P.cmpEndEx);
     var kc = K ? pkgSum(K, P.start, P.endEx) : null, kp = K ? pkgSum(K, P.cmpStart, P.cmpEndEx) : null;
+    var nowIso0 = (arguments[3] && arguments[3].now) || new Date().toISOString();
+    T = slaRows(raw, R, nowIso0);
     var tk = T ? tasksOnTime(T, P.start, P.endEx) : null, tkp = T ? tasksOnTime(T, P.cmpStart, P.cmpEndEx) : null;
     var cnp = cur.due ? pct(cur.notGo, cur.due, true) : null, cnpPrev = prev.due ? pct(prev.notGo, prev.due, true) : null;
     /* 6-month lines: months from the month view, the last point = this period (so a running month never shows future days) */
     var months = []; for (var i = -5; i <= 0; i++) months.push(addMonths(P.mk, i));
-    var mv = {}; A.month.forEach(function (m) { mv[String(m.month).slice(0, 7)] = m; });
-    var pv = {}; Y.month.forEach(function (m) { pv[String(m.month).slice(0, 7)] = m; });
+    /* 24 Dec 2026 FIX-2: month totals come from the same day rows (no month view read) */
+    var mv = {}; months.forEach(function (mk) { if (mk === P.mk) return; var s0 = sumDays(A.day, mk + "-01", addMonths(mk, 1) + "-01"); if (s0.att + s0.cit + s0.late + s0.ns + s0.np > 0) mv[mk] = { attended: s0.att, new_patients: s0.np, cancelled_in_time: s0.cit, late_cancelled: s0.late, no_show: s0.ns }; });
+    var pv = {}; months.forEach(function (mk) { if (mk === P.mk) return; var s1 = payRows(Y, mk + "-01", addMonths(mk, 1) + "-01"); if (s1.n || s1.other.n) pv[mk] = { payments_gbp: s1.v }; });
     function line(f) { return months.map(function (mk, j) { return j === 5 ? null : f(mk); }); }
     var att = line(function (mk) { return mv[mk] ? num(mv[mk].attended) : null; }); att[5] = A.ok ? cur.att : null;
     var neu = line(function (mk) { return mv[mk] ? num(mv[mk].new_patients) : null; }); neu[5] = A.ok ? cur.np : null;
@@ -16677,12 +16765,17 @@ body.t3-on #dateBar{display:none}
       pkg: box("pkg", kc ? kc.v : null, kp && P.cmpStart >= PACKAGES_FROM ? kp.v : null, { spark: pk, sub: kc ? kc.n : null, status: !K ? stateOf(raw.pkg) : (P.end < PACKAGES_FROM ? "not_recorded" : "ok"), cmpText: P.end < PACKAGES_FROM ? "recorded from Oct 2026" : undefined }),
       pay: box("pay", Y.ok ? pc.v : null, Y.ok ? pp.v : null, { spark: pay, sub: Y.ok ? pc.n : null, status: Y.status }),
       cnp: box("cnp", A.ok ? cnp : null, A.ok ? cnpPrev : null, { spark: cn, pts: true, lowerIsBetter: true, status: A.status }),
-      tasks: box("tasks", P.before ? null : (tk ? tk.pct : null), first ? null : (tkp ? tkp.pct : null), { status: P.before ? "not_recorded" : (T ? "ok" : (stateOf(raw.sla) === "ok" ? stateOf(raw.tasks) : stateOf(raw.sla))), sub: tk ? tk.done : null,
-        cmpText: P.before ? "recorded from 13 Dec" : (first ? "first month recorded" : undefined) })
+      /* 24 Dec 2026 FIX-2 (owner TASKS-3e a + "count what's real"): % on time of REAL completions; no real ones yet -> "–" with
+         "Counts real completions"; the red "N open past deadline" is always under it (live count) */
+      tasks: box("tasks", P.before ? null : (tk && tk.done ? tk.pct : null), null, { status: P.before ? "not_recorded" : (T ? "ok" : (stateOf(raw.sla) === "ok" ? stateOf(raw.tasks) : stateOf(raw.sla))), sub: tk ? tk.done : null,
+        cmpText: P.before ? "recorded from 13 Dec" : (tk && !tk.done ? "Counts real completions" : "") })
     };
+    out.tasks.realDone = tk ? tk.done : null; out.tasks.onTime = tk ? tk.ok : null; out.tasks.systemClosed = tk ? tk.systemClosed : null;
+    out.tasks.pastDeadline = tk && !P.before ? tk.pastDeadline : null; out.tasks.open = tk ? tk.open : null;
     if (P.end < PACKAGES_FROM) { out.pkg.value = null; out.pkg.sub = null; out.pkg.spark = pk.map(function () { return null; }); }
     out.testsLeftOut = A.testsLeftOut && Y.testsLeftOut;
-    out.usedFallback = !!(A.fallback || Y.fallback);
+    out.usedFallback = !!(A.fallback || Y.fallback || (A.ok && !A.callsSeparated));
+    out.callsSeparated = !!A.callsSeparated;
     out.cmpRule = P.cmpRule;
     return out;
   }
@@ -16734,7 +16827,7 @@ body.t3-on #dateBar{display:none}
     var Y = paySource(raw), K = pkgRows(raw, R), A = apptSource(raw), pc = payRows(Y, P.start, P.endEx);
     var methods = Object.keys(pc.by).map(function (k) { return { name: METHOD[k] || k, raw: k, gbp: r2(pc.by[k].v), n: pc.by[k].n }; }).sort(function (a, b) { return b.gbp - a.gbp; });
     var byPkg = {};
-    if (K) K.forEach(function (r) { if (!inP(r.day, P.start, P.endEx)) return; var b = byPkg[r.name] || (byPkg[r.name] = { name: r.name, n: 0, gbp: 0 }); b.n++; b.gbp += r.v; });
+    if (K) K.forEach(function (r) { if (!inP(r.day, P.start, P.endEx)) return; var b = byPkg[r.name] || (byPkg[r.name] = { name: pkgShort(r.name), full: r.name, n: 0, gbp: 0 }); b.n++; b.gbp += r.v; });
     var packages = Object.keys(byPkg).map(function (k) { return byPkg[k]; }).sort(function (a, b) { return b.gbp - a.gbp; });
     return { status: Y.status, methods: methods, otherEntries: { n: pc.other.n, gbp: r2(pc.other.v) },
       packages: packages, packagesStatus: !K ? stateOf(raw.pkg) : (P.end < PACKAGES_FROM ? "not_recorded" : "ok"),
@@ -16745,8 +16838,12 @@ body.t3-on #dateBar{display:none}
     var weeks = [], d0 = P.start;
     while (d0 <= P.end) {
       var dow = new Date(d0 + "T12:00:00Z").getUTCDay(), len = dow === 0 ? 1 : 8 - dow, wEnd = addDays(d0, len - 1); if (wEnd > P.end) wEnd = P.end;
-      weeks.push({ a: d0, b: wEnd, label: d0 === wEnd ? dLabel(d0) : (+d0.slice(8, 10)) + "\u2013" + dLabel(wEnd) }); d0 = addDays(wEnd, 1);
+      weeks.push({ a: d0, b: wEnd }); d0 = addDays(wEnd, 1);
     }
+    /* 24 Dec 2026 FIX-2 (REVIEW-5 #15): a one-day first or last week (a whole past month) joins its neighbour */
+    if (!P.isCur && weeks.length > 2 && weeks[weeks.length - 1].a === weeks[weeks.length - 1].b) { weeks[weeks.length - 2].b = weeks[weeks.length - 1].b; weeks.pop(); }
+    if (weeks.length > 2 && weeks[0].a === weeks[0].b) { weeks[1].a = weeks[0].a; weeks.shift(); }
+    weeks.forEach(function (w) { w.label = w.a === w.b ? dLabel(w.a) : (+w.a.slice(8, 10)) + "\u2013" + dLabel(w.b); });
     return weeks;
   }
   function appointments(raw, P, R) {
@@ -16757,18 +16854,21 @@ body.t3-on #dateBar{display:none}
     var disc = null;
     if (raw.journey.state === "ok" && !P.before) { disc = 0; raw.journey.v.forEach(function (j) { if (j.metric_key === "discharged_completed" && !isTest(j, R) && inP(ukDay(j.occurred_at), P.start, P.endEx)) disc++; }); }
     return { status: A.status, reasons: reasons, weeks: weeks, testsLeftOut: A.testsLeftOut, lateKnown: A.lateKnown,
-      figs: { pending: s.pen, secondPct: s.np ? pct(s.np2, s.np) : null, hours: s.minsKnown ? Math.round(s.mins / 60) : null,
+      figs: { pending: s.pen, secondPct: s.np ? pct(s.np2, s.np) : null, hours: s.minsKnown ? Math.round(s.mins / 60) : null, calls: A.callsSeparated ? s.calls : null,
         discharged: disc, dischargedStatus: P.before ? "not_recorded" : stateOf(raw.journey), dischargedPartial: P.partial } };
   }
 
   function physios(raw, P, R, ctx) {
     var A = apptSource(raw), K = pkgRows(raw, R), left = (ctx && ctx.left) || LEFT, joined = (ctx && ctx.joined) || JOINED;
     var by = {};
-    function ph(n) { n = String(n || "").trim() || "Physio not known"; return by[n] || (by[n] = { name: n, att: 0, np: 0, cit: 0, late: 0, ns: 0, pen: 0, pkN: 0, pkGbp: 0, pk: {} }); }
+    function ph(n) { n = String(n || "").trim() || "Physio not known"; return by[n] || (by[n] = { name: n, att: 0, np: 0, cit: 0, late: 0, ns: 0, pen: 0, pkN: 0, pkGbp: 0, pk: {}, calls: 0 }); }
+    /* 24 Dec 2026 FIX-2: a physio who has left but still has appointments booked after today -> "Left – appointments to <month>" */
+    var lastFuture = {}; if (P.isCur) A.day.forEach(function (r) { var d = String(r.day).slice(0, 10), n = String(r.practitioner_name || "").trim(); if (d >= P.endEx && left[n] && num(r.pending) + num(r.calls_other) > 0 && (!lastFuture[n] || d > lastFuture[n])) lastFuture[n] = d; });
     A.day.forEach(function (r) { var d = String(r.day).slice(0, 10); if (!inP(d, P.start, P.endEx)) return; var p = ph(r.practitioner_name);
+      p.calls += num(r.calls);
       p.att += num(r.attended); p.np += num(r.new_patients); p.cit += num(r.cancelled_in_time); p.late += num(r.late_cancelled); p.ns += num(r.no_show); p.pen += num(r.pending); });
     var noSeller = { n: 0, gbp: 0 };
-    if (K) K.forEach(function (r) { if (!inP(r.day, P.start, P.endEx)) return; if (!r.seller || /^unattributed$/i.test(r.seller)) { noSeller.n++; noSeller.gbp += r.v; } else { var p = ph(r.seller); p.pkN++; p.pkGbp += r.v; var b = p.pk[r.name] || (p.pk[r.name] = { name: r.name, n: 0, gbp: 0 }); b.n++; b.gbp += r.v; } });
+    if (K) K.forEach(function (r) { if (!inP(r.day, P.start, P.endEx)) return; if (!r.seller || /^unattributed$/i.test(r.seller)) { noSeller.n++; noSeller.gbp += r.v; } else { var p = ph(r.seller); p.pkN++; p.pkGbp += r.v; var b = p.pk[r.name] || (p.pk[r.name] = { name: pkgShort(r.name), full: r.name, n: 0, gbp: 0 }); b.n++; b.gbp += r.v; } });
     var W = weeksOf(P);
     /* every active physio is listed (a new one shows with 0) unless they had left; a physio who left only in months with numbers */
     (ctx && ctx.activePhysios || []).forEach(function (n) { if (!left[n] && !P.future && (!joined[n] || joined[n] <= P.mk)) ph(n); });
@@ -16778,6 +16878,8 @@ body.t3-on #dateBar{display:none}
     }).map(function (p) {
       var due = p.att + p.cit + p.late + p.ns;
       return { name: p.name, tag: left[p.name] ? "Left" : (joined[p.name] === P.mk ? "joined " + MON[+P.mk.slice(5, 7) - 1] : ""),
+        tagText: left[p.name] && lastFuture[p.name] ? "Left \u2013 appointments to " + MONL[+lastFuture[p.name].slice(5, 7) - 1] : (left[p.name] ? "Left" : ""),
+        calls: A.callsSeparated ? p.calls : null,
         attended: p.att, newPatients: p.np, cancelNoShowPct: due ? pct(p.cit + p.late + p.ns, due) : null, high: due ? pct(p.cit + p.late + p.ns, due) >= 35 : false,
         cancelled: p.cit + p.late, noShow: p.ns, packagesN: p.pkN, packagesGbp: p.pkGbp,
         /* 24 Dec 2026 TASKS-3 v3 build: for the physio popup (no totals of the clinic) */
@@ -16791,16 +16893,19 @@ body.t3-on #dateBar{display:none}
   function tasks(raw, P, R, ctx, nameOf) {
     nameOf = nameOf || staffName;
     if (P.before) return { status: "not_recorded", from: RECORDS_FROM };
-    var T = slaRows(raw, R); if (!T) return { status: stateOf(raw.sla) === "ok" ? stateOf(raw.tasks) : stateOf(raw.sla) };
     var nowIso = (ctx && ctx.now) || new Date().toISOString();
-    var out = { status: "ok", came: 0, pastDeadline: 0, open: 0, doneMs: [], people: {}, holderNote: "until 24 Dec counted under the person holding the task now; exact from 24 Dec" };
+    var T = slaRows(raw, R, nowIso); if (!T) return { status: stateOf(raw.sla) === "ok" ? stateOf(raw.tasks) : stateOf(raw.sla) };
+    var out = { status: "ok", came: 0, pastDeadline: 0, open: 0, doneMs: [], people: {}, systemClosed: 0, realDone: 0, holderNote: "until 24 Dec counted under the person holding the task now; exact from 24 Dec" };
     T.forEach(function (x) {
       if (!inP(x.day, P.start, P.endEx)) return;
       out.came++;
       var md = x.t.metadata || {}, holder = (x.done && md.done_by_name && String(x.s.completed_at || "") >= STAMPS_FROM) ? md.done_by_name : (md.assigned_label || x.s.owner_label || "");
-      var who = nameOf(holder), p = out.people[who] || (out.people[who] = { name: who, onTime: 0, late: 0, open: 0 });
-      if (x.done) { if (x.s.completed_within_sla === true) p.onTime++; else p.late++; var ms = new Date(x.s.completed_at) - new Date(x.s.created_at); if (ms >= 0) out.doneMs.push(ms); }
-      else if (!x.cancelled) { p.open++; out.open++; if (x.s.is_overdue === true || (x.s.sla_due_at && x.s.sla_due_at < nowIso)) out.pastDeadline++; }
+      var who = nameOf(holder);
+      if (x.done && !x.real) { out.systemClosed++; return; }
+      var p = out.people[who] || (out.people[who] = { name: who, onTime: 0, late: 0, open: 0 });
+      /* 24 Dec 2026 FIX-2: only REAL completions count as on time / late; a batch / system close (no person) is counted apart */
+      if (x.done) { out.realDone++; if (x.s.completed_within_sla === true) p.onTime++; else p.late++; var ms = new Date(x.s.completed_at) - new Date(x.s.created_at); if (ms >= 0) out.doneMs.push(ms); }
+      else if (!x.cancelled) { p.open++; out.open++; if (x.past) out.pastDeadline++; }
     });
     var avg = mean(out.doneMs);
     out.avgDaysToDone = avg == null ? null : Math.round(avg / 86400000 * 10) / 10;
@@ -16842,7 +16947,10 @@ body.t3-on #dateBar{display:none}
       if (prov === "vapi") ch = "chat"; else if (prov === "retell") ch = dir === "outbound" ? null : "phone";
       else if (prov === "assistant") ch = "meta"; else if (prov === "ghl") ch = dir === "inbound" ? "sms" : null;
       if (!ch) return;
-      touches.push({ kind: "int", id: "int-" + x.id, intId: x.id, ch: ch, ts: x.created_at, ms: ms(x.created_at), pid: x.contact_id == null ? null : String(x.contact_id), outcome: String(x.outcome || ""), row: x });
+      /* 24 Dec 2026 FIX-2 (REVIEW-5 #8): a touch with no linked patient is grouped by its caller - the phone number (last 10 digits)
+         or the chat session - so one person ringing 3 times is one enquiry, not 3 */
+      var num0 = String(x.from_number || "").replace(/\D/g, ""), who = num0.length >= 9 ? "tel" + num0.slice(-10) : (x.session_root ? "chat" + x.session_root : null);
+      touches.push({ kind: "int", id: "int-" + x.id, intId: x.id, ch: ch, ts: x.created_at, ms: ms(x.created_at), pid: x.contact_id == null ? null : String(x.contact_id), caller: who, outcome: String(x.outcome || ""), row: x });
     });
     (raw.metaLeads || []).forEach(function (l) { var ts = l.latest_enquiry_at || l.last_contact_at; if (!ts) return; touches.push({ kind: "lead", id: "ml-" + l.ghl_contact_id, ch: "meta", ts: ts, ms: ms(ts), pid: l.contact_id == null ? null : String(l.contact_id), lead: l, row: l }); });
     (raw.referrals || []).forEach(function (r) { if (!r || !r.created_at) return; touches.push({ kind: "ref", id: "ref-" + r.id, ch: "referral", ts: r.created_at, ms: ms(r.created_at), pid: r.contact_id == null ? null : String(r.contact_id), row: r }); });
@@ -16851,7 +16959,7 @@ body.t3-on #dateBar{display:none}
     (raw.appts || []).forEach(function (a) { apById[String(a.id)] = a; if (a.contact_id != null) (byPid[String(a.contact_id)] = byPid[String(a.contact_id)] || []).push(a); });
     (raw.apptSource || []).forEach(function (v) { if (v && v.interaction_id != null && apById[String(v.appointment_id)]) (byInt[String(v.interaction_id)] = byInt[String(v.interaction_id)] || []).push(apById[String(v.appointment_id)]); });
     var groups = {}, order = [];
-    touches.forEach(function (t) { var k = t.pid != null ? "c" + t.pid : t.id; if (!groups[k]) { groups[k] = { key: k, pid: t.pid, touches: [] }; order.push(k); } groups[k].touches.push(t); });
+    touches.forEach(function (t) { var k = t.pid != null ? "c" + t.pid : (t.caller ? "u" + t.caller : t.id); if (!groups[k]) { groups[k] = { key: k, pid: t.pid, touches: [] }; order.push(k); } groups[k].touches.push(t); });
     return order.map(function (k) {
       var g = groups[k], first = g.touches[0], fms = first.ms || 0, w0 = fms - MARGIN_MS, w1 = fms + BOOK_MS;
       var appts = g.pid != null ? (byPid[g.pid] || []) : [];
@@ -16870,7 +16978,8 @@ body.t3-on #dateBar{display:none}
     (rows || []).forEach(function (e) {
       if (!e || !e.isNew || !inP(ukDay(e.ts), P.start, P.endEx)) return;
       /* owner TASKS-3d Q2: a conversation with no linked patient is counted from go-live only */
-      if (e.pid == null && !e.lead && (GO_LIVE == null || ukDay(e.ts) < GO_LIVE)) { f.unlinkedLeftOut++; return; }
+      var gl = goLive();
+      if (e.pid == null && !e.lead && (gl == null || ukDay(e.ts) < gl)) { f.unlinkedLeftOut++; return; }
       var test = (e.pid != null && R.contactIds[String(e.pid)]) || (e.lead && isTest({ lead: e.lead }, R)) ||
         (e.touches || []).some(function (t) { return t.row && isTest(t.row, R); });
       if (test) { f.testsLeftOut++; return; }
@@ -16935,13 +17044,17 @@ body.t3-on #dateBar{display:none}
         practiceHubTestsLeftOut: A.testsLeftOut && Y.testsLeftOut },
       tasksRule: "On time = done before the reply deadline. Per person: until 24 Dec the person holding the task now; exact from 24 Dec.",
       recordsFrom: { tasks: RECORDS_FROM, bookingChannels: RECORDS_FROM, feeReviews: RECORDS_FROM, enquiries: CONV_FROM, passedOn: STAMPS_FROM, packages: PACKAGES_FROM },
-      unlinkedRule: GO_LIVE ? "Conversations with no linked patient are counted from " + GO_LIVE + "." : "Conversations with no linked patient are counted from go-live (before that they were test traffic).",
+      goLive: goLive(),
+      unlinkedRule: goLive() ? "Enquiries with no linked patient are counted from go-live, " + dLong(goLive()) + " (one per caller: same phone number or chat)." : "Enquiries with no linked patient are counted from go-live (before that they were test traffic).",
+      callsRule: apptSource(raw).callsSeparated ? "Phone calls are left out of attended appointments, cancellations and new patients and shown apart (" + CALL_TYPES.map(function (c) { return "\u201c" + c[1] + "\u201d"; }).join(", ") + " \u2013 PracticeHub types with \u201ccall\u201d in the name)." : "Phone calls (for example \u201cFree 15-minute call\u201d) are still counted as appointments until the one-time setup step.",
+      callTypes: CALL_TYPES.map(function (c) { return { id: c[0], name: c[1] }; }),
+      realTasksRule: "Tasks on time counts real completions only: a person marked the task done (recorded from 24 Dec). Tasks closed in a batch or by the system, with no person recorded, are not counted.",
       notAvailable: NOT_AVAILABLE.map(function (x) { return { key: x[0], name: x[1], why: x[2] }; })
     };
   }
 
   function build(raw, P, R, ctx, nameOf) {
-    var m = { month: P.mk, period: P, kpis: kpis(raw, P, R), money: money(raw, P, R), appointments: appointments(raw, P, R), physios: physios(raw, P, R, ctx),
+    var m = { month: P.mk, period: P, kpis: kpis(raw, P, R, ctx), money: money(raw, P, R), appointments: appointments(raw, P, R), physios: physios(raw, P, R, ctx),
       tasks: tasks(raw, P, R, ctx, nameOf), sources: sources(raw, P, R, ctx), care: care(raw, P, R), about: about(raw, P, R) };
     /* page-level state: any block that failed -> one "Couldn't load ... Try again" line; setup -> one owner note */
     var states = [m.sources.channelsStatus, m.sources.funnelStatus, m.money.packagesStatus];
@@ -16969,7 +17082,7 @@ body.t3-on #dateBar{display:none}
     create: create, period: period, classifyError: classifyError, buildTestRule: buildTestRule, isTest: isTest, staffName: staffName,
     buildEnquiryRows: buildEnquiryRows, enquiryFunnel: enquiryFunnel, summaryCsv: summaryCsv, taskRow: taskRow, TASK_COLS: TASK_COLS,
     compute: { kpis: kpis, money: money, appointments: appointments, physios: physios, tasks: tasks, sources: sources, care: care, about: about, build: build },
-    TEST_RULE_FALLBACK: TEST_RULE_FALLBACK, GO_LIVE: GO_LIVE, NOT_AVAILABLE: NOT_AVAILABLE, ATTENDED_DEFINITION: ATTENDED_DEFINITION, LEFT: LEFT, JOINED: JOINED,
+    TEST_RULE_FALLBACK: TEST_RULE_FALLBACK, GO_LIVE: GO_LIVE, goLive: goLive, CALL_TYPES: CALL_TYPES, pkgShort: pkgShort, NOT_AVAILABLE: NOT_AVAILABLE, ATTENDED_DEFINITION: ATTENDED_DEFINITION, LEFT: LEFT, JOINED: JOINED,
     RECORDS_FROM: RECORDS_FROM, CONV_FROM: CONV_FROM, STAMPS_FROM: STAMPS_FROM, PACKAGES_FROM: PACKAGES_FROM
   };
 });
@@ -17062,13 +17175,13 @@ body.t3-on #dateBar{display:none}
     { k: "pkg", name: "Packages sold", full: "Packages sold \u2013 list price \u00b7 number sold", fmt: gbp, sub: true },
     { k: "pay", name: "Payments", full: "Payments recorded in PracticeHub (system entries not counted)", fmt: gbp },
     { k: "cnp", name: "Cancel + no-show", full: "Cancelled + no-show, % of the appointments due", fmt: pct1 },
-    { k: "tasks", name: "Tasks on time", full: "Clinic tasks done before their reply deadline, % of tasks done", fmt: function(v){ return Math.round(v) + "%"; }, bar: true }
+    { k: "tasks", name: "Tasks on time", full: "Clinic tasks a person marked done before their reply deadline, % of real completions (batch / system closes not counted)", fmt: function(v){ return Math.round(v) + "%"; }, bar: true }
   ];
   function kpiShell(){
     return KPI.map(function(c, i){
       return '<div class="t3-kpi" data-t3-kpi="' + c.k + '" style="--i:' + i + '" title="' + e(c.full) + '"><div class="t3-k-name">' + e(c.name) + '</div>'
         + '<div class="t3-k-val" data-t3-val>&ndash;</div><div class="t3-k-cmp" data-t3-cmp>&nbsp;</div>'
-        + '<div class="t3-k-viz">' + (c.bar ? '<div class="t3-k-bar"><i></i></div>' : '<svg aria-hidden="true"></svg>') + '</div></div>';
+        + '<div class="t3-k-viz">' + (c.bar ? '<div class="t3-k-bar"><i></i></div><div class="t3-k-alert" data-t3-alert hidden></div>' : '<svg aria-hidden="true"></svg>') + '</div></div>';
     }).join("");
   }
   function skeleton(){
@@ -17095,7 +17208,7 @@ body.t3-on #dateBar{display:none}
     KPI.forEach(function(c, i){
       var b = K[c.k], box = host.querySelector('[data-t3-kpi="' + c.k + '"]'), el = box.querySelector("[data-t3-val]"), cl = box.querySelector("[data-t3-cmp]");
       var d = mode === "open" ? 150 + i * 70 : 0, val = b.value, from = S.shown[c.k], sub = b.sub, subFrom = S.shown[c.k + "_sub"];
-      box.setAttribute("title", c.full + (c.k === "tasks" && b.sub != null && val != null ? " \u2013 " + Math.round(val * b.sub / 100) + " of " + b.sub + " done on time" : "") + (c.k === "pay" && b.sub != null ? " \u2013 " + int(b.sub) + " payments" : ""));
+      box.setAttribute("title", c.full + (c.k === "tasks" && b.realDone != null ? " \u2013 " + int(b.onTime || 0) + " of " + int(b.realDone) + " real completions on time" + (b.systemClosed ? " \u00b7 " + int(b.systemClosed) + " closed with no person recorded (not counted)" : "") + (b.pastDeadline != null ? " \u00b7 " + int(b.pastDeadline) + " open past deadline" : "") : "") + (c.k === "pay" && b.sub != null ? " \u2013 " + int(b.sub) + " payments" : ""));
       box.setAttribute("data-t3-status", b.status || "ok");
       if (val == null){
         el.className = "t3-k-val t3-na"; el.innerHTML = "&ndash;"; S.shown[c.k] = null; S.shown[c.k + "_sub"] = null;
@@ -17108,10 +17221,19 @@ body.t3-on #dateBar{display:none}
         S.shown[c.k] = val; S.shown[c.k + "_sub"] = sub;
       }
       var line = b.status === "ok" && val != null ? cmpHTML(b) : stateLine(b);
+      /* 24 Dec 2026 FIX-2 (owner TASKS-3e a + "count what's real"): the Tasks box's line is the red live count of open tasks past
+         their deadline; with no real completion yet the number is "–", the line says "Counts real completions" and the red count sits below */
+      var alertTxt = "";
+      if (c.k === "tasks" && b.status === "ok" && b.pastDeadline != null){
+        var pdTxt = int(b.pastDeadline) + " open past deadline";
+        if (val != null) line = '<b class="t3-bad" data-t3-pastdl>' + e(pdTxt) + '</b>';
+        else { line = e(b.cmpText || "Counts real completions"); alertTxt = b.pastDeadline ? pdTxt : ""; }
+      }
+      var al = box.querySelector("[data-t3-alert]"); if (al){ al.textContent = alertTxt; al.hidden = !alertTxt; }
       if (anim){ cl.style.opacity = 0; setTimeout(function(){ cl.innerHTML = line; cl.style.opacity = 1; }, d + (mode === "open" ? 400 : 150)); }
       else { cl.innerHTML = line; cl.style.opacity = ""; }
       if (c.bar){
-        var bar = box.querySelector(".t3-k-bar i");
+        var bar = box.querySelector(".t3-k-bar i"); box.querySelector(".t3-k-bar").hidden = val == null && !!alertTxt;
         bar.style.transition = "none"; bar.style.width = anim ? "0" : (val == null ? "0" : Math.max(0, Math.min(100, val)) + "%");
         if (anim && val != null){ void bar.offsetWidth; bar.style.transition = "width 900ms cubic-bezier(.22,.61,.36,1) " + (d + 150) + "ms"; bar.style.width = Math.max(0, Math.min(100, val)) + "%"; }
       } else spark(box.querySelector("svg"), b.spark || [], !!b.partial, d + 150, anim);
@@ -17140,7 +17262,7 @@ body.t3-on #dateBar{display:none}
     var ps = M.packagesStatus === "not_recorded" ? blockState("not_recorded", "package sales", "1 October 2026") : blockState(M.packagesStatus, "the package sales");
     if (ps) h += ps;
     else if (!M.packages.length) h += '<p class="t3-empty">No packages sold in this month.</p>';
-    else { var px = Math.max.apply(null, M.packages.map(function(x){ return x.gbp; })); h += '<div data-t3-list="packages">' + M.packages.map(function(x, i){ return hb(x.name, x.gbp, px, '<small>' + int(x.n) + ' \u00d7</small>' + gbp(x.gbp), i); }).join("") + '</div>'; }
+    else { var px = Math.max.apply(null, M.packages.map(function(x){ return x.gbp; })); h += '<div data-t3-list="packages">' + M.packages.map(function(x, i){ return hb(x.name, x.gbp, px, gbp(x.gbp) + ' <small class="after">\u00b7 ' + int(x.n) + '</small>', i, null, "", (x.full || x.name) + " \u2013 " + int(x.n) + " sold"); }).join("") + '</div>'; }
     /* deposits + late-cancellation fees (owner Q3: "27 paid \u00b7 14 unpaid", never "x of y") */
     var D = M.deposits || {}, Fe = M.fees || {}, peek = [], body = [];
     if (D.status === "ok"){
@@ -17150,7 +17272,7 @@ body.t3-on #dateBar{display:none}
     else body.push('<li>' + (D.status === "failed" ? "Couldn\u2019t load the deposits." : "Deposits: shown after the one-time setup step.") + '</li>');
     if (Fe.status === "ok"){
       peek.push(int(Fe.toDecide) + " fee" + (Fe.toDecide === 1 ? "" : "s") + " to decide");
-      body.push('<li data-t3-fees>Late-cancellation fees: ' + int(Fe.late) + ' late cancellation' + (Fe.late === 1 ? "" : "s") + ' with a fee review \u2013 ' + int(Fe.approved) + ' approved (' + gbp(Fe.approvedGbp) + ') \u00b7 ' + int(Fe.notValid) + ' not valid \u00b7 ' + int(Fe.toDecide) + ' to decide'
+      body.push('<li data-t3-fees>Late-cancellation fees: ' + int(Fe.late) + ' late cancellation' + (Fe.late === 1 ? "" : "s") + ' with a fee review \u2013 ' + int(Fe.approved) + ' approved' + (Fe.approved ? ' (' + gbp(Fe.approvedGbp) + ')' : '') + ' \u00b7 ' + int(Fe.notValid) + ' not valid \u00b7 ' + int(Fe.toDecide) + ' to decide'
         + (Fe.beforeReview ? ' \u00b7 ' + int(Fe.beforeReview) + ' more before fee reviews started on 13 Dec' : '') + '</li>');
     } else if (Fe.status === "not_recorded") body.push('<li>Late-cancellation fee reviews are recorded from 13 December 2026.</li>');
     else body.push('<li>' + (Fe.status === "failed" ? "Couldn\u2019t load the late-cancellation fees." : "Late-cancellation fees: shown after the one-time setup step.") + '</li>');
@@ -17172,10 +17294,11 @@ body.t3-on #dateBar{display:none}
         + '<span class="stack t3-gy" style="--i:' + i + ';height:' + Math.max((w.attended + w.notGo) / wx * 120, 2).toFixed(0) + 'px" title="' + e(w.label + ": " + w.attended + " attended \u00b7 " + w.notGo + " did not go ahead") + '"><i style="flex:' + w.attended + ';background:var(--t3-main)"></i><i style="flex:' + w.notGo + ';background:var(--t3-soft)"></i></span>'
         + '<span class="x">' + e(w.label) + '</span></div>'; }).join("") + '</div></div></div>';
     var f = A.figs || {};
-    h += '<div class="t3-figs">' + fig(int(f.pending), "still to be marked", 0)
+    h += '<div class="t3-figs' + (f.calls != null ? ' n5' : '') + '">' + fig(int(f.pending), "still to be marked", 0)
       + fig(f.secondPct == null ? "&ndash;" : f.secondPct + "%", "of new patients booked a 2nd visit", 1)
       + fig(f.hours == null ? "&ndash;" : int(f.hours) + " h", "hours booked", 2)
-      + fig(f.discharged == null ? "&ndash;" : int(f.discharged), f.dischargedStatus === "not_recorded" ? "discharged (recorded from 13 Dec)" : (f.dischargedPartial ? "discharged (from 13 Dec)" : "discharged"), 3) + '</div>';
+      + fig(f.discharged == null ? "&ndash;" : int(f.discharged), f.dischargedStatus === "not_recorded" ? "discharged (recorded from 13 Dec)" : (f.dischargedPartial ? "discharged (from 13 Dec)" : "discharged"), 3)
+      + (f.calls != null ? fig(int(f.calls), "phone calls (left out above)", 4, ' data-t3-calls title="' + e("Free 15-minute calls, \u201cGive a shit\u201d calls and other PracticeHub call types that went ahead \u2013 not counted as attended appointments or new patients") + '"') : "") + '</div>';
     $("t3Appts").innerHTML = h;
   }
   function renderPhysios(m){
@@ -17184,7 +17307,7 @@ body.t3-on #dateBar{display:none}
     var rows = Ph.rows, ax = Math.max.apply(null, rows.map(function(p){ return p.attended; }).concat([1])), pkOk = Ph.packagesStatus === "ok";
     var h = '<table class="t3-tbl"><thead><tr><th>Physio</th><th>Attended</th><th><span class="lg">New patients</span><span class="sh">New</span></th><th><span class="lg">Cancel + no-show</span><span class="sh">Cancel</span></th><th class="hide-phone">Packages</th><th class="chev hide-phone" aria-hidden="true"></th></tr></thead><tbody>';
     h += rows.length ? rows.map(function(p, i){
-      var tag = p.tag === "Left" ? '<span class="tag" data-t3-left="1">Left</span>' : (p.tag ? '<span class="t-label">' + e(p.tag) + '</span>' : "");
+      var tag = p.tag === "Left" ? '<span class="tag" data-t3-left="1">' + e(p.tagText || "Left") + '</span>' : (p.tag ? '<span class="t-label">' + e(p.tag) + '</span>' : "");
       var click = p.name !== "Physio not known";
       return '<tr' + (click ? ' tabindex="0" data-t3-physio="' + e(p.name) + '" aria-label="' + e("Open " + p.name + "\u2019s month") + '"' : ' class="quiet"') + '><td class="who">' + e(p.name) + tag + '</td>'
         + '<td data-t3-c="att"><span class="att">' + int(p.attended) + '<span class="t3-track"><i class="t3-g" style="--i:' + i + ';width:' + (p.attended / ax * 100).toFixed(1) + '%"></i></span></span></td>'
@@ -17203,9 +17326,11 @@ body.t3-on #dateBar{display:none}
     h += T.people.length ? '<div data-t3-list="people">' + T.people.map(function(p, i){ var t = p.onTime + p.late + p.open;
       return '<div class="t3-hb" style="--i:' + i + '" data-t3-person="' + e(p.name) + '" title="' + e(p.onTime + " on time \u00b7 " + p.late + " late \u00b7 " + p.open + " still open") + '"><span class="nm">' + e(p.name) + '</span><span class="t3-track" style="background:none"><span class="t3-g" style="--i:' + i + ';display:flex;width:' + (t / tx * 100).toFixed(1) + '%;height:100%;border-radius:4px;overflow:hidden">'
         + '<i style="flex:' + p.onTime + ';background:var(--t3-main)"></i><i style="flex:' + p.late + ';background:var(--t3-amber)"></i><i style="flex:' + p.open + ';background:var(--t3-soft)"></i></span></span>'
-        + '<span class="val t3-fade" style="--i:' + i + '">' + int(p.onTime) + ' <small class="after">of ' + int(p.onTime + p.late) + ' done</small></span></div>'; }).join("") + '</div>' : '<p class="t3-empty">No clinic tasks came in this month.</p>';
-    h += '<p class="t3-note">Until 24 Dec counted under the person holding the task \u00b7 exact from 24 Dec.</p></div>';
-    h += '<div><div class="t3-figs three">' + fig(int(T.came), "came in", 0) + fig(int(T.pastDeadline), "open past deadline", 1) + fig(T.avgToDoneText ? e(T.avgToDoneText) : "&ndash;", "average time to done", 2) + '</div>';
+        + '<span class="val t3-fade" style="--i:' + i + '" data-t3-pline>' + int(p.onTime) + ' on time \u00b7 ' + int(p.late) + ' late \u00b7 ' + int(p.open) + ' open</span></div>'; }).join("") + '</div>' : '<p class="t3-empty">No clinic tasks came in this month.</p>';
+    h += '<p class="t3-note">Until 24 Dec counted under the person holding the task \u00b7 exact from 24 Dec.</p>'
+      + (T.systemClosed ? '<p class="t3-note t3-sys" data-t3-sys>' + int(T.systemClosed) + ' closed with no person recorded (batch or system closes) \u2013 not counted as on time or late.</p>' : '') + '</div>';
+    /* 24 Dec 2026 FIX-2 (REVIEW-5 #11): the typical (median) time to done, the average in the hover text */
+    h += '<div><div class="t3-figs three">' + fig(int(T.came), "came in", 0) + fig(int(T.pastDeadline), "open past deadline", 1, ' data-t3-pastdl') + fig(T.medianToDoneText ? e(T.medianToDoneText) : "&ndash;", "typical time to done", 2, T.avgToDoneText ? ' title="' + e("Middle value of the real completions \u00b7 average " + T.avgToDoneText) + '"' : '') + '</div>';
     h += '<p class="t3-grp">Passed on</p>';
     if (T.passStatus === "failed") h += '<p class="t3-empty">Couldn\u2019t load who passed tasks on.</p>';
     else if (!(T.passed || []).length) h += '<p class="t3-empty">Nothing passed on in this month (recorded from 24 Dec 2026).</p>';
@@ -17220,7 +17345,7 @@ body.t3-on #dateBar{display:none}
     else { var cx = So.channels[0].n, tot = So.channels.reduce(function(s, c){ return s + c.n; }, 0);
       h += '<div data-t3-list="channels">' + So.channels.map(function(c, i){ return hb(c.name, c.n, cx, int(c.n) + ' <small class="after">' + Math.round(c.n / (tot || 1) * 100) + '%</small>', i, "--t3-main", c.ai ? '<span class="t3-ai">AI</span>' : ""); }).join("") + '</div>'
         + (So.channelsPartial ? '<p class="t3-note">Recorded from 13 Dec 2026.</p>' : ''); }
-    h += '</div><div><p class="t3-grp">Enquiries to first visit <span class="t-label">new people, from 20 Dec</span></p>';
+    h += '</div><div><p class="t3-grp">Enquiries to first visit <span class="t-label">new people, one per caller, from 20 Dec</span></p>';
     var fs = So.funnelStatus === "not_recorded" ? blockState("not_recorded", "enquiries", "20 December 2026") : blockState(So.funnelStatus, "the enquiries");
     if (fs) h += fs;
     else { var Fn = So.funnel;
@@ -17243,10 +17368,11 @@ body.t3-on #dateBar{display:none}
     var items = [
       "How the clinic did in the month you pick: " + e(A.cmpRule) + ". A past month is compared with the whole month before.",
       e(A.paymentsRule) + (A.otherEntries && A.otherEntries.n ? " This month: " + int(A.otherEntries.n) + " system-entry line" + (A.otherEntries.n === 1 ? "" : "s") + " not counted." : ""),
-      "Packages: list price; the seller is worked out from the visit on the sale day. Package sales are recorded from 1 Oct 2026.",
+      "Packages: list price; the seller is worked out from the visit on the sale day.",
+      e(A.callsRule || ""),
       "Test patients are left out everywhere (one shared list)" + (t.practiceHubTestsLeftOut === false ? " \u2013 PracticeHub numbers still count them until the one-time setup step" : "") + (tl.length ? ": " + tl.join(" and ") + " left out this month" : "") + "." + (fun && (fun.testsLeftOut || fun.unlinkedLeftOut) ? " Enquiries: " + (fun.testsLeftOut ? int(fun.testsLeftOut) + " test " + (fun.testsLeftOut === 1 ? "person" : "people") : "") + (fun.testsLeftOut && fun.unlinkedLeftOut ? " and " : "") + (fun.unlinkedLeftOut ? int(fun.unlinkedLeftOut) + " conversation" + (fun.unlinkedLeftOut === 1 ? "" : "s") + " with no linked patient" : "") + " left out." : ""),
       e(A.unlinkedRule || ""),
-      e(A.tasksRule) + " Clinic tasks only (technical alerts left out).",
+      e(A.tasksRule) + " Clinic tasks only (technical alerts left out). " + e(A.realTasksRule || ""),
       "Recorded from: tasks, booking channels and fee reviews " + e(dayLabel(rf.tasks)) + "; enquiries " + e(dayLabel(rf.enquiries)) + "; who passed a task on " + e(dayLabel(rf.passedOn)) + ".",
       '<b>Not available yet</b> (no number is shown for these): <span data-t3-na-list>' + na.map(function(x){ return '<span data-t3-na="' + e(x.key) + '">' + e(x.name.charAt(0).toLowerCase() + x.name.slice(1)) + ' (' + e(x.why) + ')</span>'; }).join("; ") + '</span>.',
       "No patient lists on this page \u2013 they are on Patients and in each patient file."
@@ -17372,13 +17498,14 @@ body.t3-on #dateBar{display:none}
     var T = m.tasks || {}, me = null, sn = CTX.staffName(p.name);
     (T.people || []).forEach(function(x){ if (x.name === p.name || x.name === sn) me = x; });
     var flows = (T.passed || []).filter(function(f){ return f.from === p.name || f.to === p.name || f.from === sn || f.to === sn; });
-    var tags = (p.tag === "Left" ? '<span class="tag">Left</span>' : "") + (p.tag && p.tag !== "Left" ? '<span class="tag">' + e(p.tag.charAt(0).toUpperCase() + p.tag.slice(1)) + '</span>' : "");
+    var tags = (p.tag === "Left" ? '<span class="tag">' + e(p.tagText || "Left") + '</span>' : "") + (p.tag && p.tag !== "Left" ? '<span class="tag">' + e(p.tag.charAt(0).toUpperCase() + p.tag.slice(1)) + '</span>' : "");
     var h = '<div class="ds-sheet-head">' + (tags ? '<div class="ds-sheet-tags">' + tags + '</div>' : '') + '<h2 class="ds-sheet-title" id="t3MTitle">' + e(p.name) + '</h2>'
       + '<div class="ds-sheet-meta">' + e(mLong(m.month)) + (P.isCur ? " so far" : "") + ' \u00b7 ' + e(P.cmpRule) + '</div>'
       + '<button type="button" class="ds-close" id="t3MClose" aria-label="Close" title="Close (Esc)">' + I.x + '</button></div>';
     h += '<div class="ds-sheet-body" id="t3MBody" tabindex="0" aria-label="' + e(p.name + "\u2019s month") + '"><div class="ds-sheet-cols"><div>';
     h += '<section class="ds-section"><h3>Appointments in the month</h3><dl class="ds-kv t3-num" data-t3-pop="appts">'
-      + kv("Attended", int(p.attended) + (avg != null ? '<span class="sub">clinic average per physio ' + int(avg) + '</span>' : ""), ' data-t3-pop="att"')
+      + kv("Attended", int(p.attended) + (avg != null ? '<span class="sub">clinic average ' + int(avg) + ' (all ' + rows.length + ' physios, part-time included)</span>' : ""), ' data-t3-pop="att"')
+      + (p.calls ? kv("Phone calls", int(p.calls) + '<span class="sub">not counted as attended</span>', ' data-t3-pop="calls"') : "")
       + kv("New patients", int(p.newPatients), ' data-t3-pop="np"')
       + kv("Cancelled", int(p.cancelled) + (m.appointments.lateKnown ? '<span class="sub">' + int(p.cancelledInTime) + ' in time \u00b7 ' + int(p.lateCancelled) + ' late</span>' : ""))
       + kv("No-show", int(p.noShow))
@@ -17389,7 +17516,7 @@ body.t3-on #dateBar{display:none}
     h += '</section><section class="ds-section"><h3>Packages sold</h3>';
     if (m.physios.packagesStatus !== "ok") h += '<p class="t3-pempty">' + (m.physios.packagesStatus === "not_recorded" ? "Package sales are recorded from 1 Oct 2026." : "Couldn\u2019t load the package sales.") + '</p>';
     else if (!(p.packages || []).length) h += '<p class="t3-pempty">None in this month.</p>';
-    else h += '<div data-t3-pop="pkgs">' + p.packages.map(function(x){ return '<div class="t3-pk"><span class="n">' + e(x.name) + '</span><span class="q"><small>' + int(x.n) + ' \u00d7</small>' + gbp(x.gbp) + '</span></div>'; }).join("") + '</div>'
+    else h += '<div data-t3-pop="pkgs">' + p.packages.map(function(x){ return '<div class="t3-pk" title="' + e(x.full || x.name) + '"><span class="n">' + e(x.name) + '</span><span class="q">' + gbp(x.gbp) + ' <small>\u00b7 ' + int(x.n) + '</small></span></div>'; }).join("") + '</div>'
       + '<p class="t3-pnote">Seller worked out from the visit on the sale day.</p>';
     h += '</section></div><div class="ds-side">';
     h += '<section class="ds-section"><h3>Tasks held</h3>';
@@ -17450,16 +17577,24 @@ body.t3-on #dateBar{display:none}
   }
 
   /* ---------------- Overview + Owner overview: ONE "attended this month" (REVIEW-1 #25) ---------------- */
+  /* 24 Dec 2026 FIX-2 (REVIEW-5 #1 / #5): ONE small read (vw_progress_month_to_date, TASKS3_3) - never the slow day view. Attended,
+     and the "N in <month>" of Cancellations / DNAs next to it, come from that same row (test patients + phone calls left out). Before
+     TASKS3_3 the boxes keep their own numbers, labelled "from 13 Dec". Owner / admin logins only. */
   window.t3ApplyAttended = function(lab){
     var a = acc(), ov = $("ovAttended"), oo = $("ooAttended"), ovs = $("ovAttendedSub"), oos = $("ooAttendedSub");
     function sub(t){ if (ovs) ovs.textContent = t; if (oos) oos.textContent = t; }
     if (!(a.isOwner || a.role === "admin")){ if (lab) sub(lab + " \u00b7 from 13 Dec"); return; }
     var x = api(); if (!x) return;
     var mk = today().slice(0, 7), label = mShort(mk) + " so far";
-    function paint(v){ [ov, oo].forEach(function(el){ if (el){ el.textContent = int(v.value); el.setAttribute("data-t3-attended", String(v.value)); el.title = v.definition; } }); sub(label); }
+    function setSub(id, n, what){ var el = $(id); if (el && n != null) el.textContent = "All time \u00b7 " + int(n) + " in " + label + (what || ""); }
+    function paint(v){
+      [ov, oo].forEach(function(el){ if (el){ el.textContent = int(v.value); el.setAttribute("data-t3-attended", String(v.value)); el.title = v.definition; } }); sub(label);
+      setSub("kpiCancSub", v.cancelled); setSub("kpiDnaSub", v.noShow); setSub("ooDnaSub", v.noShow);
+      ["kpiCancSub", "kpiDnaSub", "ooDnaSub"].forEach(function(id){ var el = $(id); if (el) el.setAttribute("data-t3-src", "progress"); });
+    }
     if (S.att && S.att.mk === mk) paint(S.att.v);
-    else { if (ov) ov.textContent = "\u2014"; if (oo) oo.textContent = "\u2014"; }
-    x.attendedLight().then(function(v){ if (v && v.value != null){ S.att = { mk: mk, v: v }; paint(v); } else if (!S.att && lab) sub(lab + " \u00b7 from 13 Dec"); }, function(){});
+    /* FIX-2: the number on screen stays until the Progress row arrives (before TASKS3_3 it stays, labelled) - never a "—" */
+    x.attendedLight().then(function(v){ if (v && v.value != null){ S.att = { mk: mk, v: v }; paint(v); } else if (!S.att && lab) sub(lab + " \u00b7 from 13 Dec"); }, function(){ if (!S.att && lab) sub(lab + " \u00b7 from 13 Dec"); });
   };
 
   /* ---------------- wiring ---------------- */
@@ -20641,13 +20776,13 @@ body.t6-on #dateBar{display:none}
 /* the page-head subtitle under My / Team Tasks is one muted line */
 #myTaskSubtitle,#teamTaskSubtitle{color:var(--text-3)}
 /* laptop: drop "From" first, then "With" (both are in the popup); no sideways scroll */
-@media (max-width:1180px){
-  .db-head,.db-row{grid-template-columns:16px minmax(0,1fr) minmax(110px,150px) 80px}
-  .db-head.db-with-col,.db-list-with .db-row{grid-template-columns:16px minmax(0,1fr) minmax(110px,150px) minmax(90px,120px) 80px}
+@media (max-width:1180px){ /* 24 Dec 2026 FIX-2 (REVIEW-6 S3): the title gets 2.2 parts, Patient / With 1 part each */
+  .db-head,.db-row{grid-template-columns:16px minmax(0,2.2fr) minmax(0,1fr) 80px}
+  .db-head.db-with-col,.db-list-with .db-row{grid-template-columns:16px minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) 80px}
   .db-head .db-h-from,.db-row .db-from{display:none}
 }
 @media (max-width:1023px){
-  .db-head.db-with-col,.db-list-with .db-row{grid-template-columns:16px minmax(0,1fr) minmax(110px,150px) 80px}
+  .db-head.db-with-col,.db-list-with .db-row{grid-template-columns:16px minmax(0,2.2fr) minmax(0,1fr) 80px}
   .db-head .db-h-with,.db-row .db-with{display:none}
 }
 /* phone: two lines per row (dot · title · time / patient muted); actions live in the popup */
@@ -20712,6 +20847,7 @@ body.t6-on #dateBar{display:none}
 .db-conv-more{display:block;margin:var(--sp-3) auto 0;padding:0;min-height:0;color:var(--link);font-weight:500;background:none;border:0}
 /* decision (late-cancellation fee / refund) sits in the action bar area */
 .db-decision{padding:var(--sp-2) var(--sp-5) 0;border-top:1px solid var(--hair);background:var(--surface)}
+.db-decision.db-dec-in{padding:0 0 var(--sp-3);margin-bottom:var(--sp-3);border-top:0;border-bottom:1px solid var(--hair);max-height:none !important;overflow:visible !important} /* FIX-2 (REVIEW-6 S2) */
 .db-decision .fm-dec{margin:0;border:0;background:none;padding:0}
 .db-decision .fm-dec h4{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-1);font:600 var(--fs-body)/var(--lh-body) var(--font-ui)}
 .db-decision .fx184-facts{display:none}
@@ -20754,6 +20890,7 @@ body.t6-on #dateBar{display:none}
 .db-cm-body{color:var(--text-2);overflow-wrap:anywhere}
 .db-cm-body .at{color:var(--link);font-weight:500}
 .db-cm-acts{display:flex;gap:var(--sp-2)}
+.db-cm-acts[hidden]{display:none} /* 24 Dec 2026 FIX-2 (REVIEW-6 M1) */
 .db-cm-acts .link-btn{padding:0;min-height:0;height:auto;font-size:var(--fs-label);color:var(--text-3)}
 .db-cm-acts .link-btn.danger{color:var(--red,#B4432F)}
 .db-cm-in{position:relative;display:flex;gap:var(--sp-2);align-items:flex-start;margin-top:var(--sp-2)}
@@ -20943,9 +21080,11 @@ body.t6-on #dateBar{display:none}
   }
   function canAssign(a){ try { return !!(window.fmAssign && window.fmAssign.canAssignItem(a, A())); } catch(_){ return false; } }
   function titleOf(a){ return plain(a.t || a.why || a.action || "Task"); }
+  /* 24 Dec 2026 FIX-2 (REVIEW-6 S3): the Red flag tag already says it - no "RED FLAG:" in front of the title */
+  function rowTitle(a, P){ var t = titleOf(a); return P && P.tags && P.tags.join("").indexOf("Red flag") >= 0 ? t.replace(/^\s*red\s*flag\s*[:\u2013-]\s*/i, "") : t; }
   function rowHTML(a, kind, idx, opt){
     opt = opt || {};
-    var P = rowParts(a, kind), title = titleOf(a), open = !a.done;
+    var P = rowParts(a, kind), title = rowTitle(a, P), open = !a.done;
     var attrs = kind === "oo" ? ' data-oo-task="' + e(a.id) + '"' : ' data-action-kind="' + kind + '" data-action-idx="' + idx + '"' + (kind === "admin" || kind === "extra" ? ' data-admin-task="' + e(a.id) + '"' : "");
     var acts = "";
     if (open && kind !== "oo"){
@@ -20974,7 +21113,7 @@ body.t6-on #dateBar{display:none}
     return '<div class="list-row clickable db-row db-done-row db-oo" data-admin-task="' + e(a.id) + '" data-db-task="' + e(a.id) + '" role="button" tabindex="0" aria-label="' + e("Open task: " + titleOf(a)) + '">'
       + '<span class="db-dot" aria-hidden="true"></span><div class="db-main"><span class="db-title">' + e(titleOf(a)) + '</span></div>'
       + '<div class="db-pat" title="' + e(hist) + '">' + e(a.patient || "No patient") + '</div>'
-      + '<div class="db-when">' + (kind === "completed" ? '<span class="tag green">' + e(a.savedOutcome ? "Done" : "Done") + '</span>' : '<span class="tag grey">Cancelled</span>') + '</div></div>';
+      + '<div class="db-when">' + (kind === "completed" ? '<span class="tag green">Done</span>' : '<span class="tag grey">Cancelled</span>') + '</div></div>';
   };
   /* Owner Overview lists */
   window.ooDecisionRows = function(tasks){
@@ -20999,6 +21138,19 @@ body.t6-on #dateBar{display:none}
     ev.preventDefault(); ev.stopPropagation();
     openTask(b.getAttribute("data-db-done"), { prefer: b.getAttribute("data-db-kind"), outcome: true, opener: b.closest(".db-row") });
   }, true);
+  /* 24 Dec 2026 FIX-2 (REVIEW-6 N2): the hover actions are reachable from the keyboard: ArrowRight on a row moves into its actions,
+     ArrowLeft / Escape go back to the row (the row stays the one Tab stop) */
+  document.addEventListener("keydown", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    if (ev.key === "ArrowRight" && t.matches && t.matches(".db-row, .t2-line")){ var f = t.querySelector(".db-acts .db-act"); if (f){ ev.preventDefault(); t.classList.add("db-kbd"); f.focus(); } return; }
+    var act = t.closest(".db-acts"); if (!act) return;
+    var row = act.closest(".db-row, .t2-line"); if (!row) return;
+    var all = [].slice.call(act.querySelectorAll(".db-act")), i = all.indexOf(t);
+    if (ev.key === "ArrowRight" && i >= 0 && i < all.length - 1){ ev.preventDefault(); all[i + 1].focus(); }
+    else if (ev.key === "ArrowLeft" && i > 0){ ev.preventDefault(); all[i - 1].focus(); }
+    else if (ev.key === "ArrowLeft" || ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation(); row.classList.remove("db-kbd"); row.focus(); }
+  }, true);
+  document.addEventListener("focusout", function(ev){ var r = ev.target && ev.target.closest ? ev.target.closest(".db-kbd") : null; if (r && !(ev.relatedTarget && r.contains(ev.relatedTarget))) r.classList.remove("db-kbd"); });
   /* Owner Overview rows: keyboard */
   document.addEventListener("keydown", function(ev){
     if (ev.key !== "Enter" && ev.key !== " ") return;
@@ -21013,10 +21165,25 @@ body.t6-on #dateBar{display:none}
     var s = SHEET; SHEET = null; DB.open = null;
     try { s.bd.remove(); } catch(_){ if (s.bd.parentNode) s.bd.parentNode.removeChild(s.bd); }
     document.body.classList.remove("ds-modal-open");
-    if (!silent && s.opener && s.opener.focus && document.contains(s.opener)) { try { s.opener.focus(); } catch(_){} }
+    if (!silent) refocus(s); /* 24 Dec 2026 FIX-2 (REVIEW-6 S1) */
     if (s.onClose) try { s.onClose(); } catch(_){}
   }
   window.designBClose = closeSheet;
+  /* 24 Dec 2026 FIX-2 (REVIEW-6 S1): the row is found again by its id (it may have been re-drawn by a save / refresh / decision);
+     else the row that came after it, else the list heading */
+  function rowSel(el){
+    if (!el || !el.getAttribute) return null;
+    var k = [["data-db-task"], ["data-t2-row"], ["data-fx164-row"], ["data-oo-task"]];
+    for (var i = 0; i < k.length; i++){ var v = el.getAttribute(k[i][0]); if (v != null) return "[" + k[i][0] + '="' + String(v).replace(/["\\]/g, "") + '"]'; }
+    return null;
+  }
+  function refocus(s){
+    var t = s.opener && document.contains(s.opener) ? s.opener : null;
+    if (!t && s.sel) t = document.querySelector(s.sel);
+    if (!t && s.nextSel) t = document.querySelector(s.nextSel);
+    if (!t && s.list){ var L = document.getElementById(s.list); var sec = L ? (L.closest(".page") || L.parentNode) : null; t = sec ? sec.querySelector("h2, h3") : null; if (t && !t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1"); }
+    if (t && t.focus) try { t.focus(); } catch(_){}
+  }
   function openSheet(o){
     closeSheet(true);
     var bd = document.createElement("div");
@@ -21024,6 +21191,10 @@ body.t6-on #dateBar{display:none}
     bd.innerHTML = '<div class="ds-sheet l db-sheet ' + (o.cls || "") + '" role="dialog" aria-modal="true" aria-labelledby="' + o.titleId + '" tabindex="-1"></div>';
     document.body.appendChild(bd); document.body.classList.add("ds-modal-open");
     SHEET = { bd: bd, sheet: bd.firstChild, opener: o.opener || document.activeElement, onClose: o.onClose || null, kind: o.kind };
+    var opRow = SHEET.opener && SHEET.opener.closest ? SHEET.opener.closest("[data-db-task],[data-t2-row],[data-fx164-row],[data-oo-task]") : null;
+    SHEET.sel = rowSel(opRow);
+    var nx = opRow ? opRow.nextElementSibling : null; while (nx && !rowSel(nx)) nx = nx.nextElementSibling; SHEET.nextSel = rowSel(nx);
+    var lst = opRow ? opRow.closest("[id]") : null; SHEET.list = lst ? lst.id : null;
     bd.addEventListener("mousedown", function(ev){ if (ev.target === bd) closeSheet(); });
     return SHEET;
   }
@@ -21221,6 +21392,7 @@ body.t6-on #dateBar{display:none}
     var draft = keep && $("dbCmText") ? $("dbCmText").value : "";
     var R = taskSheetHTML(D, it, a, raw);
     sh.sheet.innerHTML = R.html;
+    placeDecision(sh.sheet); /* 24 Dec 2026 FIX-2 (REVIEW-6 S2) */
     DB.open = { type: "task", id: raw.id, kind: it ? it.kind : null, D: D, raw: raw, item: a };
     Object.keys(openFolds).forEach(function(k){ var f = sh.sheet.querySelector('details[data-db-fold="' + k + '"]'); if (f) f.open = true; });
     if (kvOpen){ var kv = $("dbKv"); if (kv){ kv.classList.add("open"); var tg = sh.sheet.querySelector("[data-db-kv]"); if (tg){ tg.setAttribute("aria-expanded", "true"); tg.textContent = "Show fewer details"; } } }
@@ -21236,6 +21408,32 @@ body.t6-on #dateBar{display:none}
     return true;
   }
   window.designBOpenTask = openTask;
+  /* 24 Dec 2026 FIX-2 (REVIEW-6 S2): below 720 px the fee / refund decision is the first section of the scrolling body (DESIGN_RULES
+     section 7: only the header and the action bar stay in place); wider screens keep it above the bar */
+  function placeDecision(sheet){
+    var d = sheet && sheet.querySelector(".db-decision"), b = sheet && sheet.querySelector(".ds-sheet-body"); if (!d || !b) return;
+    var narrow = false; try { narrow = !!(window.matchMedia && window.matchMedia("(max-width:720px)").matches); } catch(_){}
+    if (narrow && d.parentNode !== b){ b.insertBefore(d, b.firstChild); d.classList.add("db-dec-in"); }
+    else if (!narrow && d.parentNode === b){ var bar = sheet.querySelector(".db-bar"); if (bar) sheet.insertBefore(d, bar); d.classList.remove("db-dec-in"); }
+  }
+  window.addEventListener("resize", function(){ if (SHEET && DB.open && DB.open.type === "task") placeDecision(SHEET.sheet); }, { passive: true });
+  /* 24 Dec 2026 FIX-2 (REVIEW-6 S5): a fee / refund decision that also marks the task done turns the bar read-only at once
+     (no Outcome / Assign / Mark done for ~1.5 s until the refresh) */
+  (function(){
+    var orig = window.fx184Decide; if (typeof orig !== "function") return;
+    window.fx184Decide = function(taskId, decision, note, complete){
+      return Promise.resolve(orig.apply(this, arguments)).then(function(out){
+        try {
+          if (out && out.ok && complete && !/_pending$/.test(String(decision || "")) && SHEET && DB.open && DB.open.type === "task" && String(DB.open.id) === String(taskId)){
+            if (DB.open.item) DB.open.item.done = true;
+            [].forEach.call(SHEET.sheet.querySelectorAll(".db-bar .btn, .db-bar [data-fm-row-assign]"), function(x){ x.disabled = true; x.hidden = true; });
+            setMsg("Done \u2013 closed by this decision.", false);
+          }
+        } catch(_){}
+        return out;
+      });
+    };
+  })();
   function toggleMenu(on){
     if (!SHEET) return;
     var m = $("dbOutMenu"), b = SHEET.sheet.querySelector("[data-db-outcome-btn]"); if (!m || !b) return;
@@ -21288,7 +21486,7 @@ body.t6-on #dateBar{display:none}
   window.designBAfterSave = function(taskId, p){
     return Promise.resolve(p).then(function(ok){
       if (DB.open && DB.open.type === "task" && String(DB.open.id) === String(taskId)){
-        if (ok) closeSheet(true);
+        if (ok) closeSheet(false); /* FIX-2 (REVIEW-6 S1): focus goes back to the row (or the next one) */
         else { var m = $("dbMsg"); if (m && !m.textContent) setMsg("Not saved \u2013 try again.", true); }
       }
       return ok;
@@ -21417,7 +21615,7 @@ body.t6-on #dateBar{display:none}
       if (Date.now() - new Date(c.createdAt).getTime() >= 10 * 60000){ cmMsg("Not saved \u2013 comments can only be changed in the first 10 minutes.", true); loadCommentsInto(S.task); return; }
       var li = b.closest(".db-cm-item"), bodyEl = li.querySelector(".db-cm-body");
       bodyEl.innerHTML = '<div class="db-cm-edit"><textarea rows="2" maxlength="2000" aria-label="Edit your comment">' + e(c.body) + '</textarea><div class="db-cm-acts"><button type="button" class="link-btn" data-cm-save="' + e(c.id) + '">Save</button><button type="button" class="link-btn" data-cm-cancel>Cancel</button></div></div>';
-      li.querySelector(".db-cm-acts:not(.db-cm-edit .db-cm-acts)") && (li.querySelector("div > .db-cm-acts").hidden = true);
+      var own = li.querySelector(":scope > div > .db-cm-acts"); if (own) own.hidden = true; /* 24 Dec 2026 FIX-2 (REVIEW-6 M1): Edit / Delete row, not Save / Cancel */
       var ta = bodyEl.querySelector("textarea"); if (ta) ta.focus(); return;
     }
     if (t.closest("[data-cm-cancel]")){ loadCommentsInto(S.task); return; }
@@ -21661,6 +21859,18 @@ body.t6-on #dateBar{display:none}
       setN("kpiCanc", cnt.apptsCancelled - ta.filter(function(a){ return a.status === "cancelled"; }).length);
       setN("kpiDna", cnt.apptsMissed - ta.filter(function(a){ return a.status === "missed"; }).length);
       setN("kpiPatients", cnt.contacts - tc);
+      /* 24 Dec 2026 FIX-2 (REVIEW-6 S4): the nav badges and the "N in <month>" lines leave the tests out too (the Progress source
+         replaces the month numbers for owner / admin once TASKS3_3 has run - t3ApplyAttended) */
+      setN("liveBadgeAppts", cnt.appts - ta.length);
+      setN("liveBadgePatients", cnt.contacts - tc);
+      var lmr = null; try { lmr = typeof latestMonthRow === "function" && window.DESIGNB_LISTS ? latestMonthRow(window.DESIGNB_LISTS.monthly) : null; } catch(_){}
+      if (lmr){
+        var lmk = String(lmr.report_month || "").slice(0, 7), lp = typeof dparts === "function" ? dparts(lmr.report_month) : null, llab = lp ? lp.mon + " " + lp.year : lmk;
+        var tIn = function(st){ return ta.filter(function(a){ return a.status === st && String(a.starts_at || "").slice(0, 7) === lmk; }).length; };
+        [["kpiCancSub", (Number(lmr.cancellations) || 0) - tIn("cancelled")], ["kpiDnaSub", (Number(lmr.no_shows) || 0) - tIn("missed")], ["ooDnaSub", (Number(lmr.no_shows) || 0) - tIn("missed")]].forEach(function(x){
+          var el = $(x[0]); if (el && el.getAttribute("data-t3-src") !== "progress") el.textContent = "All time \u00b7 " + (typeof fmtNum === "function" ? fmtNum(Math.max(0, x[1])) : Math.max(0, x[1])) + " in " + llab;
+        });
+      }
       setN("nsUnproc", cnt.apptsPending - ta.filter(function(a){ return a.status === "pending"; }).length);
       setN("ovUnproc", cnt.apptsPending - ta.filter(function(a){ return a.status === "pending"; }).length);
       setN("ooUnproc", cnt.apptsPending - ta.filter(function(a){ return a.status === "pending"; }).length);
