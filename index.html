@@ -21884,6 +21884,1501 @@ body.t6-on #dateBar{display:none}
   window.designBExcludeTests = excludeTests;
 })();
 </script>
+<style id="audit-b-css">
+/* ===================== 24 Dec 2026 AUDIT-B (UPGRADE_AUDIT_B TOP-15, except #5 Physio Performance) =====================
+   One-line page headers (title + own control + ⋯ with See also / About), the Progress v3 KPI box (same .t3-kpi markup and motion)
+   on Cancellations / Complaints / Do Not Call / Discharged / Payments / AI Agents / physio Overview, calm one-line rows that open
+   ONE popup (DESIGN-A .ds-sheet; tasks open the DESIGN-B task popup), journey by day (TASKS-6 .t6-day classes), no technical words.
+   Uses the DESIGN-A tokens only. The old page markup stays in the page (hidden) so every earlier hook keeps working. */
 
+/* ---------- page tokens (the Progress v3 palette) ---------- */
+.ab-page,.ab-backdrop{--fs-display:28px;--lh-display:36px;--t3-ease:cubic-bezier(.22,.61,.36,1);--t3-dur:750ms;
+  --t3-main:#B26B3F;--t3-soft:#D9C7B0;--t3-amber:#BE9848;--t3-red:#AE584A;--t3-track:#ECE8E0;--t3-good:#4F7A55;--t3-bad:var(--red)}
+:root[data-theme="dark"] .ab-page,:root[data-theme="dark"] .ab-backdrop{--t3-main:#D29A6B;--t3-soft:#6B5844;--t3-amber:#D8AE6A;--t3-red:#DE9A8C;--t3-track:#2E2A25;--t3-good:#9CC29A;--t3-bad:#E8A797}
+
+/* ---------- hide the old blocks a page replaced (kept in the DOM for the earlier hooks) ---------- */
+.ab-page.ab-on > .ab-old,.ab-page.ab-on .ab-old{display:none !important}
+.ab-page.ab-on > .fx186-see{display:none !important}
+.ab-page.ab-on > .page-head > div > p,.ab-page.ab-on > .page-head > p{display:none}
+
+body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it does not apply (Do Not Call) */
+
+/* ---------- 1. one-line header: title | own control | ⋯ (See also, About) ---------- */
+.ab-page.ab-on > .page-head{display:flex;align-items:center;flex-wrap:nowrap;gap:var(--sp-3);min-height:44px;margin-bottom:var(--sp-4)}
+.ab-page.ab-on > .page-head > div:first-child{flex:1 1 auto;min-width:0}
+.ab-page.ab-on > .page-head h2{margin:0;font:var(--fw-semi) var(--fs-title)/var(--lh-title) var(--font-title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-right{display:flex;align-items:center;gap:var(--sp-2);flex:none}
+.ab-right > .btn{min-height:var(--ctl-h)}
+.ab-ib{width:var(--ctl-h);height:var(--ctl-h);min-height:var(--ctl-h);border:0;border-radius:var(--r-ctl);background:transparent;color:var(--icon);display:grid;place-items:center;padding:0;cursor:pointer}
+.ab-ib:hover{background:var(--q-fill-hover);color:var(--text-1)}
+.ab-ib svg{width:18px;height:18px}
+.ab-qbtn{border:0;background:transparent;color:var(--text-2);font:var(--fw-medium) var(--fs-body)/1 var(--font-ui);min-height:var(--ctl-h);padding:0 var(--sp-2);border-radius:var(--r-ctl);cursor:pointer}
+.ab-qbtn:hover{background:var(--q-fill-hover);color:var(--text-1)}
+.ab-wrap{position:relative}
+.ab-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:260px;max-width:min(360px,calc(100vw - 32px));background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:var(--sp-2);display:flex;flex-direction:column}
+.ab-menu[hidden]{display:none}
+.ab-mi{display:flex;align-items:center;gap:var(--sp-2);width:100%;text-align:left;border:0;background:transparent;color:var(--text-1);font:var(--fw-medium) var(--fs-body)/var(--lh-body) var(--font-ui);padding:var(--sp-2);border-radius:var(--r-ctl);min-height:var(--ctl-h);cursor:pointer;white-space:normal}
+.ab-mi:hover,.ab-mi:focus-visible{background:var(--q-fill-hover)}
+.ab-mlabel{display:block;color:var(--text-3);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);padding:var(--sp-2) var(--sp-2) var(--sp-1)}
+.ab-sep{height:1px;background:var(--hair);margin:var(--sp-1) 0}
+.ab-about{color:var(--text-2)}
+.ab-about p{margin:0 0 var(--sp-2)}
+.ab-about ul{margin:0 0 var(--sp-2);padding-left:18px}
+
+/* ---------- 2. KPI boxes = the Progress v3 box (.t3-kpi markup), even counts ---------- */
+.ab-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin:0 0 var(--sp-5)}
+.ab-kpis.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ab-kpis .t3-kpi{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4) var(--sp-3) var(--sp-3);display:flex;flex-direction:column;min-height:168px;min-width:0;text-align:left;border:0;color:inherit;font:inherit;position:relative}
+.ab-kpis button.t3-kpi{cursor:pointer}
+.ab-kpis button.t3-kpi:hover{box-shadow:var(--shadow-card),0 0 0 1px var(--hair)}
+.ab-kpis button.t3-kpi:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.ab-kpis .t3-kpi.ab-on{box-shadow:var(--shadow-card),inset 0 0 0 2px var(--t3-main)}
+.ab-kpis .t3-k-name{color:var(--text-2);font-weight:var(--fw-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-kpis .t3-k-val{margin-top:var(--sp-2);font:var(--fw-semi) var(--fs-display)/var(--lh-display) var(--font-title);color:var(--text-1);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.ab-kpis .t3-k-val.t3-na{font:var(--fw-medium) var(--fs-body)/var(--lh-display) var(--font-ui);color:var(--text-3)}
+.ab-kpis .t3-k-cmp{margin-top:var(--sp-1);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3);white-space:normal;min-height:var(--lh-label);transition:opacity .3s}
+.ab-kpis .t3-k-cmp b{font-weight:var(--fw-medium)}
+.ab-kpis .t3-bad,.ab-bad{color:var(--t3-bad)} .ab-kpis .t3-good,.ab-good{color:var(--t3-good)}
+.ab-kpis .t3-k-viz{margin-top:auto;padding-top:var(--sp-3);height:52px;position:relative}
+.ab-kpis .t3-k-viz svg{display:block;width:100%;height:40px;overflow:visible}
+.ab-kpis .t3-k-bar{position:absolute;left:0;right:0;bottom:8px;height:8px;border-radius:4px;background:var(--t3-track);overflow:hidden}
+.ab-kpis .t3-k-bar i{display:block;height:100%;border-radius:4px;background:var(--t3-main);width:0}
+.ab-kpis .t3-k-bar.amber i{background:var(--t3-amber)}
+.ab-kpis .t3-k-days{position:absolute;left:0;right:0;bottom:6px;height:40px;display:flex;align-items:flex-end;gap:4px}
+.ab-kpis .t3-k-days i{flex:1;background:var(--t3-main);border-radius:3px 3px 0 0;min-height:2px;transform-origin:bottom}
+.ab-kpis .t3-k-days i.z{background:var(--t3-track)}
+.ab-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:middle}
+/* motion: rise 70 ms apart (off for reduced motion: the class is never added) */
+.ab-anim .ab-kpis .t3-kpi{opacity:0;transform:translateY(16px)}
+.ab-anim.ab-ready .ab-kpis .t3-kpi{opacity:1;transform:none;transition:opacity var(--t3-dur) var(--t3-ease),transform var(--t3-dur) var(--t3-ease);transition-delay:calc(var(--i,0) * 70ms)}
+.ab-anim .ab-grow{transform:scaleX(0);transform-origin:left center}
+.ab-anim.ab-ready .ab-grow{transform:none;transition:transform 800ms var(--t3-ease);transition-delay:calc(200ms + var(--i,0) * 60ms)}
+.ab-anim .ab-growy{transform:scaleY(0);transform-origin:center bottom}
+.ab-anim.ab-ready .ab-growy{transform:none;transition:transform 800ms var(--t3-ease);transition-delay:calc(200ms + var(--i,0) * 80ms)}
+
+/* ---------- 3. cards + tabs + filters ---------- */
+.ab-card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4);min-width:0;margin-bottom:var(--sp-5)}
+.ab-sec-h{margin:0 0 var(--sp-2);font:var(--fw-semi) var(--fs-heading)/var(--lh-heading) var(--font-ui);color:var(--text-1)}
+.ab-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-6)}
+.ab-cols > div{min-width:0}
+.ab-grp{color:var(--text-1);font-weight:var(--fw-semi);margin:0 0 var(--sp-2)}
+.ab-hb{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px;align-items:center;gap:var(--sp-3);min-height:36px}
+.ab-hb .nm{color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-hb .val{text-align:right;color:var(--text-1);font-weight:var(--fw-medium);font-variant-numeric:tabular-nums}
+.ab-track{height:8px;border-radius:4px;background:var(--t3-track);overflow:hidden;display:flex}
+.ab-track i{display:block;height:100%;background:var(--t3-main)}
+.ab-track i + i{border-left:2px solid var(--surface)}
+.ab-muted{color:var(--text-3)}
+.ab-note{color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);margin:var(--sp-2) 0 0}
+.ab-legend{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);margin-top:var(--sp-2);color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+.ab-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ab-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.ab-stack{height:24px;border-radius:6px;overflow:hidden;display:flex;background:var(--t3-track)}
+.ab-stack i{display:block;height:100%}
+.ab-c1{background:var(--t3-red)} .ab-c2{background:var(--t3-amber)} .ab-c3{background:var(--t3-soft)} .ab-c4{background:var(--t3-main)} .ab-c5{background:var(--t3-good)} .ab-c6{background:var(--text-3)}
+.ab-bar-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-2)}
+.ab-tabs{display:flex;align-items:center;gap:var(--sp-1);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0}
+.ab-tabs::-webkit-scrollbar{display:none}
+.ab-tab{border:0;background:transparent;color:var(--text-2);font:var(--fw-medium) var(--fs-body)/var(--lh-body) var(--font-ui);padding:var(--sp-2) var(--sp-2);border-bottom:2px solid transparent;border-radius:0;white-space:nowrap;cursor:pointer;min-height:var(--ctl-h)}
+.ab-tab:hover{color:var(--text-1)}
+.ab-tab[aria-selected="true"]{color:var(--text-1);border-bottom-color:var(--t3-main)}
+.ab-tab .n{color:var(--text-3);margin-left:4px;font-variant-numeric:tabular-nums}
+.ab-tools{display:flex;align-items:center;gap:var(--sp-2);flex:0 1 auto;min-width:0}
+.ab-search{min-width:0;width:240px;max-width:100%}
+.ab-filters{position:relative}
+.ab-filters .ab-menu{min-width:240px}
+.ab-filters .ab-menu label{display:block;color:var(--text-3);font-size:var(--fs-label);padding:var(--sp-1) var(--sp-2) 0}
+.ab-filters .ab-menu select{width:100%;margin:var(--sp-1) 0 var(--sp-2)}
+
+/* ---------- 4. calm one-line rows (48 px; 2 lines on the phone) ---------- */
+.ab-list{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-2) var(--sp-4);min-width:0;margin-bottom:var(--sp-5)}
+.ab-head,.ab-row{display:grid;grid-template-columns:var(--ab-cols);gap:var(--sp-3);align-items:center;padding:0 var(--sp-2)}
+.ab-head{min-height:40px;border-bottom:1px solid var(--hair);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+.ab-head > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-row{min-height:var(--row-h);height:var(--row-h);border-bottom:1px solid var(--hair);cursor:pointer;color:var(--text-2);font-size:var(--fs-body);line-height:var(--lh-body)}
+.ab-row:last-child{border-bottom:0}
+.ab-row:hover,.ab-row:focus-within{background:var(--surface-3)}
+.ab-row:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.ab-row > *{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-row .ab-r{text-align:right}
+.ab-head .ab-r{text-align:right}
+.ab-row .ab-main{color:var(--text-1);font-weight:var(--fw-medium)}
+.ab-row .ab-nl{color:var(--text-3);font-weight:var(--fw-regular)}
+.ab-row .tag,.ab-tagc .tag{height:20px;min-height:20px;line-height:20px;padding:0 7px;border-radius:6px;font-size:var(--fs-label);font-weight:500;border:0}
+.ab-row .ab-num{font-variant-numeric:tabular-nums}
+.ab-row .ab-late{color:var(--red);font-weight:var(--fw-medium)}
+.ab-day{min-height:40px;display:flex;align-items:flex-end;padding:var(--sp-3) var(--sp-2) var(--sp-1);border-bottom:1px solid var(--hair);color:var(--text-1);font-weight:var(--fw-semi)}
+.ab-day span{color:var(--text-3);font-weight:var(--fw-regular);margin-left:6px}
+.ab-day:first-child{padding-top:var(--sp-2)}
+.ab-more{display:flex;justify-content:center;align-items:center;gap:var(--sp-2);padding:var(--sp-3) 0 var(--sp-2);color:var(--text-3)}
+.ab-more .link-btn{padding:0;min-height:0}
+.ab-empty{color:var(--text-3);padding:var(--sp-4) var(--sp-2);margin:0}
+.ab-sdot{width:8px;height:8px;border-radius:50%;background:var(--line-strong,#C9C3B8);justify-self:center}
+.ab-sdot.red{background:var(--red,#B4432F)} .ab-sdot.amber{background:var(--t3-amber)} .ab-sdot.teal{background:var(--teal)}
+/* tags (C-11): red = late / danger, amber = needs action, teal-soft = good outcome, neutral = plain state */
+.tag.ab-good{background:var(--teal-soft,var(--green-bg));color:var(--teal-deep,var(--green))}
+.tag.ab-act{background:var(--amber-bg);color:var(--amber)}
+.tag.ab-plain{background:var(--surface-2);color:var(--text-2)}
+.tag.ab-danger{background:var(--red-bg);color:var(--red)}
+/* step dots (Discharged: discharged -> contacted -> picked up -> replied -> booked) */
+.ab-steps{display:flex;align-items:center;gap:0}
+.ab-steps i{width:10px;height:10px;border-radius:50%;background:var(--t3-track);flex:none}
+.ab-steps i.on{background:var(--t3-main)}
+.ab-steps b{width:22px;height:2px;background:var(--t3-track);flex:none}
+.ab-steps b.on{background:var(--t3-main)}
+/* funnel (Discharged) */
+.ab-funnel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-2);align-items:end}
+.ab-funnel .st{min-width:0}
+.ab-funnel .ab-fbar{height:72px;display:flex;align-items:flex-end}
+.ab-funnel .ab-fbar i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--t3-main);min-height:4px}
+.ab-funnel .ab-fbar i.z{background:var(--t3-track)}
+.ab-funnel .v{margin-top:var(--sp-2);font:var(--fw-semi) var(--fs-title)/var(--lh-title) var(--font-title);color:var(--text-1);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ab-funnel .v small{font:var(--fw-medium) var(--fs-label)/1 var(--font-ui);color:var(--text-3);margin-left:6px}
+.ab-funnel .l{color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-chips{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-3)}
+.ab-chip{border:0;border-radius:6px;height:24px;padding:0 8px;font:var(--fw-medium) var(--fs-label)/24px var(--font-ui);cursor:pointer;background:var(--surface-2);color:var(--text-2)}
+.ab-chip.red{background:var(--red-bg);color:var(--red)}
+.ab-chips .ab-note{margin:0 0 0 auto}
+/* AI agent cards: headline + outcome bar + sparkline */
+.ab-agents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.ab-agent{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4);min-width:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.ab-agent h3{margin:0;font:var(--fw-semi) var(--fs-heading)/var(--lh-heading) var(--font-ui)}
+.ab-agent .sub{color:var(--text-3);margin-top:-6px}
+.ab-agent .hl{color:var(--text-1);font-weight:var(--fw-medium)}
+.ab-agent .hl b{font:var(--fw-semi) var(--fs-title)/var(--lh-title) var(--font-title);margin-right:4px;font-variant-numeric:tabular-nums}
+.ab-agent svg{display:block;width:100%;height:36px;overflow:visible}
+.ab-agent .foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap}
+.ab-agent .foot .link-btn{padding:0;min-height:0}
+/* physio Today list */
+.ab-today .ab-row.next{background:var(--surface-3)}
+.ab-today .ab-row.next .ab-main::after{content:"Next";margin-left:8px;font:var(--fw-medium) var(--fs-label)/1 var(--font-ui);color:var(--teal-deep,var(--teal))}
+/* the patient-file "open" control: muted, never link-coloured, when not linked (C-8) */
+.ab-nolink{color:var(--text-3)}
+
+/* ---------- 5. popups (DESIGN-A .ds-sheet; z above the page, below the Assign box) ---------- */
+.ab-backdrop{z-index:255}
+.ab-backdrop .ds-sheet:focus{outline:none}
+.ab-backdrop .ds-close svg{width:18px;height:18px}
+.ab-backdrop .ds-sheet-body{padding-top:var(--sp-1)}
+.ab-backdrop .ds-section + .ds-section{margin-top:var(--sp-4)}
+.ab-backdrop .ds-section > h3{margin:0 0 var(--sp-2)}
+.ab-backdrop .ab-kv{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr);column-gap:var(--sp-3);margin:0}
+.ab-backdrop .ab-kv dt{color:var(--text-3);font-weight:var(--fw-regular);min-height:var(--kv-row);display:flex;align-items:center}
+.ab-backdrop .ab-kv dd{margin:0;color:var(--text-1);min-height:var(--kv-row);display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0;overflow-wrap:anywhere}
+.ab-backdrop .ab-kv dd .sub{flex-basis:100%;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);margin-top:-8px;padding-bottom:6px}
+.ab-backdrop .ab-quote{color:var(--text-1);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ab-backdrop .ab-side{background:var(--surface-3);border-radius:var(--r-card);padding:var(--sp-4);min-width:0}
+.ab-backdrop .ab-side h3{margin:0 0 var(--sp-2)}
+.ab-backdrop .ab-actmsg{margin-right:auto;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);min-width:0}
+.ab-backdrop .ab-actmsg.err{color:var(--red)}
+.ab-backdrop .ab-plist .ab-row{cursor:default}
+.ab-backdrop .ab-plist .ab-row[data-ab-open]{cursor:pointer}
+.ab-backdrop .ab-list{box-shadow:none;padding:0;margin:0}
+/* New task (popup M) */
+.ab-form label.lab{display:block;color:var(--text-2);font-weight:var(--fw-medium);margin:var(--sp-3) 0 var(--sp-1)}
+.ab-form label.lab:first-child{margin-top:0}
+.ab-form .opt{color:var(--text-3);font-weight:var(--fw-regular)}
+.ab-form input[type=text],.ab-form input[type=search],.ab-form input[type=date],.ab-form select,.ab-form textarea{width:100%;box-sizing:border-box}
+.ab-form textarea{min-height:72px;resize:vertical}
+.ab-seg{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.ab-seg button{border:0;background:var(--q-fill);color:var(--text-2);font:var(--fw-medium) var(--fs-body)/1 var(--font-ui);min-height:var(--ctl-h);padding:0 var(--sp-3);border-radius:var(--r-ctl);cursor:pointer}
+.ab-seg button[aria-pressed="true"]{background:var(--text-1);color:var(--surface)}
+.ab-seg input[type=date]{width:auto;min-height:var(--ctl-h)}
+.ab-pick{position:relative}
+.ab-pick ul{list-style:none;margin:4px 0 0;padding:var(--sp-1);background:var(--surface);border-radius:var(--r-ctl);box-shadow:var(--shadow-pop);max-height:220px;overflow-y:auto;position:absolute;left:0;right:0;z-index:5}
+.ab-pick ul[hidden]{display:none}
+.ab-pick li button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:var(--sp-2);border-radius:var(--r-ctl);color:var(--text-1);cursor:pointer;font:inherit}
+.ab-pick li button:hover,.ab-pick li button:focus-visible{background:var(--q-fill-hover)}
+.ab-chosen{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--ctl-h)}
+.ab-chosen .link-btn{padding:0;min-height:0}
+.ab-chosen[hidden],.ab-pick[hidden]{display:none}
+/* the refund / late-fee decision in the task popup's action bar (M2): the real buttons stay in the decision block (hidden),
+   the bar shows Reject (quiet red) · Approve (primary) that press them */
+.db-sheet.ab-decbar .db-decision .fm-dec-row > .ref-btn{display:none}
+.db-sheet.ab-decbar .db-decision .fm-dec > div[style*="fs-label"]{display:none}
+.db-sheet.ab-decbar .db-bar [data-db-outcome-btn],.db-sheet.ab-decbar .db-bar .task-done,.db-sheet.ab-decbar .db-bar .db-menu-wrap{display:none}
+.db-bar .ab-dec-hint{margin-right:auto;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);min-width:0}
+.db-bar .ab-dec-btn.reject{color:var(--red)}
+.db-bar .ab-dec-btn.reject:hover{background:var(--red-bg)}
+
+/* ---------- 6. phone / laptop ---------- */
+@media (max-width:1180px){
+  .ab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ab-kpis.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ab-hide-l{display:none !important}
+}
+@media (max-width:860px){
+  .ab-kpis,.ab-kpis.n3{grid-template-columns:1fr 1fr;gap:12px;margin-bottom:var(--sp-4)}
+  .ab-kpis.n3 > .t3-kpi:last-child{grid-column:1 / -1;min-height:0}
+  .ab-kpis .t3-kpi{min-height:150px;padding:var(--sp-3)}
+  .ab-kpis .t3-k-val{font-size:24px;line-height:32px}
+  .ab-cols{grid-template-columns:1fr;gap:var(--sp-4)}
+  .ab-agents{grid-template-columns:1fr}
+  .ab-head{display:none}
+  .ab-list{padding:var(--sp-1) var(--sp-3)}
+  .ab-row{grid-template-columns:16px minmax(0,1fr) auto !important;grid-template-rows:auto auto;height:auto;min-height:56px;padding:var(--sp-2) var(--sp-1);row-gap:2px}
+  .ab-row > *{display:none}
+  .ab-row > .ab-p1{display:block;grid-column:2;grid-row:1}
+  .ab-row > .ab-p2{display:block;grid-column:3;grid-row:1;text-align:right}
+  .ab-row > .ab-p3{display:block;grid-column:2 / span 2;grid-row:2;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+  .ab-row > .ab-sdot{display:block;grid-column:1;grid-row:1 / span 2;align-self:start;margin-top:7px}
+  .ab-row.ab-nodot{grid-template-columns:minmax(0,1fr) auto !important}
+  .ab-row.ab-nodot > .ab-p1,.ab-row.ab-nodot > .ab-p3{grid-column:1}
+  .ab-row.ab-nodot > .ab-p3{grid-column:1 / span 2}
+  .ab-row.ab-nodot > .ab-p2{grid-column:2}
+  .ab-bar-row{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .ab-tabs{max-width:100%}
+  .ab-tools{width:100%}
+  .ab-search{flex:1;width:auto}
+  .ab-funnel{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .ab-funnel .v{font-size:18px;line-height:26px}
+  .ab-funnel .v small{display:block;margin:0}
+  .ab-funnel .l{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;hyphens:auto;font-size:var(--fs-label);line-height:var(--lh-label)}
+  .ab-funnel .ab-fbar{height:56px}
+  .ab-hb{grid-template-columns:minmax(0,110px) minmax(0,1fr) 36px}
+  .ab-backdrop .ab-kv{grid-template-columns:minmax(96px,120px) minmax(0,1fr)}
+  .ab-page.ab-on > .page-head{gap:var(--sp-1)}
+  .ab-right > .ab-qbtn.ab-dl{display:none}
+}
+@media (prefers-reduced-motion:reduce){ .ab-anim .ab-kpis .t3-kpi,.ab-anim .ab-grow,.ab-anim .ab-growy{opacity:1 !important;transform:none !important;transition:none !important} }
+@media print{ .ab-anim .ab-kpis .t3-kpi,.ab-anim .ab-grow,.ab-anim .ab-growy{opacity:1;transform:none} }
+</style>
+<script id="audit-b-js">
+/* ===================== 24 Dec 2026 AUDIT-B (UPGRADE_AUDIT_B TOP-15, except #5 Physio Performance) =====================
+   Read-only display layer over the data the page already loaded (CX_ROWS, CR_TASKS, DX_ROWS, PAY_EVENTS, ENQUIRIES, MY_APPTS,
+   MY_PATIENTS, window.DESIGNB_LISTS, window.FX184). The old blocks of each page stay in the DOM (hidden with .ab-old), so every
+   earlier hook, filter variable and test keeps working; the new view reads and sets the SAME filter state (cxTypeFilter,
+   FX181_CX_REBOOK, FX181_Q, crStatusFilter …) and re-renders through the page's own render function.
+   Writes: only through the existing helpers (designBOpenTask -> Mark done / fn_review_decision; New task -> fn_task_create, or
+   fn_task_create_for_patient after the owner SQL AUDITB_1 - without it the task is saved without the patient link).
+   Reads added here (each optional, failure = the part is simply not shown): calls.disconnection_reason (AI Agents outbound
+   results), hold_clearances (Do Not Call "Taken off" tab, same query as FX-186), staff_members (New task, same query as before),
+   tasks created / assigned by me (Tasks I assigned, same queries as before). No patient data is sent anywhere. */
+(function(){
+  "use strict";
+  if (window.AUDITB) return;
+  var AB = window.AUDITB = { seq: {}, sig: {}, tab: {}, q: {}, n: {}, about: {}, cache: {} };
+  var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  function e(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function $(id){ return document.getElementById(id); }
+  function A(){ return window.ACCESS || {}; }
+  function role(){ var a = A(); if (a.isOwner || a.role === "owner") return "owner"; if (a.role === "admin") return "admin"; if (a.practitionerId != null) return "physio"; return "staff"; }
+  function L(){ return window.DESIGNB_LISTS || {}; }
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function num(n){ return Math.round(Number(n) || 0).toLocaleString("en-GB"); }
+  function gbp(n){ var v = Math.round((Number(n) || 0) * 100) / 100; return "\u00a3" + v.toLocaleString("en-GB", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function pct(a, b){ return b ? Math.round(100 * a / b) : 0; }
+  function plural(n, w, ws){ return num(n) + " " + (Number(n) === 1 ? w : (ws || w + "s")); }
+  function can(p){ try { return typeof canAccessPage === "function" ? canAccessPage(p) : true; } catch(_){ return false; } }
+  function inR(iso){ try { return typeof inRange === "function" ? inRange(iso || "") : true; } catch(_){ return true; } }
+  function rText(){ try { return typeof rangeText === "function" ? rangeText() : "All dates"; } catch(_){ return "All dates"; } }
+  function reduced(){ try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch(_){ return false; } }
+  function raf(fn){ return (window.requestAnimationFrame || function(f){ return setTimeout(function(){ f(Date.now()); }, 16); })(fn); }
+  function now(){ return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function ease(t){ return 1 - Math.pow(1 - t, 3); }
+  function toast(msg, warn){ try { if (window.tasks2Live && window.tasks2Live.toast) window.tasks2Live.toast(msg, !!warn); } catch(_){} }
+  function today(){ var t = (typeof TODAY_ISO === "string" && /^\d{4}-\d{2}-\d{2}$/.test(TODAY_ISO)) ? TODAY_ISO : null; return t || lday(new Date().toISOString()); }
+  function lday(ts){ if (!ts) return ""; if (/^\d{4}-\d{2}-\d{2}$/.test(String(ts))) return String(ts); try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(ts)); } catch(_){ return String(ts).slice(0, 10); } }
+  function lparts(ts){ /* London weekday / hour / minute */
+    var d = new Date(ts); if (!ts || isNaN(d.getTime())) return null;
+    try { var p = {}; new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d).forEach(function(x){ p[x.type] = x.value; });
+      return { wd: p.weekday, h: Number(p.hour) % 24, m: Number(p.minute), hm: (p.hour === "24" ? "00" : p.hour) + ":" + p.minute }; } catch(_){ return { wd: WD[d.getUTCDay()], h: d.getUTCHours(), m: d.getUTCMinutes(), hm: String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0") }; }
+  }
+  function isoAdd(iso, n){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function dayDiff(a, b){ return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); }
+  /* C-10: "Wed 23 Dec" (year only when not this year) */
+  function dLabel(iso){ if (!iso) return ""; var d = new Date(String(iso).slice(0, 10) + "T12:00:00Z"); if (isNaN(d.getTime())) return ""; return WD[d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()] + (String(iso).slice(0, 4) !== today().slice(0, 4) ? " " + String(iso).slice(0, 4) : ""); }
+  function dShort(iso){ if (!iso) return ""; var d = new Date(String(iso).slice(0, 10) + "T12:00:00Z"); if (isNaN(d.getTime())) return ""; return d.getUTCDate() + " " + MON[d.getUTCMonth()] + (String(iso).slice(0, 4) !== today().slice(0, 4) ? " " + String(iso).slice(0, 4) : ""); }
+  function wLabel(ts){ var p = lparts(ts); return p ? dLabel(lday(ts)) + " \u00b7 " + p.hm : ""; }
+  function ago(iso){ var n = dayDiff(String(iso).slice(0, 10), today()); return n <= 0 ? "Today" : (n === 1 ? "1 day" : n + " days"); }
+  function relDay(iso){ var n = dayDiff(String(iso).slice(0, 10), today()); return n <= 0 ? "Today" : (n === 1 ? "Yesterday" : dShort(iso)); }
+  var I = {
+    dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+    x: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    down: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>',
+    text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+    hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v8a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.5L3 14a2 2 0 0 1 3.5-2L7 13"/></svg>',
+    gbp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 20H7c2-2 2-5 1-8h7M8 12V8a4 4 0 0 1 7.5-2"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8"/></svg>',
+    end: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
+  };
+  /* C-8: one muted text for an unknown patient, never link-coloured */
+  var NOT_LINKED = "Not linked to a patient";
+
+  /* ---------------- animation (the Progress v3 helpers, same timings) ---------------- */
+  function countTo(draw, dur, delay, done){
+    if (reduced() || !dur){ draw(1); if (done) done(); return; }
+    draw(0); var t0 = now() + (delay || 0);
+    (function step(){ raf(function(){ var t = Math.min(1, Math.max(0, (now() - t0) / dur)); draw(ease(t)); if (t < 1) step(); else if (done) done(); }); })();
+  }
+  var sparkN = 0;
+  function spark(svg, vals, partial, delay, animate){
+    if (!svg) return;
+    var W = svg.clientWidth || 140, H = svg.clientHeight || 40, pad = 4, n = vals.length;
+    var pts = []; vals.forEach(function(v, i){ if (v != null && isFinite(v)) pts.push([n > 1 ? (i / (n - 1)) * (W - 6) + 3 : W / 2, v, i]); });
+    if (pts.length < 2){ svg.innerHTML = ""; svg.setAttribute("data-ab-points", String(pts.length)); return; }
+    var lo = Math.min.apply(null, pts.map(function(p){ return p[1]; })), hi = Math.max.apply(null, pts.map(function(p){ return p[1]; })), span = (hi - lo) || 1;
+    pts = pts.map(function(p){ return [p[0], pad + (1 - (p[1] - lo) / span) * (H - 2 * pad), p[2]]; });
+    var d = function(a){ return a.map(function(p, i){ return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" "); };
+    var last = pts[pts.length - 1], dashed = partial && last[2] === n - 1, solid = dashed ? pts.slice(0, -1) : pts, id = "absp" + (++sparkN);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("data-ab-points", String(pts.length));
+    svg.innerHTML = '<defs><clipPath id="' + id + '"><rect x="-4" y="-6" width="' + (animate ? 0 : W + 8) + '" height="' + (H + 12) + '"/></clipPath>'
+      + '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--t3-main);stop-opacity:.16"/><stop offset="1" style="stop-color:var(--t3-main);stop-opacity:0"/></linearGradient></defs>'
+      + '<g clip-path="url(#' + id + ')"><path d="' + d(pts) + ' L' + last[0].toFixed(1) + ' ' + H + ' L' + pts[0][0].toFixed(1) + ' ' + H + ' Z" style="fill:url(#' + id + 'g)"/>'
+      + (solid.length > 1 ? '<path d="' + d(solid) + '" style="fill:none;stroke:var(--t3-main);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>' : '')
+      + (dashed ? '<path d="' + d(pts.slice(-2)) + '" style="fill:none;stroke:var(--t3-main);stroke-width:2;stroke-dasharray:3 4;stroke-linecap:round"/>' : '') + '</g>'
+      + '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.5" style="fill:var(--surface);stroke:var(--t3-main);stroke-width:2;opacity:' + (animate ? 0 : 1) + ';transition:opacity .3s"/>';
+    if (!animate) return;
+    var rect = svg.querySelector("rect"), dot = svg.querySelector("circle");
+    countTo(function(p){ rect.setAttribute("width", ((W + 8) * p).toFixed(1)); }, 900, delay, function(){ dot.style.opacity = 1; });
+  }
+  /* once per page opening (window.__pageOpenSeq, counted by showPage); the 5-minute refresh never replays it */
+  function animFor(key){
+    var s = window.__pageOpenSeq || 0, go = AB.seq[key] !== s && !reduced();
+    AB.seq[key] = s; return go;
+  }
+  function startAnim(root, go){
+    if (!root) return;
+    if (!go){ root.classList.remove("ab-anim", "ab-ready"); return; }
+    root.classList.remove("ab-ready"); root.classList.add("ab-anim");
+    raf(function(){ raf(function(){ root.classList.add("ab-ready"); }); });
+    setTimeout(function(){ root.classList.remove("ab-anim", "ab-ready"); }, 2600);
+  }
+
+  /* ---------------- KPI boxes = the Progress v3 box (.t3-kpi markup), one tiny line, sparkline / meter / day bars ----------------
+     b = { k, name, value (number|null), fmt, line (html), title, spark: [..], partial, bar: 0..100, barCls, days: [..], attr (click), on, dot } */
+  function kpiHTML(boxes){
+    return boxes.map(function(b, i){
+      var tag = b.attr ? "button" : "div";
+      var viz = b.bar != null ? '<div class="t3-k-bar ' + (b.barCls || "") + '"><i data-ab-bar="' + Math.max(0, Math.min(100, b.bar)) + '"></i></div>'
+        : (b.days ? '<div class="t3-k-days">' + b.days.map(function(v, j){ var mx = Math.max.apply(null, b.days.concat([1])); return '<i class="ab-growy' + (v ? "" : " z") + '" style="--i:' + j + ';height:' + Math.max(v / mx * 100, 6).toFixed(0) + '%" title="' + e((b.dayLabels || [])[j] || "") + ' \u00b7 ' + num(v) + '"></i>'; }).join("") + '</div>'
+        : '<svg aria-hidden="true"></svg>');
+      return '<' + tag + (tag === "button" ? ' type="button"' : "") + ' class="t3-kpi' + (b.on ? " ab-on" : "") + '" data-ab-kpi="' + e(b.k) + '" style="--i:' + i + '"' + (b.attr || "") + (b.title ? ' title="' + e(b.title) + '"' : "")
+        + (tag === "button" ? ' aria-pressed="' + (b.on ? "true" : "false") + '"' : "") + '>'
+        + '<div class="t3-k-name">' + e(b.name) + (b.dot ? '<span class="ab-dot" aria-label="needs your decision"></span>' : "") + '</div>'
+        + '<div class="t3-k-val' + (b.value == null ? " t3-na" : "") + '" data-ab-val data-ab-final="' + e(b.value == null ? "" : (b.fmt || num)(b.value)) + '">' + (b.value == null ? e(b.empty || "\u2013") : e((b.fmt || num)(b.value))) + '</div>'
+        + '<div class="t3-k-cmp">' + (b.line || "&nbsp;") + '</div>'
+        + '<div class="t3-k-viz">' + viz + '</div></' + tag + '>';
+    }).join("");
+  }
+  function kpis(host, key, boxes, cls){
+    if (!host) return;
+    host.className = "ab-kpis" + (cls ? " " + cls : "");
+    var sig = JSON.stringify(boxes.map(function(b){ return [b.k, b.value, b.line, b.on, b.bar, b.spark, b.days, b.dot]; }));
+    var go = animFor(key);
+    if (!go && AB.sig[key] === sig && host.querySelector("[data-ab-val]")) return; /* same numbers: leave the running motion alone */
+    AB.sig[key] = sig;
+    host.innerHTML = kpiHTML(boxes);
+    var root = host.closest(".ab-page") || host.parentNode;
+    startAnim(root, go);
+    boxes.forEach(function(b, i){
+      var box = host.querySelector('[data-ab-kpi="' + b.k + '"]'); if (!box) return;
+      var d = go ? 150 + i * 70 : 0;
+      if (b.value != null && go){ var el = box.querySelector("[data-ab-val]"), f = b.fmt || num, v = Number(b.value);
+        countTo(function(p){ el.textContent = f(v * p); }, 900, d, function(){ el.textContent = f(v); }); }
+      var bar = box.querySelector("[data-ab-bar]");
+      if (bar){ var w = bar.getAttribute("data-ab-bar") + "%"; if (go){ bar.style.width = "0"; void bar.offsetWidth; bar.style.transition = "width 900ms cubic-bezier(.22,.61,.36,1) " + (d + 150) + "ms"; } bar.style.width = w; }
+      var svg = box.querySelector("svg"); if (svg && b.spark) spark(svg, b.spark, !!b.partial, d + 150, go);
+    });
+  }
+  AB.kpis = kpis;
+  /* weekly counts for the last n weeks ending today (the last week is partial -> dashed) */
+  function weekly(list, dateOf, n){
+    var t = today(), out = []; n = n || 8;
+    for (var w = n - 1; w >= 0; w--){ var hi = isoAdd(t, -7 * w), lo = isoAdd(hi, -6); out.push(list.filter(function(x){ var d = dateOf(x); return d && d >= lo && d <= hi; }).length); }
+    return out;
+  }
+  function monthly(list, dateOf, n){
+    var t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), keys = [], out = [];
+    for (var k = (n || 6) - 1; k >= 0; k--){ var mm = m - k, yy = y; while (mm < 1){ mm += 12; yy--; } keys.push(yy + "-" + (mm < 10 ? "0" : "") + mm); }
+    keys.forEach(function(k){ out.push(list.filter(function(x){ return String(dateOf(x) || "").slice(0, 7) === k; }).length); });
+    return out;
+  }
+  function daily(list, dateOf, n){ var t = today(), out = [], lab = []; for (var k = (n || 14) - 1; k >= 0; k--){ var d = isoAdd(t, -k); lab.push(dLabel(d)); out.push(list.filter(function(x){ return dateOf(x) === d; }).length); } return { v: out, l: lab }; }
+  AB.weekly = weekly; AB.monthly = monthly;
+
+  /* ---------------- one-line page header (C-1): title | own control | ⋯ (See also, About) ---------------- */
+  function head(pageId, o){
+    var sec = $("page-" + pageId); if (!sec) return null;
+    sec.classList.add("ab-page", "ab-on");
+    var ph = sec.querySelector(":scope > .page-head"); if (!ph) return sec;
+    var desc = ph.querySelector("p"), h2 = ph.querySelector("h2");
+    if (o && o.title && h2 && h2.textContent !== o.title) h2.textContent = o.title; /* C-2 sentence case */
+    if (!AB.about[pageId]) AB.about[pageId] = { text: desc ? desc.textContent : "", extra: "" };
+    if (desc) desc.hidden = true; /* C-1 / C-3: the description lives in About the numbers */
+    if (o && o.about != null) AB.about[pageId].extra = o.about;
+    var right = ph.querySelector(":scope > .ab-right");
+    if (!right){
+      right = document.createElement("div"); right.className = "ab-right";
+      right.innerHTML = '<span class="ab-ctl"></span><div class="ab-wrap"><button type="button" class="ab-ib" data-ab-more="' + e(pageId) + '" aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false">' + I.dots + '</button><div class="ab-menu" role="menu" data-ab-menu="' + e(pageId) + '" hidden></div></div>';
+      var back = ph.querySelector(":scope > .ovBackBtn");
+      ph.appendChild(right);
+      if (back) right.insertBefore(back, right.firstChild);
+    }
+    var ctl = right.querySelector(".ab-ctl"); if (ctl && o && o.ctl != null && ctl.getAttribute("data-ab-ctl") !== o.ctl){ ctl.innerHTML = o.ctl; ctl.setAttribute("data-ab-ctl", o.ctl); }
+    return sec;
+  }
+  AB.head = head;
+  function menuHTML(pageId){
+    var sec = $("page-" + pageId), see = sec ? sec.querySelector(":scope > .fx186-see") : null, h = "";
+    var items = see ? [].slice.call(see.querySelectorAll("[data-fx186-goto]")) : [];
+    var extra = (AB.menuExtra && AB.menuExtra[pageId]) ? AB.menuExtra[pageId]() : "";
+    if (extra) h += extra + (items.length ? '<div class="ab-sep" role="separator"></div>' : "");
+    if (items.length) h += '<span class="ab-mlabel">See also</span>' + items.map(function(b){
+      return '<button type="button" class="ab-mi" role="menuitem" data-fx186-goto="' + e(b.getAttribute("data-fx186-goto")) + '"' + (b.getAttribute("data-fx186-anchor") ? ' data-fx186-anchor="' + e(b.getAttribute("data-fx186-anchor")) + '"' : "") + '>' + e(String(b.textContent || "").replace(/\s*[\u2192\u2193]\s*$/, "")) + '</button>'; }).join("");
+    h += '<div class="ab-sep" role="separator"></div><button type="button" class="ab-mi" role="menuitem" data-ab-about="' + e(pageId) + '">About the numbers</button>';
+    return h;
+  }
+  function closeMenus(except){ [].forEach.call(document.querySelectorAll(".ab-menu:not([hidden])"), function(m){ if (m !== except){ m.hidden = true; var b = m.parentNode && m.parentNode.querySelector("[aria-haspopup]"); if (b) b.setAttribute("aria-expanded", "false"); } }); }
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var mb = t.closest("[data-ab-more]");
+    if (mb){ var m = mb.parentNode.querySelector(".ab-menu"), show = m.hidden; closeMenus(m); if (show) m.innerHTML = menuHTML(mb.getAttribute("data-ab-more")); m.hidden = !show; mb.setAttribute("aria-expanded", show ? "true" : "false"); if (show){ var f = m.querySelector(".ab-mi"); if (f) try { f.focus(); } catch(_){} } return; }
+    var fb = t.closest("[data-ab-filters]");
+    if (fb){ var fm = fb.parentNode.querySelector(".ab-menu"), sh = fm.hidden; closeMenus(fm); fm.hidden = !sh; fb.setAttribute("aria-expanded", sh ? "true" : "false"); return; }
+    var ab = t.closest("[data-ab-about]");
+    if (ab){ closeMenus(); aboutSheet(ab.getAttribute("data-ab-about"), ab); return; }
+    if (t.closest(".ab-mi")) { closeMenus(); return; }
+    if (!t.closest(".ab-menu")) closeMenus();
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key !== "Escape") return;
+    var open = document.querySelector(".ab-menu:not([hidden])"); if (!open) return;
+    ev.preventDefault(); ev.stopPropagation(); closeMenus(); var b = open.parentNode.querySelector("[aria-haspopup]"); if (b) try { b.focus(); } catch(_){}
+  }, true);
+  function aboutSheet(pageId, opener){
+    var a = AB.about[pageId] || {}, sec = $("page-" + pageId), t = sec && sec.querySelector(".page-head h2");
+    sheet({ size: "m", opener: opener, html: sheetHead("About the numbers", [], t ? t.textContent : "")
+      + '<div class="ds-sheet-body"><div class="ab-about">' + (a.text ? '<p>' + e(a.text) + '</p>' : "") + (a.extra || "") + '</div></div>'
+      + '<div class="ds-actionbar"><button type="button" class="btn primary" data-ab-close>Close</button></div>' });
+  }
+
+  /* ---------------- popups (C-5): DESIGN-A .ds-sheet on <body>, Esc, focus trap, focus back on the row ---------------- */
+  var SH = null;
+  function sheetHead(title, tags, meta){
+    return '<div class="ds-sheet-head">' + (tags && tags.length ? '<div class="ds-sheet-tags">' + tags.join("") + '</div>' : "")
+      + '<h2 class="ds-sheet-title" id="abSheetTitle">' + e(title) + '</h2>' + (meta ? '<div class="ds-sheet-meta">' + meta + '</div>' : "")
+      + '<button type="button" class="ds-close" data-ab-close aria-label="Close" title="Close (Esc)">' + I.x + '</button></div>';
+  }
+  function sheet(o){
+    closeSheet(true);
+    try { if (typeof window.designBClose === "function") window.designBClose(true); } catch(_){}
+    var bd = document.createElement("div");
+    bd.className = "ds-backdrop ab-backdrop"; bd.id = "abBackdrop";
+    bd.innerHTML = '<div class="ds-sheet ' + (o.size || "l") + ' ab-sheet ' + (o.cls || "") + '" role="dialog" aria-modal="true" aria-labelledby="abSheetTitle" tabindex="-1">' + o.html + '</div>';
+    document.body.appendChild(bd); document.body.classList.add("ds-modal-open");
+    var op = o.opener || document.activeElement, row = op && op.closest ? op.closest("[data-ab-key]") : null;
+    SH = { bd: bd, sheet: bd.firstChild, opener: op, sel: row ? '[data-ab-key="' + String(row.getAttribute("data-ab-key")).replace(/["\\]/g, "") + '"]' : null, onClose: o.onClose || null, kind: o.kind || "" };
+    bd.addEventListener("mousedown", function(ev){ if (ev.target === bd) closeSheet(); });
+    var b = SH.sheet.querySelector(".ds-sheet-body"), h = SH.sheet.querySelector(".ds-sheet-head");
+    if (b) b.addEventListener("scroll", function(){ if (h) h.classList.toggle("scrolled", b.scrollTop > 0); });
+    try { (o.focus ? SH.sheet.querySelector(o.focus) || SH.sheet : SH.sheet).focus(); } catch(_){}
+    return SH;
+  }
+  function closeSheet(silent){
+    if (!SH) return;
+    var s = SH; SH = null;
+    if (s.bd.parentNode) s.bd.parentNode.removeChild(s.bd);
+    if (!document.querySelector(".ds-backdrop")) document.body.classList.remove("ds-modal-open");
+    if (!silent){ var t = s.opener && document.contains(s.opener) ? s.opener : (s.sel ? document.querySelector(s.sel) : null); if (t && t.focus) try { t.focus(); } catch(_){} }
+    if (s.onClose) try { s.onClose(); } catch(_){}
+  }
+  AB.sheet = sheet; AB.closeSheet = closeSheet; AB.sheetHead = sheetHead;
+  AB.isOpen = function(){ return !!SH; };
+  function focusables(root){ return [].slice.call(root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"],summary')).filter(function(x){ return !x.closest("[hidden]"); }); }
+  document.addEventListener("keydown", function(ev){
+    if (!SH) return;
+    if (ev.key === "Escape"){
+      if (document.querySelector(".fm-asg-overlay:not([hidden])")) return;
+      var pick = SH.sheet.querySelector(".ab-pick ul:not([hidden])"); if (pick){ pick.hidden = true; ev.preventDefault(); ev.stopPropagation(); return; }
+      ev.preventDefault(); ev.stopPropagation(); closeSheet(); return;
+    }
+    if (ev.key === "Tab"){
+      var f = focusables(SH.sheet); if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || document.activeElement === SH.sheet)){ ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last){ ev.preventDefault(); first.focus(); }
+    }
+  }, true);
+  document.addEventListener("click", function(ev){
+    if (!SH) return; var t = ev.target; if (!t || !t.closest || !SH.sheet.contains(t)) return;
+    if (t.closest("[data-ab-close]")){ closeSheet(); return; }
+    var tk = t.closest("[data-ab-task]"); if (tk){ var id = tk.getAttribute("data-ab-task"); closeSheet(true); openTask(id, null); return; }
+    var pt = t.closest("[data-ab-patient]"); if (pt){ var pid = pt.getAttribute("data-ab-patient"); closeSheet(true); openPatientFile(pid); return; }
+  });
+
+  /* rows: keyboard + click open (one delegated listener for every AUDIT-B list) */
+  function rowsHTML(cols, head, rows){
+    return '<div class="ab-head" style="--ab-cols:' + cols + '" aria-hidden="true">' + head.map(function(h){ return '<span' + (h.r ? ' class="ab-r"' : "") + (h.cls ? ' class="' + h.cls + '"' : "") + '>' + e(h.t || h) + '</span>'; }).join("") + '</div>' + rows.join("");
+  }
+  function row(cols, key, label, cells, cls){
+    return '<div class="ab-row' + (cls ? " " + cls : "") + '" style="--ab-cols:' + cols + '" role="button" tabindex="0" data-ab-key="' + e(key) + '" aria-label="' + e(label) + '">' + cells + '</div>';
+  }
+  AB.handlers = {};
+  function rowOpen(r){ var k = String(r.getAttribute("data-ab-key") || ""), p = k.split(":")[0], h = AB.handlers[p]; if (h) h(k.slice(p.length + 1), r); }
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var r = t.closest(".ab-row[data-ab-key]"); if (!r) return;
+    var c = t.closest("a,button,input,select,textarea"); if (c && r.contains(c)) return;
+    rowOpen(r);
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var r = ev.target; if (!r || !r.matches || !r.matches(".ab-row[data-ab-key]")) return;
+    ev.preventDefault(); rowOpen(r);
+  });
+  function moreHTML(key, shown, total){ return total > shown ? '<div class="ab-more"><button type="button" class="link-btn" data-ab-more-rows="' + e(key) + '">Show ' + num(Math.min(60, total - shown)) + ' more</button><span>\u00b7 ' + num(shown) + ' of ' + num(total) + ' shown</span></div>' : ""; }
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-more-rows]") : null; if (!b) return;
+    var k = b.getAttribute("data-ab-more-rows"); AB.n[k] = (AB.n[k] || 60) + 60; if (AB.render[k]) AB.render[k]();
+  });
+  function tabsHTML(key, tabs, cur){
+    return '<div class="ab-tabs" role="tablist" aria-label="Show">' + tabs.map(function(t){ return '<button type="button" class="ab-tab" role="tab" data-ab-tab="' + e(key) + '" data-v="' + e(t.k) + '" aria-selected="' + (t.k === cur ? "true" : "false") + '">' + e(t.l) + (t.n != null ? '<span class="n">' + num(t.n) + '</span>' : "") + '</button>'; }).join("") + '</div>';
+  }
+  AB.render = {}; AB.onTab = {};
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-tab]") : null; if (!b) return;
+    var k = b.getAttribute("data-ab-tab"); AB.n[k] = 60;
+    if (AB.onTab[k]) AB.onTab[k](b.getAttribute("data-v")); else { AB.tab[k] = b.getAttribute("data-v"); if (AB.render[k]) AB.render[k](); }
+    var nb = document.querySelector('[data-ab-tab="' + k + '"][data-v="' + b.getAttribute("data-v") + '"]'); if (nb) try { nb.focus(); } catch(_){}
+  });
+  /* search boxes: one per view, debounced, re-render keeps focus + caret */
+  var qT = 0;
+  document.addEventListener("input", function(ev){
+    var t = ev.target; if (!t || !t.getAttribute || !t.hasAttribute("data-ab-q")) return;
+    var k = t.getAttribute("data-ab-q"); AB.q[k] = t.value; AB.n[k] = 60;
+    clearTimeout(qT); qT = setTimeout(function(){
+      if (AB.onQ && AB.onQ[k]) AB.onQ[k](t.value); else if (AB.render[k]) AB.render[k]();
+      var nt = document.querySelector('[data-ab-q="' + k + '"]'); if (nt && nt !== document.activeElement){ try { nt.focus(); nt.setSelectionRange(nt.value.length, nt.value.length); } catch(_){} }
+    }, 180);
+  });
+  AB.onQ = {};
+  function searchHTML(key, ph){ return '<input type="search" class="select ab-search" data-ab-q="' + e(key) + '" placeholder="' + e(ph) + '" aria-label="' + e(ph.replace(/\u2026$/, "")) + '" autocomplete="off" spellcheck="false" value="' + e(AB.q[key] || "") + '">'; }
+  function has(key, parts){ var q = String(AB.q[key] || "").trim().toLowerCase(); if (!q) return true; var hay = parts.map(function(x){ return x == null ? "" : String(x); }).join(" ").toLowerCase(); return q.split(/\s+/).every(function(w){ return hay.indexOf(w) >= 0; }); }
+
+  /* a view container right under the page head (created once) */
+  function view(sec, id){
+    var v = $(id); if (v) return v;
+    v = document.createElement("div"); v.id = id; v.className = "ab-view";
+    var ph = sec.querySelector(":scope > .page-head"), after = ph;
+    var see = sec.querySelector(":scope > .fx186-see"); if (see && see.previousElementSibling === ph) after = see;
+    sec.insertBefore(v, after ? after.nextSibling : sec.firstChild);
+    return v;
+  }
+  function old(){ for (var i = 0; i < arguments.length; i++){ var el = typeof arguments[i] === "string" ? $(arguments[i]) : arguments[i]; if (el) el.classList.add("ab-old"); } }
+
+  /* ---------------- shared openers ---------------- */
+  function openTask(id, opener, prefer){
+    var ok = false;
+    try { if (typeof window.designBOpenTask === "function") ok = window.designBOpenTask(id, { prefer: prefer || "admin", opener: opener || document.activeElement }); } catch(_){ ok = false; }
+    if (!ok){ try { if (typeof openComplaintDetail === "function" && (window.CR_TASKS || []).some(function(t){ return String(t.id) === String(id); })) { openComplaintDetail(id); return true; } } catch(_){} }
+    return ok;
+  }
+  AB.openTask = openTask;
+  function patientName(pid){ if (pid == null || pid === "") return ""; try { var p = (window.PATIENTS || {})[String(pid)] || (window.EXTRA_PATIENTS || {})[String(pid)]; if (p && p.name) return p.name; } catch(_){}
+    var m = (window.MY_PATIENTS || []).filter(function(x){ return String(x.id) === String(pid); })[0]; return m ? m.name : ""; }
+  function canFile(pid){ if (pid == null || pid === "") return false; if (typeof window.openPatientPopup === "function") return true;
+    try { if (can("patient") && ((window.PATIENTS || {})[String(pid)] || (window.EXTRA_PATIENTS || {})[String(pid)])) return true; } catch(_){}
+    return (window.MY_PATIENTS || []).some(function(x){ return String(x.id) === String(pid); }); }
+  function openPatientFile(pid){
+    if (typeof window.openPatientPopup === "function") return window.openPatientPopup(pid);
+    var vh = document.querySelector('#myPatRows [data-my-patient="' + String(pid).replace(/["\\]/g, "") + '"]'); if (vh){ vh.click(); return; }
+    try { if (typeof openPatient === "function") return openPatient(String(pid)); } catch(_){}
+  }
+  AB.openPatientFile = openPatientFile; AB.canFile = canFile; AB.patientName = patientName;
+  function tag(text, tone){ return '<span class="tag ' + (tone || "ab-plain") + '">' + e(text) + '</span>'; }
+  function kv(rows){ return '<dl class="ab-kv">' + rows.filter(function(r){ return r && (r[1] != null && r[1] !== ""); }).map(function(r){ return '<dt>' + e(r[0]) + '</dt><dd>' + (r[2] ? r[1] : e(r[1])) + (r[3] ? '<span class="sub">' + e(r[3]) + '</span>' : "") + '</dd>'; }).join("") + '</dl>'; }
+  AB.tag = tag; AB.kv = kv; AB.e = e; AB.num = num; AB.gbp = gbp; AB.dLabel = dLabel; AB.wLabel = wLabel; AB.today = today; AB.lday = lday; AB.lparts = lparts; AB.can = can; AB.role = role; AB.L = L; AB.I = I;
+  AB.rowsHTML = rowsHTML; AB.row = row; AB.tabsHTML = tabsHTML; AB.searchHTML = searchHTML; AB.has = has; AB.moreHTML = moreHTML; AB.view = view; AB.old = old; AB.inR = inR; AB.rText = rText;
+  AB.dShort = dShort; AB.ago = ago; AB.relDay = relDay; AB.isoAdd = isoAdd; AB.dayDiff = dayDiff; AB.daily = daily; AB.plural = plural; AB.pct = pct; AB.arr = arr; AB.NOT_LINKED = NOT_LINKED; AB.spark = spark; AB.countTo = countTo; AB.animFor = animFor; AB.startAnim = startAnim;
+
+  /* ===================== CANCELLATIONS & DNA (TOP-15 #4, mock-up M1) ===================== */
+  var CXC = "16px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) 140px";
+  function cxName(r){ if (r.pid == null) return r.phName || ""; return patientName(r.pid) || ""; }
+  function cxRaw(r){ var f = null; arr(L().cxCancelled).concat(arr(L().cxMissed)).forEach(function(a){ if (a && String(a.id) === String(r.apptId)) f = a; }); return f; }
+  function lateTask(r){ var F = window.FX184; return F && F.lateLoaded && r && r.apptId != null ? (F.lateByAppt || {})[String(r.apptId)] || null : null; }
+  function lateSt(r){ var t = lateTask(r); if (!window.FX184 || !window.FX184.lateLoaded) return ""; return t ? (typeof window.fx184LateState === "function" ? window.fx184LateState(t.metadata) : "pending") : "none"; }
+  /* notice given: PracticeHub cancel date -> visit start (only when both are on record; a cancel date AFTER the start is shown as such) */
+  function notice(r){
+    var a = cxRaw(r); if (!a || !a.starts_at || !a.cancel_date) return null;
+    var cd = String(a.cancel_date), st = String(a.starts_at), h;
+    if (cd.length > 10){ h = (Date.parse(st) - Date.parse(cd)) / 36e5; if (!isFinite(h)) return null; }
+    else { var dd = dayDiff(cd, lday(st)); h = dd * 24 - (dd === 0 ? 12 : 0); }
+    if (h < 0) return { k: "after", l: "Recorded after the visit time" };
+    if (h < 24) return { k: "lt24", l: "Under 24 h" };
+    if (h < 48) return { k: "d12", l: "1\u20132 days" };
+    if (h < 168) return { k: "d27", l: "2\u20137 days" };
+    return { k: "wk", l: "Over a week" };
+  }
+  var NOTICE = [["lt24", "Under 24 h", "ab-c1"], ["d12", "1\u20132 days", "ab-c2"], ["d27", "2\u20137 days", "ab-c3"], ["wk", "Over a week", "ab-c4"], ["after", "Recorded after the visit time", "ab-c6"]];
+  function cxSetType(k){ window.cxTypeFilter = k; window.cxShowN = 60; AB.n.cx = 60; if (typeof window.renderCancellations === "function") window.renderCancellations(); }
+  function cxRender(){
+    var sec = $("page-cancellations"); if (!sec || !Array.isArray(window.CX_ROWS)) return;
+    head("cancellations", { ctl: '<button type="button" class="ab-qbtn ab-dl" data-ab-cx-dl>Download</button>', about:
+      '<ul><li><b>Not rebooked yet</b> = cancellations and no-shows whose patient has no later appointment that is still on, at \u00a375 a visit (the assessment price; follow-ups are \u00a355) \u2013 the money staff can still win back.</li>'
+      + '<li><b>Rebooked</b> = the same patient has a later appointment that is not cancelled or missed. If a patient rebooks, their recovery follow-up stops.</li>'
+      + '<li><b>Notice given</b> = the PracticeHub cancel date compared with the visit time. Some cancellations are recorded after the visit time; they are shown as such.</li>'
+      + '<li>No-show reasons are not recorded yet, so the page cannot explain them.</li></ul>' });
+    old("cxLists");
+    var v = view(sec, "abCx");
+    var rows = window.CX_ROWS.filter(function(r){ return inR(r.dateISO); });
+    var pf = window.cxPhysioFilter || "all", tf = window.cxTypeFilter || "all", rb = window.FX181_CX_REBOOK || "all";
+    var base = rows.filter(function(r){ return pf === "all" || r.physio === pf; });
+    var bC = base.filter(function(r){ return r.type === "cancelled"; }), bD = base.filter(function(r){ return r.type === "missed"; });
+    var bL = base.filter(function(r){ return r.late; }), bR = base.filter(function(r){ return r.rebooked === true; }), bN = base.filter(function(r){ return r.rebooked === false; });
+    var toDecide = bL.filter(function(r){ var s = lateSt(r); return s === "pending" || s === "none"; }).length;
+    var all = window.CX_ROWS, d7 = isoAdd(today(), -6), d28 = isoAdd(today(), -27), p28 = isoAdd(today(), -55);
+    var missedAll = all.filter(function(r){ return r.type === "missed"; });
+    var earliest = all.reduce(function(m, r){ return r.dateISO && (!m || r.dateISO < m) ? r.dateISO : m; }, "");
+    var dnaLine;
+    if (earliest && earliest <= p28){ var cur = missedAll.filter(function(r){ return r.dateISO >= d28; }).length, prev = missedAll.filter(function(r){ return r.dateISO >= p28 && r.dateISO < d28; }).length, dif = cur - prev;
+      dnaLine = dif === 0 ? "Same as the previous 4 weeks" : '<b class="' + (dif > 0 ? "t3-bad" : "t3-good") + '">' + (dif > 0 ? "\u2191 " : "\u2193 ") + num(Math.abs(dif)) + '</b> vs previous 4 weeks'; }
+    else dnaLine = num(missedAll.filter(function(r){ return r.dateISO >= d7; }).length) + " in the last 7 days";
+    var lateLine = num(bL.length) + " late" + (window.FX184 && window.FX184.lateLoaded && (role() === "admin" || role() === "owner") ? " \u00b7 " + plural(toDecide, "fee") + " to decide" : "");
+    var on = tf === "cancelled" ? "c" : tf === "missed" ? "d" : (rb === "yes" ? "r" : (rb === "no" ? "n" : ""));
+    var host = v.querySelector(".ab-kpis") || (function(){ var d = document.createElement("div"); v.appendChild(d); return d; })();
+    kpis(host, "cancellations", [
+      { k: "c", name: "Cancelled", value: bC.length, line: lateLine, spark: weekly(all.filter(function(r){ return r.type === "cancelled"; }), function(r){ return r.dateISO; }), partial: true, attr: ' data-ab-cx-k="c"', on: on === "c", title: "Appointments cancelled in the date range (by the cancel date). Click to list them." },
+      { k: "d", name: "No-shows", value: bD.length, line: dnaLine, spark: weekly(missedAll, function(r){ return r.dateISO; }), partial: true, attr: ' data-ab-cx-k="d"', on: on === "d", title: "Appointments the patient did not attend (DNA). Click to list them." },
+      { k: "r", name: "Rebooked", value: base.length ? pct(bR.length, base.length) : null, fmt: function(x){ return Math.round(x) + "%"; }, line: base.length ? num(bR.length) + " of " + num(base.length) + " have a later visit" : "Nothing to count yet", bar: base.length ? pct(bR.length, base.length) : 0, attr: ' data-ab-cx-k="r"', on: on === "r", title: "The same patient has a later appointment that is not cancelled or missed. Click to list them." },
+      { k: "n", name: "Not rebooked yet", value: bN.length * 75, fmt: gbp, line: plural(bN.length, "patient") + " \u00b7 at \u00a375 a visit", bar: base.length ? pct(bN.length, base.length) : 0, barCls: "amber", attr: ' data-ab-cx-k="n"', on: on === "n", title: "Cancellations and no-shows with no later appointment \u00d7 \u00a375 \u2013 the money that can still be won back. Click to list them." }
+    ]);
+    /* the list (same filters as the old page) */
+    var list = rows.filter(function(r){
+      if (tf === "late"){ if (!r.late) return false; } else if (tf !== "all" && r.type !== tf) return false;
+      if (pf !== "all" && r.physio !== pf) return false;
+      if (rb === "yes" && r.rebooked !== true) return false;
+      if (rb === "no" && r.rebooked !== false) return false;
+      if (typeof window.fx184CxFeeOk === "function" && !window.fx184CxFeeOk(r)) return false;
+      return has("cx", [cxName(r), r.physio, r.reason, r.when]);
+    }).sort(function(a, b){ return a.dateISO < b.dateISO ? 1 : (a.dateISO > b.dateISO ? -1 : 0); });
+    /* Why it did not go ahead: one card */
+    var canc = list.filter(function(r){ return r.type === "cancelled"; }), miss = list.filter(function(r){ return r.type === "missed"; });
+    var G = typeof CX_GROUPS !== "undefined" ? CX_GROUPS : ["Feeling better", "Work / schedule", "Cost", "Illness", "Unhappy with care", "No reason given"];
+    var cnt = {}; G.forEach(function(g){ cnt[g] = 0; }); canc.forEach(function(r){ var g = typeof cxGroup === "function" ? cxGroup(r.reason) : "No reason given"; cnt[g] = (cnt[g] || 0) + 1; });
+    var nz = G.filter(function(g){ return cnt[g]; }).sort(function(a, b){ return (a === "No reason given") - (b === "No reason given") || cnt[b] - cnt[a]; }), zs = G.filter(function(g){ return !cnt[g]; });
+    var mx = Math.max.apply(null, nz.map(function(g){ return cnt[g]; }).concat([1]));
+    var reasons = canc.length ? nz.map(function(g, i){ return '<div class="ab-hb"><span class="nm">' + e(g) + '</span><span class="ab-track"><i class="ab-grow" style="--i:' + i + ';width:' + (cnt[g] / mx * 100).toFixed(1) + '%;' + (g === "No reason given" ? "background:var(--t3-soft)" : "") + '"></i></span><span class="val">' + num(cnt[g]) + '</span></div>'; }).join("")
+      + (zs.length ? '<p class="ab-note">' + e(zs.join(" \u00b7 ")) + ': none</p>' : "") : '<p class="ab-muted" style="margin:0">No cancellations in this view.</p>';
+    var nc = {}, nKnown = 0; canc.forEach(function(r){ var n = notice(r); if (n){ nc[n.k] = (nc[n.k] || 0) + 1; nKnown++; } });
+    var noticeH = nKnown ? '<div class="ab-stack" role="img" aria-label="Notice given before the visit">' + NOTICE.filter(function(x){ return nc[x[0]]; }).map(function(x){ return '<i class="' + x[2] + ' ab-grow" style="width:' + (nc[x[0]] / nKnown * 100).toFixed(1) + '%" title="' + e(x[1]) + ' \u00b7 ' + num(nc[x[0]]) + '"></i>'; }).join("") + '</div>'
+      + '<div class="ab-legend">' + NOTICE.filter(function(x){ return nc[x[0]]; }).map(function(x){ return '<span><i class="' + x[2] + '"></i>' + e(x[1]) + ' \u00b7 ' + num(nc[x[0]]) + '</span>'; }).join("") + '</div>'
+      : '<p class="ab-muted" style="margin:0">No cancel dates recorded for this view.</p>';
+    var noR = miss.filter(function(r){ return (typeof cxDnaGroup === "function" ? cxDnaGroup(r.reason) : "No reason given") === "No reason given"; }).length;
+    var why = '<h3 class="ab-sec-h">Why it did not go ahead</h3><div class="ab-card" data-ab-why><div class="ab-cols"><div><p class="ab-grp">Cancelled \u00b7 reason the patient gave</p>' + reasons + '</div>'
+      + '<div><p class="ab-grp">Notice given before the visit</p>' + noticeH
+      + '<p class="ab-grp" style="margin-top:var(--sp-4)">Missed (DNA)</p><p style="margin:0;color:var(--text-2)">' + (miss.length ? (noR === miss.length ? num(noR) + " of " + num(miss.length) + " have no reason recorded yet." : num(miss.length - noR) + " of " + num(miss.length) + " have a reason recorded.") : "No missed appointments in this view.") + '</p></div></div></div>';
+    /* tabs + Filters ▾ + search */
+    var cc = { all: rows.length, cancelled: 0, late: 0, missed: 0 }; rows.forEach(function(r){ if (cc[r.type] != null) cc[r.type]++; if (r.late) cc.late++; });
+    var physios = []; rows.forEach(function(r){ if (r.physio && r.physio !== "\u2014" && physios.indexOf(r.physio) < 0) physios.push(r.physio); }); physios.sort();
+    var fee = window.FX184 ? window.FX184.lateFilter || "all" : "all";
+    var nf = (pf !== "all") + (rb !== "all") + (fee !== "all");
+    var filters = '<div class="ab-wrap ab-filters"><button type="button" class="ab-qbtn" data-ab-filters aria-haspopup="true" aria-expanded="false">Filters' + (nf ? " \u00b7 " + nf : "") + ' ' + I.down + '</button><div class="ab-menu" hidden>'
+      + '<label for="abCxPhysio">Physio</label><select class="select" id="abCxPhysio" data-ab-cx-f="physio"><option value="all">All physios</option>' + physios.map(function(p){ return '<option' + (p === pf ? " selected" : "") + '>' + e(p) + '</option>'; }).join("") + '</select>'
+      + '<label for="abCxReb">Rebooked</label><select class="select" id="abCxReb" data-ab-cx-f="reb"><option value="all">Rebooked or not</option><option value="yes"' + (rb === "yes" ? " selected" : "") + '>Rebooked</option><option value="no"' + (rb === "no" ? " selected" : "") + '>Not rebooked</option></select>'
+      + (window.FX184 ? '<label for="abCxFee">Late fee</label><select class="select" id="abCxFee" data-ab-cx-f="fee"><option value="all">Late fee: any</option><option value="pending"' + (fee === "pending" ? " selected" : "") + '>Fee to decide</option><option value="approved"' + (fee === "approved" ? " selected" : "") + '>Fee approved</option><option value="waived"' + (fee === "waived" ? " selected" : "") + '>Fee waived</option><option value="none"' + (fee === "none" ? " selected" : "") + '>No fee review yet</option></select>' : "")
+      + '</div></div>';
+    var n = AB.n.cx || 60, shown = list.slice(0, n);
+    var rowsH = shown.map(function(r, i){
+      var nm = cxName(r), dot = r.type === "missed" ? "red" : (r.late ? "amber" : "");
+      var rbk = r.rebooked === true ? tag("Rebooked" + (r.next ? " \u00b7 " + String(r.next).replace(/ \d{4}$/, "") : ""), "ab-good") : (r.rebooked === false ? tag("Not rebooked", "ab-act") : tag("Not recorded", "ab-plain"));
+      var reason = (r.reason || "No reason given") + (r.late ? " \u00b7 late" : "");
+      return row(CXC, "cx:" + (r.apptId != null ? r.apptId : "i" + i), "Open: " + (nm || NOT_LINKED) + ", " + r.when,
+        '<span class="ab-sdot ' + dot + '" title="' + (r.type === "missed" ? "Missed (DNA)" : (r.late ? "Late cancellation" : "Cancelled")) + '"></span>'
+        + '<span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + '</span>'
+        + '<span class="ab-p3 ab-num">' + e(r.when) + '<span class="ab-hide-phone"></span></span>'
+        + '<span>' + e(r.physio) + '</span>'
+        + '<span title="' + e(reason) + '">' + e(reason) + '</span>'
+        + '<span class="ab-p2 ab-r ab-tagc">' + rbk + '</span>');
+    });
+    var bar = '<div class="ab-bar-row">' + tabsHTML("cx", [{ k: "all", l: "All", n: cc.all }, { k: "cancelled", l: "Cancelled", n: cc.cancelled }, { k: "late", l: "Late", n: cc.late }, { k: "missed", l: "DNA", n: cc.missed }], tf)
+      + '<div class="ab-tools">' + filters + searchHTML("cx", "Search a patient or reason\u2026") + '</div></div>';
+    var listH = '<div class="ab-list" data-ab-list="cx">' + (shown.length ? rowsHTML(CXC, ["", "Patient", "Was booked", "Physio", "Reason", { t: "Rebooked", r: 1 }], rowsH) : '<p class="ab-empty">' + (rows.length ? "Nothing matches these filters." : "No cancellations or no-shows in this date range.") + '</p>')
+      + moreHTML("cx", shown.length, list.length) + '</div>';
+    var rest = v.querySelector(".ab-rest"); if (!rest){ rest = document.createElement("div"); rest.className = "ab-rest"; v.appendChild(rest); }
+    var keepF = document.activeElement && rest.contains(document.activeElement) && document.activeElement.id;
+    rest.innerHTML = why + bar + listH;
+    if (keepF && $(keepF)) try { $(keepF).focus(); } catch(_){}
+    AB.cxList = list;
+  }
+  AB.render.cx = cxRender;
+  AB.onTab.cx = function(k){ cxSetType(k); };
+  AB.onQ.cx = function(){ cxRender(); };
+  AB.handlers.cx = function(id, rowEl){ var r = (AB.cxList || []).filter(function(x){ return String(x.apptId) === String(id); })[0]; if (r) cxPopup(r, rowEl); };
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-cx-k]") : null; if (!b) return;
+    var k = b.getAttribute("data-ab-cx-k"), tf = window.cxTypeFilter, rb = window.FX181_CX_REBOOK;
+    if (k === "c" || k === "d"){ var want = k === "c" ? "cancelled" : "missed"; window.FX181_CX_REBOOK = "all"; cxSetType(tf === want ? "all" : want); }
+    else { var w2 = k === "r" ? "yes" : "no"; window.FX181_CX_REBOOK = rb === w2 ? "all" : w2; window.cxTypeFilter = "all"; cxSetType("all"); }
+  });
+  document.addEventListener("change", function(ev){
+    var t = ev.target; if (!t || !t.getAttribute || !t.hasAttribute("data-ab-cx-f")) return;
+    var f = t.getAttribute("data-ab-cx-f");
+    if (f === "physio"){ var s = $("cxPhysioFilter"); if (s){ if (![].some.call(s.options, function(o){ return o.value === t.value; })){ var o = document.createElement("option"); o.value = o.textContent = t.value; s.appendChild(o); } s.value = t.value; s.dispatchEvent(new Event("change", { bubbles: true })); } else { window.cxPhysioFilter = t.value; cxSetType(window.cxTypeFilter); } }
+    else if (f === "reb"){ window.FX181_CX_REBOOK = t.value; cxSetType(window.cxTypeFilter); }
+    else if (f === "fee"){ var s2 = $("fx184CxFee"); if (s2){ s2.value = t.value; s2.dispatchEvent(new Event("change", { bubbles: true })); } }
+  });
+  /* Download (CSV, no names): date, type, physio, reason group, rebooked */
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-cx-dl]") : null; if (!b) return;
+    var rows = (AB.cxList || []).map(function(r){ return [r.dateISO, r.type === "missed" ? "No-show" : (r.late ? "Late cancellation" : "Cancelled"), r.physio, typeof cxGroup === "function" ? cxGroup(r.reason) : "", r.rebooked === true ? "Rebooked" : (r.rebooked === false ? "Not rebooked" : "Not recorded")]; });
+    var csv = [["Date", "Type", "Physio", "Reason group", "Rebooked"]].concat(rows).map(function(x){ return x.map(function(c){ c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\n");
+    try { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "cancellations-" + today() + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 0); } catch(_){}
+  });
+  function cxPopup(r, opener){
+    var nm = cxName(r), raw = cxRaw(r) || {}, n = notice(r), lt = lateTask(r), ls = lateSt(r);
+    var tags = [r.type === "missed" ? tag("Missed (DNA)", "ab-danger") : tag("Cancelled", "ab-plain")];
+    if (r.late) tags.push(tag("Late", "ab-act"));
+    var meta = 'Was booked ' + e(r.when) + (r.physio && r.physio !== "\u2014" ? ' \u00b7 ' + e(r.physio) : "");
+    var feeH = "";
+    if (r.late && window.FX184 && window.FX184.lateLoaded){
+      var LBL = { pending: "Fee to decide", approved: "Fee approved", waived: "Fee waived", none: "No fee review yet" };
+      var md = lt ? lt.metadata || {} : {};
+      feeH = tag(LBL[ls] || "Fee to decide", ls === "approved" ? "ab-good" : (ls === "pending" || ls === "none" ? "ab-act" : "ab-plain")) + (ls === "approved" && md.fee_amount_gbp != null ? " " + e(gbp(md.fee_amount_gbp)) : "")
+        + (lt && (role() === "admin" || role() === "owner") ? ' <button type="button" class="link-btn" data-ab-task="' + e(lt.id) + '">Open the fee review</button>' : "");
+    }
+    var seq = r.seqState === "ok" ? journey((r.seqEvents || []).slice().reverse().map(function(x){ return { at: x.ts, icon: "text", what: (typeof humanize === "function" ? humanize(x.stage) : x.stage), say: x.action ? (typeof humanize === "function" ? humanize(x.action) : x.action) : "" }; }), r.dateISO)
+      : '<p class="ab-muted" style="margin:0">' + (r.seqState === "none" ? "No recovery follow-up for this patient." : "No follow-up on record \u2013 the patient is not linked.") + '</p>';
+    var html = sheetHead(nm || NOT_LINKED, tags, meta)
+      + '<div class="ds-sheet-body"><div class="ds-sheet-cols"><div>'
+      + '<section class="ds-section"><h3 class="t-h">What the patient said</h3><p class="ab-quote">' + e(r.reason || "No reason given") + '</p></section>'
+      + '<section class="ds-section"><h3 class="t-h">Details</h3>' + kv([
+          ["Notice given", n ? n.l : ""], ["Cancel date", raw.cancel_date ? (String(raw.cancel_date).length > 10 ? wLabel(raw.cancel_date) : dLabel(raw.cancel_date)) : ""],
+          ["Next visit", r.rebooked === true ? (r.next || "Booked") : (r.rebooked === false ? "None booked" : "")],
+          ["Late-cancellation fee", feeH, 1]]) + '</section>'
+      + '</div><aside class="ab-side" aria-label="Recovery follow-up"><h3 class="t-h">Recovery follow-up</h3>' + (r.seq && r.seqState === "ok" ? '<p class="ab-muted" style="margin:0 0 var(--sp-3)">' + e(String(r.seq).replace(/\b[a-z]+_\d+\b/g, function(x){ return typeof humanize === "function" ? humanize(x) : x; })) + '</p>' : "") + seq + '</aside></div></div>'
+      + '<div class="ds-actionbar"><span class="ab-actmsg">' + (r.seqState === "ok" ? "Only the step and the time of each follow-up are recorded, not the message text." : "") + '</span>'
+      + (r.pid != null && canFile(r.pid) ? '<button type="button" class="btn" data-ab-patient="' + e(r.pid) + '">Open patient file</button>' : "")
+      + '<button type="button" class="btn primary" data-ab-close>Close</button></div>';
+    sheet({ size: "l", html: html, opener: opener, kind: "cx" });
+  }
+  /* journey by day (the TASKS-6 Meta pattern): Day 1 = the first day shown */
+  function journey(steps, day1){
+    steps = (steps || []).filter(function(s){ return s && s.at; }).sort(function(a, b){ return String(a.at) < String(b.at) ? -1 : 1; });
+    if (!steps.length) return '<p class="ab-muted" style="margin:0">No steps recorded yet.</p>';
+    var d1 = day1 || lday(steps[0].at), days = [], by = {};
+    steps.forEach(function(s){ var k = lday(s.at); if (!by[k]){ by[k] = []; days.push(k); } by[k].push(s); });
+    return days.map(function(k){
+      var dn = dayDiff(d1, k) + 1;
+      return '<div class="t6-day" data-ab-day="' + dn + '"><div class="t6-day-h">Day ' + (dn > 0 ? dn : 1) + ' <span>\u00b7 ' + e(dLabel(k)) + '</span></div><ol class="t6-jr">'
+        + by[k].map(function(s){ var p = lparts(s.at); return '<li><span class="t6-ic ' + (s.cls || "") + '" aria-hidden="true">' + (I[s.icon] || I.check) + '</span><div class="t6-st"><div class="t6-what">' + e(s.what) + '</div>'
+          + (s.say ? '<div class="t6-say' + (s.q ? " q" : "") + '">' + e(s.say) + '</div>' : "") + (s.then ? '<div class="t6-then">' + e(s.then) + '</div>' : "") + '</div><span class="t6-clock">' + (p ? p.hm : "") + '</span></li>'; }).join("") + '</ol></div>';
+    }).join("");
+  }
+  AB.journey = journey;
+
+  /* ===================== COMPLAINTS & REFUNDS (TOP-15 #1, mock-up M2) ===================== */
+  var CRC = "16px minmax(0,1.3fr) minmax(0,2fr) minmax(0,1fr) 84px 150px";
+  function crRaw(id){ var f = null; arr(L().crComplaint).concat(arr(L().crRefund)).forEach(function(t){ if (t && String(t.id) === String(id)) f = t; }); return f; }
+  function refSt(t){ return typeof window.fx184RefState === "function" ? window.fx184RefState((crRaw(t.id) || t).metadata || t.metadata) : "pending"; }
+  function isStuart(){ var a = A(); var R = window.FX184 && window.FX184.rights; if (R) return !!R.can_decide_refund; return a.role === "owner" && /^\s*stuart goldfinch/i.test(String(a.displayName || "")); }
+  function firstLine(s){ s = String(s || "").replace(/\s+/g, " ").trim(); var m = /^(.{12,160}?[.!?])\s/.exec(s + " "); return m ? m[1] : s; }
+  function crRender(){
+    var sec = $("page-complaints"); if (!sec || !Array.isArray(window.CR_TASKS)) return;
+    head("complaints", { title: "Complaints & refunds", about: '<ul><li><b>Answered on time</b> = complaints and refunds marked done by the contact time promised to the patient.</li><li>Refund decisions are Stuart\u2019s (Approve / Reject in the task popup). The money itself is refunded in PracticeHub / GHL.</li><li>Refund amounts and the time of the first reply are not recorded yet, so they are not shown.</li></ul>' });
+    old("crLists");
+    var v = view(sec, "abCr");
+    var rows = window.CR_TASKS.filter(function(t){ return inR(t.dateISO); });
+    var open = function(t){ return t.rawStatus !== "completed" && t.rawStatus !== "cancelled"; };
+    var oRows = rows.filter(open), refPend = rows.filter(function(t){ return t.kind === "refund" && refSt(t) === "pending"; });
+    var oldest = oRows.reduce(function(m, t){ return t.dateISO && (!m || t.dateISO < m) ? t.dateISO : m; }, "");
+    var prom = rows.filter(function(t){ var r = crRaw(t.id), md = (r && r.metadata) || t.metadata || {}; return md.promised_contact_by && (t.rawStatus === "completed" || (open(t) && Date.parse(md.promised_contact_by) < Date.now())); });
+    var kept = prom.filter(function(t){ var r = crRaw(t.id) || {}, md = r.metadata || t.metadata || {}; return t.rawStatus === "completed" && r.completed_at && Date.parse(r.completed_at) <= Date.parse(md.promised_contact_by); });
+    var kOn = AB.crK || "";
+    var host = v.querySelector(".ab-kpis") || (function(){ var d = document.createElement("div"); v.appendChild(d); return d; })();
+    kpis(host, "complaints", [
+      { k: "open", name: "Open", value: oRows.length, line: oldest ? "oldest open " + ago(oldest) : "Nothing open", spark: monthly(window.CR_TASKS, function(t){ return t.dateISO; }), partial: true, attr: ' data-ab-cr-k="open"', on: kOn === "open", title: "Complaints and refund requests still open. Click to list them." },
+      { k: "ref", name: "Refunds to decide", value: refPend.length, line: refPend.length ? (isStuart() ? "Waiting for your decision" : "Stuart decides") : "Nothing to decide", dot: refPend.length > 0 && isStuart(), bar: rows.filter(function(t){ return t.kind === "refund"; }).length ? pct(refPend.length, rows.filter(function(t){ return t.kind === "refund"; }).length) : 0, barCls: "amber", attr: ' data-ab-cr-k="ref"', on: kOn === "ref", title: "Refund requests with no decision yet. Click to list them." },
+      { k: "time", name: "Answered on time", value: prom.length ? pct(kept.length, prom.length) : null, fmt: function(x){ return Math.round(x) + "%"; }, empty: "Not recorded yet", line: prom.length ? "promised contact kept " + num(kept.length) + " of " + num(prom.length) : "No contact time was promised", bar: prom.length ? pct(kept.length, prom.length) : 0, title: "Done by the contact time promised to the patient." }
+    ], "n3");
+    var tab = AB.tab.cr || "open";
+    var tc = { open: oRows.length, completed: rows.filter(function(t){ return t.rawStatus === "completed"; }).length, cancelled: rows.filter(function(t){ return t.rawStatus === "cancelled"; }).length };
+    var list = rows.filter(function(t){
+      if (kOn === "ref"){ if (!(t.kind === "refund" && refSt(t) === "pending")) return false; }
+      else if (tab === "open" ? !open(t) : t.rawStatus !== tab) return false;
+      return has("cr", [t.patient || patientName(t.pid), t.reason, t.fullReason, (t.metadata || {}).physio_name, t.kind, t.id]);
+    }).sort(function(a, b){ return String(a.createdAt || a.dateISO) < String(b.createdAt || b.dateISO) ? 1 : -1; });
+    var n = AB.n.cr || 60, shown = list.slice(0, n);
+    var rowsH = shown.map(function(t){
+      var raw = crRaw(t.id) || {}, md = raw.metadata || t.metadata || {}, nm = patientName(t.pid) || (md.reported_patient_name ? String(md.reported_patient_name) : "");
+      var promised = md.promised_contact_by ? Date.parse(md.promised_contact_by) : NaN, late = open(t) && ((isFinite(promised) && promised < Date.now()) || t.slaOverdue);
+      var rs = t.kind === "refund" ? refSt(t) : "";
+      var st = t.rawStatus === "cancelled" ? tag("Cancelled", "ab-plain") : (t.kind === "refund" && rs !== "pending" ? tag(rs === "approved" ? "Refund approved" : "Refund rejected", rs === "approved" ? "ab-good" : "ab-plain")
+        : (t.kind === "refund" ? tag("Decision pending", "ab-act") : (open(t) ? tag("Open", "ab-act") : tag("Done", "ab-plain"))));
+      var age = open(t) ? '<span class="' + (late ? "ab-late" : "") + '" title="' + (late ? "Past the promised contact time" : "Open for") + '">' + e(ago(t.dateISO)) + '</span>' : '<span>' + e(relDay(raw.completed_at ? lday(raw.completed_at) : t.doneISO || t.dateISO)) + '</span>';
+      var reason = firstLine(t.fullReason || raw.reason || "") || t.title || t.reason;
+      return row(CRC, "cr:" + t.id, "Open " + (t.kind === "refund" ? "refund" : "complaint") + ": " + (nm || NOT_LINKED), '<span class="ab-sdot ' + (late ? "red" : (rs === "pending" ? "amber" : "")) + '"></span>'
+        + '<span class="ab-p1"><span class="ab-tagc">' + tag(t.kind === "refund" ? "Refund" : "Complaint", "ab-plain") + '</span> <span class="' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + '</span></span>'
+        + '<span class="ab-p3" title="' + e(reason) + '">' + e(reason) + '</span>'
+        + '<span>' + e(md.physio_name ? String(md.physio_name) : "\u2013") + '</span>'
+        + '<span class="ab-r ab-num">' + age + '</span>'
+        + '<span class="ab-p2 ab-r ab-tagc">' + st + '</span>');
+    });
+    var tabs = tabsHTML("cr", [{ k: "open", l: "Open", n: tc.open }, { k: "completed", l: "Done", n: tc.completed }, { k: "cancelled", l: "Cancelled", n: tc.cancelled }], kOn === "ref" ? "" : tab);
+    var rest = v.querySelector(".ab-rest"); if (!rest){ rest = document.createElement("div"); rest.className = "ab-rest"; v.appendChild(rest); }
+    rest.innerHTML = '<div class="ab-bar-row">' + tabs + '<div class="ab-tools">' + (kOn === "ref" ? '<button type="button" class="ab-qbtn" data-ab-cr-k="ref">Refunds to decide \u00b7 show all</button>' : "") + searchHTML("cr", "Search a patient or reason\u2026") + '</div></div>'
+      + '<div class="ab-list" data-ab-list="cr">' + (shown.length ? rowsHTML(CRC, ["", "Patient", "What it is about", "About", { t: tab === "open" && kOn !== "ref" ? "Open for" : "When", r: 1 }, { t: "Status", r: 1 }], rowsH) : '<p class="ab-empty">' + (rows.length ? "Nothing here." : "No complaints or refund requests in this date range.") + '</p>') + moreHTML("cr", shown.length, list.length) + '</div>';
+    AB.crList = list;
+  }
+  AB.render.cr = crRender;
+  AB.onTab.cr = function(k){ AB.crK = ""; AB.tab.cr = k; crRender(); };
+  AB.handlers.cr = function(id, rowEl){ openTask(id, rowEl, "admin"); };
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-cr-k]") : null; if (!b) return;
+    var k = b.getAttribute("data-ab-cr-k");
+    if (k === "open"){ AB.crK = ""; AB.tab.cr = "open"; } else AB.crK = AB.crK === k ? "" : k;
+    AB.n.cr = 60; crRender();
+  });
+
+  /* ===================== DO NOT CALL (TOP-15 #14) ===================== */
+  var DNC_REQ = "28px minmax(0,1.3fr) minmax(0,2.2fr) minmax(0,1fr) 140px", DNC_ON = "minmax(0,1.5fr) minmax(0,1fr) 150px", DNC_OFF = "minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr) 72px 96px";
+  function chanOf(t){ var md = (t && t.metadata) || {}, s = String(md.source_system || md.source || md.channel || "").toLowerCase();
+    if (/stop|sms|text/.test(s)) return { i: "text", l: "STOP text" }; if (/chat|web|vapi|instagram|whatsapp/.test(s)) return { i: "chat", l: "Chat" }; if (/phone|call|voice|retell/.test(s)) return { i: "phone", l: "Phone" }; if (/staff|manual/.test(s)) return { i: "hand", l: "Staff" }; return { i: "hand", l: "Not recorded" }; }
+  function dncHist(force){
+    var c = AB.cache.dncHist; if (c && !force && (c.rows || c.err)) return c;
+    var sb = window.__fmSb; if (!sb){ AB.cache.dncHist = { err: true }; return AB.cache.dncHist; }
+    if (c && c.loading) return c;
+    AB.cache.dncHist = { loading: true };
+    Promise.resolve(sb.from("hold_clearances").select("id,contact_id,hold_type,cleared_by,cleared_at,status,ghl_status,ph_status").eq("hold_type", "dnc").order("cleared_at", { ascending: false }).limit(200)).then(function(r){
+      AB.cache.dncHist = r && !r.error ? { rows: r.data || [] } : { err: true }; if (window.activePage === "dnc") dncRender();
+    }, function(){ AB.cache.dncHist = { err: true }; if (window.activePage === "dnc") dncRender(); });
+    return AB.cache.dncHist;
+  }
+  function dncRender(){
+    var sec = $("page-dnc"); if (!sec) return;
+    head("dnc", { title: "Do not call", about: '<ul><li>The AI agents and automatic texts skip everyone on the list. A member of staff confirms each request (a Do Not Call confirmation task).</li><li><b>Taken off</b> lists every time the flag was lifted \u2013 by staff, or by the patient texting START.</li></ul>' });
+    [].forEach.call(sec.children, function(ch){ if (!ch.classList.contains("page-head") && ch.id !== "abDnc") ch.classList.add("ab-old"); });
+    var v = view(sec, "abDnc");
+    var contacts = arr(L().contacts).filter(function(c){ return c && c.dnc; });
+    var R = window.FX181_DNC_REQ, raw = arr(L().dncTasks), rawById = {}; raw.forEach(function(t){ rawById[String(t.id)] = t; });
+    var reqs = arr(R).slice().sort(function(a, b){ return (b.id || 0) - (a.id || 0); });
+    var openR = reqs.filter(function(r){ return r.status !== "completed" && r.status !== "cancelled"; });
+    var oldest = openR.reduce(function(m, r){ var t = rawById[String(r.id)]; var d = t && t.created_at ? lday(t.created_at) : ""; return d && (!m || d < m) ? d : m; }, "");
+    var durs = raw.filter(function(t){ return t.status === "completed" && t.created_at && t.completed_at; }).map(function(t){ return (Date.parse(t.completed_at) - Date.parse(t.created_at)) / 6e4; }).filter(function(x){ return isFinite(x) && x >= 0; }).sort(function(a, b){ return a - b; });
+    var med = durs.length ? durs[Math.floor(durs.length / 2)] : null, medL = med == null ? "" : (med < 60 ? Math.round(med) + " min" : (med < 2880 ? Math.round(med / 60) + " h" : Math.round(med / 1440) + " days"));
+    var d30 = isoAdd(today(), -29), r30 = raw.filter(function(t){ return t.created_at && lday(t.created_at) >= d30; }).length;
+    var H = dncHist(false);
+    var host = v.querySelector(".ab-kpis") || (function(){ var d = document.createElement("div"); v.appendChild(d); return d; })();
+    kpis(host, "dnc", [
+      { k: "on", name: "On the list", value: contacts.length, line: H.rows ? plural(H.rows.length, "time") + " taken off again" : "Right now", attr: ' data-ab-dnc-k="on"', title: "Patients flagged Do Not Call right now." },
+      { k: "conf", name: "To confirm", value: R == null ? null : openR.length, empty: "Not available", line: openR.length ? "oldest " + ago(oldest || today()) : (medL ? "confirmed in " + medL + " (median)" : "Nothing waiting"), attr: ' data-ab-dnc-k="req"', title: "Do Not Call requests staff still have to confirm." },
+      { k: "r30", name: "Requests \u00b7 30 days", value: R == null ? null : r30, empty: "Not available", line: R == null ? "" : plural(reqs.length, "request") + " in total", spark: weekly(raw, function(t){ return t.created_at ? lday(t.created_at) : ""; }), partial: true, title: "Requests to stop contacting a patient in the last 30 days." }
+    ], "n3");
+    var tab = AB.tab.dnc || (openR.length || !contacts.length ? "req" : "on");
+    var tabs = tabsHTML("dnc", [{ k: "on", l: "On the list", n: contacts.length }, { k: "req", l: "Requests", n: reqs.length }, { k: "off", l: "Taken off", n: H.rows ? H.rows.length : null }], tab);
+    var body = "";
+    if (tab === "on"){
+      var on = contacts.filter(function(c){ return has("dnc", [c.first_name, c.last_name]); });
+      body = on.length ? rowsHTML(DNC_ON, ["Patient", "Flag", { t: "", r: 1 }], on.map(function(c){ var nm = ((c.first_name || "") + " " + (c.last_name || "")).trim() || "Patient";
+        return row(DNC_ON, "dncp:" + c.id, "Open patient: " + nm, '<span class="ab-p1 ab-main">' + e(nm) + '</span><span class="ab-p3 ab-tagc">' + tag("Do Not Call", "ab-danger") + '</span><span class="ab-p2 ab-r ab-muted">Open file</span>', "ab-nodot"); }))
+        : '<p class="ab-empty">' + (contacts.length ? "Nobody on the list matches this search." : "Nobody is on the list right now.") + '</p>';
+    } else if (tab === "req"){
+      if (R == null) body = '<p class="ab-empty">Requests are not available for your login.</p>';
+      else {
+        var rq = reqs.filter(function(r){ return has("dnc", [r.name, r.why]); });
+        body = rq.length ? rowsHTML(DNC_REQ, ["", "Patient", "Request", "Came in", { t: "Status", r: 1 }], rq.map(function(r){
+          var t = rawById[String(r.id)] || {}, ch = chanOf(t), op = r.status !== "completed" && r.status !== "cancelled";
+          var why = String(r.why || "Asked not to be contacted").replace(/\s*\u00b7?\s*task #\d+.*$/i, "").replace(/\bP\d{2}\b/g, "").trim();
+          return row(DNC_REQ, "dncr:" + r.id, "Open request: " + (r.pid ? r.name : NOT_LINKED), '<span class="t6-ic" title="' + e(ch.l) + '" aria-label="' + e(ch.l) + '" style="width:24px;height:24px">' + I[ch.i] + '</span>'
+            + '<span class="ab-p1 ' + (r.pid ? "ab-main" : "ab-nl") + '">' + e(r.pid ? r.name : NOT_LINKED) + '</span><span class="ab-p3" title="' + e(why) + '">' + e(why) + '</span>'
+            + '<span class="ab-num">' + e(t.created_at ? relDay(lday(t.created_at)) : r.created) + '</span><span class="ab-p2 ab-r ab-tagc">' + (op ? tag("To confirm", "ab-act") : (r.status === "completed" ? tag("Confirmed", "ab-good") : tag("Cancelled", "ab-plain"))) + '</span>');
+        })) : '<p class="ab-empty">' + (reqs.length ? "No request matches this search." : "No Do Not Call requests yet.") + '</p>';
+      }
+    } else {
+      if (H.loading) body = '<p class="ab-empty">Loading\u2026</p>';
+      else if (H.err) body = '<p class="ab-empty">Couldn\u2019t load who took patients off the list. <button type="button" class="link-btn" data-ab-dnc-retry>Try again</button></p>';
+      else {
+        var hr = H.rows.filter(function(x){ return has("dnc", [patientName(x.contact_id), x.cleared_by]); });
+        var stp = function(s){ s = String(s || ""); return s === "done" ? '<span title="Updated">' + I.check + '</span>' : (s === "skipped" ? '<span class="ab-muted" title="Nothing to change">\u2013</span>' : (s === "failed" ? '<span class="ab-late">Failed</span>' : '<span class="ab-muted">\u2013</span>')); };
+        body = hr.length ? rowsHTML(DNC_OFF, ["When", "Patient", "Taken off by", { t: "GHL", r: 1 }, { t: "PracticeHub", r: 1 }], hr.map(function(x){ var nm = patientName(x.contact_id), by = /patient|start/i.test(String(x.cleared_by || "")) ? "Patient texted START" : (x.cleared_by ? String(x.cleared_by).replace(/@.*$/, "") : "Not recorded");
+          return row(DNC_OFF, "dnch:" + x.id, "Taken off: " + (nm || NOT_LINKED), '<span class="ab-p2 ab-num">' + e(x.cleared_at ? relDay(lday(x.cleared_at)) : "") + '</span><span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + '</span><span class="ab-p3">' + e(by) + '</span><span class="ab-r ab-ok">' + stp(x.ghl_status) + '</span><span class="ab-r">' + stp(x.ph_status) + '</span>', "ab-nodot"); }))
+          : '<p class="ab-empty">Nobody has been taken off the list yet.</p>';
+      }
+    }
+    var rest = v.querySelector(".ab-rest"); if (!rest){ rest = document.createElement("div"); rest.className = "ab-rest"; v.appendChild(rest); }
+    rest.innerHTML = '<div class="ab-bar-row">' + tabs + '<div class="ab-tools">' + searchHTML("dnc", "Search a patient\u2026") + '</div></div><div class="ab-list" data-ab-list="dnc">' + body + '</div>';
+    AB.dncReqs = reqs;
+  }
+  AB.render.dnc = dncRender;
+  AB.handlers.dncr = function(id, rowEl){ if (!openTask(id, rowEl, "admin")){ var r = (AB.dncReqs || []).filter(function(x){ return String(x.id) === String(id); })[0]; if (r && r.pid) openPatientFile(r.pid); } };
+  AB.handlers.dncp = function(id){ openPatientFile(id); };
+  AB.handlers.dnch = function(){};
+  document.addEventListener("click", function(ev){
+    var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+    var k = t.closest("[data-ab-dnc-k]"); if (k){ AB.tab.dnc = k.getAttribute("data-ab-dnc-k"); dncRender(); return; }
+    if (t.closest("[data-ab-dnc-retry]")){ dncHist(true); dncRender(); }
+  });
+
+  /* ===================== DISCHARGED PATIENTS (TOP-15 #6, mock-up M4) ===================== */
+  var DXC = "minmax(0,1.4fr) 92px minmax(0,1fr) 140px minmax(0,1.1fr) 92px";
+  function yes(v){ return /^yes/i.test(String(v || "")); }
+  function dxSteps(r){ return [true, yes(r.contacted), yes(r.picked_up), yes(r.replied), yes(r.booked_again)]; }
+  var DX_STAT = { "Booked again": "ab-good", "Needs a human call": "ab-danger", "In AI follow-up": "ab-act", "Spoke to patient": "ab-plain", "Not contacted": "ab-plain" };
+  function dxKeyOf(r){ return typeof dxKey === "function" ? dxKey(r) : String(r.ghl_contact_id || r.contact_id || ""); }
+  function dxOpenTask(r){ try { return typeof dxHasOpenTask === "function" && dxHasOpenTask(r); } catch(_){ return false; } }
+  function dxRender(){
+    var sec = $("page-discharged"); if (!sec) return;
+    var all = (typeof dxRows === "function" && window.DX_ROWS && window.DX_ROWS.length) ? dxRows() : null;
+    if (!all){ sec.classList.remove("ab-on"); var vv = $("abDx"); if (vv) vv.hidden = true; return; } /* no per-patient rows: the original table stays */
+    head("discharged", { title: "Discharged patients", about: '<ul><li>Shows the discharge follow-up only (calls and texts from other flows, for example Meta leads, are on their own pages).</li><li>The steps: discharged \u2192 contacted \u2192 picked up the call \u2192 replied \u2192 booked again.</li><li>Times are UK time.</li></ul>' });
+    old("dxWrap", "dcOldKpis", "dcOldCard", "dcFoot");
+    var v = view(sec, "abDx"); v.hidden = false;
+    var N = all.length, st = [N, 0, 0, 0, 0];
+    all.forEach(function(r){ var s = dxSteps(r); for (var i = 1; i < 5; i++) if (s[i]) st[i]++; });
+    var needCall = all.filter(function(r){ return r.status === "Needs a human call"; }).length, withTask = all.filter(dxOpenTask).length;
+    var go = animFor("discharged");
+    var L5 = ["Discharged", "Contacted", "Picked up the call", "Replied", "Booked again"];
+    var funnel = '<div class="ab-card" data-ab-funnel><div class="ab-funnel">' + L5.map(function(l, i){ var h = N ? Math.max(st[i] / N * 100, st[i] ? 6 : 3) : 3;
+      return '<div class="st" data-ab-step="' + i + '"><div class="ab-fbar"><i class="ab-growy' + (st[i] ? "" : " z") + '" style="--i:' + i + ';height:' + h.toFixed(0) + '%"></i></div><div class="v">' + num(st[i]) + (i ? '<small>' + pct(st[i], N) + '%</small>' : "") + '</div><div class="l">' + e(l) + '</div></div>'; }).join("") + '</div>'
+      + '<div class="ab-chips">' + (needCall ? '<button type="button" class="ab-chip red" data-ab-dx-f="call">' + e(plural(needCall, "needs a human call", "need a human call")) + '</button>' : "")
+      + (withTask ? '<button type="button" class="ab-chip" data-ab-dx-f="task">' + e(num(withTask) + " with an open task") + '</button>' : "") + '<span class="ab-note">' + e(rText()) + ' \u00b7 discharge follow-up only</span></div></div>';
+    var tab = AB.tab.dx || "all";
+    var tc = { all: N, call: needCall, run: all.filter(function(r){ return r.status === "In AI follow-up"; }).length, booked: all.filter(function(r){ return r.status === "Booked again"; }).length, task: withTask };
+    var list = all.filter(function(r){
+      if (tab === "call" && r.status !== "Needs a human call") return false;
+      if (tab === "run" && r.status !== "In AI follow-up") return false;
+      if (tab === "booked" && r.status !== "Booked again") return false;
+      if (tab === "task" && !dxOpenTask(r)) return false;
+      return has("dx", [r.patient_name, r.physio_name, r.status]);
+    });
+    var n = AB.n.dx || 60, shown = list.slice(0, n);
+    var rowsH = shown.map(function(r){
+      var s = dxSteps(r), dots = '<span class="ab-steps" title="' + e(L5.filter(function(_, i){ return s[i]; }).join(" \u2192 ")) + '">' + s.map(function(on, i){ return (i ? '<b class="' + (on ? "on" : "") + '"></b>' : "") + '<i class="' + (on ? "on" : "") + '"></i>'; }).join("") + '</span>';
+      var last = r.last_activity_at || r.latest_run_at || "";
+      return row(DXC, "dx:" + dxKeyOf(r), "Open the follow-up of " + (r.patient_name || "the patient"),
+        '<span class="ab-p1 ab-main">' + e(r.patient_name || "Patient") + (r.test_mode ? ' <span class="ab-tagc">' + tag("Test", "ab-plain") + '</span>' : "") + '</span>'
+        + '<span class="ab-num">' + e(r.discharged_on ? dShort(String(r.discharged_on).slice(0, 10)) : "\u2013") + '</span>'
+        + '<span>' + e(r.physio_name || "\u2013") + '</span>' + '<span class="ab-p3">' + dots + '</span>'
+        + '<span class="ab-p2 ab-tagc">' + tag(r.status || "\u2013", DX_STAT[r.status] || "ab-plain") + '</span>'
+        + '<span class="ab-r ab-num">' + e(last ? relDay(lday(last)) : "\u2013") + '</span>', "ab-nodot");
+    });
+    var tabs = tabsHTML("dx", [{ k: "all", l: "All", n: tc.all }, { k: "call", l: "Needs a call", n: tc.call }, { k: "run", l: "Follow-up running", n: tc.run }, { k: "booked", l: "Booked again", n: tc.booked }].concat(tab === "task" ? [{ k: "task", l: "With an open task", n: tc.task }] : []), tab);
+    v.innerHTML = '<h3 class="ab-sec-h" style="position:absolute;left:-9999px">Discharge follow-up</h3>' + funnel
+      + '<div class="ab-bar-row">' + tabs + '<div class="ab-tools">' + searchHTML("dx", "Search a patient or physio\u2026") + '</div></div>'
+      + '<div class="ab-list" data-ab-list="dx">' + (shown.length ? rowsHTML(DXC, ["Patient", "Discharged", "Physio", "Discharged \u2192 booked", "Where it stands", { t: "Last activity", r: 1 }], rowsH) : '<p class="ab-empty">' + (N ? "Nobody matches this filter." : "No discharged patients in this date range.") + '</p>') + moreHTML("dx", shown.length, list.length) + '</div>';
+    startAnim(sec, go);
+    AB.dxList = list;
+  }
+  AB.render.dx = dxRender;
+  AB.handlers.dx = function(key, rowEl){ var r = (typeof dxFind === "function") ? dxFind(key) : null; if (r) dxPopup(r, rowEl); };
+  document.addEventListener("click", function(ev){ var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-dx-f]") : null; if (!b) return; var k = b.getAttribute("data-ab-dx-f"); AB.tab.dx = AB.tab.dx === k ? "all" : k; AB.n.dx = 60; dxRender(); });
+  var DX_ICON = { call: "phone", text: "text", callback: "phone", escalation: "hand", reply: "chat", booked: "gbp", discharged: "check" };
+  function dxPopup(r, opener){
+    var tl = Array.isArray(r.timeline) ? r.timeline : [], d1 = r.discharged_on ? String(r.discharged_on).slice(0, 10) : "";
+    var steps = [];
+    if (d1) steps.push({ at: d1 + "T12:00:00Z", icon: "check", what: "Discharged in PracticeHub", noClock: true });
+    tl.forEach(function(t){ if (!t) return; var ty = String(t.type || "");
+      var then = t.then ? String(t.then) : ""; then = then.replace(/Task #(\d+)/g, "task #$1");
+      steps.push({ at: t.at || "", icon: DX_ICON[ty] || "check", cls: ty === "escalation" ? "handoff" : (ty === "call" && /picked|answered|spoke/i.test(String(t.ended || t.line || "")) ? "call ok" : ""),
+        what: String(t.line || (typeof humanize === "function" ? humanize(ty) : ty)) + (t.talk_time ? " \u00b7 " + t.talk_time : ""), say: t.detail ? String(t.detail) : "", q: ty === "text", then: then }); });
+    var jh = journey(steps.filter(function(s){ return s.at; }), d1 || null).replace(/<span class="t6-clock">12:00<\/span>/, '<span class="t6-clock"></span>');
+    var meta = (d1 ? "Discharged " + e(dLabel(d1)) : "Discharged") + (r.physio_name ? " by " + e(r.physio_name) : "");
+    var nextStep = r.next_step || (r.status === "Booked again" ? "None \u2013 booked again" : "");
+    var html = sheetHead(r.patient_name || "Patient", [tag(r.status || "\u2013", DX_STAT[r.status] || "ab-plain")].concat(r.test_mode ? [tag("Test", "ab-plain")] : []), meta)
+      + '<div class="ds-sheet-body"><div class="ds-sheet-cols"><div><section class="ds-section" data-ab-journey>' + jh + '</section></div>'
+      + '<aside class="ab-side"><h3 class="t-h">Summary</h3><p style="margin:0;color:var(--text-2)">' + e(r.whats_happening || "Nothing recorded yet.") + '</p>'
+      + kv([["Next step", nextStep], ["Passed to", r.escalated_to && r.escalated_to !== "\u2014" ? r.escalated_to : ""], ["Texts held back", typeof dxHeldTexts === "function" ? dxHeldTexts(r) : ""]]) + '</aside></div></div>'
+      + '<div class="ds-actionbar"><span class="ab-actmsg">Times are UK time.</span>' + (r.contact_id != null && canFile(r.contact_id) ? '<button type="button" class="btn" data-ab-patient="' + e(r.contact_id) + '">Open patient file</button>' : "") + '<button type="button" class="btn primary" data-ab-close>Close</button></div>';
+    sheet({ size: "l", html: html, opener: opener, kind: "dx" });
+  }
+  AB.dxPopup = dxPopup;
+
+  /* ===================== PAYMENTS (TOP-15 #8): £ first, boxes follow the date bar, box -> popup list ===================== */
+  function payMetaOf(r){ try { return typeof payMeta === "function" ? payMeta(r) : (r.metadata || {}); } catch(_){ return {}; } }
+  function payDay(r){ try { return typeof payRowDateISO === "function" ? payRowDateISO(r) : lday(r.occurred_at); } catch(_){ return ""; } }
+  function payRows(kind){ try { return (kind === "released" ? paySlotRows() : payDepositRows(kind)) || []; } catch(_){ return []; } }
+  function lateFees(){ var F = window.FX184; if (!F || !F.lateLoaded) return null; var ap = 0, sum = 0, pend = 0;
+    arr(F.late).forEach(function(t){ var s = typeof window.fx184LateState === "function" ? window.fx184LateState(t.metadata) : "pending", md = t.metadata || {};
+      if (s === "approved"){ if (inR(lday(md.decision_at || t.completed_at || t.created_at))){ ap++; sum += Number(md.fee_amount_gbp) || 0; } } else if (s === "pending" && t.status === "open") pend++; });
+    return { approved: ap, sum: sum, pending: pend }; }
+  function payRender(){
+    var sec = $("page-payments"); if (!sec) return;
+    if (typeof PAY_EVENTS === "undefined" || (!PAY_EVENTS && !PAY_SLOTS)){ return; }
+    head("payments", { about: '<ul><li>Deposits taken through the payment link: requests sent, deposits paid, requests still unpaid and slots released because nobody paid.</li><li>Every box follows the date bar. Each invoice is counted once.</li><li>Session payments taken in the clinic and refund amounts are not recorded here \u2013 the month\u2019s takings are on Clinic progress.</li></ul>' });
+    old("payBody", "mx-payments");
+    var v = view(sec, "abPay");
+    var paid = payRows("paid").filter(function(r){ return inR(payDay(r)); }), unpaid = payRows("unpaid").filter(function(r){ return inR(payDay(r)); }), rel = payRows("released").filter(function(r){ return inR(payDay(r)); });
+    var sumPaid = paid.reduce(function(s, r){ return s + (Number(payMetaOf(r).amount_paid) || 0); }, 0), sumDue = unpaid.reduce(function(s, r){ return s + (Number(payMetaOf(r).amount_due) || 0); }, 0);
+    var oldest = unpaid.reduce(function(m, r){ var d = payDay(r); return d && (!m || d < m) ? d : m; }, "");
+    var lf = lateFees();
+    var host = v.querySelector(".ab-kpis") || (function(){ var d = document.createElement("div"); v.appendChild(d); return d; })();
+    kpis(host, "payments", [
+      { k: "paid", name: "Deposits paid", value: sumPaid, fmt: gbp, line: plural(paid.length, "deposit"), spark: weekly(payRows("paid"), payDay), partial: true, attr: ' data-ab-pay="paid"', title: "Deposits paid in the date range (each invoice once). Click for the list." },
+      { k: "out", name: "Outstanding", value: sumDue, fmt: gbp, line: unpaid.length ? plural(unpaid.length, "request") + " \u00b7 oldest " + ago(oldest || today()) : "Nothing unpaid", attr: ' data-ab-pay="unpaid"', bar: (paid.length + unpaid.length) ? pct(unpaid.length, paid.length + unpaid.length) : 0, barCls: "amber", title: "Deposit requests with no paid event yet. Click for the list." },
+      { k: "rel", name: "Slots released", value: rel.length, line: "deposit not paid in time", spark: weekly(payRows("released"), payDay), partial: true, attr: ' data-ab-pay="released"', title: "Held slots released because the deposit was not paid in time. Click for the list." },
+      { k: "fee", name: "Late fees approved", value: lf ? lf.sum : null, fmt: gbp, empty: "Not available", line: lf ? plural(lf.approved, "fee") + " \u00b7 " + num(lf.pending) + " to decide" : "", attr: can("cancellations") ? ' data-ab-pay="fees"' : "", title: "Late-cancellation fees an admin approved, with the \u00a3 typed. Charged in PracticeHub." }
+    ]);
+    /* the actionable part: who still owes a deposit (oldest first); the full list is one click away */
+    var rest = v.querySelector(".ab-rest"); if (!rest){ rest = document.createElement("div"); rest.className = "ab-rest"; v.appendChild(rest); }
+    var C = "16px minmax(0,1.4fr) minmax(0,1fr) 92px 110px", wait = unpaid.slice().sort(function(a, b){ return payDay(a) < payDay(b) ? -1 : 1; });
+    rest.innerHTML = '<div class="ab-bar-row"><h3 class="ab-sec-h" style="margin:0">Waiting for payment</h3>' + (wait.length > 6 ? '<button type="button" class="link-btn" data-ab-pay="unpaid">Show all ' + num(wait.length) + '</button>' : "") + '</div>'
+      + '<div class="ab-list" data-ab-list="pay">' + (wait.length ? rowsHTML(C, ["", "Patient", "Deposit", { t: "\u00a3", r: 1 }, { t: "Waiting", r: 1 }], wait.slice(0, 6).map(function(r, i){
+        var m = payMetaOf(r), pat = null; try { pat = payDepositPatient(m.contact_ref); } catch(_){}
+        var d = payDay(r), age = d ? dayDiff(d, today()) : 0;
+        return row(C, "payr:" + (pat ? pat.id : "x" + i), (pat ? pat.name : NOT_LINKED) + " \u00b7 " + gbp(m.amount_due), '<span class="ab-sdot ' + (age > 7 ? "red" : "amber") + '"></span><span class="ab-p1 ' + (pat ? "ab-main" : "ab-nl") + '">' + e(pat ? pat.name : NOT_LINKED) + '</span><span class="ab-p3">' + e(m.name || "Session deposit") + '</span><span class="ab-p2 ab-r ab-num">' + e(gbp(m.amount_due)) + '</span><span class="ab-r ab-num' + (age > 7 ? " ab-late" : "") + '">' + e(d ? ago(d) : "\u2013") + '</span>');
+      })) : '<p class="ab-empty">Nobody owes a deposit in this date range.</p>') + '</div>';
+  }
+  AB.render.pay = payRender;
+  function payList(kind, opener){
+    var rows = payRows(kind).filter(function(r){ return inR(payDay(r)); }), T = { paid: "Deposits paid", unpaid: "Outstanding deposits", released: "Slots released" };
+    var C = kind === "released" ? "minmax(0,1.3fr) minmax(0,1.4fr) 110px" : "16px minmax(0,1.3fr) minmax(0,1fr) 92px 96px 96px";
+    var body = rows.length ? rowsHTML(C, kind === "released" ? ["Patient", "Appointment", { t: "Released", r: 1 }] : ["", "Patient", "Invoice", { t: "\u00a3", r: 1 }, { t: "Issued", r: 1 }, { t: "Due", r: 1 }], rows.slice(0, 200).map(function(r, i){
+      var m = payMetaOf(r), pat = null;
+      if (kind === "released"){ try { pat = payPatient(m.patient_ref); } catch(_){} var ap = ""; try { ap = payApptLabel(m.appointment_ref) || ""; } catch(_){}
+        return row(C, "payr:" + (pat ? pat.id : "x" + i), "Slot released" + (pat ? " for " + pat.name : ""), '<span class="ab-p1 ' + (pat ? "ab-main" : "ab-nl") + '">' + e(pat ? pat.name : NOT_LINKED) + '</span><span class="ab-p3">' + e(ap || (m.expected_start ? wLabel(m.expected_start) : "\u2013")) + '</span><span class="ab-p2 ab-r ab-num">' + e(dShort(payDay(r))) + '</span>', "ab-nodot"); }
+      try { pat = payDepositPatient(m.contact_ref); } catch(_){}
+      var inv = String(m.invoice_ref || "").replace(/^ghl-invoice:/, ""), amt = kind === "paid" ? m.amount_paid : m.amount_due;
+      return row(C, "payr:" + (pat ? pat.id : "x" + i), (pat ? pat.name : NOT_LINKED) + " \u00b7 " + gbp(amt), '<span class="ab-sdot ' + (kind === "paid" ? "teal" : "amber") + '"></span><span class="ab-p1 ' + (pat ? "ab-main" : "ab-nl") + '">' + e(pat ? pat.name : NOT_LINKED) + '</span>'
+        + '<span class="ab-p3">' + e(m.name || "Session deposit") + (inv ? " \u00b7 " + e(inv.slice(-6)) : "") + '</span><span class="ab-p2 ab-r ab-num">' + e(gbp(amt)) + '</span>'
+        + '<span class="ab-r ab-num">' + e(m.issue_date ? dShort(String(m.issue_date).slice(0, 10)) : "\u2013") + '</span><span class="ab-r ab-num">' + e(m.due_date ? dShort(String(m.due_date).slice(0, 10)) : "\u2013") + '</span>');
+    })) : '<p class="ab-empty">Nothing in this date range.</p>';
+    var tot = kind === "released" ? plural(rows.length, "slot") : gbp(rows.reduce(function(s, r){ var m = payMetaOf(r); return s + (Number(kind === "paid" ? m.amount_paid : m.amount_due) || 0); }, 0)) + " \u00b7 " + plural(rows.length, kind === "paid" ? "deposit" : "request");
+    sheet({ size: "l", opener: opener, kind: "pay", html: sheetHead(T[kind] || "Payments", [], e(tot) + " \u00b7 " + e(rText()))
+      + '<div class="ds-sheet-body"><div class="ab-list ab-plist">' + body + '</div>' + (rows.length > 200 ? '<p class="ab-note">Showing the latest 200.</p>' : "") + '</div>'
+      + '<div class="ds-actionbar"><span class="ab-actmsg">Patient names show where the contact is in the system.</span><button type="button" class="btn primary" data-ab-close>Close</button></div>' });
+  }
+  AB.handlers.payr = function(id){ if (id && id.charAt(0) !== "x" && canFile(id)){ closeSheet(true); openPatientFile(id); } };
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-pay]") : null; if (!b) return;
+    var k = b.getAttribute("data-ab-pay");
+    if (k === "fees"){ try { window.cxTypeFilter = "late"; if (window.FX184) window.FX184.lateFilter = "all"; } catch(_){} if (typeof showPage === "function") showPage("cancellations"); try { if (typeof window.renderCancellations === "function") window.renderCancellations(); } catch(_){} return; }
+    payList(k, b);
+  });
+
+  /* ===================== AI AGENTS (TOP-15 #9): boxes + per-agent outcome bar + outbound results, plain words ===================== */
+  var AI_SRC = ["afterhours", "reactivation", "mastl", "chat"];
+  var AGENTS = [{ k: "in", src: ["afterhours"], t: "Inbound calls", sub: "The AI phone line, mostly after hours" }, { k: "out-discharge", src: ["reactivation"], t: "Outbound calls \u2013 discharge", sub: "Calls to bring discharged patients back", out: true },
+    { k: "out-meta", src: ["mastl"], t: "Outbound calls \u2013 Meta leads", sub: "Calls to new Meta ad leads", out: true }, { k: "chat", src: ["chat"], t: "Inbound chat", sub: "Website, Instagram, text and WhatsApp" }];
+  var OUTC = [["booked", "Booked", "ab-c4"], ["answered", "Question answered", "ab-c5"], ["callback", "Callback", "ab-c2"], ["staff", "Handed to staff", "ab-c1"], ["cancelled", "Cancelled", "ab-c3"], ["other", "Other / no answer", "ab-c6"]];
+  function outcomeOf(x){ if (x.booked) return "booked"; var o = String(x.outcome || "").toLowerCase();
+    if (/book/.test(o)) return "booked"; if (/escalat|handover|hand.?off|transfer|staff|task|red flag/.test(o)) return "staff"; if (/call ?back/.test(o)) return "callback"; if (/cancel|resched/.test(o)) return "cancelled"; if (/resolv|answer|enquir|info|complet/.test(o)) return "answered"; return "other"; }
+  function outOfHours(ts){ var p = lparts(ts); if (!p) return false; return p.wd === "Sat" || p.wd === "Sun" || p.h < 8 || p.h >= 20; }
+  function aiCalls(){
+    var c = AB.cache.calls; if (c) return c;
+    var sb = window.__fmSb; AB.cache.calls = { loading: true }; if (!sb){ AB.cache.calls = { err: true }; return AB.cache.calls; }
+    Promise.resolve(sb.from("calls").select("interaction_id,disconnection_reason").limit(5000)).then(function(r){ AB.cache.calls = r && !r.error ? { rows: r.data || [] } : { err: true }; if (window.activePage === "ai") aiRender(); },
+      function(){ AB.cache.calls = { err: true }; });
+    return AB.cache.calls;
+  }
+  var HANG = { user_hangup: "hung up", dial_no_answer: "no answer", dial_busy: "busy", agent_hangup: "ended by the agent", voicemail_reached: "voicemail", dial_failed: "did not connect" };
+  function aiRender(){
+    var sec = $("page-ai"); if (!sec || typeof ENQUIRIES === "undefined" || !Array.isArray(ENQUIRIES)) return;
+    head("ai", { title: "AI agents", about: '<ul><li><b>Booked</b> = the conversation led to an appointment (the same rule as Enquiries).</li><li><b>Out of hours</b> = outside Monday\u2013Friday 08:00\u201320:00, UK time.</li><li><b>Handed to staff</b> = the agent passed the patient to a person (a task).</li><li>Call costs are not shown on this page.</li></ul>' });
+    [].forEach.call(sec.children, function(ch){ if (ch.matches(".kpis, #aiCallsLine, #aiAgentGrid") || (ch.matches("h3.fx179-group, p.fx179-what") && !ch.hasAttribute("data-fx179-mgr"))) ch.classList.add("ab-old"); if (ch.matches("p.fx179-what[data-fx179-mgr]")) ch.classList.add("ab-old"); });
+    var v = view(sec, "abAi");
+    var rows = ENQUIRIES.filter(function(x){ return AI_SRC.indexOf(x.src) >= 0 && inR(x.date); }), allAi = ENQUIRIES.filter(function(x){ return AI_SRC.indexOf(x.src) >= 0; });
+    var booked = rows.filter(function(x){ return x.booked; }).length, ooh = rows.filter(function(x){ return outOfHours(x.ts); }).length, staff = rows.filter(function(x){ return outcomeOf(x) === "staff"; }).length;
+    var dl = daily(allAi, function(x){ return x.date; }, 14);
+    var host = v.querySelector(".ab-kpis") || (function(){ var d = document.createElement("div"); v.appendChild(d); return d; })();
+    kpis(host, "ai", [
+      { k: "conv", name: "Conversations", value: rows.length, line: "last 14 days: " + num(dl.v.reduce(function(s, x){ return s + x; }, 0)), spark: dl.v, partial: true, title: "Calls and chats the AI agents handled in the date range." },
+      { k: "book", name: "Booked by AI", value: booked, line: rows.length ? pct(booked, rows.length) + "% of conversations" : "No conversations", bar: pct(booked, rows.length), title: "Conversations that led to an appointment." },
+      { k: "ooh", name: "Out of hours", value: rows.length ? pct(ooh, rows.length) : null, fmt: function(x){ return Math.round(x) + "%"; }, line: plural(ooh, "conversation") + " when the clinic was closed", bar: pct(ooh, rows.length), title: "Outside Monday\u2013Friday 08:00\u201320:00 (UK time)." },
+      { k: "staff", name: "Handed to staff", value: staff, line: "passed to a person as a task", spark: daily(allAi.filter(function(x){ return outcomeOf(x) === "staff"; }), function(x){ return x.date; }, 14).v, partial: true, title: "Conversations the agent passed to staff (clinical escalations, hand-offs)." }
+    ]);
+    var C = AGENTS.some(function(a){ return a.out; }) ? aiCalls() : null, byInt = {};
+    if (C && C.rows) C.rows.forEach(function(c){ if (c.interaction_id != null) byInt[String(c.interaction_id)] = c.disconnection_reason; });
+    var cards = AGENTS.map(function(a, ai){
+      var rs = rows.filter(function(x){ return a.src.indexOf(x.src) >= 0; }), bk = rs.filter(function(x){ return x.booked; }).length, oc = {};
+      rs.forEach(function(x){ var k = outcomeOf(x); oc[k] = (oc[k] || 0) + 1; });
+      var segs = OUTC.filter(function(o){ return oc[o[0]]; });
+      var barH = rs.length ? '<div class="ab-stack" role="img" aria-label="Outcomes">' + segs.map(function(o){ return '<i class="' + o[2] + ' ab-grow" style="--i:' + ai + ';width:' + (oc[o[0]] / rs.length * 100).toFixed(1) + '%" title="' + e(o[1]) + ' \u00b7 ' + num(oc[o[0]]) + '"></i>'; }).join("") + '</div>'
+        + '<div class="ab-legend">' + segs.map(function(o){ return '<span><i class="' + o[2] + '"></i>' + e(o[1]) + ' \u00b7 ' + num(oc[o[0]]) + '</span>'; }).join("") + '</div>' : '<p class="ab-muted" style="margin:0">No conversations in this date range.</p>';
+      var outL = "";
+      if (a.out && C && C.rows){ var hc = {}; rs.forEach(function(x){ var id = String(x.id || "").replace(/^q/, ""), r = byInt[id]; if (r) hc[r] = (hc[r] || 0) + 1; });
+        var ks = Object.keys(hc).sort(function(p, q){ return hc[q] - hc[p]; }); if (ks.length) outL = '<p class="ab-note" data-ab-outbound style="margin:0">Call results: ' + e(ks.map(function(k){ return num(hc[k]) + " " + (HANG[k] || String(k).replace(/_/g, " ")); }).join(" \u00b7 ")) + '</p>'; }
+      var nB = (window.AI_BOOKED && window.AI_BOOKED[a.k]) ? window.AI_BOOKED[a.k].length : bk;
+      return '<div class="ab-agent" data-ab-agent="' + a.k + '"><h3>' + e(a.t) + '</h3><div class="sub">' + e(a.sub) + '</div>'
+        + '<div class="hl"><b>' + num(rs.length) + '</b>' + (rs.length === 1 ? "conversation" : "conversations") + ' \u00b7 ' + num(bk) + ' booked' + (rs.length ? " (" + pct(bk, rs.length) + "%)" : "") + '</div>'
+        + barH + outL + '<svg aria-hidden="true" data-ab-agent-spark="' + a.k + '"></svg>'
+        + '<div class="foot"><span class="ab-note" style="margin:0">Conversations per day, last 14 days</span>' + (nB ? '<button type="button" class="link-btn" data-ab-ai-booked="' + a.k + '">Booked patients (' + num(nB) + ')</button>' : "") + '</div></div>';
+    }).join("");
+    var rest = v.querySelector(".ab-rest"); if (!rest){ rest = document.createElement("div"); rest.className = "ab-rest"; v.appendChild(rest); }
+    var sig = JSON.stringify([rows.length, booked, Object.keys(byInt).length, AGENTS.map(function(a){ return (window.AI_BOOKED && window.AI_BOOKED[a.k] || []).length; })]);
+    if (rest.getAttribute("data-sig") !== sig){
+      rest.setAttribute("data-sig", sig);
+      rest.innerHTML = '<h3 class="ab-sec-h">Each agent</h3><div class="ab-agents">' + cards + '</div>';
+      var go = !!(sec.classList.contains("ab-anim"));
+      AGENTS.forEach(function(a, i){ var sv = rest.querySelector('[data-ab-agent-spark="' + a.k + '"]'); spark(sv, daily(allAi.filter(function(x){ return a.src.indexOf(x.src) >= 0; }), function(x){ return x.date; }, 14).v, true, 300 + i * 80, go); });
+    }
+  }
+  AB.render.ai = aiRender;
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-ai-booked]") : null; if (!b) return;
+    var k = b.getAttribute("data-ab-ai-booked"), list = (window.AI_BOOKED && window.AI_BOOKED[k]) || [], a = AGENTS.filter(function(x){ return x.k === k; })[0] || {};
+    var C = "minmax(0,1.4fr) minmax(0,1fr)";
+    var body = list.length ? rowsHTML(C, ["Patient", { t: "Booked", r: 1 }], list.map(function(x, i){ var nm = patientName(x.pid);
+      return row(C, "aib:" + (x.pid != null && x.pid !== "" ? x.pid : "x" + i), (nm || NOT_LINKED), '<span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + '</span><span class="ab-p2 ab-r ab-num">' + e(x.when || "") + '</span>', "ab-nodot"); })) : '<p class="ab-empty">Nobody booked in this date range.</p>';
+    sheet({ size: "m", opener: b, kind: "aib", html: sheetHead("Booked patients", [], e(a.t || "") + " \u00b7 " + e(rText())) + '<div class="ds-sheet-body"><div class="ab-list ab-plist">' + body + '</div></div><div class="ds-actionbar"><button type="button" class="btn primary" data-ab-close>Close</button></div>' });
+  });
+  AB.handlers.aib = function(id){ if (id && id.charAt(0) !== "x" && canFile(id)){ closeSheet(true); openPatientFile(id); } };
+  /* "Behind the scenes": plain words instead of codes (C-7), no provider / cost columns, hide what this login cannot read */
+  var PLAIN = { enquiry_resolved: "Question answered", appointment_booked: "Booked", out_of_hours_ack: "Out-of-hours reply", test_ready: "Ready (testing)", clinical_escalation: "Handed to staff (clinical)",
+    callback_requested: "Callback", call_completed: "Call completed", voice: "Phone", web: "Website chat", sms: "Text", whatsapp: "WhatsApp", instagram: "Instagram", email: "E-mail", inbound: "In", outbound: "Out",
+    sent: "Sent", delivered: "Arrived", failed: "Failed", pending: "Waiting", permanent: "Permanent", transient: "Temporary", live: "Live", disabled: "Off", not_configured: "Not set up", ready: "Ready" };
+  function plainCell(s){ var t = String(s || "").trim(); if (PLAIN[t]) return PLAIN[t]; if (/^[a-z]+(_[a-z]+)+$/.test(t)) return t.replace(/_/g, " ").replace(/^./, function(c){ return c.toUpperCase(); }); return null; }
+  function plainAi(){
+    var sec = $("page-ai"); if (!sec) return;
+    ["mxFeed", "mxMessages", "mxAutomation", "mxDead"].forEach(function(id){
+      var p = $(id); if (!p) return;
+      if (p.querySelector(".mx-note") && /not available for your login/i.test(p.textContent || "") && !p.querySelector("table")){ p.classList.add("ab-old"); return; }
+      [].forEach.call(p.querySelectorAll(".panel-head .cell-sub, .mx-note"), function(x){ if (/automation_runs|supabase|vw_|_fn\b|keys/i.test(x.textContent || "")) x.textContent = /panel-head/.test(x.parentNode.className) ? "Last 30 days" : ""; });
+      var ths = [].slice.call(p.querySelectorAll("thead th")), drop = [];
+      ths.forEach(function(th, i){ if (/^(provider|cost|cost \(usd\)|cost minor units)$/i.test(String(th.textContent || "").trim())) drop.push(i); });
+      [].forEach.call(p.querySelectorAll("tr"), function(tr){ [].forEach.call(tr.children, function(td, i){ if (drop.indexOf(i) >= 0) td.setAttribute("data-ab-drop", "1"); else if (td.tagName === "TD" && td.children.length === 0){ var pl = plainCell(td.textContent); if (pl) td.textContent = pl; } }); });
+      [].forEach.call(p.querySelectorAll("[data-ab-drop]"), function(x){ x.parentNode.removeChild(x); });
+    });
+  }
+  AB.plainAi = plainAi;
+
+  /* ===================== PHYSIO OVERVIEW (TOP-15 #7): no admin chips, "My tasks due today", Today's appointments ===================== */
+  function shortType(s){ s = String(s || "").replace(/\s*-\s*\u00a3\s*[\d.,]+\s*$/, "").trim(); if (!s || s === "\u2014") return "\u2013";
+    if (/assess/i.test(s)) return "Assessment"; if (/follow/i.test(s)) return "Follow-up"; var m = /phase\s*(\d+)/i.exec(s); if (m) return "Phase " + m[1];
+    return s.replace(/\s*\([^)]*\)\s*/g, " ").replace(/^standard\s+/i, "").trim() || s; }
+  AB.shortType = shortType;
+  function apptStart(a){ var raw = null; arr(L().myAppts).concat(arr(L().appts)).forEach(function(x){ if (!raw && x && String(x.id) === String(a.id)) raw = x; }); return raw ? raw.starts_at : ""; }
+  function apptTime(a){ var s = apptStart(a); var p = s ? lparts(s) : null; if (p) return p.hm; var m = /\u00b7\s*(\d{1,2}:\d{2})/.exec(String(a.label || "")); return m ? m[1] : ""; }
+  function physioOverview(){
+    if (role() !== "physio") { var t0 = $("abPhysioToday"); if (t0) t0.hidden = true; return; }
+    var nl = $("nsLateFeesBtn"); if (nl) nl.style.display = "none";                       /* C-9: an admin decision; the physio cannot open Cancellations */
+    var dr = $("ovDueTodayRow"); if (dr){ var sub = dr.querySelector(".row-sub"); if (sub) sub.textContent = "My tasks due today"; }
+    var sec = $("page-overview"); if (!sec || typeof MY_APPTS === "undefined") return;
+    var card = $("abPhysioToday");
+    if (!card){ card = document.createElement("div"); card.id = "abPhysioToday"; card.className = "ab-list ab-today"; var after = $("ovKpiRow") || $("ovNeedsStrip"); if (after && after.parentNode === sec) sec.insertBefore(card, after.nextSibling); else sec.appendChild(card); }
+    card.hidden = false;
+    var t = today(), tm = isoAdd(t, 1), live = function(a){ return a.status !== "cancelled" && a.status !== "missed"; };
+    var todays = MY_APPTS.filter(function(a){ return a.dateISO === t && live(a); }).sort(function(a, b){ return apptTime(a) < apptTime(b) ? -1 : 1; });
+    var tomorrow = MY_APPTS.filter(function(a){ return a.dateISO === tm && live(a); }).length;
+    var nowHM = (lparts(new Date().toISOString()) || {}).hm || "00:00", nextI = -1;
+    todays.forEach(function(a, i){ if (nextI < 0 && apptTime(a) >= nowHM) nextI = i; });
+    var C = "64px minmax(0,1.4fr) minmax(0,1fr) 120px";
+    var rows = todays.map(function(a, i){ var nm = a.pid ? (a.patient || patientName(a.pid)) : "";
+      return row(C, "mya:" + a.id, "Open appointment: " + apptTime(a) + " " + (nm || NOT_LINKED), '<span class="ab-p2 ab-num ab-main">' + e(apptTime(a)) + '</span><span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + '</span><span class="ab-p3">' + e(shortType(a.typeName)) + '</span><span class="ab-r ab-tagc">' + (a.deposit ? tag(/paid/i.test(a.deposit) ? "Deposit paid" : "Deposit " + String(a.deposit).replace(/_/g, " "), /paid/i.test(a.deposit) ? "ab-good" : "ab-act") : "") + '</span>', "ab-nodot" + (i === nextI ? " next" : "")); });
+    card.innerHTML = '<div class="ab-bar-row" style="margin:var(--sp-2) 0 0"><h3 class="ab-sec-h" style="margin:0">Today \u00b7 ' + e(dLabel(t)) + '</h3>' + (can("my-appointments") ? '<button type="button" class="link-btn" data-goto="my-appointments" data-ab-goto="my-appointments">Tomorrow ' + num(tomorrow) + ' \u2192</button>' : "") + '</div>'
+      + (rows.length ? rowsHTML(C, ["Time", "Patient", "Type", { t: "", r: 1 }], rows) : '<p class="ab-empty">No appointments today.</p>');
+  }
+  AB.physioOverview = physioOverview;
+  document.addEventListener("click", function(ev){ var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-goto]") : null; if (!b) return; AB.tab.mya = "up"; if (typeof showPage === "function") showPage(b.getAttribute("data-ab-goto")); });
+
+  /* ===================== MY APPOINTMENTS (TOP-15 #12): Upcoming by day + Type + popup ===================== */
+  var MYA = "64px minmax(0,1.5fr) minmax(0,1fr) 130px";
+  function myaStatus(a, past){ var s = a.status;
+    if (s === "processed") return tag("Attended", "ab-good"); if (s === "cancelled") return tag("Cancelled", "ab-plain"); if (s === "missed") return tag("No-show", "ab-danger");
+    return past ? tag("To process", "ab-act") : tag("Booked", "ab-plain"); }
+  function myaRender(){
+    var sec = $("page-my-appointments"); if (!sec || typeof MY_APPTS === "undefined") return;
+    head("my-appointments", { title: "My appointments", about: '<ul><li>Upcoming = from today, earliest first. Past = before today, newest first.</li><li>Click an appointment for its details and the PracticeHub notes.</li></ul>' });
+    var un = $("myApptUnmapped"), unm = un && !un.hidden;
+    old("myApptPillsBar", "myApptCard");
+    var v = view(sec, "abMya"); v.hidden = !!unm; if (unm) return;
+    var t = today(), live = function(a){ return a.status !== "cancelled" && a.status !== "missed"; };
+    var inQ = function(a){ return has("mya", [a.patient, a.typeName, a.label, a.cancelReason]); };
+    var sets = {
+      up: MY_APPTS.filter(function(a){ return a.dateISO >= t && live(a); }).sort(function(a, b){ return a.dateISO < b.dateISO ? -1 : (a.dateISO > b.dateISO ? 1 : (apptTime(a) < apptTime(b) ? -1 : 1)); }),
+      past: MY_APPTS.filter(function(a){ return a.dateISO < t && live(a); }).sort(function(a, b){ return a.dateISO < b.dateISO ? 1 : (a.dateISO > b.dateISO ? -1 : (apptTime(a) < apptTime(b) ? 1 : -1)); }),
+      cancelled: MY_APPTS.filter(function(a){ return a.status === "cancelled"; }).sort(function(a, b){ return a.dateISO < b.dateISO ? 1 : -1; }),
+      missed: MY_APPTS.filter(function(a){ return a.status === "missed"; }).sort(function(a, b){ return a.dateISO < b.dateISO ? 1 : -1; })
+    };
+    var tab = AB.tab.mya || "up", list = sets[tab].filter(inQ), n = AB.n.mya || 60, shown = list.slice(0, n), h = "", lastDay = "";
+    shown.forEach(function(a){
+      if (a.dateISO !== lastDay){ lastDay = a.dateISO; var dd = dayDiff(t, a.dateISO); h += '<div class="ab-day">' + (dd === 0 ? "Today" : (dd === 1 ? "Tomorrow" : (dd === -1 ? "Yesterday" : e(dLabel(a.dateISO))))) + (dd >= -1 && dd <= 1 ? '<span>' + e(dLabel(a.dateISO)) + '</span>' : "") + '</div>'; }
+      var nm = a.pid ? a.patient : "";
+      h += row(MYA, "mya:" + a.id, "Open appointment: " + (nm || NOT_LINKED) + ", " + a.label, '<span class="ab-p2 ab-num ab-main">' + e(apptTime(a)) + '</span><span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + '</span><span class="ab-p3">' + e(shortType(a.typeName)) + (a.status === "cancelled" && a.cancelReason ? " \u00b7 " + e(a.cancelReason) : "") + '</span><span class="ab-r ab-tagc">' + myaStatus(a, a.dateISO < t) + '</span>', "ab-nodot");
+    });
+    v.innerHTML = '<div class="ab-bar-row">' + tabsHTML("mya", [{ k: "up", l: "Upcoming", n: sets.up.length }, { k: "past", l: "Past", n: sets.past.length }, { k: "cancelled", l: "Cancelled", n: sets.cancelled.length }, { k: "missed", l: "No-show", n: sets.missed.length }], tab)
+      + '<div class="ab-tools">' + searchHTML("mya", "Search a patient\u2026") + '</div></div>'
+      + '<div class="ab-list" data-ab-list="mya">' + (shown.length ? '<div class="ab-head" style="--ab-cols:' + MYA + '" aria-hidden="true"><span>Time</span><span>Patient</span><span>Type</span><span class="ab-r">Status</span></div>' + h : '<p class="ab-empty">' + (MY_APPTS.length ? "Nothing here." : "No appointments yet.") + '</p>') + moreHTML("mya", shown.length, list.length) + '</div>';
+  }
+  AB.render.mya = myaRender;
+  AB.handlers.mya = function(id, rowEl){ myaPopup(id, rowEl); };
+  function myaPopup(id, opener){
+    var a = (typeof MY_APPTS !== "undefined" ? MY_APPTS : []).filter(function(x){ return String(x.id) === String(id); })[0]; if (!a) return;
+    var notes = null; try { notes = typeof apptNotesOf === "function" ? apptNotesOf(a) : null; } catch(_){}
+    var past = a.dateISO < today(), nm = a.pid ? a.patient : "";
+    var html = sheetHead(nm || NOT_LINKED, [myaStatus(a, past)], e(a.label) + (a.endsLabel ? " \u2013 " + e(String(a.endsLabel).replace(/^.*\u00b7\s*/, "")) : "") + (a.practitioner && a.practitioner !== "\u2014" ? " \u00b7 " + e(a.practitioner) : ""))
+      + '<div class="ds-sheet-body"><section class="ds-section">' + kv([
+        ["Type", a.typeName && a.typeName !== "\u2014" ? a.typeName : ""], ["Booked via", (a.platLabel || "")],
+        ["Deposit", a.deposit ? String(a.deposit).replace(/_/g, " ").replace(/^./, function(c){ return c.toUpperCase(); }) : ""],
+        ["Cancellation reason", a.status === "cancelled" || a.status === "missed" ? (a.cancelReason || "No reason given") : ""], ["Cancelled on", a.cancelDate || ""],
+        ["PracticeHub note", notes && notes.note ? notes.note : ""], ["PracticeHub cancel note", notes && notes.cancel ? notes.cancel : ""]]) + '</section></div>'
+      + '<div class="ds-actionbar">' + (a.pid && canFile(a.pid) ? '<button type="button" class="btn" data-ab-patient="' + e(a.pid) + '">Open patient file</button>' : "") + '<button type="button" class="btn primary" data-ab-close>Close</button></div>';
+    sheet({ size: "m", html: html, opener: opener, kind: "mya" });
+  }
+  AB.myaPopup = myaPopup;
+
+  /* ===================== MY PATIENTS (TOP-15 #13): row -> patient popup, no per-row buttons, next visit ===================== */
+  var MYP = "minmax(0,1.6fr) 110px minmax(0,1.2fr) 96px 140px";
+  function myPatFacts(p){
+    var t = today(), mine = (typeof MY_APPTS !== "undefined" ? MY_APPTS : []).filter(function(a){ return String(a.pid) === String(p.id); });
+    var next = mine.filter(function(a){ return a.dateISO >= t && a.status !== "cancelled" && a.status !== "missed"; }).sort(function(a, b){ return a.dateISO < b.dateISO ? -1 : 1; })[0];
+    var lastIso = (LAST_SEEN_ISO(mine, t));
+    return { next: next, visits: mine.filter(function(a){ return a.status === "processed"; }).length, last: lastIso, stale: !next && lastIso && dayDiff(lastIso, t) > 14 };
+  }
+  function LAST_SEEN_ISO(mine, t){ return mine.filter(function(a){ return a.dateISO < t || (a.dateISO === t && a.status === "processed"); }).reduce(function(m, a){ return !m || a.dateISO > m ? a.dateISO : m; }, ""); }
+  function mypRender(){
+    var sec = $("page-my-patients"); if (!sec || typeof MY_PATIENTS === "undefined") return;
+    head("my-patients", { title: "My patients", about: '<ul><li>Patients whose most recent appointment was with you.</li><li><b>No next visit</b> = last seen more than 14 days ago and nothing booked \u2013 a prompt to rebook.</li></ul>' });
+    var un = $("myPatUnmapped"), unm = un && !un.hidden;
+    old("myPatBar", "myPatCard", "myPatDetail");
+    var v = view(sec, "abMyp"); v.hidden = !!unm; if (unm) return;
+    var list = MY_PATIENTS.filter(function(p){ return has("myp", [p.name]); });
+    var tab = AB.tab.myp || "all", facts = {}; list.forEach(function(p){ facts[p.id] = myPatFacts(p); });
+    var staleN = list.filter(function(p){ return facts[p.id].stale; }).length;
+    if (tab === "stale") list = list.filter(function(p){ return facts[p.id].stale; });
+    var n = AB.n.myp || 60, shown = list.slice(0, n);
+    var rows = shown.map(function(p){ var f = facts[p.id];
+      return row(MYP, "myp:" + p.id, "Open patient: " + p.name, '<span class="ab-p1 ab-main">' + e(p.name) + (p.redFlag ? ' <span class="ab-tagc">' + tag("Red flag", "ab-danger") + '</span>' : "") + (p.dnc ? ' <span class="ab-tagc">' + tag("Do Not Call", "ab-danger") + '</span>' : "") + '</span>'
+        + '<span class="ab-num">' + e(f.last ? dShort(f.last) : "\u2013") + '</span><span class="ab-p3">' + (f.next ? "Next: " + e(dLabel(f.next.dateISO)) + " \u00b7 " + e(apptTime(f.next)) : '<span class="ab-muted">No visit booked</span>') + '</span>'
+        + '<span class="ab-r ab-num">' + num(f.visits) + '</span><span class="ab-p2 ab-r ab-tagc">' + (f.stale ? tag("No next visit", "ab-act") : "") + '</span>', "ab-nodot"); });
+    v.innerHTML = '<div class="ab-bar-row">' + tabsHTML("myp", [{ k: "all", l: "All", n: MY_PATIENTS.length }, { k: "stale", l: "No next visit", n: staleN }], tab) + '<div class="ab-tools">' + searchHTML("myp", "Search a patient\u2026") + '</div></div>'
+      + '<div class="ab-list" data-ab-list="myp">' + (shown.length ? rowsHTML(MYP, ["Patient", "Last seen", "Next appointment", { t: "Visits with you", r: 1 }, { t: "", r: 1 }], rows) : '<p class="ab-empty">' + (MY_PATIENTS.length ? "No patient matches." : "No patients yet.") + '</p>') + moreHTML("myp", shown.length, list.length) + '</div>';
+  }
+  AB.render.myp = mypRender;
+  AB.handlers.myp = function(id, rowEl){ openPatientFileFrom(id, rowEl); };
+  function openPatientFileFrom(id, opener){ if (typeof window.openPatientPopup === "function") return window.openPatientPopup(id, { opener: opener }); return openPatientFile(id); }
+
+  /* openPatientPopup(id): minimal patient popup - ONLY when no other build provides one (audit-a owns the full patient-file popup) */
+  if (typeof window.openPatientPopup !== "function"){
+    window.openPatientPopup = function(id, o){
+      o = o || {};
+      var pid = String(id), mp = (typeof MY_PATIENTS !== "undefined" ? MY_PATIENTS : []).filter(function(x){ return String(x.id) === pid; })[0] || null;
+      var P = (window.PATIENTS || {})[pid] || (window.EXTRA_PATIENTS || {})[pid] || null, nm = (mp && mp.name) || (P && P.name) || "Patient";
+      var appts = (typeof MY_APPTS !== "undefined" ? MY_APPTS : []).filter(function(a){ return String(a.pid) === pid; });
+      if (!appts.length && typeof APPOINTMENTS !== "undefined") appts = (APPOINTMENTS || []).filter(function(a){ return String(a.pid) === pid; }).map(function(a){ return { id: a.id, dateISO: a.dateISO || String(a.date || "").slice(0, 10), label: a.label || a.when || "", status: a.status, typeName: a.typeName || "" }; });
+      appts = appts.slice().sort(function(a, b){ return a.dateISO < b.dateISO ? 1 : -1; });
+      var t = today(), next = appts.filter(function(a){ return a.dateISO >= t && a.status !== "cancelled" && a.status !== "missed"; }).sort(function(a, b){ return a.dateISO < b.dateISO ? -1 : 1; })[0];
+      var tasks = [].concat(typeof MY_TASKS !== "undefined" ? MY_TASKS : [], typeof MY_PATIENT_TASKS !== "undefined" ? MY_PATIENT_TASKS : [], typeof ADMIN_ACTIONS !== "undefined" ? ADMIN_ACTIONS : []).filter(function(x, i, all){ return x && String(x.pid) === pid && !x.done && all.findIndex(function(y){ return y && String(y.id) === String(x.id); }) === i; });
+      var C = "minmax(0,1.2fr) minmax(0,1fr) 120px", TC = "minmax(0,1fr) 84px";
+      var tags = []; if (mp && mp.redFlag) tags.push(tag("Red flag", "ab-danger")); if ((mp && mp.dnc) || (P && P.dnc)) tags.push(tag("Do Not Call", "ab-danger"));
+      var lastIso = LAST_SEEN_ISO(appts, t);
+      var html = sheetHead(nm, tags, (lastIso ? "Last seen " + e(dLabel(lastIso)) : "Not seen yet") + " \u00b7 " + (next ? "next " + e(dLabel(next.dateISO)) : "no visit booked"))
+        + '<div class="ds-sheet-body"><div class="ds-sheet-cols"><div><section class="ds-section"><h3 class="t-h">Appointments <span class="ab-muted" style="font-weight:400">' + num(appts.length) + '</span></h3>'
+        + (appts.length ? '<div class="ab-list ab-plist">' + rowsHTML(C, ["When", "Type", { t: "Status", r: 1 }], appts.slice(0, 30).map(function(a){ return row(C, "mya:" + a.id, "Open appointment " + a.label, '<span class="ab-p1 ab-num">' + e(a.label) + '</span><span class="ab-p3">' + e(shortType(a.typeName)) + '</span><span class="ab-p2 ab-r ab-tagc">' + myaStatus(a, a.dateISO < t) + '</span>', "ab-nodot"); })) + '</div>' : '<p class="ab-muted" style="margin:0">No appointments on record.</p>')
+        + '</section></div><aside class="ab-side"><h3 class="t-h">Open tasks</h3>' + (tasks.length ? '<div class="ab-list ab-plist">' + tasks.slice(0, 12).map(function(x){ return row(TC, "abt:" + x.id, "Open task " + (x.t || x.why || ""), '<span class="ab-p1 ab-main" title="' + e(x.t || x.why || "") + '">' + e(x.t || x.why || x.action || "Task") + '</span><span class="ab-p2 ab-r ab-muted">' + e(String(x.due || x.createdLabel || "").split(/\s*[\u00b7,]\s*\d{1,2}:\d{2}/)[0].replace(/^[A-Z][a-z]{2} /, "")) + '</span>', "ab-nodot"); }).join("") + '</div>' : '<p class="ab-muted" style="margin:0">No open tasks.</p>') + '</aside></div></div>'
+        + '<div class="ds-actionbar"><button type="button" class="btn" data-ab-fullfile="' + e(pid) + '">Open full file</button><button type="button" class="btn primary" data-ab-close>Close</button></div>';
+      sheet({ size: "l", html: html, opener: o.opener, kind: "patient" });
+      return true;
+    };
+    window.openPatientPopup.auditB = true;
+  }
+  AB.handlers.abt = function(id, rowEl){ closeSheet(true); openTask(id, rowEl, "my"); };
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-fullfile]") : null; if (!b) return;
+    var id = b.getAttribute("data-ab-fullfile"); closeSheet(true);
+    /* the physio's full file opens through the page's own "View history" control (its opener is private to the live-data block) */
+    var vh = document.querySelector('#myPatRows [data-my-patient="' + String(id).replace(/["\\]/g, "") + '"]'); if (vh){ vh.click(); return; }
+    try { if (typeof openPatient === "function" && can("patient")) openPatient(id); } catch(_){}
+  });
+
+  /* ===================== NEW TASK (TOP-15 #15): ds-sheet M, optional Patient, priority + due quick picks; Tasks I assigned ===================== */
+  var NT = { staff: null, patient: null, prio: "normal", due: "" };
+  function staffLoad(){
+    if (NT.staff) return Promise.resolve(NT.staff);
+    var c = window.__fmSb; if (!c) return Promise.reject(new Error("offline"));
+    return Promise.resolve(c.from("staff_members").select("id,display_name,clinic_role,notification_label,practitioner_id").eq("active", true).order("display_name")).then(function(r){
+      if (!r || r.error) throw new Error("staff"); var st = (r.data || []).filter(function(s){ return s.clinic_role !== "technical"; }); if (!st.length) throw new Error("staff"); NT.staff = st; return NT.staff; });
+  }
+  function patientPool(){ var seen = {}, out = [];
+    function add(id, name){ if (id == null || !name || seen[String(id)]) return; seen[String(id)] = 1; out.push({ id: String(id), name: String(name) }); }
+    try { Object.keys(window.PATIENTS || {}).forEach(function(k){ add(k, window.PATIENTS[k] && window.PATIENTS[k].name); }); } catch(_){}
+    (typeof MY_PATIENTS !== "undefined" ? MY_PATIENTS : []).forEach(function(p){ add(p.id, p.name); });
+    return out.sort(function(a, b){ return a.name.localeCompare(b.name, "en-GB"); }); }
+  function dueISO(k){ var t = today(); if (k === "today") return t; if (k === "tomorrow") return isoAdd(t, 1); if (k === "3d") return isoAdd(t, 3); return ""; }
+  function ntForm(staff, err){
+    var groups = [["owner", "Owner"], ["admin", "Admin"], ["physio", "Physios"]].map(function(g){ var ps = (staff || []).filter(function(s){ return s.clinic_role === g[0]; }); return ps.length ? '<optgroup label="' + e(g[1]) + '">' + ps.map(function(s){ return '<option value="' + e(s.id) + '">' + e(s.display_name) + '</option>'; }).join("") + '</optgroup>' : ""; }).join("");
+    return sheetHead("New task", [], "")
+      + '<div class="ds-sheet-body ab-form">'
+      + '<label class="lab" for="abNtTitle">Task</label><input type="text" class="select" id="abNtTitle" maxlength="200" placeholder="What needs doing?">'
+      + '<label class="lab" for="abNtTo">Assign to</label>' + (err ? '<p class="ab-muted" style="margin:0" id="abNtStaffErr">Couldn\u2019t load the staff list. <button type="button" class="link-btn" data-ab-nt-retry>Try again</button></p>' : '<select class="select" id="abNtTo">' + groups + '</select>')
+      + '<label class="lab" for="abNtPat">Patient <span class="opt">(optional)</span></label><div class="ab-pick" id="abNtPick"><input type="search" class="select" id="abNtPat" placeholder="Search a patient\u2026" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="abNtList"><ul id="abNtList" role="listbox" hidden></ul></div><div class="ab-chosen" id="abNtChosen" hidden></div>'
+      + '<label class="lab" for="abNtNote">Note <span class="opt">(optional)</span></label><textarea class="select" id="abNtNote" rows="3" maxlength="1000" placeholder="Any detail they need"></textarea>'
+      + '<span class="lab" style="display:block;color:var(--text-2);font-weight:500;margin:var(--sp-3) 0 var(--sp-1)" id="abNtPrioL">Priority</span><div class="ab-seg" role="group" aria-labelledby="abNtPrioL">' + [["normal", "Normal"], ["high", "High"], ["urgent", "Urgent"]].map(function(p){ return '<button type="button" data-ab-nt-prio="' + p[0] + '" aria-pressed="' + (NT.prio === p[0]) + '">' + p[1] + '</button>'; }).join("") + '</div>'
+      + '<span class="lab" style="display:block;color:var(--text-2);font-weight:500;margin:var(--sp-3) 0 var(--sp-1)" id="abNtDueL">Due <span class="opt">(optional)</span></span><div class="ab-seg" role="group" aria-labelledby="abNtDueL">' + [["", "No date"], ["today", "Today"], ["tomorrow", "Tomorrow"], ["3d", "In 3 days"], ["pick", "Pick a date"]].map(function(p){ return '<button type="button" data-ab-nt-due="' + p[0] + '" aria-pressed="' + (NT.dueK === p[0] || (!NT.dueK && !p[0])) + '">' + p[1] + '</button>'; }).join("") + '<input type="date" class="select" id="abNtDate" aria-label="Due date" hidden></div>'
+      + '</div><div class="ds-actionbar"><span class="ab-actmsg" id="abNtMsg" role="status" aria-live="polite"></span><button type="button" class="btn" data-ab-close>Cancel</button><button type="button" class="btn primary" data-ab-nt-create' + (err ? " disabled" : "") + '>Create task</button></div>';
+  }
+  function newTask(opener){
+    NT.patient = null; NT.prio = "normal"; NT.dueK = ""; NT.opener = opener;
+    sheet({ size: "m", opener: opener, kind: "newtask", html: ntForm([], false).replace('<select class="select" id="abNtTo"></select>', '<select class="select" id="abNtTo" disabled><option>Loading\u2026</option></select>'), focus: "#abNtTitle" });
+    staffLoad().then(function(st){ var s = $("abNtTo"); if (s){ var tmp = document.createElement("div"); tmp.innerHTML = ntForm(st, false); var ns = tmp.querySelector("#abNtTo"); s.parentNode.replaceChild(ns, s); } },
+      function(){ var s = $("abNtTo"); if (s){ var p = document.createElement("p"); p.className = "ab-muted"; p.style.margin = "0"; p.id = "abNtStaffErr"; p.innerHTML = 'Couldn\u2019t load the staff list. <button type="button" class="link-btn" data-ab-nt-retry>Try again</button>'; s.parentNode.replaceChild(p, s); var cb = document.querySelector("[data-ab-nt-create]"); if (cb) cb.disabled = true; } });
+  }
+  AB.newTask = newTask;
+  function ntPickList(q){
+    var ul = $("abNtList"); if (!ul) return; q = String(q || "").trim().toLowerCase();
+    if (!q){ ul.hidden = true; ul.innerHTML = ""; return; }
+    var hits = patientPool().filter(function(p){ return q.split(/\s+/).every(function(w){ return p.name.toLowerCase().indexOf(w) >= 0; }); }).slice(0, 8);
+    ul.innerHTML = hits.length ? hits.map(function(p){ return '<li role="option"><button type="button" data-ab-nt-pat="' + e(p.id) + '">' + e(p.name) + '</button></li>'; }).join("") : '<li class="ab-muted" style="padding:8px">No patient matches.</li>';
+    ul.hidden = false;
+  }
+  document.addEventListener("input", function(ev){ if (ev.target && ev.target.id === "abNtPat") ntPickList(ev.target.value); });
+  document.addEventListener("keydown", function(ev){
+    var t = ev.target; if (!t) return;
+    if (t.id === "abNtPat" && ev.key === "ArrowDown"){ var f = document.querySelector("#abNtList button"); if (f){ ev.preventDefault(); f.focus(); } }
+    if (t.matches && t.matches("#abNtList button") && (ev.key === "ArrowDown" || ev.key === "ArrowUp")){ ev.preventDefault(); var all = [].slice.call(document.querySelectorAll("#abNtList button")), i = all.indexOf(t), nx = all[i + (ev.key === "ArrowDown" ? 1 : -1)]; if (nx) nx.focus(); else if (ev.key === "ArrowUp") $("abNtPat").focus(); }
+  });
+  /* the existing "+ New task" / "Tasks I assigned" buttons open the new popups (capture: runs before the old modal's listener) */
+  document.addEventListener("click", function(ev){
+    var t = ev.target && ev.target.closest ? ev.target : null; if (!t || window.AUDITB_LEGACY_NEWTASK) return; /* test hook: the old modal (regression bridges) */
+    var nb = t.closest("[data-fm-new-task]"); if (nb){ ev.preventDefault(); ev.stopPropagation(); newTask(nb); return; }
+    var mb = t.closest("[data-fm-my-assigned]"); if (mb){ ev.preventDefault(); ev.stopPropagation(); myAssigned(mb); return; }
+  }, true);
+  document.addEventListener("click", function(ev){
+    if (!SH || SH.kind !== "newtask") return;
+    var t = ev.target; if (!t || !t.closest || !SH.sheet.contains(t)) return;
+    var b;
+    if ((b = t.closest("[data-ab-nt-prio]"))){ NT.prio = b.getAttribute("data-ab-nt-prio"); [].forEach.call(SH.sheet.querySelectorAll("[data-ab-nt-prio]"), function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); return; }
+    if ((b = t.closest("[data-ab-nt-due]"))){ NT.dueK = b.getAttribute("data-ab-nt-due"); [].forEach.call(SH.sheet.querySelectorAll("[data-ab-nt-due]"), function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); var di = $("abNtDate"); if (di){ di.hidden = NT.dueK !== "pick"; if (!di.hidden) try { di.focus(); } catch(_){} } return; }
+    if ((b = t.closest("[data-ab-nt-pat]"))){ var id = b.getAttribute("data-ab-nt-pat"), p = patientPool().filter(function(x){ return x.id === id; })[0]; NT.patient = p || null;
+      var ch = $("abNtChosen"), pk = $("abNtPick"); if (ch && p){ ch.innerHTML = '<span>' + e(p.name) + '</span><button type="button" class="link-btn" data-ab-nt-unpat>Change</button>'; ch.hidden = false; if (pk) pk.hidden = true; } return; }
+    if (t.closest("[data-ab-nt-unpat]")){ NT.patient = null; var c2 = $("abNtChosen"), p2 = $("abNtPick"); if (c2){ c2.hidden = true; c2.innerHTML = ""; } if (p2){ p2.hidden = false; var inp = $("abNtPat"); if (inp){ inp.value = ""; inp.focus(); } } return; }
+    if (t.closest("[data-ab-nt-retry]")){ NT.staff = null; var op = NT.opener; closeSheet(true); newTask(op); return; }
+    if (t.closest("[data-ab-nt-create]")) ntCreate();
+    if (!t.closest(".ab-pick")){ var ul = $("abNtList"); if (ul) ul.hidden = true; }
+  });
+  function ntMsg(s, err){ var m = $("abNtMsg"); if (m){ m.textContent = s || ""; m.classList.toggle("err", !!err); } }
+  function missingFn(err){ var c = String((err && err.code) || ""), m = String((err && err.message) || ""); return c === "PGRST202" || c === "42883" || /could not find the function|does not exist/i.test(m); }
+  function ntCreate(){
+    var title = ($("abNtTitle") || {}).value || "", to = $("abNtTo"), note = (($("abNtNote") || {}).value || "").trim();
+    title = title.trim(); if (!title){ ntMsg("Write the task first.", true); try { $("abNtTitle").focus(); } catch(_){} return; }
+    if (!to || to.disabled || !to.value){ ntMsg("Choose who this task is for.", true); return; }
+    var person = (NT.staff || []).filter(function(s){ return String(s.id) === String(to.value); })[0]; if (!person){ ntMsg("Choose who this task is for.", true); return; }
+    var dISO = NT.dueK === "pick" ? (($("abNtDate") || {}).value || "") : dueISO(NT.dueK);
+    if (NT.dueK === "pick" && !dISO){ ntMsg("Pick a date, or choose No date.", true); return; }
+    var due = dISO ? new Date(dISO + "T17:00:00").toISOString() : null;
+    var c = window.__fmSb; if (!c){ ntMsg("Not connected. Refresh and try again.", true); return; }
+    var btn = document.querySelector("[data-ab-nt-create]"); if (btn) btn.disabled = true; ntMsg("Creating\u2026", false);
+    var payload = { title: title, reason: note || null, priority: NT.prio || "normal", assigned_to: person.id, due_at: due };
+    function viaOld(){ return (typeof window.tasks1Create === "function" ? window.tasks1Create(c, payload, person) : Promise.resolve({ error: { message: "Not saved \u2013 try again." } })); }
+    var p, linked = false, needsSetup = false;
+    if (NT.patient){
+      p = Promise.resolve(c.rpc("fn_task_create_for_patient", { p_title: title, p_to_staff: person.id, p_note: note || null, p_priority: NT.prio || "normal", p_due: due, p_contact_id: Number(NT.patient.id) })).then(function(r){
+        if (r && r.error && missingFn(r.error)){ needsSetup = true; return viaOld(); }
+        if (r && r.error) return { error: { message: typeof window.tasks1Friendly === "function" ? window.tasks1Friendly(r.error.message) : r.error.message } };
+        linked = true; return { data: [{ id: r && r.data && r.data.task_id }], error: null };
+      });
+    } else p = viaOld();
+    p.then(function(r){
+      if (r && r.error){ if (btn) btn.disabled = false; ntMsg("Not saved \u2013 " + String(r.error.message || "try again.").replace(/^Not saved\s*[\u2013-]\s*/i, ""), true); return; }
+      closeSheet(false);
+      toast("Task created for " + person.display_name + (linked ? " \u00b7 linked to " + NT.patient.name : (needsSetup ? " \u2013 saved without the patient link (needs the owner\u2019s one-time setup step)" : "")) + ".", needsSetup);
+      try { if (typeof window.fmRefreshLive === "function") window.fmRefreshLive(); } catch(_){}
+    }, function(){ if (btn) btn.disabled = false; ntMsg("Not saved \u2013 try again.", true); });
+  }
+  /* Tasks I assigned: same reads as before (tasks I created / assigned, newest 30), rows open the task popup */
+  function myAssigned(opener){
+    var c = window.__fmSb, me = A();
+    sheet({ size: "m", opener: opener, kind: "assigned", html: sheetHead("Tasks I assigned", [], "") + '<div class="ds-sheet-body" id="abMyAsg"><p class="ab-muted">Loading\u2026</p></div><div class="ds-actionbar"><button type="button" class="btn primary" data-ab-close>Close</button></div>' });
+    if (!c || !me.userId){ var h0 = $("abMyAsg"); if (h0) h0.innerHTML = '<p class="ab-muted">Couldn\u2019t load your tasks. Refresh and try again.</p>'; return; }
+    var cols = "id,title,task_type,status,priority,created_at,due_at,completed_at,metadata", byId = {};
+    function col(r){ if (r && !r.error) (r.data || []).forEach(function(x){ byId[String(x.id)] = x; }); }
+    Promise.all([Promise.resolve(c.from("tasks").select(cols).eq("metadata->>created_by_user_id", me.userId).order("created_at", { ascending: false }).limit(30)).then(col, function(){}),
+      Promise.resolve(c.from("tasks").select(cols).eq("metadata->>last_assigned_by_user_id", me.userId).order("created_at", { ascending: false }).limit(30)).then(col, function(){})]).then(function(){
+      var rows = Object.keys(byId).map(function(k){ return byId[k]; }).sort(function(a, b){ return String(a.created_at || "") < String(b.created_at || "") ? 1 : -1; }).slice(0, 30);
+      AB.myAsg = rows;
+      var C = "16px minmax(0,1.6fr) minmax(0,1fr) 96px", h = $("abMyAsg"); if (!h) return;
+      var op = rows.filter(function(x){ return /^(open|in_progress|snoozed)$/.test(String(x.status)); }), dn = rows.filter(function(x){ return !/^(open|in_progress|snoozed)$/.test(String(x.status)); });
+      function r1(x){ var md = x.metadata || {}, who = x.status === "completed" ? (md.outcome_by && !/@/.test(String(md.outcome_by)) ? "Done by " + md.outcome_by : "Done") : (x.status === "cancelled" ? "Cancelled" : "With " + (md.assigned_label === "Admin" ? "Monique" : (md.assigned_label || "\u2013")));
+        return row(C, "asg:" + x.id, "Open task: " + (x.title || ""), '<span class="ab-sdot ' + (x.status === "completed" ? "teal" : "") + '"></span><span class="ab-p1 ab-main" title="' + e(x.title || "") + '">' + e(x.title || "Task") + '</span><span class="ab-p3">' + e(who) + '</span><span class="ab-p2 ab-r ab-num">' + e(x.created_at ? relDay(lday(x.created_at)) : "") + '</span>'); }
+      h.innerHTML = rows.length ? '<div class="ab-list ab-plist">' + (op.length ? '<div class="ab-day">Open<span>' + num(op.length) + '</span></div>' + op.map(r1).join("") : "") + (dn.length ? '<div class="ab-day">Done or cancelled<span>' + num(dn.length) + '</span></div>' + dn.map(r1).join("") : "") + '</div>' : '<p class="ab-muted">You have not assigned any tasks yet.</p>';
+    });
+  }
+  AB.handlers.asg = function(id, rowEl){ var ok = false; closeSheet(true); try { ok = typeof window.designBOpenTask === "function" && window.designBOpenTask(id, { prefer: "my", opener: rowEl }); } catch(_){} if (!ok) toast("This task is not in your lists any more.", true); };
+  /* physio: "Tasks I assigned" only when there is one (C-9) */
+  function hideAssignedIfNone(){
+    if (role() !== "physio") return; var me = A(), c = window.__fmSb; if (!c || !me.userId || AB.cache.asgN != null){ if (AB.cache.asgN === 0) [].forEach.call(document.querySelectorAll("[data-fm-my-assigned]"), function(b){ b.hidden = true; }); return; }
+    AB.cache.asgN = -1;
+    Promise.all([Promise.resolve(c.from("tasks").select("id").eq("metadata->>created_by_user_id", me.userId).limit(1)), Promise.resolve(c.from("tasks").select("id").eq("metadata->>last_assigned_by_user_id", me.userId).limit(1))]).then(function(rs){
+      var n = 0, err = false; rs.forEach(function(r){ if (!r || r.error) err = true; else n += (r.data || []).length; });
+      AB.cache.asgN = err ? null : n; if (n === 0 && !err) [].forEach.call(document.querySelectorAll("[data-fm-my-assigned]"), function(b){ b.hidden = true; });
+    }, function(){ AB.cache.asgN = null; });
+  }
+
+  /* ===================== the refund / late-fee decision in the task popup's ACTION BAR (TOP-15 #1, M2; #12-3) =====================
+     fmDecisionBlock (FX-184b) stays the one place that saves; when the decision is still open and this login may decide, the bar
+     shows Reject (quiet red) · Approve (primary) that press the block's own buttons. Note / £ / "also mark done" stay in the block. */
+  function decBar(){
+    if (window.AUDITB_NO_DECBAR) return; /* test hook: the FX-184 block's own buttons (regression bridges) */
+    [].forEach.call(document.querySelectorAll(".db-sheet"), function(sh){
+      var dec = sh.querySelector(".db-decision .fm-dec"), bar = sh.querySelector(".db-bar");
+      var btns = dec ? [].slice.call(dec.querySelectorAll(".fm-dec-row > .ref-btn[data-fx184-decide]")) : [];
+      var pending = btns.length && !dec.querySelector(".fx184-undo") && !!bar && bar.getAttribute("data-db-bar") !== "ro";
+      var have = bar ? bar.querySelector(".ab-dec-btn") : null;
+      if (!pending){ sh.classList.remove("ab-decbar"); if (bar) [].forEach.call(bar.querySelectorAll(".ab-dec-btn,.ab-dec-hint"), function(x){ x.remove(); }); return; }
+      sh.classList.add("ab-decbar");
+      var sig = btns.map(function(b){ return b.getAttribute("data-fx184-decide") + (b.disabled ? "d" : ""); }).join("|");
+      if (have && bar.getAttribute("data-ab-dec") === sig) return;
+      [].forEach.call(bar.querySelectorAll(".ab-dec-btn,.ab-dec-hint"), function(x){ x.remove(); });
+      bar.setAttribute("data-ab-dec", sig);
+      var late = /^fee_/.test(btns[0].getAttribute("data-fx184-decide"));
+      var hint = document.createElement("span"); hint.className = "ab-dec-hint";
+      hint.textContent = late ? "Type the fee in \u00a3 above, then Valid. Charge it in PracticeHub as usual." : "Records Stuart\u2019s decision. The money itself is refunded in PracticeHub.";
+      var msg = bar.querySelector(".db-msg"); if (msg && msg.nextSibling) bar.insertBefore(hint, msg.nextSibling); else bar.insertBefore(hint, bar.firstChild);
+      var isYes = function(b){ var d = b.getAttribute("data-fx184-decide"); return d === "fee_valid" || d === "refund_approved" ? 1 : 0; };
+      btns.slice().sort(function(a, b){ return isYes(a) - isYes(b); }).forEach(function(b){
+        var d = b.getAttribute("data-fx184-decide"), yesB = (d === "fee_valid" || d === "refund_approved");
+        var p = document.createElement("button"); p.type = "button"; p.className = "btn ab-dec-btn " + (yesB ? "primary" : "db-quiet reject"); p.setAttribute("data-ab-dec-proxy", d); p.textContent = d === "fee_valid" ? "Valid \u2013 fee applies" : (d === "fee_not_valid" ? "Not valid \u2013 waive" : (yesB ? "Approve refund" : "Reject refund")); p.disabled = !!b.disabled;
+        bar.appendChild(p);
+      });
+    });
+  }
+  AB.decBar = decBar;
+  document.addEventListener("click", function(ev){
+    var p = ev.target && ev.target.closest ? ev.target.closest("[data-ab-dec-proxy]") : null; if (!p) return;
+    var sh = p.closest(".db-sheet"), real = sh && sh.querySelector('.db-decision .fm-dec-row > .ref-btn[data-fx184-decide="' + p.getAttribute("data-ab-dec-proxy") + '"]');
+    if (real && !real.disabled){ real.click(); setTimeout(decBar, 0); }
+  });
+  var decT = 0;
+  function watchDec(){ if (!window.MutationObserver || !document.body) return;
+    new MutationObserver(function(recs){ for (var i = 0; i < recs.length; i++){ var t = recs[i].target; if (t && t.closest && (t.closest(".db-sheet") || (t.classList && (t.classList.contains("db-backdrop") || t === document.body)))){ clearTimeout(decT); decT = setTimeout(decBar, 0); return; } } })
+      .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] }); }
+
+  /* ===================== wiring: after each page's own render, draw the AUDIT-B view from the same data ===================== */
+  function safe(fn){ return function(){ try { return fn.apply(this, arguments); } catch(err){ try { if (window.console) console.warn("AUDIT-B", err && err.message); } catch(_){} } }; }
+  function wrap(name, after){
+    var o = window[name]; if (typeof o !== "function" || o.auditB) return false;
+    var w = function(){ var r = o.apply(this, arguments); safe(after).apply(this, arguments); return r; };
+    w.auditB = true; w.auditBOrig = o; window[name] = w; return true;
+  }
+  var PAGE = { cancellations: cxRender, complaints: crRender, dnc: dncRender, discharged: dxRender, payments: payRender, ai: aiRender, "my-appointments": myaRender, "my-patients": mypRender };
+  function renderActive(){
+    var pg = window.activePage;
+    if (PAGE[pg]) safe(PAGE[pg])();
+    if (pg === "overview") safe(physioOverview)();
+    if (pg === "ai") safe(plainAi)();
+    if (pg === "my-tasks") safe(hideAssignedIfNone)();
+  }
+  AB.renderActive = renderActive;
+  wrap("renderCancellations", cxRender);
+  wrap("renderComplaints", crRender);
+  wrap("renderDischarged", dxRender);
+  wrap("renderPayments", payRender);
+  wrap("renderMyAppts", myaRender);
+  wrap("renderMyPatients", mypRender);
+  wrap("fx181RenderDnc", dncRender);
+  wrap("scopeOverviewNumbers", physioOverview);
+  wrap("applyLiveData", function(){ AB.cache.calls = null; AB.cache.dncHist = AB.cache.dncHist && AB.cache.dncHist.rows ? AB.cache.dncHist : null; renderActive(); });
+  wrap("fx179AfterMx", function(page){ if (page === "ai") plainAi(); });
+  /* page switch: close an AUDIT-B popup, draw the page, the date bar only where it applies (C-6) */
+  (function(){
+    var orig = window.showPage; if (typeof orig !== "function") return;
+    window.showPage = function(id){
+      if (SH) closeSheet(true); closeMenus();
+      var r = orig.apply(this, arguments);
+      safe(function(){
+        var pg = window.activePage;
+        document.body.classList.toggle("ab-nodate", pg === "dnc");
+        if (pg === "payments"){ var bar = $("dateBar"), note = $("fx180DateNote"); if (note) note.hidden = true; if (bar) bar.classList.remove("fx180-noted"); }
+        renderActive();
+      })();
+      return r;
+    };
+  })();
+  /* a re-render that replaces the list keeps the search box focused */
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ watchDec(); renderActive(); }); else { watchDec(); setTimeout(renderActive, 0); }
+})();
+</script>
 </body>
 </html>
