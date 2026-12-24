@@ -1965,6 +1965,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div class="panel">
           <div class="task-group-label" style="color:var(--red)">Needs action</div>
           <div class="cell-sub" id="adminCancNote" hidden>Cancelled by the system when the appointment or request ended, or when the task was a duplicate — no action needed.</div>
+          <div class="db-head" aria-hidden="true"><span></span><span>Task</span><span>Patient</span><span class="db-h-from">From</span><span class="db-h-when">Opened</span></div><!-- 24 Dec 2026 DESIGN-B -->
           <div id="adminAllTasks"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
 
@@ -2016,7 +2017,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       <!-- ======== MY TASKS ======== -->
       <section class="page" id="page-my-tasks">
         <div class="page-head">
-          <div><h2>My Tasks</h2><p id="myTaskSubtitle">Choose an outcome, then tap Mark done</p></div>
+          <div><h2>My Tasks</h2><p id="myTaskSubtitle">Click a task to see the full story</p></div>
           <button class="btn ovBackBtn" id="ovBackMyTasksBtn" data-back-page="my-tasks" type="button" hidden>← Back to Overview</button>
         </div>
         <div class="panel" id="myTaskUnmapped" hidden>
@@ -2025,7 +2026,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div class="toolbar fx179-filters" id="myTaskPillsBar"><select class="select" id="myTaskKindSelect" aria-label="Filter by type" hidden></select><div class="pills" id="myTaskPills"></div><span class="spacer"></span><input type="search" class="select fx181-q" data-fx181-q="my" placeholder="Search a patient or task&hellip;" aria-label="Search my tasks" autocomplete="off" spellcheck="false" /></div>
         <div class="panel" id="myTaskOpenPanel" style="margin-bottom:22px">
           <div class="panel-head"><h3 id="myTaskOpenHead">Open tasks</h3><span class="cell-sub" id="myTaskOpenSub">Urgent rows sit at the top of this list</span></div>
-          <div class="action-head"><span>Assign to</span><span>Status</span><span>Patient</span><span>Action</span><span>Why</span><span>Opened</span><span>Outcome</span></div>
+          <div class="db-head" aria-hidden="true"><span></span><span>Task</span><span>Patient</span><span class="db-h-from">From</span><span class="db-h-when">Opened</span></div><!-- 24 Dec 2026 DESIGN-B: one-line rows, actions on hover / in the popup -->
           <div id="myTaskRows"></div>
           <div class="empty-note hidden-row" id="myTaskEmpty">No pending tasks.</div>
         </div>
@@ -2046,7 +2047,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       <!-- ======== TEAM TASKS (owner only) ======== -->
       <section class="page" id="page-team-tasks">
         <div class="page-head">
-          <div><h2>Team Tasks</h2><p id="teamTaskSubtitle">Everyone else's tasks — the clinic queue outside Stuart's own tasks · choose an outcome, then tap Mark done</p></div>
+          <div><h2>Team Tasks</h2><p id="teamTaskSubtitle">Everyone else's tasks — the clinic queue outside Stuart's own tasks · click a task to see the full story</p></div>
           <button class="btn ovBackBtn" id="ovBackTeamTasksBtn" data-back-page="team-tasks" type="button" hidden>← Back to Overview</button>
         </div>
         <p class="fx179-what" style="margin:-6px 0 14px"><!-- 24 Dec 2026 FX-181 -->Every open, done and cancelled task outside your own queue. Narrow it by who it belongs to, by type (technical alerts such as API outages are most of the open list) or by searching a patient.</p>
@@ -2055,8 +2056,8 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div class="fx179-note" id="fx184bTeamOverdueNote" hidden><!-- 24 Dec 2026 FX-184b -->Showing <b>overdue clinic tasks</b> only (from the Owner Overview box &ndash; technical alerts are counted separately). <button type="button" class="btn small" id="fx184bTeamOverdueAll">Show all tasks</button></div>
         <div class="panel" id="teamTaskOpenPanel" style="margin-bottom:22px">
           <div class="panel-head"><h3 id="teamTaskOpenHead">Open tasks</h3><span class="cell-sub" id="teamTaskOpenSub">Urgent rows sit at the top of this list</span></div>
-          <div class="action-head"><span>Assign to</span><span>Status</span><span>Patient</span><span>Action</span><span>Why</span><span>Opened</span><span>Outcome</span></div>
-          <div id="teamTaskRows"></div>
+          <div class="db-head db-with-col" aria-hidden="true"><span></span><span>Task</span><span>Patient</span><span class="db-h-from">From</span><span class="db-h-with">With</span><span class="db-h-when">Opened</span></div><!-- 24 Dec 2026 DESIGN-B -->
+          <div id="teamTaskRows" class="db-list-with"></div>
           <div class="empty-note hidden-row" id="teamTaskEmpty">No pending tasks.</div>
         </div>
         <div class="panel" id="teamTaskDonePanel">
@@ -9314,6 +9315,7 @@ function showSaveToast(outcomeLabel){
 }
 function showWarnToast(msg){
   showToast(msg, true);
+  if (typeof window.designBWarn === "function"){ try { window.designBWarn(msg); } catch(_db){} } /* 24 Dec 2026 DESIGN-B: also in the open popup */
 }
 
 /* ---------- task notifications (bell) — 2 Dec 2026 ----------
@@ -9523,6 +9525,7 @@ function notifShowToast(fresh){
    flood. A refresh with zero new tasks changes nothing — no dot
    flicker, no toast, no chime. */
 function notifScan(){
+  if (typeof window.designBMentionScan === "function"){ try { window.designBMentionScan(); } catch(_db){} } /* 24 Dec 2026 DESIGN-B: "X mentioned you on task #N" */
   try {
     var items = notifScopeTasks();
     NOTIF_SCOPE_NOW = {}; items.forEach(function(a){ NOTIF_SCOPE_NOW[String(a.id)] = true; }); /* 24 Dec 2026 TASKS-1 */
@@ -9580,7 +9583,10 @@ function notifScan(){
    physio openers render it; the owner has no done-task detail, so
    the honest toast is the degradation there). Gone entirely = the
    honest "no longer open" toast, never a dead row or an error. */
+/* 24 Dec 2026 DESIGN-B: the comment mentions share the bell list (ids "cm:<comment>", their own seen-set) */
+window.designBNotifApi = { list: function(){ return NOTIF_LIST; }, bump: function(n){ NOTIF_TOTAL += n; }, render: function(){ renderNotifBell(); }, save: function(){ notifSaveState(); }, close: function(){ notifClosePanel(); } };
 function notifOpenTask(taskId){
+  if (/^cm:/.test(String(taskId)) && typeof window.designBOpenMention === "function"){ notifClosePanel(); window.designBOpenMention(String(taskId)); return; } /* 24 Dec 2026 DESIGN-B */
   fromOverviewPage = null;
   notifClosePanel();
   var id = String(taskId);
@@ -9657,7 +9663,11 @@ function notifClearMemory(){
    merged into the task's existing metadata (every existing key kept),
    alongside who recorded it and when. Resolves true only when
    Supabase accepted the write. */
-function saveTaskDone(taskId, outcomeLabel){
+function saveTaskDone(taskId, outcomeLabel){ /* 24 Dec 2026 DESIGN-B: the popup closes on success / shows the reason on failure */
+  var p = saveTaskDone0(taskId, outcomeLabel);
+  return (typeof window.designBAfterSave === "function") ? window.designBAfterSave(taskId, p) : p;
+}
+function saveTaskDone0(taskId, outcomeLabel){
   /* 24 Dec 2026 TASKS-1: fn_task_complete (checks who may close it, stores the display name, closes the linked copy) or,
      for "Passed to Stuart" / "Passed to Admin", fn_task_pass (the task stays OPEN with them). Before the TASKS-1 SQL runs
      it falls back to the direct update below. A refusal is shown in plain words. */
@@ -9986,7 +9996,7 @@ function fetchAll(){
   C("interactions","interactions"); C("sequences","sequence_instances");
 
   var lists = {};
-  var TASK_COLS = "id,contact_id,task_type,title,status,priority,created_at,due_at,completed_at,metadata,reason,department,interaction_id,correlation_id"; /* 23 Dec 2026 FX-159: + interaction_id, correlation_id (task -> its conversation) */
+  var TASK_COLS = "id,contact_id,task_type,title,status,priority,created_at,due_at,completed_at,metadata,reason,department,interaction_id,correlation_id,assigned_to"; /* 24 Dec 2026 DESIGN-B: + assigned_to (popup "With" / "You") */ /* 23 Dec 2026 FX-159: + interaction_id, correlation_id (task -> its conversation) */
   var APPT_COLS = "id,contact_id,practitioner_id,appointment_type_id,practicehub_appointment_id,status,starts_at,ends_at,source_channel,cancel_reason,cancel_date,cancel_reason_category,cancellation_class,deposit_status,charge_outcome,practicehub_patient_id,fx163_ch:metadata->>fx163_booking_channel,fx163_int:metadata->>fx163_interaction_id,created_at"; /* 23 Dec 2026 FX-164: + created_at (Enquiries: booked after the enquiry / existing patient). 23 Dec 2026 FX-163: + the optional booking-platform stamp (FX163_2; null when not installed) */
   /* Per-page data gating — a list is only fetched when at least one
      page that uses it is allowed for the signed-in user. A hidden
@@ -10160,7 +10170,7 @@ function fetchAll(){
        note as recorded — no handoff events exist). 1,752 rows; listAll
        pages at 1,000. Failure-safe: a failed read leaves an empty list
        and the detail shows "No history recorded". */
-    gated(["admin-today","my-tasks","patients"], function(){ return listAll("task_events","id,task_id,event_type,occurred_at,from_status,to_status,details,actor_user_id","occurred_at",false).then(function(d){ lists.taskEvents = d; }).catch(function(){ lists.taskEvents = []; }); }, function(d){ lists.taskEvents = d; }),
+    gated(["admin-today","my-tasks","patients","team-tasks","owner-overview"], function(){ return listAll("task_events","id,task_id,event_type,occurred_at,from_status,to_status,details,actor_user_id","occurred_at",false).then(function(d){ lists.taskEvents = d; }).catch(function(){ lists.taskEvents = []; }); }, function(d){ lists.taskEvents = d; }),
     gated(["appointments","overview","owner-overview","discharged","payments","dnc"] /* 24 Dec 2026 FX-181: + dnc */, function(){ return Promise.all([fetchViewRows("vw_journey_metrics_plus","*",null), fetchViewRows("dashboard_journey_metrics","metric_key,all_time_count,current_30d_count,previous_30d_count,last_event_at",null).catch(function(){ return null; })]).then(function(p){ lists.journey = (typeof window.fx186FixJourney === "function") ? window.fx186FixJourney(p[0], p[1]) : p[0]; }); /* 24 Dec 2026 FX-186: deposit counts from the base view (vw_journey_metrics_plus counts each deposit twice); a refused base read keeps the old numbers */ }, function(d){ lists.journey = null; }),
     /* Payments drill-down rows (29 Nov 2026) — the raw integration_events
        behind the three Payments cards. payment_status rows are filtered
@@ -10606,6 +10616,7 @@ if (myPatDetailClose) myPatDetailClose.addEventListener("click", function(){
    columns, same delegated Mark done save — only the list the row
    resolves into changes. */
 function myTaskRowHTML(a, idx, kind){
+  if (typeof window.designBRow === "function") return window.designBRow(a, idx, kind || "my"); /* 24 Dec 2026 DESIGN-B: one-line row, outcome / Mark done in the popup */
   var k = kind || "my";
   var badge = a.done ? badgeHTML("done") : (taskOverdue(a) ? badgeHTML("overdue") : '<span class="tag grey">Open</span>');
   /* Same urgentSignals rule as Admin Today — the badge is what makes
@@ -10680,7 +10691,7 @@ function renderMyTasks(){
   var bar = document.getElementById("myTaskPillsBar"); if (bar) bar.hidden = myUnmapped();
   var rows = document.getElementById("myTaskRows"); if (!rows) return;
   var sub = document.getElementById("myTaskSubtitle");
-  if (sub) sub.textContent = ACCESS.isOwner ? "Your tasks — passed to you, complaints, refunds and professional enquiries · choose an outcome, then tap Mark done" : (ACCESS.practitionerName ? (ACCESS.practitionerName + " · choose an outcome, then tap Mark done") : "Choose an outcome, then tap Mark done");
+  if (sub) sub.textContent = ACCESS.isOwner ? "Passed to you, complaints, refunds and professional enquiries · click a task to see the full story" : (ACCESS.practitionerName ? (ACCESS.practitionerName + " · click a task to see the full story") : "Click a task to see the full story"); /* 24 Dec 2026 DESIGN-B */
   /* Status chips — counts from the scoped lists. For the owner that
      scope is now his own queue only (30 Nov 2026: passed to Stuart,
      complaints, refunds — the decision-queue definition); the rest of
@@ -11006,7 +11017,13 @@ function renderTeamTasksCancelled(){
 }
 
 /* ---------- map live rows into the dashboard's data ---------- */
-function applyLiveData(data){
+function applyLiveData(data){ /* 24 Dec 2026 DESIGN-B: before / after hooks (test patients out of the numbers, an open popup re-renders) */
+  if (typeof window.designBBeforeApply === "function"){ try { window.designBBeforeApply(); } catch(_db){} }
+  var r = applyLiveData0(data);
+  if (typeof window.designBAfterApply === "function"){ try { window.designBAfterApply(); } catch(_db){} }
+  return r;
+}
+function applyLiveData0(data){
   var lists = data.lists, counts = data.counts;
   var pracName = {};
   (lists.practitioners || []).forEach(function(p){ pracName[p.practitioner_id] = cleanName(p.name); });
@@ -11057,6 +11074,7 @@ function applyLiveData(data){
     TASK_EVENTS_BY_ID[k].sort(function(a, b){ return a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0; });
   });
   if (typeof window.tasks1Index === "function"){ try { window.tasks1Index(lists); } catch(_t1){} } /* 24 Dec 2026 TASKS-1: linked tasks + who passed what to whom, for every view */
+  window.DESIGNB_LISTS = lists; window.DESIGNB_APPT_TYPE = apptTypeName; /* 24 Dec 2026 DESIGN-B: the task / referral popups read what the page loaded */
 
   /* My Work — the signed-in physio's own data only. The lists above
      are already scoped by the fetches (practitioner_id filter, the
@@ -12078,6 +12096,7 @@ function latestMonthRow(monthly){
   return monthly[monthly.length - 1];
 }
 function updateLiveTotals(counts, lists){
+  window.__dbCounts = counts || null; /* 24 Dec 2026 DESIGN-B: test patients out of the Overview numbers */
   setText("liveBadgeAppts", fmtNum(counts.appts));
   setText("liveBadgePatients", fmtNum(counts.contacts));
   setText("liveBadgeDnc", fmtNum(counts.contactsDnc));
@@ -19760,6 +19779,1893 @@ body.t6-on #dateBar{display:none}
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ watch(); later(); });
   else { watch(); later(); }
+})();
+</script>
+
+<!-- ===== 24 Dec 2026 DESIGN-B: calm task lists + task popup v3, comments with @mentions, referral / enquiry popups, test patients out of the numbers ===== -->
+<script id="designb-modules">
+/* 24 Dec 2026 DESIGN-B: packs/DESIGN-B-prep/src (testIdentity.js with the ONE shared list, taskPopupData.js, referralPopupData.js) */
+/* DESIGN-B prep (24 Dec 2026) - the shared test-patient rule (owner TASKS-3b: "leave test patients out of the numbers").
+   JS twin of the SQL function public.fn_is_test_contact (packs/DESIGN-B-prep/sql/DESIGNB_1_CHANGE.sql). Keep the two in step:
+   the list lives in TEST_IDENTITY below and in the SQL function body - nowhere else.
+     contacts 117 and 157 · PracticeHub patient 5099 (also written 'ph-patient:5099') · names starting 'Zztest' / 'Zz Test'
+     (any case, extra spaces ignored) · Meta campaign 'Test campaign'.
+   Use: isTestContact(contactId, practicehubPatientId, name, campaign) or isTestContact({ contact_id, practicehub_patient_id,
+   first_name, last_name | name | patient_name, campaign | campaign_name }). Plain ES5 so it can be pasted into index.html. */
+(function (root, factory) {
+  var m = factory();
+  if (typeof module === "object" && module.exports) module.exports = m;
+  else root.DesignBTestIdentity = m;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  var TEST_IDENTITY = {
+    contactIds: ["117", "151", "157"],          // 24 Dec 2026 DESIGN-B: = fn_test_identity_list() (FIX-1 / TASKS6_1: + contact 151 "Test Slot Two")
+    practicehubPatientIds: ["5099", "5123", "5184"],
+    namePattern: /^zz ?test/,          // applied to the lower-cased name with spaces squeezed
+    campaigns: ["test campaign"]
+  };
+  function str(v) { return v == null ? "" : String(v); }
+  function squeeze(v) { return str(v).replace(/\s+/g, " ").trim(); }
+  function phId(v) { return squeeze(v).replace(/^ph-patient:/i, ""); }
+
+  function isTestContact(contactId, phPatientId, name, campaign) {
+    if (contactId && typeof contactId === "object") {
+      var o = contactId;
+      var nm = o.name != null ? o.name : (o.patient_name != null ? o.patient_name : (o.full_name != null ? o.full_name
+               : squeeze(str(o.first_name) + " " + str(o.last_name))));
+      return isTestContact(o.contact_id != null ? o.contact_id : o.id, o.practicehub_patient_id != null ? o.practicehub_patient_id : o.patient_ref,
+                           nm, o.campaign != null ? o.campaign : o.campaign_name);
+    }
+    if (contactId != null && TEST_IDENTITY.contactIds.indexOf(squeeze(contactId)) >= 0) return true;
+    if (phPatientId != null && TEST_IDENTITY.practicehubPatientIds.indexOf(phId(phPatientId)) >= 0) return true;
+    if (name != null && TEST_IDENTITY.namePattern.test(squeeze(name).toLowerCase())) return true;
+    if (campaign != null && TEST_IDENTITY.campaigns.indexOf(squeeze(campaign).toLowerCase()) >= 0) return true;
+    return false;
+  }
+  /* Why a row counts as a test (for a small muted note) - "" when it is not one. */
+  function testReason(contactId, phPatientId, name, campaign) {
+    if (contactId != null && TEST_IDENTITY.contactIds.indexOf(squeeze(contactId)) >= 0) return "test contact";
+    if (phPatientId != null && TEST_IDENTITY.practicehubPatientIds.indexOf(phId(phPatientId)) >= 0) return "test patient";
+    if (name != null && TEST_IDENTITY.namePattern.test(squeeze(name).toLowerCase())) return "test name";
+    if (campaign != null && TEST_IDENTITY.campaigns.indexOf(squeeze(campaign).toLowerCase()) >= 0) return "test campaign";
+    return "";
+  }
+  /* Drop test rows from a list before counting. getters: { contactId, phPatientId, name, campaign } -> function(row). */
+  function withoutTests(rows, getters) {
+    var g = getters || {};
+    return (rows || []).filter(function (r) {
+      if (!r) return false;
+      if (!getters) return !isTestContact(r);
+      return !isTestContact(g.contactId ? g.contactId(r) : null, g.phPatientId ? g.phPatientId(r) : null,
+                            g.name ? g.name(r) : null, g.campaign ? g.campaign(r) : null);
+    });
+  }
+  return { TEST_IDENTITY: TEST_IDENTITY, isTestContact: isTestContact, testReason: testReason, withoutTests: withoutTests };
+});
+
+/* DESIGN-B prep (24 Dec 2026) - everything the task popup v3 (packs/TASKS-8/mockup_v3.html, DESIGN_RULES.md) needs, built
+   from what the dashboard ALREADY loads (lists.tasks / myTasks / myNamedTasks, lists.taskEvents, lists.appts, lists.contacts,
+   lists.practitioners, CONVERSATIONS, TASKS1.staff) + 3 small reads for comments (task_comments / fn_task_comment_* /
+   vw_task_comment_mentions from DESIGNB_1_CHANGE.sql). No HTML here except the escaped comment body - the popup renders.
+
+   buildTaskPopupData(task, ctx) -> plain object (sync). ctx (all optional):
+     now            ms or Date (default Date.now())
+     tasks          every task row the page loaded (TASK_COLS shape: id, contact_id, task_type, title, status, priority,
+                    created_at, due_at, completed_at, metadata, reason, department, interaction_id, correlation_id)
+     taskEvents     task_events rows (id, task_id, event_type, occurred_at, from_status, to_status, details, actor_user_id)
+     appts          appointments rows (APPT_COLS)            practitioners  [{practitioner_id, name}]
+     contacts       contacts rows (id, first_name, last_name, phone_e164, practicehub_patient_id)
+     conversations  CONVERSATIONS (intId, corr, callId, ts, kind, provider, channel, plat, when, agent, summary)
+     staff          [{id, display_name, clinic_role, practitioner_id}] (TASKS1.staff) - else names come from the tasks
+     logins         [{user_id, name, role}] (fn_task_comment_people or admin_users) - names for task_events actors
+     me             { userId, staffId, name }                apptTypeName  function(appointment_type_id) -> text
+   Async helpers (client = window.__fmSb): loadComments, addComment, editComment, deleteComment, loadPeople, mentionsForMe.
+   Plain ES5 (pastes into index.html). Node: require("./taskPopupData.js"). */
+(function (root, factory) {
+  var TI = root && root.DesignBTestIdentity;
+  if (!TI && typeof require === "function") { try { TI = require("./testIdentity.js"); } catch (_e) { TI = null; } }
+  var m = factory(TI);
+  if (typeof module === "object" && module.exports) module.exports = m;
+  else root.DesignBTaskPopup = m;
+})(typeof self !== "undefined" ? self : this, function (TI) {
+  "use strict";
+  var TZ = "Europe/London";
+  var OPEN = { open: 1, in_progress: 1, snoozed: 1 };
+
+  /* ---------------- small helpers ---------------- */
+  function str(v) { return v == null ? "" : String(v); }
+  function esc(s) { return str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function has(v) { return v !== null && v !== undefined && v !== ""; }
+  function nowMs(ctx) { var n = ctx && ctx.now; return n == null ? Date.now() : (n instanceof Date ? n.getTime() : Number(n)); }
+  function ms(iso) { if (!iso) return null; var t = new Date(iso).getTime(); return isNaN(t) ? null : t; }
+  /* "Stuart Goldfinch - owner" -> "Stuart Goldfinch"; "Admin" -> "Monique (Admin)" (same as TASKS-1 cleanName) */
+  function cleanName(n) { var s = str(n).replace(/\s+-\s+(owner|admin|physio|user)\s*$/i, "").trim(); return s === "Admin" ? "Monique (Admin)" : s; }
+  function firstName(n) { var s = cleanName(n); if (/^Monique \(Admin\)$/.test(s)) return "Admin"; return s.split(/\s+/)[0] || s; }
+  /* Never show internal codes ("FX-92", "B-007", "WF-NOTIFY-003", "P10", "TASKS-1") in the popup. */
+  var CODE = /\b(?:(?:FX|WF|EH|TASKS|DESIGN)-?(?:[A-Z]+-)?\d+[a-z]?|B-\d+[a-z]?|[FPR]\d{1,2})\b/g;   // FX-92, WF-NOTIFY-003, B-007, P10, F7 (not "B12")
+  function plain(t) {
+    return str(t).replace(CODE, "")
+      .replace(/\(\s*(?:errors?)?\s*[,;]?\s*\)/g, "").replace(/\(\s*[,;:]\s*/g, "(").replace(/^\s*[:,;\-–]\s*/, "")
+      .replace(/\s+([,.;:)])/g, "$1").replace(/\(\s+/g, "(").replace(/\(\)/g, "").replace(/\s{2,}/g, " ").trim();
+  }
+  /* a "done by" / "closed by" value as a name: never an e-mail, never a code ("System - B-033" -> "System - patient rebooked") */
+  function byName(v) {
+    var s = plain(cleanName(str(v).replace(/\S+@\S+/g, "a staff login"))).replace(/^\((.*)\)$/, "$1").replace(/^[\s·\-–]+|[\s·\-–]+$/g, "");
+    return s || (has(v) ? "System" : "");
+  }
+  function parts(iso) {
+    var d = iso instanceof Date ? iso : new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    try {
+      var f = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      var o = {}; f.formatToParts(d).forEach(function (p) { o[p.type] = p.value; });
+      return o;
+    } catch (_e) {
+      var D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return { weekday: D[d.getUTCDay()], day: String(d.getUTCDate()), month: M[d.getUTCMonth()], year: String(d.getUTCFullYear()),
+               hour: ("0" + d.getUTCHours()).slice(-2), minute: ("0" + d.getUTCMinutes()).slice(-2) };
+    }
+  }
+  /* "Wed 23 Dec, 00:54" (year added when it is not the current year) */
+  function whenLabel(iso, ctx) {
+    var p = parts(iso); if (!p) return "";
+    var y = parts(new Date(nowMs(ctx)));
+    return p.weekday + " " + p.day + " " + p.month + (y && y.year !== p.year ? " " + p.year : "") + ", " + p.hour + ":" + p.minute;
+  }
+  function dayLabel(iso, ctx) { var p = parts(iso); if (!p) return ""; var y = parts(new Date(nowMs(ctx))); return p.weekday + " " + p.day + " " + p.month + (y && y.year !== p.year ? " " + p.year : ""); }
+  /* PracticeHub wall-clock text "2027-01-04 17:00:00" (London time, no zone) -> "Mon 4 Jan 2027, 17:00" */
+  function wallLabel(s, ctx) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(str(s)); if (!m) return str(s);
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+    var p = parts(d), y = parts(new Date(nowMs(ctx)));
+    return p.weekday + " " + (+m[3]) + " " + p.month + (y && y.year !== m[1] ? " " + m[1] : "") + ", " + m[4] + ":" + m[5];
+  }
+  function ago(minutes) {
+    var a = Math.abs(minutes);
+    if (a < 60) return Math.max(1, Math.round(a)) + " min";
+    if (a < 48 * 60) return Math.round(a / 60) + "h";
+    return Math.round(a / 1440) + "d";
+  }
+  function isOpen(t) { return !!(t && OPEN[str(t.status)]); }
+
+  /* ---------------- shared look-ups (built once per ctx) ---------------- */
+  function index(ctx) {
+    if (ctx && ctx.__dbIdx) return ctx.__dbIdx;
+    var I = { tasks: {}, copies: {}, events: {}, staff: {}, logins: {}, contacts: {}, apptById: {}, apptByPh: {}, prac: {} };
+    (ctx && ctx.tasks || []).forEach(function (t) {
+      if (!t || t.id == null) return;
+      I.tasks[String(t.id)] = t;
+      var md = t.metadata || {};
+      if (has(md.copy_of_task_id)) (I.copies[String(md.copy_of_task_id)] = I.copies[String(md.copy_of_task_id)] || []).push(t);
+      if (t.assigned_to && md.assigned_label && !I.staff[t.assigned_to]) I.staff[t.assigned_to] = { name: cleanName(md.assigned_label), role: md.assigned_role || "" };
+    });
+    (ctx && ctx.staff || []).forEach(function (s) { if (s && s.id) I.staff[s.id] = { name: s.clinic_role === "admin" ? cleanName("Admin") : cleanName(s.display_name), role: s.clinic_role || "" }; });
+    (ctx && ctx.logins || []).forEach(function (l) { if (l && l.user_id) I.logins[l.user_id] = cleanName(l.name || l.display_name); });
+    (ctx && ctx.taskEvents || []).forEach(function (e) { if (e && e.task_id != null) (I.events[String(e.task_id)] = I.events[String(e.task_id)] || []).push(e); });
+    (ctx && ctx.contacts || []).forEach(function (c) { if (c && c.id != null) I.contacts[String(c.id)] = c; });
+    (ctx && ctx.appts || []).forEach(function (a) {
+      if (!a) return;
+      if (a.id != null) I.apptById[String(a.id)] = a;
+      if (has(a.practicehub_appointment_id)) I.apptByPh[String(a.practicehub_appointment_id)] = a;
+    });
+    (ctx && ctx.practitioners || []).forEach(function (p) { if (p && p.practitioner_id != null) I.prac[String(p.practitioner_id)] = p.name; });
+    if (ctx) { try { Object.defineProperty(ctx, "__dbIdx", { value: I, enumerable: false, configurable: true }); } catch (_e) {} }
+    return I;
+  }
+  function staffName(I, id) { return id && I.staff[id] ? I.staff[id].name : ""; }
+  function holderName(t, ctx) {
+    var md = (t && t.metadata) || {}, I = index(ctx);
+    var me = ctx && ctx.me;
+    if (me && me.staffId && t.assigned_to && String(me.staffId) === String(t.assigned_to)) return "You";
+    /* the dashboard's TASK_COLS has no assigned_to: fall back to the label (Admin login + "Admin", or the same name) */
+    if (me && !t.assigned_to && md.assigned_label && ((me.role === "admin" && md.assigned_label === "Admin") ||
+        (me.role !== "admin" && me.name && cleanName(me.name).toLowerCase() === cleanName(md.assigned_label).toLowerCase()))) return "You";
+    return cleanName(md.assigned_label) || staffName(I, t.assigned_to) || "Nobody yet";
+  }
+
+  /* ---------------- plain-English maps (every value seen in the live tasks, 24 Dec: see README) ---------------- */
+  var CHANNEL = { call: "Phone call", voice: "Phone call", web: "Web chat", sms: "Text message", whatsapp: "WhatsApp",
+                  instagram: "Instagram", facebook: "Facebook", email: "Email", message: "Message" };
+  var PLATFORM = { web: "Web chat", instagram: "Instagram", sms: "Text message", whatsapp: "WhatsApp", chat_unknown: "Chat" };
+  /* clinical_level (live: "red_flag" 40, "2" 2) - the AI receptionist's symptom triage levels */
+  var LEVEL = {
+    "1": "Level 1 – mild soreness, the AI replied (no action needed)",
+    "2": "Level 2 – physio to check (holding reply sent)",
+    "3": "Level 3 – physio to call the patient (high priority)",
+    "4": "Level 4 – red flag, same day", "4a": "Level 4 – red flag, same day (A&E advised)", "4b": "Level 4 – red flag, same day (doctor today)",
+    "red_flag": "Red flag – same-day call"
+  };
+  /* metadata.route_reason (live 24 Dec: 24 / 12 / 2) */
+  var ROUTE_REASON = {
+    "FX-146 no physio named: physio on record": "The patient didn't name a physio, so this red-flag copy went to the physio on their record{P}. Stuart has the original.",
+    "FX-92 red flag copy for the treating physio": "Red flags go straight to Stuart; this copy, with the full note, went to the treating physio{P}.",
+    "FX-41 message for a named physio": "The patient asked for {N} by name, so the message went straight to them."
+  };
+  /* metadata.copy_reason (live 24 Dec: 24 / 12 / 1) */
+  var COPY_REASON = {
+    "FX-146 red flag copy, physio on record": "Red-flag copy for the physio on the patient's record{P}. When either of you marks it done, the other one closes too.",
+    "FX-92 red flag: treating physio + Stuart": "Red flag: Stuart and the treating physio{P} both have it. When either of you marks it done, the other one closes too.",
+    "B-007 exercise plan overdue more than 24 hours": "The exercise plan was still missing after 24 hours, so a copy went to Stuart as team lead."
+  };
+  /* metadata.route_hint (live: 39 / 24 / 14 / 2) */
+  var ROUTE_HINT = {
+    owner_and_treating_physio: "Red flag: it went straight to Stuart{andP}.",
+    treating_physio_on_record: "It went to the physio on the patient's record{P}.",
+    treating_physio: "It went to the patient's treating physio{P}.",
+    named_physio: "The patient asked for {N} by name."
+  };
+  /* metadata.assigned_label (live: Omni Voice 339, Admin 326, Stuart Goldfinch 99, Lucy Byott 33, Ethan Redmond 23, Aadyaa Madhu 2)
+     -> who that is, in one line (used when nothing more specific is known) */
+  var HOLDER = {
+    "Omni Voice": "The technical inbox (Omni Voice) – system alerts, not a clinic task.",
+    "Admin": "Admin (Monique) – bookings, call-backs, payments and general messages.",
+    "Stuart Goldfinch": "Stuart – red flags, complaints, refunds and anything escalated."
+  };
+  /* task_type (+ role) when no route field says more (live 24 Dec, every type) */
+  var TYPE_WHY = {
+    api_outage: "Technical alerts go to the technical inbox, not to clinic staff.",
+    technical_failure: "Technical problems go to the technical inbox.",
+    delivery_alert: "A message to the patient could not be delivered, so Admin follows it up.",
+    callback_request: { admin: "Call-back requests go to Admin.", physio: "The patient asked their physio to call back.", "*": "The patient asked for a call back." },
+    cancellation: "Cancellations go to Admin to rebook or follow up.",
+    late_cancellation_review: "Late-cancellation fees are reviewed by Admin.",
+    repeat_rescheduling: "A patient who keeps moving appointments is flagged to Admin.",
+    appointment_review: "PracticeHub reported an appointment change that needs an Admin check.",
+    booking_failure: "The AI receptionist could not finish the booking, so Admin finishes it.",
+    human_handoff: "The patient asked to speak to a person, so Admin takes over.",
+    new_enquiry: "New enquiries go to Admin to follow up.",
+    billing: "Payment and invoice questions go to Admin.",
+    insurance: "Insurance questions go to Admin.",
+    cost_concern: "Questions about cost go to Admin.",
+    waiting_list: "Waiting-list requests go to Admin.",
+    dnc_confirmation: "Do-not-contact requests go to Admin to confirm.",
+    team_request: { referral: "Referrals go to Admin to check whether they are valid.", "*": "Requests for the team go to Admin." },
+    complaint: "Complaints go to Stuart.",
+    refund: "Refunds are decided by Stuart.",
+    professional_enquiry: "Enquiries from other professionals go to Stuart.",
+    clinical_concern: { physio: "Clinical questions go to the patient's physio{P}.", owner: "Clinical questions with no treating physio to take them go to Stuart.", "*": "Clinical questions go to a physio." },
+    other: "Admin picks up requests the AI receptionist could not finish.",
+    manual_task: "Created by a member of staff."
+  };
+  function fill(s, physio, holder) {
+    var P = physio ? " (" + physio + ")" : "";
+    return str(s).replace("{P}", P).replace("{andP}", physio ? ", and a copy with the full note to the treating physio (" + physio + ")" : "")
+                 .replace(/\{N\}/g, physio || holder || "that physio");
+  }
+  function physioOf(t, I, appt) {
+    var md = (t && t.metadata) || {};
+    var named = cleanName(md.route_physio_label);
+    if (!named && /^[A-Z][a-z]+ [A-Z]/.test(str(md.physio_name))) named = cleanName(md.physio_name);
+    if (!named && str(md.assigned_role) === "physio" && t && t.contact_id != null) named = cleanName(md.assigned_label);
+    if (!named && appt && appt.physio) named = appt.physio;
+    return named;
+  }
+
+  /* Routed to + why (never an internal code). Exported for tests / the list rows. */
+  function routeExplain(t, ctx) {
+    var md = (t && t.metadata) || {}, I = index(ctx), role = str(md.assigned_role), type = str(t && t.task_type);
+    var holder = holderName(t, ctx), physio = physioOf(t, I, null);
+    var why = "", key = "";
+    if (has(md.copy_reason) && COPY_REASON[md.copy_reason]) { why = fill(COPY_REASON[md.copy_reason], physio, holder); key = "copy_reason"; }
+    else if (has(md.route_reason) && ROUTE_REASON[md.route_reason]) { why = fill(ROUTE_REASON[md.route_reason], physio, holder); key = "route_reason"; }
+    else if (has(md.route_hint) && ROUTE_HINT[md.route_hint]) {
+      why = fill(ROUTE_HINT[md.route_hint], physio, holder); key = "route_hint";
+      if (md.route_hint === "owner_and_treating_physio" && role === "physio") why = fill("Red flag: the treating physio{P} and Stuart both have it.", physio, holder);
+    } else if (has(md.copy_reason) || has(md.route_reason)) {
+      why = plain(md.copy_reason || md.route_reason); key = "unmapped";   // a new value: shown without its code
+    } else if (md.manual || md.created_by_name) {
+      why = "Created by " + (cleanName(md.created_by_name) || "a member of staff") + "."; key = "manual";
+    } else if (isRedFlag(t) && role === "owner") {
+      why = fill("Red flag: red flags go straight to Stuart{andP}.", physio && physio !== holder ? physio : "", holder); key = "red_flag";
+    } else {
+      var w = TYPE_WHY[type];
+      if (w && typeof w === "object") w = w[md.subtype] || w[role] || w["*"];
+      why = w ? fill(w, physio, holder) : (HOLDER[md.assigned_label] || (holder + " has this task.")); key = w ? "task_type" : "holder";
+    }
+    var passed = lastPass(t, ctx);
+    var out = { to: holder, toRole: role, why: why, key: key, physio: physio, passed: passed, line: "" };
+    if (passed) {
+      out.line = (passed.from ? cleanName(passed.from) + " → " : "") + holder;
+      out.why = "Passed on by " + (cleanName(passed.by) || "someone") + (passed.at ? " · " + whenLabel(passed.at, ctx) : "") +
+                (passed.reason ? " · “" + passed.reason + "”" : "") + ". " + why;
+    } else if (has(md.copy_of_task_id)) {
+      var orig = I.tasks[String(md.copy_of_task_id)];
+      out.line = (orig ? holderName(orig, ctx) : "Original #" + md.copy_of_task_id) + " → " + holder;
+    } else out.line = holder;
+    return out;
+  }
+  /* Last "passed on": TASKS-1 stamp on the task, else the newest 'reassigned' event. */
+  function lastPass(t, ctx) {
+    var md = (t && t.metadata) || {}, I = index(ctx), ev = null;
+    (I.events[String(t.id)] || []).forEach(function (e) {
+      if (e.event_type !== "reassigned") return;
+      var d = e.details || {};
+      if (!ev || str(e.occurred_at) > ev.at) ev = { at: str(e.occurred_at), by: d.by_name || "", from: d.from_name || "", to: d.to_name || "", reason: d.reason || "" };
+    });
+    var st = md.last_assigned_at ? { at: str(md.last_assigned_at), by: md.last_assigned_by_name || "", from: md.last_assigned_from_label || "", to: md.last_assigned_to_name || "", reason: md.last_assigned_reason || "" } : null;
+    var p = (st && (!ev || st.at >= ev.at)) ? st : ev;
+    if (p && p.from && p.to && cleanName(p.from) === cleanName(p.to)) return null;
+    return p;
+  }
+
+  /* ---------------- the pieces ---------------- */
+  function clinicalLevel(md) {
+    if (!md || !has(md.clinical_level)) return null;
+    var k = str(md.clinical_level).toLowerCase().replace(/^level\s*/, "").replace(/\s+/g, "");
+    return { code: str(md.clinical_level), label: LEVEL[k] || ("Level " + str(md.clinical_level)), red: k === "red_flag" || /^4/.test(k) };
+  }
+  function isRedFlag(t) {
+    var md = (t && t.metadata) || {};
+    return md.red_flag === true || md.red_flag === "true" || str(md.clinical_level) === "red_flag" ||
+           md.subtype === "treating_physio_copy" || /red\s*-?\s*flag/i.test(str(md.copy_reason));
+  }
+  function cameInVia(t, conv, ctx) {
+    var md = (t && t.metadata) || {};
+    if (md.system_managed === true && (md.assigned_role === "technical" || t.task_type === "api_outage")) return { label: "System alert", at: md.received_at || t.created_at, atLabel: whenLabel(md.received_at || t.created_at, ctx) };
+    var lab = "";
+    var c = conv && conv.convs && conv.convs[0];
+    if (c) lab = c.kind === "voice" ? "Phone call" : (PLATFORM[c.plat] || CHANNEL[str(c.channel).toLowerCase()] || "Chat");
+    if (!lab && has(md.channel)) lab = CHANNEL[str(md.channel).toLowerCase()] || plain(md.channel);
+    if (!lab && (md.manual || md.created_by_name)) lab = "Created by staff";
+    if (!lab) return null;
+    var at = md.received_at || (c && c.ts) || t.created_at;
+    return { label: lab, at: at, atLabel: whenLabel(at, ctx) };
+  }
+  function slaOf(t, ctx) {
+    if (!isOpen(t)) return null;
+    var I = index(ctx), due = null;
+    (I.events[String(t.id)] || []).forEach(function (e) {
+      var d = e.details || {};
+      if (e.event_type === "escalation_due" && d.escalation_due_at && (!due || str(d.escalation_due_at) > due)) due = str(d.escalation_due_at);
+    });
+    if (!due && t.due_at) due = t.due_at;
+    var dm = ms(due); if (dm == null) return null;
+    var mins = (nowMs(ctx) - dm) / 60000;
+    if (mins >= 0) return { tone: "late", label: ago(mins) + " late", dueAt: due, dueLabel: whenLabel(due, ctx) + " · " + ago(mins) + " overdue" };
+    if (mins > -60) return { tone: "amber", label: "Reply due in " + ago(mins), dueAt: due, dueLabel: whenLabel(due, ctx) };
+    return { tone: null, label: "", dueAt: due, dueLabel: whenLabel(due, ctx) };
+  }
+  function patientOf(t, ctx) {
+    var md = (t && t.metadata) || {}, I = index(ctx), c = t && t.contact_id != null ? I.contacts[String(t.contact_id)] : null;
+    var name = c ? str((c.first_name || "") + " " + (c.last_name || "")).trim() : "";
+    if (!name && has(md.reported_patient_name) && md.reported_patient_name !== "not given") name = str(md.reported_patient_name);
+    var ph = c ? c.practicehub_patient_id : (md.practicehub_patient_ref || md.patient_ref || null);
+    var test = TI ? TI.isTestContact(t && t.contact_id, ph, name, md.campaign || md.campaign_name) : false;
+    return { contactId: t ? t.contact_id : null, name: name || (t && t.contact_id != null ? "Patient #" + t.contact_id : ""),
+             phone: (c && c.phone_e164) || md.contact_phone || "", isTest: !!(test || md.test_mode === true),
+             testReason: TI ? (TI.testReason(t && t.contact_id, ph, name) || (md.test_mode === true ? "test mode" : "")) : "" };
+  }
+  function appointmentOf(t, ctx) {
+    var md = (t && t.metadata) || {}, I = index(ctx), a = null, src = "";
+    if (has(md.appointment_id)) a = I.apptById[String(md.appointment_id)] || null;
+    var ph = has(md.practicehub_appointment_id) ? str(md.practicehub_appointment_id) : (/^ph-appointment:(\d+)$/.exec(str(md.appointment_ref)) || [])[1];
+    if (!a && ph) a = I.apptByPh[ph] || null;
+    var out = null;
+    if (a) {
+      src = "appointments";
+      out = { start: a.starts_at, label: whenLabel(a.starts_at, ctx), physio: I.prac[String(a.practitioner_id)] || "", status: str(a.status),
+              type: (ctx && typeof ctx.apptTypeName === "function") ? str(ctx.apptTypeName(a.appointment_type_id)) : "",
+              appointmentId: a.id, practicehubId: a.practicehub_appointment_id };
+    } else if (has(md.original_start)) {
+      src = "task";
+      var pr = (/^ph-practitioner:(\d+)$/.exec(str(md.practitioner_ref)) || [])[1];
+      out = { start: md.original_start, label: wallLabel(md.original_start, ctx), physio: pr ? (I.prac[pr] || "") : "", status: "", type: "",
+              appointmentId: md.appointment_id || null, practicehubId: ph || null };
+    } else if (has(md.appointment_details)) {
+      src = "patient";
+      out = { start: null, label: "“" + str(md.appointment_details) + "”", physio: "", status: "", type: "", saidByPatient: true };
+    } else if (ph || has(md.appointment_id)) {
+      src = "missing";
+      out = { start: null, label: "Appointment " + (ph ? "#" + ph : "") + " (not in the loaded list)", physio: "", status: "", type: "" };
+    }
+    if (!out) return null;
+    out.source = src;
+    out.sub = [out.type, out.physio, out.status && out.status !== "pending" && out.status !== "booked" ? "now " + out.status : ""].filter(Boolean).join(" · ");
+    if (out.saidByPatient) out.sub = "As the patient said it";
+    out.within24h = typeof md.within_24_hours === "boolean" ? md.within_24_hours : (md.within_24_hours === "true" ? true : (md.within_24_hours === "false" ? false : null));
+    out.within24hLabel = out.within24h == null ? "" : (out.within24h ? "Yes – less than 24 hours' notice" : "No");
+    var off = str(md.offered_reschedule).toLowerCase();
+    out.rescheduleOffered = has(md.offered_reschedule) ? md.offered_reschedule : null;
+    out.rescheduleLabel = !off ? "" : (off === "yes, declined" ? "Yes – the patient declined" : (off === "declined" ? "The patient declined" :
+                          (off === "not recorded" ? "Not recorded" : (off === "yes" || off === "true" ? "Yes" : (off === "no" || off === "false" ? "No" : plain(md.offered_reschedule))))));
+    return out;
+  }
+  function nextAppointment(t, ctx) {
+    var I = index(ctx), now = nowMs(ctx), best = null;
+    if (!t || t.contact_id == null) return null;
+    Object.keys(I.apptById).forEach(function (k) {
+      var a = I.apptById[k];
+      if (String(a.contact_id) !== String(t.contact_id) || /cancel|missed/.test(str(a.status))) return;
+      var s = ms(a.starts_at); if (s == null || s < now) return;
+      if (!best || s < ms(best.starts_at)) best = a;
+    });
+    return best ? { start: best.starts_at, label: whenLabel(best.starts_at, ctx), physio: I.prac[String(best.practitioner_id)] || "", appointmentId: best.id } : null;
+  }
+  function callbackOf(md, ctx) {
+    if (!md) return null;
+    var w = has(md.requested_callback_window) ? str(md.requested_callback_window) : "";
+    var after = has(md.requested_callback_after) ? md.requested_callback_after : null;
+    if (!w && !after) return null;
+    return { window: w, after: after, label: w || ("After " + whenLabel(after, ctx)), sub: w && after ? "From " + whenLabel(after, ctx) + " · the patient's choice" : "The patient's choice" };
+  }
+  function linkedTasks(t, ctx) {
+    var md = (t && t.metadata) || {}, I = index(ctx), out = [], seen = {};
+    function add(x, rel) {
+      if (!x || seen[x.id] || String(x.id) === String(t.id)) return; seen[x.id] = 1;
+      var xm = x.metadata || {};
+      var kind = rel === "original" ? "Original" : (xm.subtype === "treating_physio_copy" || /red\s*-?\s*flag/i.test(str(xm.copy_reason)) ? "Red-flag copy"
+                 : (/team[- ]?lead|B-007/i.test(str(xm.copy_reason) + str(xm.subtype)) ? "Team-lead copy" : "Copy"));
+      var st = str(x.status);
+      out.push({ id: x.id, relation: rel, kind: kind, holder: holderName(x, ctx), status: st,
+                 statusLabel: st === "completed" ? "Done" : (st === "cancelled" ? "Cancelled" : "Open"),
+                 outcome: plain(xm.outcome || ""), doneBy: byName(xm.outcome_by), missing: !!x.missing });
+    }
+    if (has(md.copy_of_task_id)) {
+      add(I.tasks[String(md.copy_of_task_id)] || { id: md.copy_of_task_id, status: "", metadata: {}, missing: true }, "original");
+      (I.copies[String(md.copy_of_task_id)] || []).forEach(function (x) { add(x, "sibling"); });
+    }
+    (I.copies[String(t.id)] || []).forEach(function (x) { add(x, "copy"); });
+    return out;
+  }
+  function linkedPreview(L) {
+    if (!L.length) return "";
+    var open = L.filter(function (x) { return x.status !== "completed" && x.status !== "cancelled"; }).length;
+    return L.map(function (x) { return (x.holder === "You" ? "Your" : firstName(x.holder) + "'s") + " " + (x.relation === "original" ? "original" : "copy"); }).join(" · ") +
+           " · " + (open === L.length ? (L.length > 1 ? "all open" : "open") : (open ? open + " open" : (L.length > 1 ? "all done" : "done")));
+  }
+  function otherOpenTasks(t, ctx, linked) {
+    var I = index(ctx), skip = {}; (linked || []).forEach(function (x) { skip[x.id] = 1; });
+    if (!t || t.contact_id == null) return [];
+    return Object.keys(I.tasks).map(function (k) { return I.tasks[k]; }).filter(function (x) {
+      return String(x.id) !== String(t.id) && !skip[x.id] && String(x.contact_id) === String(t.contact_id) && isOpen(x);
+    }).sort(function (a, b) { return b.id - a.id; }).map(function (x) { return { id: x.id, title: plain(x.title || x.task_type), holder: holderName(x, ctx) }; });
+  }
+  /* task_events -> readable lines with names (oldest first) + "Next: …" for an open task */
+  function historyLines(t, ctx) {
+    var I = index(ctx), md = (t && t.metadata) || {}, ev = (I.events[String(t.id)] || []).slice();
+    ev.sort(function (a, b) { return str(a.occurred_at) < str(b.occurred_at) ? -1 : (str(a.occurred_at) > str(b.occurred_at) ? 1 : (a.id || 0) - (b.id || 0)); });
+    function actor(e) { return e.actor_user_id ? (I.logins[e.actor_user_id] || "A staff login") : ""; }
+    var out = [], lastEsc = null, reAt = {};
+    ev.forEach(function (e) { if (e.event_type === "reassigned") reAt[String(e.occurred_at).slice(0, 19)] = 1; });
+    ev.forEach(function (e) {
+      var d = e.details || {}, by = actor(e), line = null;
+      switch (e.event_type) {
+        case "created":
+          var who = by || (md.created_by_name ? cleanName(md.created_by_name) : (md.system_managed === true && md.assigned_role === "technical" ? "the system" :
+                    (/^(call|voice)$/.test(str(md.channel)) ? "the AI receptionist (phone call)" : (/^(web|message)$/.test(str(md.channel)) ? "the AI receptionist" : "an automation"))));
+          line = { text: "Created by " + who + " – with " + (staffName(I, t.assigned_to) || holderName(t, ctx)), tone: isRedFlag(t) ? "red" : "" };
+          break;
+        case "reassigned":
+          line = { text: (cleanName(d.by_name) || by || "Someone") + " passed it from " + (cleanName(d.from_name) || "?") + " to " + (cleanName(d.to_name) || "?") + (d.reason ? " – “" + d.reason + "”" : "") };
+          break;
+        case "linked_closed":
+          line = { text: d.text ? plain(d.text) : "Closed with the linked task" + (d.linked_task_id ? " #" + d.linked_task_id : "") };
+          break;
+        case "escalation_due":
+          var k = str(d.escalation_due_at);
+          if (k === lastEsc) return; lastEsc = k;
+          line = { text: "Reply time passed – still with " + (cleanName(d.assigned_to_name) || holderName(t, ctx)) + " (reminder only, not moved)", tone: "late" };
+          break;
+        case "updated":
+          var fr = str(e.from_status), to = str(e.to_status);
+          if (fr !== to) {
+            line = { text: (to === "completed" ? "Marked done" : (to === "cancelled" ? "Cancelled" : (to === "snoozed" ? "Snoozed" : (fr === "completed" || fr === "cancelled" ? "Reopened" : "Status " + to)))) + (by ? " by " + by : "") };
+          } else if (d.assigned_from && d.assigned_to && d.assigned_from !== d.assigned_to) {
+            if (reAt[String(e.occurred_at).slice(0, 19)]) return;   // the 'reassigned' line says it better (with the reason)
+            line = { text: (by || "Someone") + " moved it from " + (staffName(I, d.assigned_from) || "?") + " to " + (staffName(I, d.assigned_to) || "?") };
+          } else if (has(d.snoozed_until)) {
+            line = { text: "Snoozed until " + whenLabel(d.snoozed_until, ctx) + (by ? " by " + by : "") };
+          } else return;   // a save with nothing a person would notice
+          break;
+        default:
+          line = { text: plain(str(e.event_type).replace(/_/g, " ")).replace(/^./, function (c) { return c.toUpperCase(); }) + (by ? " by " + by : "") };
+      }
+      line.at = e.occurred_at; line.atLabel = whenLabel(e.occurred_at, ctx); line.type = e.event_type;
+      out.push(line);
+    });
+    if (!out.length && t.created_at) out.push({ text: "Created", at: t.created_at, atLabel: whenLabel(t.created_at, ctx), type: "created" });
+    if (str(t.status) === "completed" && md.outcome && !out.some(function (l) { return /^Marked done/.test(l.text); })) {
+      out.push({ text: "Marked done" + (md.outcome_by ? " by " + byName(md.outcome_by) : "") + " – " + plain(md.outcome), at: md.outcome_at || t.completed_at, atLabel: whenLabel(md.outcome_at || t.completed_at, ctx), type: "done" });
+    } else if (str(t.status) === "completed" && md.outcome) {
+      var l = out.filter(function (x) { return /^Marked done/.test(x.text); }).pop(); if (l && l.text.indexOf(" – ") < 0) l.text += " – " + plain(md.outcome);
+    }
+    if (isOpen(t)) out.push({ text: "Next: mark done with an outcome", todo: true, type: "next" });
+    return out;
+  }
+
+  /* FX-159 task -> conversation (same rule as fx159TaskLink in index.html): a copy uses its ORIGINAL's link; then
+     tasks.interaction_id = interactions.id; then correlation_id = interactions.correlation_id or provider_interaction_id,
+     tried as stored and with trailing ":suffix" parts removed. */
+  function resolveConversation(t, ctx) {
+    var I = index(ctx), all = (ctx && ctx.conversations) || [];
+    function newest(a, b) { return str(a.ts) < str(b.ts) ? 1 : (str(a.ts) > str(b.ts) ? -1 : 0); }
+    function res(iid, corr) {
+      if (has(iid)) {
+        var hit = all.filter(function (c) { return c && c.intId != null && String(c.intId) === String(iid); });
+        if (hit.length) return { convs: hit.sort(newest), via: "interaction" };
+      }
+      var key = str(corr).trim(), stripped = false;
+      while (key.length >= 8) {
+        var k = key;
+        var m = all.filter(function (c) { return c && ((c.corr && c.corr === k) || (c.callId && c.callId === k)); });
+        if (m.length) return { convs: m.sort(newest), via: stripped ? "correlation-suffix" : "correlation" };
+        var cut = key.lastIndexOf(":"); if (cut < 0) break;
+        key = key.slice(0, cut); stripped = true;
+      }
+      return { convs: [], via: "", missingIid: has(iid) ? iid : null };
+    }
+    if (!t) return { convs: [], via: "" };
+    var md = t.metadata || {}, copyOf = has(md.copy_of_task_id) ? md.copy_of_task_id : null;
+    if (copyOf != null) {
+      var o = I.tasks[String(copyOf)] || ((ctx && ctx.taskLinks && ctx.taskLinks[String(copyOf)]) ? { interaction_id: ctx.taskLinks[String(copyOf)].iid, correlation_id: ctx.taskLinks[String(copyOf)].corr } : null);
+      if (o) { var r = res(o.interaction_id, o.correlation_id); if (r.convs.length) { r.via = "copy"; r.copyOf = copyOf; return r; } }
+    }
+    var r2 = res(t.interaction_id, t.correlation_id);
+    if (copyOf != null) r2.copyOf = copyOf;
+    return r2;
+  }
+  function conversationOf(t, ctx) {
+    var r = resolveConversation(t, ctx), c = r.convs[0] || null;
+    r.primary = c;
+    r.kind = c ? (c.kind === "voice" ? "call" : "chat") : "";
+    r.hasRecordingChance = !!(c && c.kind === "voice");            // chats never have a recording
+    r.sourceLine = c ? ((c.kind === "voice" ? "Phone call" : (PLATFORM[c.plat] || "Chat")) + (c.agent ? " with the " + c.agent.replace(/^Inbound Chat Agent$/, "AI receptionist (chat)").replace(/^(Outbound )?Voice Agent$/, "AI receptionist") : "") + (c.ts ? " · " + whenLabel(c.ts, ctx) : "")) : "";
+    r.empty = c ? "" : "No call or chat is linked to this task.";
+    return r;
+  }
+
+  /* ---------------- the popup data ---------------- */
+  function buildTaskPopupData(task, ctx) {
+    ctx = ctx || {};
+    var t = task || {}, md = t.metadata || {}, I = index(ctx);
+    if (t.id != null && !I.tasks[String(t.id)]) I.tasks[String(t.id)] = t;
+    var conv = conversationOf(t, ctx);
+    var via = cameInVia(t, conv, ctx), level = clinicalLevel(md), sla = slaOf(t, ctx), pat = patientOf(t, ctx);
+    var appt = appointmentOf(t, ctx), next = appt ? null : nextAppointment(t, ctx), cb = callbackOf(md, ctx), route = routeExplain(t, ctx);
+    var linked = linkedTasks(t, ctx), others = otherOpenTasks(t, ctx, linked), hist = historyLines(t, ctx);
+    var physio = physioOf(t, I, appt);
+    var auto = md.system_managed === true || (!md.manual && !md.created_by_name && /^(call|voice|web|message)$/.test(str(md.channel)));
+
+    var tags = [];
+    if (isRedFlag(t) && isOpen(t)) tags.push({ text: "Red flag", tone: "red" });
+    var mine = holderName(t, ctx) === "You";
+    if (route.passed || has(md.copy_of_task_id) || (isRedFlag(t) && md.assigned_role === "owner"))
+      tags.push({ text: route.passed ? (mine ? "Passed to you" : "Passed on") : (mine ? "Escalated to you" : "Escalated"), tone: "" });
+    if (auto) tags.push({ text: "Automatic", tone: "" });
+    if (pat.isTest) tags.push({ text: "Test", tone: "amber" });
+    tags = tags.slice(0, 4);
+
+    var meta = [];
+    if (pat.name) meta.push({ k: "patient", text: pat.name, link: pat.contactId != null });
+    if (via) {
+      var vt = via.label === "System alert" ? "System alert" : (via.label === "Created by staff" ? "Created by " + (cleanName(md.created_by_name) || "staff")
+               : "Came in via " + (/^(Phone call|Web chat|Text message|Message|Chat|Email)$/.test(via.label) ? via.label.charAt(0).toLowerCase() + via.label.slice(1) : via.label));
+      meta.push({ k: "via", text: vt + (via.atLabel && via.label !== "Created by staff" ? ", " + via.atLabel : "") });
+    }
+    if (level) meta.push({ k: "level", text: level.label, red: level.red });
+    meta.push({ k: "opened", text: "Opened " + whenLabel(t.created_at, ctx) });
+
+    /* Details: the 4 most important rows first (DESIGN_RULES §6), the rest behind "Show all details (N more)". */
+    var rows = [];
+    function row(key, label, value, sub, extra) { if (!has(value)) return; var r = { key: key, label: label, value: value, sub: sub || "" }; if (extra) for (var x in extra) r[x] = extra[x]; rows.push(r); }
+    if (appt) row("appointment", appt.saidByPatient ? "Appointment mentioned" : "Appointment", appt.label, appt.sub);
+    else if (next) row("appointment", "Next appointment", next.label, next.physio);
+    if (cb) row("callback", "Asked to be called", cb.label, cb.sub);
+    row("routed", "Routed to", route.line, route.why);
+    if (has(md.approved_response)) row("told", "Patient was told", "“" + str(md.approved_response) + "”", "What the AI receptionist said", { clamp: true });
+    var top = rows.length;
+    if (appt && appt.within24hLabel) row("within24h", "Within 24h?", appt.within24hLabel);
+    if (appt && appt.rescheduleLabel) row("reschedule", "Reschedule offered?", appt.rescheduleLabel);
+    if (others.length) row("others", "Other open tasks (" + others.length + ")", others.slice(0, 5).map(function (o) { return "#" + o.id + " " + o.title; }).join(" · "), others.length > 5 ? (others.length - 5) + " more on the patient file" : "", { tasks: others });
+    if (pat.name) row("patient", "Patient", pat.name + (pat.phone ? " · " + pat.phone : ""), pat.isTest ? "Test patient – left out of the numbers" : "", { contactId: pat.contactId });
+    if (physio) row("physio", "Treating physio", physio);
+    row("with", "With", holderName(t, ctx) + (holderName(t, ctx) === "You" && ctx.me && ctx.me.name ? " (" + cleanName(ctx.me.name) + ")" : ""));
+    if (sla && sla.dueAt) row("due", "Due", sla.dueLabel, "", { late: sla.tone === "late" });
+    if (via) row("via", "Came in via", via.label + (via.atLabel ? " · " + via.atLabel : ""));
+    if (level) row("level", "Clinical level", level.label);
+    row("opened", "Opened", whenLabel(t.created_at, ctx));
+    if (str(t.status) === "completed") row("done", "Done", (md.outcome ? plain(md.outcome) : "Done") + (md.outcome_by ? " · " + byName(md.outcome_by) : ""), whenLabel(md.outcome_at || t.completed_at, ctx));
+    row("task", "Task", "#" + t.id + (auto ? " · Automatic" : "") + (t.priority && t.priority !== "normal" ? " · " + t.priority : ""));
+    rows.forEach(function (r, i) { r.top = i < top && i < 4; });
+
+    return {
+      id: t.id, status: str(t.status), open: isOpen(t), priority: str(t.priority),
+      title: plain(t.title || ""), need: plain(t.reason || t.title || ""),
+      isTest: pat.isTest, tags: tags, sla: sla && sla.tone ? sla : null, idLabel: "#" + t.id,
+      meta: meta, metaLine: meta.map(function (m) { return m.text; }).join(" · "),
+      patient: pat, cameInVia: via, clinicalLevel: level, approvedResponse: has(md.approved_response) ? str(md.approved_response) : "",
+      callback: cb, appointment: appt, nextAppointment: next, routed: route, physio: physio,
+      details: rows, detailsTop: rows.filter(function (r) { return r.top; }), detailsMore: rows.filter(function (r) { return !r.top; }),
+      linked: linked, linkedPreview: linkedPreview(linked), otherOpenTasks: others,
+      history: hist, historyPreview: (function () { var real = hist.filter(function (h) { return !h.todo; }); var l = real[real.length - 1]; return l ? "Last: " + l.text + (l.atLabel ? ", " + l.atLabel : "") : ""; })(),
+      historyCount: hist.filter(function (h) { return !h.todo; }).length,
+      conversation: conv
+    };
+  }
+
+  /* ---------------- comments (DESIGNB_1_CHANGE.sql) ---------------- */
+  var CM_COLS = "id,task_id,author_user_id,author_name,body,mentions,created_at,edited_at";
+  function missingObj(err) { var m = str(err && (err.message || err.hint)); return !!err && (err.code === "PGRST205" || err.code === "PGRST202" || err.code === "42P01" || err.code === "42883" || /Could not find the (table|function)|does not exist/i.test(m)); }
+  function friendly(msg) {
+    var m = str(msg), x = /DESIGNB_[A-Z_]+:\s*(.*)$/.exec(m);
+    if (x) return x[1].trim();
+    if (/row-level security/i.test(m)) return "You can only comment on tasks you can see.";
+    if (/JWT|not signed in/i.test(m)) return "Sign in again and retry.";
+    return m || "Something went wrong – try again.";
+  }
+  /* "@Lucy can you…" -> ids of the people picked (longest name first; first names match when unique) */
+  function parseMentions(text, people) {
+    var s = str(text), ids = [], P = (people || []).slice().sort(function (a, b) { return str(b.name).length - str(a.name).length; });
+    var firsts = {}; P.forEach(function (p) { var f = firstName(p.name).toLowerCase(); firsts[f] = (firsts[f] || 0) + 1; });
+    P.forEach(function (p) {
+      var full = cleanName(p.name), f = firstName(p.name);
+      var re1 = new RegExp("(^|\\s)@" + full.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])", "i");
+      var re2 = new RegExp("(^|\\s)@" + f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w])", "i");
+      if ((re1.test(s) || (firsts[f.toLowerCase()] === 1 && re2.test(s))) && ids.indexOf(p.user_id) < 0) ids.push(p.user_id);
+    });
+    return ids;
+  }
+  function bodyHtml(body, names) {
+    var h = esc(body);
+    (names || []).slice().sort(function (a, b) { return b.length - a.length; }).forEach(function (n) {
+      [cleanName(n), firstName(n)].forEach(function (x) {
+        if (!x) return;
+        var re = new RegExp("(^|\\s)@(" + esc(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![\\w<])", "gi");
+        h = h.replace(re, '$1<span class="at">@$2</span>');
+      });
+    });
+    return h.replace(/\n/g, "<br>");
+  }
+  function shapeComment(c, ctx, peopleById) {
+    var me = ctx && ctx.me, created = ms(c.created_at), now = nowMs(ctx);
+    var names = (c.mentions || []).map(function (id) { return peopleById[id] || ""; }).filter(Boolean);
+    var mine = !!(me && me.userId && String(me.userId) === String(c.author_user_id));
+    return { id: c.id, taskId: c.task_id, authorUserId: c.author_user_id, author: cleanName(c.author_name), body: str(c.body),
+             bodyHtml: bodyHtml(c.body, names), mentions: (c.mentions || []).map(function (id) { return { userId: id, name: peopleById[id] || "" }; }),
+             createdAt: c.created_at, whenLabel: whenLabel(c.created_at, ctx), edited: !!c.edited_at, mine: mine,
+             canEdit: mine && created != null && now - created < 10 * 60000 };
+  }
+  /* -> {available, ok, comments[], count, preview, msg}. available=false when the SQL has not run (the popup hides Comments). */
+  function loadComments(client, taskId, ctx) {
+    ctx = ctx || {};
+    if (!client) return Promise.resolve({ available: false, ok: false, comments: [], count: 0, preview: "", msg: "Not connected." });
+    var byId = {}; (ctx.people || ctx.logins || []).forEach(function (p) { if (p && p.user_id) byId[p.user_id] = cleanName(p.name || p.display_name); });
+    return Promise.resolve(client.from("task_comments").select(CM_COLS).eq("task_id", taskId).order("created_at", { ascending: true })).then(function (r) {
+      if (r.error) return { available: !missingObj(r.error), ok: false, comments: [], count: 0, preview: "", msg: missingObj(r.error) ? "" : friendly(r.error.message) };
+      var list = (r.data || []).map(function (c) { return shapeComment(c, ctx, byId); });
+      var last = list[list.length - 1];
+      return { available: true, ok: true, comments: list, count: list.length,
+               preview: last ? firstName(last.author) + ": “" + (last.body.length > 60 ? last.body.slice(0, 57).trim() + "…" : last.body) + "”" : "" };
+    }, function (e) { return { available: true, ok: false, comments: [], count: 0, preview: "", msg: friendly(e && e.message) }; });
+  }
+  function rpc(client, fn, args) {
+    if (!client) return Promise.resolve({ ok: false, msg: "Not connected." });
+    return Promise.resolve(client.rpc(fn, args)).then(function (r) {
+      if (r.error) return { ok: false, missing: missingObj(r.error), msg: missingObj(r.error) ? "Comments are not switched on yet." : friendly(r.error.message) };
+      var d = r.data || {}; d.ok = d.ok !== false; return d;
+    }, function (e) { return { ok: false, msg: friendly(e && e.message) }; });
+  }
+  function addComment(client, taskId, body, mentionIds) { return rpc(client, "fn_task_comment_add", { p_task_id: taskId, p_body: body, p_mentions: mentionIds || [] }); }
+  function editComment(client, commentId, body, mentionIds) { return rpc(client, "fn_task_comment_edit", { p_comment_id: commentId, p_body: body, p_mentions: mentionIds == null ? null : mentionIds }); }
+  function deleteComment(client, commentId) { return rpc(client, "fn_task_comment_delete", { p_comment_id: commentId }); }
+  /* the @ picker list: [{user_id, name, role, can_see}] */
+  function loadPeople(client, taskId) {
+    if (!client) return Promise.resolve([]);
+    return Promise.resolve(client.rpc("fn_task_comment_people", { p_task_id: taskId == null ? null : taskId })).then(function (r) {
+      return r.error ? [] : (r.data || []).map(function (p) { return { user_id: p.user_id, name: cleanName(p.name), role: p.role, can_see: p.can_see }; });
+    }, function () { return []; });
+  }
+  /* the bell: [{id:"cm:<comment>", taskId, text:"Ayaz mentioned you on task #6374", preview, at}] newest first */
+  function mentionsForMe(client, sinceIso) {
+    if (!client) return Promise.resolve([]);
+    var q = client.from("vw_task_comment_mentions").select("comment_id,task_id,author_name,created_at,preview,text").order("created_at", { ascending: false }).limit(50);
+    if (sinceIso) q = q.gte("created_at", sinceIso);
+    return Promise.resolve(q).then(function (r) {
+      return r.error ? [] : (r.data || []).map(function (x) { return { id: "cm:" + x.comment_id, taskId: x.task_id, text: cleanName(x.author_name) + " mentioned you on task #" + x.task_id, preview: x.preview, at: x.created_at }; });
+    }, function () { return []; });
+  }
+
+  return {
+    buildTaskPopupData: buildTaskPopupData, routeExplain: routeExplain, resolveConversation: resolveConversation, conversationOf: conversationOf,
+    historyLines: historyLines, linkedTasks: linkedTasks, otherOpenTasks: otherOpenTasks, appointmentOf: appointmentOf, callbackOf: callbackOf,
+    clinicalLevel: clinicalLevel, cameInVia: cameInVia, slaOf: slaOf, patientOf: patientOf, isRedFlag: isRedFlag,
+    loadComments: loadComments, addComment: addComment, editComment: editComment, deleteComment: deleteComment, loadPeople: loadPeople,
+    mentionsForMe: mentionsForMe, parseMentions: parseMentions, bodyHtml: bodyHtml, friendly: friendly,
+    plain: plain, cleanName: cleanName, byName: byName, whenLabel: whenLabel, wallLabel: wallLabel,
+    MAPS: { ROUTE_REASON: ROUTE_REASON, COPY_REASON: COPY_REASON, ROUTE_HINT: ROUTE_HINT, HOLDER: HOLDER, TYPE_WHY: TYPE_WHY, LEVEL: LEVEL, CHANNEL: CHANNEL }
+  };
+});
+
+/* DESIGN-B prep (24 Dec 2026) - everything the Referrals popup (owner TASKS-9: "click a referral -> popup with everything:
+   patient, referrer, note, came in via + time, its task (who / opened / completed), decision + history, and the call recording
+   / chat transcript that created it") needs, from what the dashboard already loads:
+     REFERRALS (lists.referrals: id, contact_id, referred_by, detail, status, created_at, decided_at, decided_by, metadata)
+     + the same ctx as taskPopupData (tasks, taskEvents, contacts, conversations, staff, logins, me, now).
+   referral -> its task (metadata.linked_task_id, else the TASKS-2 rule: the referral task of the same patient created
+   between 10 minutes before and 1 minute after the referral) -> FX-159 conversation of that task -> the popup opens it with
+   the dashboard's own fetchCallDetail(conv) + commsDetailHTML(conv, detail) (recording for calls, transcript for both).
+   Live check 24 Dec: 2 referrals; #2 -> task #5817 -> web chat (29 transcript turns, chats have no recording);
+   #3 -> task #6080 -> no linked conversation (a replayed test call). Plain ES5. */
+(function (root, factory) {
+  var TP = root && root.DesignBTaskPopup, TI = root && root.DesignBTestIdentity;
+  if (typeof require === "function") {
+    if (!TP) { try { TP = require("./taskPopupData.js"); } catch (_e) { TP = null; } }
+    if (!TI) { try { TI = require("./testIdentity.js"); } catch (_e2) { TI = null; } }
+  }
+  var m = factory(TP, TI);
+  if (typeof module === "object" && module.exports) module.exports = m;
+  else root.DesignBReferralPopup = m;
+})(typeof self !== "undefined" ? self : this, function (TP, TI) {
+  "use strict";
+  function str(v) { return v == null ? "" : String(v); }
+  function has(v) { return v !== null && v !== undefined && v !== ""; }
+  function ms(iso) { if (!iso) return null; var t = new Date(iso).getTime(); return isNaN(t) ? null : t; }
+  var cleanName = TP.cleanName, whenLabel = TP.whenLabel, plain = TP.plain;
+  var STATE = { pending: "To check", valid: "Valid", notvalid: "Not valid" };
+  function stateOf(r) { return r && r.status === "valid" ? "valid" : (r && r.status === "notvalid" ? "notvalid" : "pending"); }
+  function isRefTask(t) { var md = (t && t.metadata) || {}; return md.subtype === "referral" || md.request_type === "referral" || /^Referral:\s*verify/i.test(str(t && t.title)); }
+
+  /* Same rule as window.tasks2LinkedTask (TASKS-2 block). */
+  function linkedTask(r, ctx) {
+    if (!r) return null;
+    var md = r.metadata || {}, tasks = (ctx && ctx.tasks) || [], byId = {};
+    tasks.forEach(function (t) { if (t && t.id != null) byId[String(t.id)] = t; });
+    if (has(md.linked_task_id) && byId[String(md.linked_task_id)]) return byId[String(md.linked_task_id)];
+    var rc = ms(r.created_at);
+    if (rc == null || r.contact_id == null) return has(md.linked_task_id) ? { id: md.linked_task_id, missing: true } : null;
+    var best = null, bd = null;
+    tasks.forEach(function (t) {
+      if (!t || !isRefTask(t) || String(t.contact_id) !== String(r.contact_id)) return;
+      var tc = ms(t.created_at); if (tc == null) return;
+      var diff = tc - rc; if (diff < -600000 || diff > 60000) return;
+      var ad = Math.abs(diff); if (bd == null || ad < bd || (ad === bd && t.id < best.id)) { best = t; bd = ad; }
+    });
+    return best || (has(md.linked_task_id) ? { id: md.linked_task_id, missing: true } : null);
+  }
+  /* Never an e-mail (same as window.tasks2DecidedBy). */
+  function decidedBy(r, ctx) {
+    var md = (r && r.metadata) || {};
+    if (md.decided_by_name) return cleanName(md.decided_by_name);
+    var d = str(r && r.decided_by).trim(); if (!d) return "";
+    if (d.indexOf("@") < 0) return cleanName(d);
+    var me = ctx && ctx.me;
+    if (me && me.email && me.name && d.toLowerCase() === str(me.email).toLowerCase()) return cleanName(me.name);
+    return "a staff login";
+  }
+  function referrerOf(r) {
+    var by = str(r && r.referred_by).trim();
+    if (by && !/^\(?to be confirmed\)?$/i.test(by)) return { name: by, confirmed: true };
+    var det = str(r && r.detail), at = det.toLowerCase().indexOf("referred by ");
+    var m = at < 0 ? null : /^([A-Z][\w'-]+(?: [A-Z][\w'-]+)?)/.exec(det.slice(at + 12));
+    return { name: m ? m[1] : "", confirmed: false, label: m ? m[1] + " (from the note – not confirmed yet)" : "Not confirmed yet" };
+  }
+
+  function buildReferralPopupData(r, ctx) {
+    ctx = ctx || {};
+    var md = (r && r.metadata) || {}, st = stateOf(r);
+    var t = linkedTask(r, ctx), task = null, conv = { convs: [], via: "", empty: "No referral task found." };
+    if (t && !t.missing) {
+      var tp = TP.buildTaskPopupData(t, ctx);
+      conv = tp.conversation;
+      task = { id: t.id, title: tp.title, status: tp.status, statusLabel: t.status === "completed" ? "Done" : (t.status === "cancelled" ? "Cancelled" : "Open"),
+               holder: tp.routed.to, opened: whenLabel(t.created_at, ctx), completed: t.completed_at ? whenLabel(t.completed_at, ctx) : "",
+               outcome: plain((t.metadata || {}).outcome || ""), doneBy: TP.byName((t.metadata || {}).outcome_by),
+               cameInVia: tp.cameInVia, history: tp.history, patient: tp.patient };
+    } else if (t && t.missing) {
+      task = { id: t.id, missing: true, statusLabel: "Not in the loaded list" };
+    }
+    var patient = task && task.patient ? task.patient : TP.patientOf({ contact_id: r && r.contact_id, metadata: {} }, ctx);
+    var ref = referrerOf(r);
+    var hist = (Array.isArray(md.decision_history) ? md.decision_history : []).map(function (h) {
+      return { at: h.at, atLabel: whenLabel(h.at, ctx), text: (cleanName(h.by) || "Someone") + " marked it " + (STATE[h.to] || h.to) + (h.from && h.from !== "pending" ? " (was " + (STATE[h.from] || h.from) + ")" : "") + (h.note ? " – “" + h.note + "”" : "") };
+    });
+    var c = conv.convs && conv.convs[0];
+    var recording = !c ? "none" : (c.kind === "voice" ? "maybe" : "no");   // "maybe": fetchCallDetail says if one is stored
+    var via = task && task.cameInVia ? task.cameInVia : (c ? { label: c.kind === "voice" ? "Phone call" : "Chat", at: c.ts, atLabel: whenLabel(c.ts, ctx) } : null);
+    var rows = [
+      { key: "patient", label: "Patient", value: patient.name || "—", sub: patient.isTest ? "Test patient – left out of the numbers" : "", contactId: patient.contactId },
+      { key: "referrer", label: "Referred by", value: ref.confirmed ? ref.name : ref.label },
+      { key: "via", label: "Came in via", value: via ? via.label + (via.atLabel ? " · " + via.atLabel : "") : "Received " + whenLabel(r && r.created_at, ctx) },
+      { key: "decision", label: "Decision", value: STATE[st] + (st !== "pending" && (r.decided_at || decidedBy(r, ctx)) ? " · " + [decidedBy(r, ctx), whenLabel(r.decided_at, ctx)].filter(Boolean).join(" · ") : ""), sub: md.decision_note ? "“" + md.decision_note + "”" : "" },
+      { key: "task", label: "Its task", value: task ? (task.missing ? "#" + task.id + " (not in the loaded list)" : "#" + task.id + " · " + task.holder + " · " + task.statusLabel) : "No task found",
+        sub: task && !task.missing ? "Opened " + task.opened + (task.completed ? " · done " + task.completed + (task.doneBy ? " by " + task.doneBy : "") : "") : "" }
+    ];
+    return {
+      id: r && r.id, state: st, stateLabel: STATE[st], isTest: !!patient.isTest,
+      title: "Referral" + (ref.name ? " from " + ref.name : "") + (patient.name ? " – " + patient.name : ""),
+      note: str(r && r.detail), referrer: ref, patient: patient, receivedAt: r && r.created_at, receivedLabel: whenLabel(r && r.created_at, ctx),
+      decision: { state: st, label: STATE[st], by: decidedBy(r, ctx), at: r && r.decided_at, atLabel: whenLabel(r && r.decided_at, ctx), note: md.decision_note || "" },
+      history: hist, task: task, conversation: conv, recording: recording,
+      recordingNote: recording === "none" ? "No call or chat is linked to this referral." : (recording === "no" ? "Chat – transcript only (chats have no recording)." : "Phone call – recording and transcript load when opened."),
+      rows: rows,
+      row: { id: r && r.id, patient: patient.name || "—", referrer: ref.name || "Not confirmed", when: whenLabel(r && r.created_at, ctx), state: STATE[st],
+             hasConversation: !!c, conversationKind: c ? (c.kind === "voice" ? "call" : "chat") : "" }
+    };
+  }
+  /* Calm list rows (TASKS-9 item 3), test patients flagged, newest first. */
+  function referralRows(referrals, ctx) {
+    return (referrals || []).slice().sort(function (a, b) { return str(b.created_at) < str(a.created_at) ? -1 : 1; })
+      .map(function (r) { var d = buildReferralPopupData(r, ctx); d.row.isTest = d.isTest; return d.row; });
+  }
+  return { buildReferralPopupData: buildReferralPopupData, referralRows: referralRows, linkedTask: linkedTask, decidedBy: decidedBy, referrerOf: referrerOf, STATE: STATE };
+});
+
+</script>
+<style id="designb-css">
+/* ===================== 24 Dec 2026 DESIGN-B - calm task lists + task popup v3 (packs/TASKS-8 mockup_v3 + DESIGN_RULES),
+   comments with @mentions, referral / enquiry popups. Uses the DESIGN-A tokens and the .ds-sheet component. ===================== */
+
+/* ---------- one-line task rows (48px): dot · ≤2 tags + title · patient · from · with · opened · hover actions ---------- */
+.db-head,.db-row{display:grid;grid-template-columns:16px minmax(0,1fr) minmax(120px,168px) minmax(120px,200px) 96px;gap:var(--sp-3);align-items:center;padding:0 var(--sp-2)}
+.db-head.db-with-col,.db-list-with .db-row{grid-template-columns:16px minmax(0,1fr) minmax(120px,168px) minmax(120px,190px) minmax(96px,140px) 96px}
+.db-head{min-height:40px;padding-top:0;padding-bottom:0;border-bottom:1px solid var(--hair);font-size:var(--fs-label);line-height:var(--lh-label);font-weight:500;color:var(--text-3)}
+.db-head > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db-head .db-h-when{text-align:right}
+.db-row{position:relative;min-height:var(--row-h);height:var(--row-h);border-bottom:1px solid var(--hair);cursor:pointer;border-radius:0;font-size:var(--fs-body);line-height:var(--lh-body);color:var(--text-2)}
+.db-row.action-row{padding-top:0;padding-bottom:0}
+.db-row:hover,.db-row:focus-within{background:var(--surface-3)}
+.db-row:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.db-row > *{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:auto !important;grid-row:auto !important}
+.db-dot{width:8px;height:8px;border-radius:50%;background:var(--line-strong,#C9C3B8);justify-self:center}
+.db-dot.red{background:var(--red,#B4432F)} .db-dot.orange{background:#D9822B}
+.db-main{display:flex;align-items:center;gap:var(--sp-2)}
+.db-main .tag{flex:none;white-space:nowrap;height:20px;line-height:20px;padding:0 6px;border-radius:6px;font-size:var(--fs-label);font-weight:500;border:0}
+.db-title{color:var(--text-1);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.db-cnt{flex:none;color:var(--text-3);font-size:var(--fs-label);display:inline-flex;align-items:center;gap:2px}
+.db-cnt svg{width:12px;height:12px}
+.db-pat{color:var(--text-2)}
+.db-from{color:var(--text-3)}
+.db-from.db-partner{color:#8a5a00}
+.db-with{color:var(--text-3)}
+.db-when{text-align:right;color:var(--text-3);font-variant-numeric:tabular-nums}
+.db-when.late{color:var(--red,#B4432F);font-weight:500}
+.db-acts{position:absolute !important;right:var(--sp-2);top:50%;transform:translateY(-50%);display:flex;gap:var(--sp-1);overflow:visible;pointer-events:none}
+.db-row:hover .db-acts,.db-row:focus-within .db-acts{background:var(--surface-3);box-shadow:-16px 0 16px var(--surface-3);pointer-events:auto}
+.db-acts .db-act{min-height:32px;height:32px;padding:0 10px;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--text-2);font:500 var(--fs-body)/1 var(--font-ui);opacity:0;pointer-events:none;transition:opacity .12s}
+.db-row:hover .db-act,.db-row:focus-within .db-act{opacity:1;pointer-events:auto}
+.db-acts .db-act:hover{background:var(--q-fill-hover);color:var(--text-1)}
+.db-acts .db-hint{color:var(--text-3);font-size:var(--fs-label)}
+.db-row:hover .db-hint,.db-row:focus-within .db-hint{display:none}
+.db-row.db-done-row .db-title{color:var(--text-2);font-weight:400}
+/* sections (TASKS-1 "Escalated / passed to you" / "Your own tasks"): 48px header rows, name + muted count */
+.tasks1-sec{min-height:var(--row-h);padding:var(--sp-3) var(--sp-2) 0;margin-top:var(--sp-3);border-bottom:1px solid var(--hair);border-top:0;align-items:center}
+.tasks1-sec b{font-weight:600;color:var(--text-1)}
+.tasks1-sec .tag{background:none !important;border:0 !important;color:var(--text-3) !important;font-weight:500;padding:0}
+/* "Show N more" row */
+#myTaskRows .load-more-row,#teamTaskRows .load-more-row,#adminAllTasks .load-more-row{display:flex;flex-direction:row-reverse;justify-content:center;align-items:center;gap:var(--sp-2);padding:var(--sp-3) 0;border:0}
+#myTaskRows .load-more-row .btn,#teamTaskRows .load-more-row .btn,#adminAllTasks .load-more-row .btn{background:none;border:0;box-shadow:none;color:var(--link);font-weight:500;min-height:0;padding:0}
+#myTaskRows .load-more-row .btn:hover,#teamTaskRows .load-more-row .btn:hover,#adminAllTasks .load-more-row .btn:hover{text-decoration:underline}
+/* done / cancelled lists: the same calm one-line rows */
+#myTaskDoneRows .list-row,#myTaskCancRows .list-row,#teamTaskDoneRows .list-row,#teamTaskCancRows .list-row{min-height:var(--row-h);padding-top:var(--sp-1);padding-bottom:var(--sp-1)}
+#myTaskDoneRows .list-row > *,#myTaskCancRows .list-row > *,#teamTaskDoneRows .list-row > *,#teamTaskCancRows .list-row > *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* the page-head subtitle under My / Team Tasks is one muted line */
+#myTaskSubtitle,#teamTaskSubtitle{color:var(--text-3)}
+/* laptop: drop "From" first, then "With" (both are in the popup); no sideways scroll */
+@media (max-width:1180px){
+  .db-head,.db-row{grid-template-columns:16px minmax(0,1fr) minmax(110px,150px) 80px}
+  .db-head.db-with-col,.db-list-with .db-row{grid-template-columns:16px minmax(0,1fr) minmax(110px,150px) minmax(90px,120px) 80px}
+  .db-head .db-h-from,.db-row .db-from{display:none}
+}
+@media (max-width:1023px){
+  .db-head.db-with-col,.db-list-with .db-row{grid-template-columns:16px minmax(0,1fr) minmax(110px,150px) 80px}
+  .db-head .db-h-with,.db-row .db-with{display:none}
+}
+/* phone: two lines per row (dot · title · time / patient muted); actions live in the popup */
+@media (max-width:860px){
+  .db-head{display:none}
+  .db-row,.db-list-with .db-row{grid-template-columns:16px minmax(0,1fr) auto;grid-template-rows:auto auto;height:auto;min-height:56px;padding:var(--sp-2) var(--sp-1);row-gap:2px}
+  .db-row .db-dot{grid-row:1 / span 2 !important;align-self:start;margin-top:7px}
+  .db-row .db-main{grid-column:2 !important;grid-row:1 !important}
+  .db-row .db-when{grid-column:3 !important;grid-row:1 !important}
+  .db-row .db-pat{grid-column:2 / span 2 !important;grid-row:2 !important;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+  .db-row .db-from,.db-row .db-with,.db-row .db-acts{display:none}
+}
+/* Owner Overview task rows use the same calm row (no hover actions) */
+.db-oo,.db-list-with .db-oo{grid-template-columns:16px minmax(0,1fr) minmax(110px,170px) 104px}
+.db-oo .db-acts{display:none}
+@media (max-width:860px){ .db-oo{grid-template-columns:16px minmax(0,1fr) auto} }
+
+/* ---------- the popups (DESIGN-A .ds-sheet L on <body>) ---------- */
+.db-backdrop{z-index:260}
+.fm-asg-overlay{z-index:320} /* Assign / confirm boxes open above a popup */
+#saveToast{z-index:340}
+.db-sheet:focus{outline:none}
+.db-sheet .ds-sheet-cols > *{min-width:0}
+.db-sheet .ds-sheet-meta .link-btn{display:inline;padding:0;min-height:0;height:auto;background:none;border:0;font:inherit;color:var(--text-1);font-weight:500;cursor:pointer}
+.db-sheet .ds-sheet-meta .link-btn:hover{text-decoration:underline}
+@media (max-width:860px){ .db-sheet .ds-sheet-cols{grid-template-columns:minmax(0,1fr)} }
+.db-sheet .ds-sheet-tags .tag{height:20px;line-height:20px;padding:0 6px;border-radius:6px;font-size:var(--fs-label);font-weight:500;border:0}
+.db-sheet .ds-sheet-tags .t-label,.db-sheet .t-label{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3);font-weight:500}
+.db-sheet .ds-sheet-meta a,.db-sheet .ds-sheet-meta .link-btn{color:var(--text-1);font-weight:500}
+.db-sheet .ds-sheet-meta .db-red{color:var(--red,#B4432F)}
+.db-sheet .ds-sheet-meta .sep{margin:0 6px;color:var(--text-3)}
+.db-sheet h3.t-h{font:600 var(--fs-heading)/var(--lh-heading) var(--font-ui);color:var(--text-1);margin:0 0 var(--sp-2)}
+.db-sheet .db-need{color:var(--text-2);margin:0;white-space:pre-wrap}
+.db-sheet .ds-kv dd .db-late{color:var(--red,#B4432F)}
+.db-sheet .ds-kv dd .link-btn{display:inline;text-align:left;padding:0;min-height:0;height:auto;color:var(--link);font-weight:500;background:none;border:0}
+.db-sheet .ds-kv dd .db-quote{font-style:italic}
+.db-sheet .ds-kv dd .ds-clamp2{display:-webkit-box}
+.db-sheet .ds-kv.open dd .ds-clamp2{-webkit-line-clamp:unset;display:block}
+.db-sheet .db-folds{margin-top:var(--sp-5)}
+.db-sheet .ds-fold-body ul{list-style:none;margin:0;padding:0}
+.db-sheet .ds-fold-body li{padding:6px 0;color:var(--text-2)}
+.db-sheet .ds-fold-body li:not(.db-cm-item) > .t-label{display:block}
+.db-sheet .ds-fold-body li.db-next{color:var(--text-3)}
+.db-sheet .ds-fold-body li.late{color:var(--red,#B4432F)}
+.db-sheet .db-trial{background:var(--amber-soft,#F6E7C8);color:#7A5300}
+/* conversation column: one tinted panel */
+.db-conv .db-conv-h{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2)}
+.db-conv .db-src{color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);margin:var(--sp-1) 0 var(--sp-3)}
+.db-conv .db-empty{color:var(--text-3)}
+.db-conv .pcomms-detail,.db-conv .comms-detail{background:none;border:0;padding:0}
+.db-conv .list-row{background:none}
+.db-conv audio{width:100%}
+.db-msgs{display:flex;flex-direction:column;gap:var(--sp-3);margin-top:var(--sp-2)}
+.db-msg{max-width:88%;padding:10px var(--sp-3);border-radius:12px;background:var(--surface);color:var(--text-1);overflow-wrap:anywhere}
+.db-msg.pt{align-self:flex-end;background:var(--teal-soft,#F1E4D6)}
+.db-msg .who{display:block;font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3);margin-bottom:2px}
+.db-msg.db-more{display:none}
+.db-all .db-msg.db-more{display:block}
+.db-conv-more{display:block;margin:var(--sp-3) auto 0;padding:0;min-height:0;color:var(--link);font-weight:500;background:none;border:0}
+/* decision (late-cancellation fee / refund) sits in the action bar area */
+.db-decision{padding:var(--sp-2) var(--sp-5) 0;border-top:1px solid var(--hair);background:var(--surface)}
+.db-decision .fm-dec{margin:0;border:0;background:none;padding:0}
+.db-decision .fm-dec h4{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-1);font:600 var(--fs-body)/var(--lh-body) var(--font-ui)}
+.db-decision .fx184-facts{display:none}
+.db-decision .fm-dec{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-3);row-gap:var(--sp-1)}
+.db-decision .fm-dec > h4,.db-decision .fm-dec > .fm-dec-now,.db-decision .fm-dec > div[style],.db-decision .fm-dec > .fm-dec-msg,.db-decision .fm-dec > .fx184-setup{flex-basis:100%}
+.db-decision .fm-dec > div[style*="fs-label"]{order:9}
+.db-decision .fm-dec-note{flex:1 1 220px;max-width:none !important;margin:0 !important}
+.db-decision .fx184-ctl-cap{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.db-decision .fx184-done{margin:0 !important;white-space:nowrap}
+.db-decision .fm-dec-row{margin:0 !important}
+.db-decision .fm-dec-row{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+.db-decision .fm-dec-note{max-width:420px}
+/* action bar: status · Outcome ▾ · Assign · Mark done (primary) */
+.ds-actionbar.db-bar{display:flex !important;grid-template-columns:none !important;padding:var(--sp-3) var(--sp-5);border-bottom:0;min-height:0;align-items:center;gap:var(--sp-2);position:relative}
+.ds-actionbar.db-bar > *{grid-column:auto !important;grid-row:auto !important}
+.db-bar .db-msg{flex:1;min-width:0;color:var(--text-3);font-size:var(--fs-body)}
+.db-bar .db-msg.warn{color:var(--red,#B4432F)}
+.db-bar .btn{min-height:var(--ctl-h);height:var(--ctl-h)}
+.db-bar.action-row .btn.primary,.db-bar .btn.primary{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff;font-weight:600}
+.db-bar.action-row .btn.primary:hover,.db-bar .btn.primary:hover{background:#7A4727;border-color:#7A4727;color:#fff}
+:root[data-theme="dark"] .db-bar.action-row .btn.primary,:root[data-theme="dark"] .db-bar .btn.primary{background:var(--teal);border-color:var(--teal);color:#1B1A17}
+:root[data-theme="dark"] .db-bar.action-row .btn.primary:hover,:root[data-theme="dark"] .db-bar .btn.primary:hover{background:var(--teal-deep);border-color:var(--teal-deep);color:#1B1A17}
+.db-bar .btn.db-quiet{background:transparent;border:0;box-shadow:none;color:var(--text-2)}
+.db-bar .btn.db-quiet:hover{background:var(--q-fill-hover);color:var(--text-1)}
+.db-menu-wrap{position:relative}
+.db-menu{position:absolute;bottom:calc(100% + 6px);right:0;min-width:280px;max-width:min(360px,90vw);background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:var(--sp-2);z-index:5}
+.db-menu[hidden]{display:none}
+.db-menu .db-mi{display:flex;width:100%;align-items:center;gap:var(--sp-2);min-height:36px;padding:0 var(--sp-2);border:0;border-radius:var(--r-ctl);background:none;color:var(--text-1);font:400 var(--fs-body)/1.3 var(--font-ui);text-align:left;cursor:pointer}
+.db-menu .db-mi:hover,.db-menu .db-mi:focus-visible{background:var(--q-fill-hover)}
+.db-menu .db-mi[aria-checked="true"]{font-weight:600}
+.db-menu .db-mi[aria-checked="true"]::after{content:"\2713";margin-left:auto;color:var(--teal-deep,#8a4f2b)}
+.db-menu label{display:block;margin:var(--sp-2) var(--sp-2) var(--sp-1);font-size:var(--fs-label);color:var(--text-3)}
+.db-menu input{width:calc(100% - 16px);margin:0 var(--sp-2) var(--sp-1);box-sizing:border-box}
+/* comments */
+.db-cm-note{margin:0 0 var(--sp-2)}
+.db-cm-list{list-style:none;margin:0;padding:0}
+.db-cm-item{display:grid !important;grid-template-columns:24px minmax(0,1fr);gap:var(--sp-2);padding:var(--sp-2) 0 !important}
+.db-av{width:24px;height:24px;border-radius:50%;background:var(--surface-3);color:var(--text-2);display:grid;place-items:center;font-size:11px;font-weight:600;line-height:1}
+.db-cm-who{color:var(--text-1)} .db-cm-who b{font-weight:500}
+.db-cm-body{color:var(--text-2);overflow-wrap:anywhere}
+.db-cm-body .at{color:var(--link);font-weight:500}
+.db-cm-acts{display:flex;gap:var(--sp-2)}
+.db-cm-acts .link-btn{padding:0;min-height:0;height:auto;font-size:var(--fs-label);color:var(--text-3)}
+.db-cm-acts .link-btn.danger{color:var(--red,#B4432F)}
+.db-cm-in{position:relative;display:flex;gap:var(--sp-2);align-items:flex-start;margin-top:var(--sp-2)}
+.db-cm-in textarea{flex:1;min-height:var(--ctl-h);resize:vertical;border:1px solid var(--hair);border-radius:var(--r-ctl);background:var(--surface);color:var(--text-1);padding:7px 10px;font:400 var(--fs-body)/var(--lh-body) var(--font-ui)}
+.db-cm-in .btn{color:var(--link);background:none;border:0;box-shadow:none;font-weight:600}
+.db-at{position:absolute;left:0;bottom:calc(100% + 4px);min-width:220px;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:var(--sp-1);z-index:6;list-style:none;margin:0}
+.db-at[hidden]{display:none}
+.db-at li{padding:6px var(--sp-2) !important;border-radius:var(--r-ctl);cursor:pointer;color:var(--text-1) !important}
+.db-at li[aria-selected="true"],.db-at li:hover{background:var(--q-fill-hover)}
+.db-at li .t-label{display:inline !important;margin-left:6px}
+.db-cm-msg{min-height:0;margin-top:var(--sp-1);color:var(--text-3)}
+.db-cm-msg.warn{color:var(--red,#B4432F)}
+.db-cm-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--hair);border-radius:var(--r-ctl);padding:6px 8px;font:inherit;background:var(--surface);color:var(--text-1)}
+/* referral popup decision buttons */
+.db-ref-acts{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+.db-ref-confirm{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin-top:var(--sp-2)}
+.db-ref-confirm input{flex:1;min-width:200px}
+/* referral rows: the row opens the popup; quiet one-line detail */
+.t2-row{cursor:pointer}
+.t2-row:hover{background:var(--surface-3)}
+.t2-row .t2-detail{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+/* Overview referrals block (#ovRefRow / #ooRefBtn): the same quiet row look as the other Overview rows */
+#ovRefRow .row-sub,#ooRefBtn .k-sub{color:var(--text-3)}
+#ovRefRow .t.num,#ooRefBtn .k-value{font-variant-numeric:tabular-nums}
+/* enquiry rows open a popup now (the in-page detail is gone) */
+.fx164-row .fx164-chev{transform:none !important}
+.db-enq .fx164-detail{border:0;padding:0;background:none}
+.db-enq .fx164-dh{font:600 var(--fs-heading)/var(--lh-heading) var(--font-ui);color:var(--text-1);margin:var(--sp-5) 0 var(--sp-2)}
+.db-enq .fx164-dh:first-child{margin-top:0}
+/* REVIEW-2 #10: Patients / Enquiries columns at laptop width (no squeezed or clipped columns) */
+@media (max-width:1180px){
+  .fx164-row .fx164-c-asked,.fx164-head > :nth-child(4){display:none}
+  .fx164-row,.fx164-head{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,1.2fr) 16px !important}
+}
+.fx164-row .fx164-asked{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* REVIEW-2 #11: "All dates" once - the right-hand range label only for a custom range */
+.db-range-same{display:none !important}
+/* test bookings left out: one muted line */
+.db-test-note{display:block;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);margin-top:var(--sp-1)}
+@media (max-width:860px){
+  .db-decision{padding:var(--sp-2) var(--sp-3) 0;max-height:38dvh;overflow-y:auto}
+  .db-bar .db-msg:empty{display:none}
+  .ds-actionbar.db-bar{padding:var(--sp-2) var(--sp-3) calc(var(--sp-2) + env(safe-area-inset-bottom));flex-wrap:wrap}
+  .db-bar .db-msg{flex-basis:100%;order:-1}
+  .db-bar .btn{min-height:var(--ctl-h-touch);height:var(--ctl-h-touch)}
+  .db-menu{right:auto;left:0}
+}
+@media (prefers-reduced-motion:reduce){ .db-acts .db-act{transition:none} }
+</style>
+
+<script id="designb-js">
+/* ===================== 24 Dec 2026 DESIGN-B =====================
+   Owner-approved task list + task popup v3 (packs/TASKS-8/mockup_v3.html, DESIGN_RULES.md): one-line 48px rows (actions on hover
+   and in the popup), ONE popup for every task (My Tasks, Team Tasks, Admin Today, Owner Overview, patient file, bell) with all the
+   details, the conversation (recording / transcript), linked tasks, History and Comments as folds, and the outcome / fee / refund
+   controls in the popup's action bar. Comments with @mentions (task_comments + fn_task_comment_* + vw_task_comment_mentions, SQL
+   DESIGNB_1 applied by the owner) + bell rows "X mentioned you on task #N". Referral + enquiry popups. Test patients left out of
+   Physio Performance and the Overview numbers (the ONE shared list, contact 151 / PracticeHub 5123 included).
+   Every save goes through the existing helpers: the ONE delegated Mark done handler -> saveTaskDone -> tasks1Done (fn_task_complete,
+   linked close, "Not saved – reason"), the Assign box (tasks1Pass), fmDecisionBlock (FX-184b: late fee admin-only with £, refund
+   Stuart only), tasks2Decide (referrals). Data: window.DESIGNB_LISTS (set in applyLiveData) + DesignBTaskPopup / DesignBReferralPopup. */
+(function(){
+  "use strict";
+  var TP = window.DesignBTaskPopup, RP = window.DesignBReferralPopup, TI = window.DesignBTestIdentity;
+  if (!TP || !RP || !TI) return;
+  var DB = window.DESIGNB = { ctx: null, open: null, seq: 0, people: {}, mentionsSeen: null };
+  function e(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function A(){ return window.ACCESS || {}; }
+  function client(){ return window.__fmSb || null; }
+  function $(id){ return document.getElementById(id); }
+  function has(v){ return v !== null && v !== undefined && v !== ""; }
+  function plain(s){ return TP.plain(String(s == null ? "" : s)); }
+  function toast(msg, warn){ try { if (window.tasks2Live && window.tasks2Live.toast) window.tasks2Live.toast(msg, !!warn); } catch(_){} }
+  var ICO = {
+    caret: '<svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
+    x: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    link: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M7 9a3 3 0 0 0 4.2 0l2-2A3 3 0 0 0 9 2.8l-.8.8M9 7a3 3 0 0 0-4.2 0l-2 2A3 3 0 0 0 7 13.2l.8-.8"/></svg>',
+    down: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>'
+  };
+
+  /* ---------------- data: the raw rows the page loaded + one shared ctx per refresh ---------------- */
+  function rawTasks(){
+    var L = window.DESIGNB_LISTS || {}, seen = {}, out = [];
+    ["tasks", "myTasks", "myNamedTasks", "crComplaint", "crRefund", "lateReviews", "dncTasks", "myPatientTasks"].forEach(function(k){
+      (Array.isArray(L[k]) ? L[k] : []).forEach(function(t){ if (t && t.id != null && !seen[t.id]){ seen[t.id] = 1; out.push(t); } });
+    });
+    return out;
+  }
+  function myStaffId(){
+    var L = window.DESIGNB_LISTS || {}, sid = null, a = A();
+    (L.myNamedTasks || []).forEach(function(t){ if (!sid && t && t.assigned_to) sid = t.assigned_to; });
+    var st = (window.TASKS1 && window.TASKS1.staff) || [];
+    if (!sid && st.length){
+      var nm = String(a.displayName || "").replace(/\s+-\s+(owner|admin|physio|user)\s*$/i, "").trim().toLowerCase();
+      st.forEach(function(s){ if (!sid && ((a.role === "admin" && s.clinic_role === "admin") || (a.isOwner && s.clinic_role === "owner") || (nm && String(s.display_name || "").toLowerCase() === nm))) sid = s.id; });
+    }
+    return sid;
+  }
+  function ctx(){
+    if (DB.ctx) return DB.ctx;
+    var L = window.DESIGNB_LISTS || {}, a = A();
+    var tn = window.DESIGNB_APPT_TYPE || {};
+    DB.ctx = {
+      now: Date.now(), tasks: rawTasks(), taskEvents: L.taskEvents || [], appts: [].concat(L.appts || [], L.myAppts || []), practitioners: L.practitioners || [],
+      contacts: [].concat(L.contacts || [], L.myNamedContacts || [], L.myContacts || []),
+      conversations: (typeof CONVERSATIONS !== "undefined" && CONVERSATIONS) ? CONVERSATIONS : [],
+      staff: (window.TASKS1 && window.TASKS1.staff) || [], logins: DB.logins || [],
+      taskLinks: (typeof TASK_LINKS !== "undefined") ? TASK_LINKS : {},
+      me: { userId: a.userId, role: a.role, name: a.displayName, email: a.email, staffId: myStaffId() },
+      apptTypeName: function(id){ return tn[String(id)] || ""; }
+    };
+    return DB.ctx;
+  }
+  window.designBCtx = ctx;
+  function rawById(id){ var c = ctx(), f = null; c.tasks.forEach(function(t){ if (String(t.id) === String(id)) f = t; }); return f; }
+  /* the dashboard item (MY_TASKS / TT_TASKS / ADMIN_ACTIONS / URGENT_EXTRA hold the Mark done state) */
+  var LISTS = { my: "MY_TASKS", team: "TT_TASKS", admin: "ADMIN_ACTIONS", extra: "URGENT_EXTRA" };
+  function listOf(k){ try { return window[LISTS[k]] || []; } catch(_){ return []; } }
+  function findItem(id, prefer){
+    var order = [prefer || "my", "my", "team", "admin", "extra"], seen = {};
+    for (var i = 0; i < order.length; i++){
+      var k = order[i]; if (seen[k] || !LISTS[k]) continue; seen[k] = 1;
+      var L = listOf(k);
+      for (var j = 0; j < L.length; j++) if (L[j] && String(L[j].id) === String(id)) return { a: L[j], kind: k, idx: j, open: !L[j].done };
+    }
+    var other = [].concat(window.MY_TASKS_DONE || [], window.MY_TASKS_CANCELLED || [], window.TT_TASKS_DONE || [], window.TT_TASKS_CANCELLED || [],
+      window.COMPLETED_TASKS || [], window.CANCELLED_TASKS || [], window.CR_TASKS || [], window.MY_PATIENT_TASKS || []);
+    for (var m = 0; m < other.length; m++) if (other[m] && String(other[m].id) === String(id)) return { a: other[m], kind: null, idx: -1, open: false };
+    return null;
+  }
+  function synthRaw(a){
+    if (!a) return null;
+    return { id: a.id, contact_id: a.pid != null ? a.pid : null, task_type: a.type || "", title: a.t || a.why || a.action || "", status: a.done ? (a.st === "Cancelled" ? "cancelled" : "completed") : "open",
+             priority: a.priority || "normal", created_at: a.createdAt || "", due_at: null, completed_at: null, metadata: a.metadata || {}, reason: a.reason || "", department: a.department || "",
+             interaction_id: a.interactionId != null ? a.interactionId : (TL(a.id).iid != null ? TL(a.id).iid : null), correlation_id: a.correlationId || TL(a.id).corr || null };
+  }
+  function TL(id){ try { return (typeof TASK_LINKS !== "undefined" && TASK_LINKS[String(id)]) || {}; } catch(_){ return {}; }
+  }
+
+  /* ---------------- small labels ---------------- */
+  var DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function london(iso){ var d = new Date(iso); if (!iso || isNaN(d.getTime())) return null; try { var p = {}; new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d).forEach(function(x){ p[x.type] = x.value; }); return p; } catch(_){ return null; } }
+  function shortWhen(iso){
+    var d = new Date(iso); if (!iso || isNaN(d.getTime())) return "";
+    var mins = (Date.now() - d.getTime()) / 60000;
+    if (mins >= 0 && mins < 60) return Math.max(1, Math.round(mins)) + " min";
+    if (mins >= 0 && mins < 24 * 60) return Math.round(mins / 60) + "h";
+    var p = london(iso), t = london(new Date().toISOString()); if (!p) return "";
+    if (mins >= 0 && mins < 48 * 60) return "Yesterday";
+    if (mins >= 0 && mins < 6 * 24 * 60) return p.weekday;
+    var M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return parseInt(p.day, 10) + " " + M[parseInt(p.month, 10) - 1] + (t && t.year !== p.year ? " " + p.year : "");
+  }
+  function initials(n){ var s = TP.cleanName(n).replace(/\(.*?\)/g, "").trim(); var w = s.split(/\s+/).filter(Boolean); return ((w[0] || "?").charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : "")).toUpperCase(); }
+  function isRf(a){ try { return (typeof rfRowFlag === "function") && rfRowFlag(a.metadata) && (typeof taskIsOpen !== "function" || taskIsOpen(a)); } catch(_){ return false; } }
+  function urgent(a){ try { return typeof taskSaysUrgent === "function" && taskSaysUrgent(a); } catch(_){ return false; } }
+  function overdue(a){ try { return !a.done && typeof taskOverdue === "function" && taskOverdue(a); } catch(_){ return false; } }
+
+  /* ---------------- ONE calm row (My Tasks, Team Tasks, Admin Today, Owner Overview) ---------------- */
+  function rowParts(a, kind){
+    var raw = rawById(a.id), c = ctx();
+    var tags = [];
+    if (isRf(a)) tags.push('<span class="tag red">Red flag</span>');
+    if (a.type === "complaint") tags.push('<span class="tag">Complaint</span>');
+    else if (a.type === "refund") tags.push(typeof window.fx184RefChip === "function" ? window.fx184RefChip({ kind: "refund", metadata: a.metadata }).trim() || '<span class="tag">Refund</span>' : '<span class="tag">Refund</span>');
+    else if (a.type === "late_cancellation_review" && window.FX184 && typeof window.fx184LateState === "function"){ var st = window.fx184LateState(a.metadata); tags.push('<span class="tag ' + (st === "approved" ? "green" : (st === "waived" ? "grey" : "amber")) + '">' + (st === "approved" ? "Fee approved" : (st === "waived" ? "Fee waived" : "Fee pending")) + '</span>'); }
+    if (TI.isTestContact(a.pid, null, a.patient) && tags.length < 2) tags.push('<span class="tag amber">Test</span>');
+    tags = tags.slice(0, 2);
+    var o = (typeof window.tasks1Origin === "function") ? window.tasks1Origin(a) : { short: "" };
+    var from = o.kind === "passed" ? "Passed by " + (o.from || "someone") : (o.kind === "copy" ? (/^Red-flag/.test(o.short) ? "Red-flag copy" : "Copy of #" + ((a.metadata || {}).copy_of_task_id || "")) : (o.kind === "escalated" ? "Red-flag rule" : (o.from ? "Created by " + o.from : "")));
+    if (!from){ var md = a.metadata || {}; from = md.system_managed === true ? "System alert" : (/^(call|voice|web|message)$/.test(String(md.channel || "")) ? "AI receptionist" : "Routing rule"); }
+    /* TASKS-1: an open copy whose linked partner is already done says so (short here, the full sentence as hover text) */
+    var partner = "";
+    try { var oh = window.tasks1OriginHTML ? window.tasks1OriginHTML(a) : ""; var pm = /tasks1-partner">([\s\S]*?)<\/div>/.exec(oh); if (pm){ var tmp = document.createElement("div"); tmp.innerHTML = pm[1]; partner = tmp.textContent; } } catch(_){}
+    if (partner){ from = "Linked task done"; }
+    var who = (typeof taskNamedPerson === "function" ? taskNamedPerson(a.metadata || {}) : "") || ((a.metadata || {}).assigned_label || "");
+    var late = overdue(a), whenTxt = "";
+    if (late){ var s = raw ? TP.slaOf(raw, c) : null; whenTxt = s && s.tone === "late" ? s.label : "Overdue"; }
+    else whenTxt = shortWhen(a.createdAt) || a.openedLabel || a.createdLabel || "";
+    var links = 0, md2 = a.metadata || {};
+    if (has(md2.copy_of_task_id)) links++;
+    if (window.TASKS1 && window.TASKS1.copies && window.TASKS1.copies[String(a.id)]) links += window.TASKS1.copies[String(a.id)].length;
+    return { tags: tags, from: from, fromLong: partner || o.long || o.short || from, originShort: o.short || "", partner: partner, who: who, late: late, when: whenTxt,
+             dot: isRf(a) ? "red" : (urgent(a) || late ? "orange" : ""), links: links };
+  }
+  function canAssign(a){ try { return !!(window.fmAssign && window.fmAssign.canAssignItem(a, A())); } catch(_){ return false; } }
+  function titleOf(a){ return plain(a.t || a.why || a.action || "Task"); }
+  function rowHTML(a, kind, idx, opt){
+    opt = opt || {};
+    var P = rowParts(a, kind), title = titleOf(a), open = !a.done;
+    var attrs = kind === "oo" ? ' data-oo-task="' + e(a.id) + '"' : ' data-action-kind="' + kind + '" data-action-idx="' + idx + '"' + (kind === "admin" || kind === "extra" ? ' data-admin-task="' + e(a.id) + '"' : "");
+    var acts = "";
+    if (open && kind !== "oo"){
+      acts = (canAssign(a) ? '<button type="button" class="db-act" data-fm-row-assign="' + e(a.id) + '" tabindex="-1">Assign</button>' : "")
+        + '<button type="button" class="db-act" data-db-done="' + e(a.id) + '" data-db-kind="' + kind + '" tabindex="-1">Done</button>';
+    }
+    var label = title + (a.patient ? " – " + a.patient : "") + (P.late ? " – " + P.when : "");
+    return '<div class="' + (kind === "oo" ? "list-row clickable db-oo " : "action-row ") + 'db-row' + (open ? "" : " db-done-row") + '"' + attrs + ' data-db-task="' + e(a.id) + '" data-type="' + e(a.type || "") + '" role="button" tabindex="0" aria-label="' + e("Open task: " + label) + '" title="' + e(title) + '">'
+      + '<span class="db-dot' + (P.dot ? " " + P.dot : "") + '" aria-hidden="true"></span>'
+      + '<div class="db-main">' + P.tags.join("") + '<span class="db-title">' + e(title) + '</span>' + (P.links ? '<span class="db-cnt" title="' + P.links + ' linked task' + (P.links === 1 ? "" : "s") + '">' + ICO.link + P.links + '</span>' : "") + '</div>'
+      + '<div class="db-pat">' + e(a.patient || "No patient") + '</div>'
+      + (kind === "oo" ? "" : '<div class="db-from' + (P.partner ? " db-partner" : "") + '" title="' + e(P.fromLong) + '" data-origin="' + e(P.partner || P.originShort) + '">' + e(P.from) + '</div>')
+      + (opt.withCol ? '<div class="db-with">' + e(P.who || "\u2014") + '</div>' : "")
+      + '<div class="db-when' + (P.late ? " late" : "") + '"' + (P.late ? ' title="Past its reply time"' : "") + '>' + e(P.when) + '</div>'
+      + (kind === "oo" ? "" : '<div class="db-acts">' + acts + '</div>')
+      + '</div>';
+  }
+  DB.rowHTML = rowHTML;
+  /* My Tasks + Team Tasks open rows */
+  window.designBRow = function(a, idx, kind){ return rowHTML(a, kind || "my", idx, { withCol: (kind || "my") === "team" }); };
+  /* Admin Today rows (open + done / cancelled) */
+  window.adminBottomRowHTML = function(a){ return rowHTML(a, "admin", (window.ADMIN_ACTIONS || []).indexOf(a), { withCol: false }); };
+  var origAdminDone = window.adminDoneRowHTML;
+  window.adminDoneRowHTML = function(a, kind){
+    var hist = kind === "completed" && typeof taskHistoryText === "function" ? taskHistoryText(a) : "";
+    return '<div class="list-row clickable db-row db-done-row db-oo" data-admin-task="' + e(a.id) + '" data-db-task="' + e(a.id) + '" role="button" tabindex="0" aria-label="' + e("Open task: " + titleOf(a)) + '">'
+      + '<span class="db-dot" aria-hidden="true"></span><div class="db-main"><span class="db-title">' + e(titleOf(a)) + '</span></div>'
+      + '<div class="db-pat" title="' + e(hist) + '">' + e(a.patient || "No patient") + '</div>'
+      + '<div class="db-when">' + (kind === "completed" ? '<span class="tag green">' + e(a.savedOutcome ? "Done" : "Done") + '</span>' : '<span class="tag grey">Cancelled</span>') + '</div></div>';
+  };
+  /* Owner Overview lists */
+  window.ooDecisionRows = function(tasks){
+    if (!tasks || !tasks.length) return '<div class="empty-note">Nothing needs your decision.</div>';
+    return tasks.map(function(a){ return rowHTML(a, "oo", -1); }).join("");
+  };
+  window.ooDrillRows = function(tasks){
+    if (!tasks || !tasks.length) return '<div class="empty-note">No pending tasks for this group.</div>';
+    return tasks.map(function(a){ return rowHTML(a, "oo", -1); }).join("");
+  };
+  /* rows without outcome controls: keep the patient / physio links, nothing else to bind */
+  var origBindActionRows = window.bindActionRows;
+  window.bindActionRows = function(container){
+    if (!container) return;
+    var hasCtl = !!container.querySelector(".act-outcome");
+    if (hasCtl && typeof origBindActionRows === "function") return origBindActionRows(container);
+    try { if (typeof bindPatientClicks === "function") bindPatientClicks(container); if (typeof bindPhysioClicks === "function") bindPhysioClicks(container); } catch(_){}
+  };
+  /* hover "Done" -> the popup with the Outcome menu open (an outcome is still required) */
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-db-done]") : null; if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    openTask(b.getAttribute("data-db-done"), { prefer: b.getAttribute("data-db-kind"), outcome: true, opener: b.closest(".db-row") });
+  }, true);
+  /* Owner Overview rows: keyboard */
+  document.addEventListener("keydown", function(ev){
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var r = ev.target && ev.target.matches && ev.target.matches(".db-oo[data-oo-task]") ? ev.target : null; if (!r) return;
+    ev.preventDefault(); openTask(r.getAttribute("data-oo-task"), { prefer: "admin", opener: r });
+  });
+
+  /* ---------------- generic sheet (DESIGN-A .ds-sheet on <body>): Esc, focus trap, focus back ---------------- */
+  var SHEET = null;
+  function closeSheet(silent){
+    if (!SHEET) return;
+    var s = SHEET; SHEET = null; DB.open = null;
+    try { s.bd.remove(); } catch(_){ if (s.bd.parentNode) s.bd.parentNode.removeChild(s.bd); }
+    document.body.classList.remove("ds-modal-open");
+    if (!silent && s.opener && s.opener.focus && document.contains(s.opener)) { try { s.opener.focus(); } catch(_){} }
+    if (s.onClose) try { s.onClose(); } catch(_){}
+  }
+  window.designBClose = closeSheet;
+  function openSheet(o){
+    closeSheet(true);
+    var bd = document.createElement("div");
+    bd.className = "ds-backdrop db-backdrop"; bd.id = o.id || "dbBackdrop";
+    bd.innerHTML = '<div class="ds-sheet l db-sheet ' + (o.cls || "") + '" role="dialog" aria-modal="true" aria-labelledby="' + o.titleId + '" tabindex="-1"></div>';
+    document.body.appendChild(bd); document.body.classList.add("ds-modal-open");
+    SHEET = { bd: bd, sheet: bd.firstChild, opener: o.opener || document.activeElement, onClose: o.onClose || null, kind: o.kind };
+    bd.addEventListener("mousedown", function(ev){ if (ev.target === bd) closeSheet(); });
+    return SHEET;
+  }
+  function sheetScrollShadow(sh){
+    var b = sh.sheet.querySelector(".ds-sheet-body"), h = sh.sheet.querySelector(".ds-sheet-head");
+    if (b && h) b.addEventListener("scroll", function(){ h.classList.toggle("scrolled", b.scrollTop > 0); });
+  }
+  function focusables(root){ return [].slice.call(root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"],summary')).filter(function(x){ return !x.closest("[hidden]") && x.offsetParent !== null || x === document.activeElement; }); }
+  document.addEventListener("keydown", function(ev){
+    if (!SHEET) return;
+    if (ev.key === "Escape"){
+      var menu = SHEET.sheet.querySelector(".db-menu:not([hidden]), .db-at:not([hidden])");
+      if (menu){ menu.hidden = true; var mb = SHEET.sheet.querySelector("[data-db-outcome-btn]"); if (mb) mb.setAttribute("aria-expanded", "false"); ev.preventDefault(); ev.stopPropagation(); return; }
+      if (document.querySelector(".fm-asg-overlay:not([hidden])")) return; /* the Assign / confirm box closes first */
+      ev.preventDefault(); closeSheet(); return;
+    }
+    if (ev.key === "Tab"){
+      var f = focusables(SHEET.sheet); if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || document.activeElement === SHEET.sheet)){ ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last){ ev.preventDefault(); first.focus(); }
+    }
+  }, true);
+  /* leaving the page closes a popup (a task link inside one opens the next popup after the page switch) */
+  (function(){
+    var orig = window.showPage;
+    if (typeof orig === "function") window.showPage = function(){ if (SHEET && !DB.keepOnPage) closeSheet(true); return orig.apply(this, arguments); };
+  })();
+
+  /* ---------------- the TASK popup ---------------- */
+  function kvRows(rows){
+    return rows.map(function(r){
+      var v = r.html != null ? r.html : e(r.value);
+      if (r.key === "due" && r.late) v = '<span class="db-late">' + v + '</span>';
+      if (r.key === "told") v = '<span class="db-quote ds-clamp2">' + v + '</span>';
+      if (r.key === "others" && r.tasks) v = r.tasks.slice(0, 5).map(function(o){ return '<button type="button" class="link-btn" data-db-open-task="' + e(o.id) + '">#' + e(o.id) + " " + e(o.title) + '</button>'; }).join(" · ");
+      if (r.key === "patient" && r.contactId != null && canOpenPatient(r.contactId)) v += ' <button type="button" class="link-btn" data-db-patient="' + e(r.contactId) + '">Open patient file</button>';
+      return '<dt' + (r.more ? ' class="more"' : "") + '>' + e(r.label) + '</dt><dd class="' + (r.more ? "more " : "") + (r.key === "told" ? "ds-clamp2" : "") + '">' + v + (r.sub ? '<span class="sub">' + e(r.sub) + '</span>' : "") + '</dd>';
+    }).join("");
+  }
+  function canOpenPatient(pid){ try { var P = window.PATIENTS || {}; return pid != null && typeof canAccessPage === "function" && canAccessPage("patient") && (!!P[String(pid)] || !!(window.EXTRA_PATIENTS || {})[String(pid)]); } catch(_){ return false; } }
+  /* every field the old detail showed that v3 does not already show (nothing removed - one click away) */
+  function extraRows(a, raw, D){
+    var out = [], md = (a && a.metadata) || (raw && raw.metadata) || {};
+    function add(k, l, v, sub){ if (has(v)) out.push({ key: k, label: l, value: v, sub: sub || "", more: true }); }
+    if (a){
+      add("type", "Type", a.typeLabel || (typeof humanize === "function" ? humanize(a.type || "") : a.type));
+      add("status", "Status", a.st);
+      add("priority", "Priority", a.prioLabel);
+      add("department", "Department", a.department);
+      try { var o = window.tasks1Origin ? window.tasks1Origin(a) : null; if (o && o.long) add("from", "Came from", plain(o.long)); } catch(_){}
+      if (a.slaLabel) add("sla", "SLA due", a.slaLabel);
+      if (a.completedLabel) add("completed", "Completed", a.completedLabel);
+      try { var lt = typeof taskLateText === "function" ? taskLateText(a) : ""; if (lt) add("late", "Lateness", lt); } catch(_){}
+      var outV = a.savedOutcome || (a.done && typeof taskPairClosedText === "function" ? taskPairClosedText(a) : "");
+      if (a.done) add("outcome", "Outcome", plain(outV || "No outcome recorded"), [a.outcomeAt, a.outcomeBy ? TP.byName(a.outcomeBy) : ""].filter(Boolean).join(" · "));
+      if (a.apptLabel) add("linkedappt", "Linked appointment", a.apptLabel);
+    }
+    var hist = Array.isArray(md.pass_history) ? md.pass_history : [];
+    if (hist.length > 1) add("passed", "Passed on", hist.slice().reverse().map(function(h){ return TP.whenLabel(h.at, ctx()) + " · " + TP.cleanName(h.by) + ": " + (TP.cleanName(h.from) || "?") + " \u2192 " + (TP.cleanName(h.to) || "?") + (h.reason ? " (\u201c" + h.reason + "\u201d)" : ""); }).join("; "));
+    if (md.done_by_name && !md.outcome_by) add("closedby", "Closed by", TP.cleanName(md.done_by_name) + (md.done_at ? " · " + TP.whenLabel(md.done_at, ctx()) : ""));
+    /* a referral task shows its referral decision (TASKS-2) */
+    try {
+      (window.REFERRALS || []).forEach(function(r){ var lt = window.tasks2LinkedTask ? window.tasks2LinkedTask(r) : null; if (lt && String(lt.id) === String(D.id)){
+        out.push({ key: "referral", label: "Referral", more: false, html: e(RP.STATE[r.status === "valid" ? "valid" : (r.status === "notvalid" ? "notvalid" : "pending")]) + ' · <button type="button" class="link-btn" data-db-ref="' + e(r.id) + '">Open the referral</button>' });
+      } });
+    } catch(_){}
+    return out;
+  }
+  function tagHTML(t){ return '<span class="tag' + (t.tone ? " " + t.tone : "") + '">' + e(t.text) + '</span>'; }
+  function metaHTML(D){
+    return D.meta.map(function(m){
+      if (m.k === "patient" && m.link && canOpenPatient(D.patient.contactId)) return '<button type="button" class="link-btn" data-db-patient="' + e(D.patient.contactId) + '">' + e(m.text) + '</button>';
+      if (m.k === "patient") return '<span style="color:var(--text-1)">' + e(m.text) + '</span>';
+      return '<span' + (m.red ? ' class="db-red"' : "") + '>' + e(m.text) + '</span>';
+    }).join('<span class="sep">\u00b7</span>');
+  }
+  function linkedFold(D){
+    if (!D.linked.length) return "";
+    var canOpen = A().isOwner || A().role === "admin";
+    return '<details class="ds-fold" data-db-fold="linked"><summary>' + ICO.caret + 'Linked tasks <span class="count">' + D.linked.length + '</span><span class="peek">' + e(D.linkedPreview) + '</span></summary><div class="ds-fold-body"><ul>'
+      + D.linked.map(function(x){
+        var idl = canOpen && !x.missing ? '<button type="button" class="link-btn" data-db-open-task="' + e(x.id) + '">#' + e(x.id) + '</button>' : "#" + e(x.id);
+        return '<li>' + idl + " · " + e(x.kind) + " · " + e(x.holder) + " · " + e(x.statusLabel) + (x.outcome ? " – " + e(x.outcome) : "") + (x.doneBy ? " · " + e(x.doneBy) : "") + (x.missing ? ' <span class="t-label">(not in your list)</span>' : "") + '</li>';
+      }).join("") + '</ul><p class="t-label" style="margin:var(--sp-1) 0 0">One task held by two people: when one of them marks it done, the other one closes too.</p></div></details>';
+  }
+  function historyFold(D){
+    var real = D.history.filter(function(h){ return !h.todo; });
+    return '<details class="ds-fold" data-db-fold="history"><summary>' + ICO.caret + 'History <span class="count">' + real.length + '</span><span class="peek">' + e(D.historyPreview) + '</span></summary><div class="ds-fold-body"><ul>'
+      + D.history.map(function(h){ return '<li class="' + (h.todo ? "db-next" : (h.tone === "late" ? "late" : "")) + '">' + e(h.text) + (h.atLabel ? '<span class="t-label">' + e(h.atLabel) + '</span>' : "") + '</li>'; }).join("") + '</ul></div></details>';
+  }
+  function commentsFold(id){
+    return '<details class="ds-fold db-cm" data-db-fold="comments" id="dbCmFold" hidden><summary>' + ICO.caret + 'Comments <span class="count" id="dbCmCount"></span> <span class="tag db-trial">Trial</span><span class="peek" id="dbCmPeek"></span></summary>'
+      + '<div class="ds-fold-body"><p class="t-label db-cm-note">Only staff who can see this task can read these.</p><ul class="db-cm-list" id="dbCmList"></ul>'
+      + '<div class="db-cm-in"><textarea id="dbCmText" rows="1" maxlength="2000" placeholder="Write a comment\u2026 type @ to mention someone" aria-label="Write a comment"></textarea>'
+      + '<button type="button" class="btn" data-db-cm-send>Send</button><ul class="db-at" id="dbAt" role="listbox" aria-label="Mention someone" hidden></ul></div>'
+      + '<div class="db-cm-msg" id="dbCmMsg" role="status" aria-live="polite"></div></div></details>';
+  }
+  function convHTML(D, hostId, raw){
+    var C = D.conversation, h = '<div class="db-conv-h"><h3 class="t-h">Conversation</h3></div>';
+    if (C.primary){
+      h += '<div class="db-src">' + e(C.sourceLine) + (C.via === "copy" ? " · from the original task #" + e(C.copyOf) : "") + '</div><div id="' + hostId + '"></div>';
+      if (C.convs.length > 1) h += '<details class="ds-fold"><summary>' + ICO.caret + 'Also linked to this task <span class="count">' + (C.convs.length - 1) + '</span></summary><div class="ds-fold-body">'
+        + C.convs.slice(1).map(function(c){ return typeof commsRowHTML === "function" ? commsRowHTML(c, hostId + "-o") : ""; }).join("") + '</div></details>';
+    } else {
+      h += '<p class="db-empty">' + (C.missingIid != null ? "A conversation is linked to this task (interaction #" + e(C.missingIid) + "), but it is not available for your login." : e(C.empty || "No call or chat is linked to this task.")) + '</p>';
+    }
+    /* the patient's other conversations (FX-158 / FX-159), one click away */
+    try {
+      var pid = raw && raw.contact_id, ids = {}; (C.convs || []).forEach(function(c){ ids[c.id] = 1; });
+      var others = (pid != null && typeof commsForContact === "function") ? commsForContact(pid).filter(function(c){ return !ids[c.id]; }) : [];
+      if (others.length) h += '<details class="ds-fold"><summary>' + ICO.caret + 'Other conversations with this patient <span class="count">' + others.length + '</span></summary><div class="ds-fold-body">'
+        + others.slice(0, 20).map(function(c){ return commsRowHTML(c, hostId + "-p"); }).join("") + (others.length > 20 ? '<p class="t-label">' + (others.length - 20) + ' more on the patient file.</p>' : "") + '</div></details>';
+    } catch(_){}
+    return h;
+  }
+  /* the conversation in the popup: the FX-157 stored transcript / recording (fetchCallDetail), shown as a calm chat */
+  function convDetailHTML(c, d){
+    if (!d || !d.ok || !(d.messages && d.messages.length)) return typeof commsDetailHTML === "function" ? commsDetailHTML(c, d) : "";
+    var msgs = d.messages.filter(function(m){ return m && typeof m.content === "string" && m.content; });
+    var voice = d.kind === "voice", h = "";
+    if (voice) h += d.recording_url ? '<audio controls preload="metadata" src="' + e(d.recording_url) + '"></audio>'
+      : '<p class="db-empty">' + (d.recording_expired ? "The recording link has expired \u2013 the transcript is below." : "No recording available.") + '</p>';
+    h += '<div class="db-msgs">' + msgs.map(function(m, i){
+      var ai = m.role === "agent" || m.role === "assistant";
+      return '<div class="db-msg ' + (ai ? "ai" : "pt") + (i >= 6 ? " db-more" : "") + '"><span class="who">' + (ai ? "AI receptionist" : (voice ? "Patient" : "Patient")) + '</span>' + e(m.content) + '</div>';
+    }).join("") + '</div>';
+    if (msgs.length > 6) h += '<button type="button" class="link-btn db-conv-more" data-db-conv-more aria-expanded="false">Show full transcript (' + (msgs.length - 6) + ' more lines)</button>';
+    return h;
+  }
+  function loadConv(hostId, c){
+    var host = $(hostId); if (!host || !c) return;
+    var cache = (typeof COMMS_DETAIL_CACHE !== "undefined") ? COMMS_DETAIL_CACHE : {};
+    if (cache[c.id]){ host.innerHTML = convDetailHTML(c, cache[c.id]); return; }
+    host.innerHTML = '<p class="db-empty">Loading the conversation\u2026</p>';
+    if (typeof fetchCallDetail !== "function"){ host.innerHTML = '<p class="db-empty">Couldn\u2019t load the conversation.</p>'; return; }
+    fetchCallDetail(c).then(function(d){ cache[c.id] = d; var h2 = $(hostId); if (h2) h2.innerHTML = convDetailHTML(c, d); },
+      function(){ var h3 = $(hostId); if (h3) h3.innerHTML = '<p class="db-empty">Couldn\u2019t load the conversation. <button type="button" class="link-btn" data-db-conv-retry="' + e(hostId) + '">Try again</button></p>'; });
+  }
+  DB.loadConv = loadConv;
+  function outcomeLabel(a){ var o = a && (a.outcome || (a.custom || "").trim()); return o ? o : ""; }
+  function barHTML(it, a, D){
+    if (!it || !it.kind || !it.open){
+      var st = D.status === "completed" ? "Done" + (a && a.savedOutcome ? " \u2013 " + plain(a.savedOutcome) : "") + (a && a.outcomeBy ? " · " + TP.byName(a.outcomeBy) : "")
+             : (D.status === "cancelled" ? "Cancelled" : (D.open ? "Open \u2013 with " + (D.routed && D.routed.to ? D.routed.to : "someone else") : D.status));
+      return '<div class="ds-actionbar db-bar" data-db-bar="ro"><span class="db-msg" id="dbMsg" role="status">' + e(st) + '</span><button type="button" class="btn db-quiet" data-db-close>Close</button></div>';
+    }
+    var cur = outcomeLabel(a), pass = /^Passed to (Stuart|Admin)$/.exec(cur);
+    var opts = (typeof outcomeOptions === "function" ? outcomeOptions() : []);
+    var menu = '<div class="db-menu" id="dbOutMenu" role="menu" aria-label="Outcome" hidden><div class="t-label" style="padding:0 var(--sp-2) var(--sp-1)">Outcome</div>'
+      + opts.map(function(o){ return '<button type="button" class="db-mi" role="menuitemradio" aria-checked="' + (a.outcome === o) + '" data-db-outcome="' + e(o) + '">' + e(o) + '</button>'; }).join("")
+      + '<label for="dbOutNote">Or type an outcome</label><input type="text" class="select" id="dbOutNote" maxlength="300" placeholder="Or type an outcome\u2026" value="' + e(a.custom || "") + '"></div>';
+    return '<div class="ds-actionbar action-row db-bar" data-action-kind="' + it.kind + '" data-action-idx="' + it.idx + '"' + (it.kind === "admin" || it.kind === "extra" ? ' data-admin-task="' + e(a.id) + '"' : "") + '>'
+      + '<span class="db-msg" id="dbMsg" role="status" aria-live="polite"></span>'
+      + '<div class="db-menu-wrap"><button type="button" class="btn db-quiet" data-db-outcome-btn aria-haspopup="menu" aria-expanded="false" aria-controls="dbOutMenu">' + e(cur ? "Outcome: " + cur : "Outcome") + ' ' + ICO.down + '</button>' + menu + '</div>'
+      + (canAssign(a) ? '<button type="button" class="btn db-quiet" data-fm-row-assign="' + e(a.id) + '">Assign</button>' : "")
+      + '<button type="button" class="btn primary task-done">' + (pass ? "Pass to " + pass[1] : "Mark done") + '</button></div>';
+  }
+  function decisionHTML(a, raw){
+    if (typeof window.fmDecisionBlock !== "function") return "";
+    var t = a ? a : { id: raw.id, type: raw.task_type, metadata: raw.metadata, status: raw.status, done: raw.status !== "open" };
+    var h = ""; try { h = window.fmDecisionBlock(t); } catch(_){ h = ""; }
+    return h ? '<div class="db-decision">' + h + '</div>' : "";
+  }
+  function taskSheetHTML(D, it, a, raw){
+    var hostId = "dbConv" + (++DB.seq);
+    var tags = D.tags.map(tagHTML).join("") + (D.sla ? '<span class="tag ' + (D.sla.tone === "late" ? "red" : "amber") + '">' + e(D.sla.label) + '</span>' : "") + '<span class="t-label">' + e(D.idLabel) + '</span>';
+    var top = D.detailsTop.map(function(r){ return r; }), more = D.detailsMore.map(function(r){ r.more = true; return r; }).concat(extraRows(a, raw, D));
+    if (!top.length && more.length) top = more.splice(0, Math.min(4, more.length)).map(function(r){ r.more = false; return r; });
+    var html = '<div class="ds-sheet-head"><div class="ds-sheet-tags">' + tags + '</div><h2 class="ds-sheet-title" id="dbTTitle">' + e(D.title || titleOf(a || {})) + '</h2>'
+      + '<div class="ds-sheet-meta">' + metaHTML(D) + '</div>'
+      + '<button type="button" class="ds-close" data-db-close aria-label="Close" title="Close (Esc)">' + ICO.x + '</button></div>'
+      + '<div class="ds-sheet-body" tabindex="-1"><div class="ds-sheet-cols"><div>'
+      + '<section class="ds-section"><h3 class="t-h">What needs doing</h3><p class="db-need">' + e(D.need || D.title) + '</p></section>'
+      + '<section class="ds-section"><h3 class="t-h">Details</h3><dl class="ds-kv" id="dbKv">' + kvRows(top) + kvRows(more) + '</dl>'
+      + (more.length ? '<button type="button" class="ds-kv-toggle" data-db-kv aria-expanded="false" aria-controls="dbKv">Show all details (' + more.length + ' more)</button>' : "") + '</section>'
+      + '<div class="db-folds">' + linkedFold(D) + historyFold(D) + commentsFold(D.id) + '</div>'
+      + '</div><aside class="ds-side db-conv" aria-label="Conversation">' + convHTML(D, hostId, raw) + '</aside></div></div>'
+      + decisionHTML(a, raw) + barHTML(it, a, D);
+    return { html: html, hostId: hostId };
+  }
+  function openTask(id, opts){
+    opts = opts || {};
+    DB.ctx = null;
+    var it = findItem(id, opts.prefer), a = it ? it.a : null, raw = rawById(id) || synthRaw(a);
+    if (!raw){ toast("This task is no longer open.", true); return false; }
+    var D;
+    try { D = TP.buildTaskPopupData(raw, ctx()); } catch(err){ toast("Couldn't open this task. Try again.", true); return false; }
+    var keep = SHEET && DB.open && DB.open.type === "task" && String(DB.open.id) === String(id) ? DB.open : null;
+    var sh = keep ? SHEET : openSheet({ id: "dbTaskBackdrop", titleId: "dbTTitle", opener: opts.opener, kind: "task" });
+    var body = sh.sheet.querySelector(".ds-sheet-body"), sTop = body ? body.scrollTop : 0;
+    var openFolds = {}; if (keep) [].forEach.call(sh.sheet.querySelectorAll("details[data-db-fold][open]"), function(x){ openFolds[x.getAttribute("data-db-fold")] = 1; });
+    var kvOpen = keep && sh.sheet.querySelector("#dbKv.open");
+    var draft = keep && $("dbCmText") ? $("dbCmText").value : "";
+    var R = taskSheetHTML(D, it, a, raw);
+    sh.sheet.innerHTML = R.html;
+    DB.open = { type: "task", id: raw.id, kind: it ? it.kind : null, D: D, raw: raw, item: a };
+    Object.keys(openFolds).forEach(function(k){ var f = sh.sheet.querySelector('details[data-db-fold="' + k + '"]'); if (f) f.open = true; });
+    if (kvOpen){ var kv = $("dbKv"); if (kv){ kv.classList.add("open"); var tg = sh.sheet.querySelector("[data-db-kv]"); if (tg){ tg.setAttribute("aria-expanded", "true"); tg.textContent = "Show fewer details"; } } }
+    if (draft && $("dbCmText")) $("dbCmText").value = draft;
+    var nb = sh.sheet.querySelector(".ds-sheet-body"); if (nb && keep) nb.scrollTop = sTop;
+    sheetScrollShadow(sh);
+    if (D.conversation.primary){ DB.convOf = DB.convOf || {}; DB.convOf[R.hostId] = D.conversation.primary; try { loadConv(R.hostId, D.conversation.primary); } catch(_){} }
+    loadCommentsInto(raw.id, opts.comments);
+    if (!keep){
+      if (opts.outcome){ var mb = sh.sheet.querySelector("[data-db-outcome-btn]"); if (mb){ toggleMenu(true); } }
+      else { try { sh.sheet.focus(); } catch(_){} }
+    }
+    return true;
+  }
+  window.designBOpenTask = openTask;
+  function toggleMenu(on){
+    if (!SHEET) return;
+    var m = $("dbOutMenu"), b = SHEET.sheet.querySelector("[data-db-outcome-btn]"); if (!m || !b) return;
+    var show = on == null ? m.hidden : on;
+    m.hidden = !show; b.setAttribute("aria-expanded", show ? "true" : "false");
+    if (show){ var f = m.querySelector('[aria-checked="true"]') || m.querySelector(".db-mi"); if (f) try { f.focus(); } catch(_){} }
+  }
+  function setMsg(text, warn){ var m = $("dbMsg"); if (!m) return; m.textContent = text || ""; m.classList.toggle("warn", !!warn); }
+  DB.setMsg = setMsg;
+  function itemOfBar(){
+    var bar = SHEET && SHEET.sheet.querySelector(".db-bar[data-action-kind]"); if (!bar) return null;
+    return listOf(bar.getAttribute("data-action-kind"))[parseInt(bar.getAttribute("data-action-idx"), 10)] || null;
+  }
+  function refreshOutcomeBtn(){
+    var a = itemOfBar(), b = SHEET && SHEET.sheet.querySelector("[data-db-outcome-btn]"); if (!a || !b) return;
+    var cur = outcomeLabel(a), pass = /^Passed to (Stuart|Admin)$/.exec(cur);
+    b.innerHTML = e(cur ? "Outcome: " + cur : "Outcome") + " " + ICO.down;
+    var md = SHEET.sheet.querySelector(".db-bar .task-done"); if (md && !md.disabled) md.textContent = pass ? "Pass to " + pass[1] : "Mark done";
+    [].forEach.call(SHEET.sheet.querySelectorAll(".db-mi"), function(x){ x.setAttribute("aria-checked", x.getAttribute("data-db-outcome") === a.outcome ? "true" : "false"); });
+  }
+  /* clicks inside a popup */
+  document.addEventListener("click", function(ev){
+    if (!SHEET) return;
+    var t = ev.target; if (!t || !t.closest || !SHEET.sheet.contains(t)) return;
+    var b;
+    if (t.closest("[data-db-close]")){ closeSheet(); return; }
+    if ((b = t.closest("[data-db-conv-more]"))){ var host = b.parentNode, on = b.getAttribute("aria-expanded") !== "true"; host.classList.toggle("db-all", on); b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = on ? "Show less" : "Show full transcript (" + host.querySelectorAll(".db-more").length + " more lines)"; return; }
+    if ((b = t.closest("[data-db-conv-retry]"))){ var hid = b.getAttribute("data-db-conv-retry"); if (DB.convOf && DB.convOf[hid]) loadConv(hid, DB.convOf[hid]); return; }
+    if ((b = t.closest("[data-db-kv]"))){ var kv = $("dbKv"), on = !kv.classList.contains("open"); kv.classList.toggle("open", on); b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = on ? "Show fewer details" : "Show all details (" + kv.querySelectorAll("dt.more").length + " more)"; return; }
+    if ((b = t.closest("[data-db-outcome-btn]"))){ toggleMenu(); return; }
+    if ((b = t.closest("[data-db-outcome]"))){ var a = itemOfBar(); if (a){ a.outcome = b.getAttribute("data-db-outcome"); a.custom = ""; var n = $("dbOutNote"); if (n) n.value = ""; } refreshOutcomeBtn(); toggleMenu(false); setMsg("", false); var md = SHEET.sheet.querySelector(".db-bar .task-done"); if (md) md.focus(); return; }
+    if ((b = t.closest("[data-db-open-task]"))){ ev.preventDefault(); openTask(b.getAttribute("data-db-open-task"), {}); return; }
+    if ((b = t.closest("[data-db-patient]"))){ var pid = b.getAttribute("data-db-patient"); closeSheet(true); if (typeof openPatient === "function") openPatient(pid); return; }
+    if ((b = t.closest("[data-db-ref]"))){ openReferral(b.getAttribute("data-db-ref"), {}); return; }
+    if (!t.closest(".db-menu-wrap") && !t.closest(".task-done")) { var m = $("dbOutMenu"); if (m && !m.hidden) toggleMenu(false); }
+  });
+  document.addEventListener("input", function(ev){
+    if (!SHEET || !ev.target) return;
+    if (ev.target.id === "dbOutNote"){ var a = itemOfBar(); if (a){ a.custom = ev.target.value; if (ev.target.value.trim()) a.outcome = ""; } refreshOutcomeBtn(); }
+  });
+  document.addEventListener("keydown", function(ev){
+    if (!SHEET || !ev.target) return;
+    if (ev.target.id === "dbOutNote" && ev.key === "Enter"){ ev.preventDefault(); toggleMenu(false); var md = SHEET.sheet.querySelector(".db-bar .task-done"); if (md) md.focus(); }
+    if (ev.target.classList && ev.target.classList.contains("db-mi") && (ev.key === "ArrowDown" || ev.key === "ArrowUp")){
+      ev.preventDefault(); var all = [].slice.call(SHEET.sheet.querySelectorAll(".db-mi")), i = all.indexOf(ev.target);
+      var nx = all[(i + (ev.key === "ArrowDown" ? 1 : all.length - 1)) % all.length]; if (nx) nx.focus();
+    }
+  });
+  /* Mark done: the ONE delegated handler (capture, registered earlier) saves; here: close on success, show the reason on failure */
+  window.designBAfterSave = function(taskId, p){
+    return Promise.resolve(p).then(function(ok){
+      if (DB.open && DB.open.type === "task" && String(DB.open.id) === String(taskId)){
+        if (ok) closeSheet(true);
+        else { var m = $("dbMsg"); if (m && !m.textContent) setMsg("Not saved \u2013 try again.", true); }
+      }
+      return ok;
+    });
+  };
+  window.designBWarn = function(msg){
+    if (SHEET && DB.open && DB.open.type === "task"){
+      setMsg(msg, true);
+      if (/select or type an outcome/i.test(String(msg))) toggleMenu(true);
+    }
+  };
+
+  /* every task opener now opens the popup (same task lists, same role scope as before) */
+  function wrapOpener(name, prefer, find){
+    var orig = window[name];
+    window[name] = function(){
+      var args = arguments, id = find.apply(null, args);
+      if (id == null || !openTask(id, { prefer: prefer, opener: document.activeElement })){ if (typeof orig === "function") return orig.apply(this, args); }
+    };
+    window[name].designBOrig = orig;
+  }
+  function inLists(id, names){ var f = false; names.forEach(function(n){ (window[n] || []).forEach(function(x){ if (x && String(x.id) === String(id)) f = true; }); }); return f; }
+  wrapOpener("openMyTaskDetail", "my", function(id){ return inLists(id, ["MY_TASKS", "MY_TASKS_DONE", "MY_TASKS_CANCELLED"]) ? id : null; });
+  wrapOpener("openTeamTaskDetail", "team", function(id){ return inLists(id, ["TT_TASKS", "TT_TASKS_DONE", "TT_TASKS_CANCELLED"]) ? id : null; });
+  wrapOpener("openAdminTaskDetail", "admin", function(id){ try { if (typeof ADMIN_KPI_KEY !== "undefined" && ADMIN_KPI_KEY != null && typeof hideAdminKpiOverlay === "function") hideAdminKpiOverlay(); } catch(_){} return inLists(id, ["ADMIN_ACTIONS", "COMPLETED_TASKS", "CANCELLED_TASKS", "URGENT_EXTRA"]) ? id : null; });
+  wrapOpener("openOwnerTaskDetail", "admin", function(id){ return inLists(id, ["ADMIN_ACTIONS"]) ? id : null; });
+  wrapOpener("openTaskDetail", "admin", function(pid, idx){ try { var f = (window.FILES || {})[pid] || (typeof FILES !== "undefined" ? FILES[pid] : null); var t = f && f.tasks ? f.tasks[idx] : null; return t ? t.id : null; } catch(_){ return null; } });
+  /* the bell: "X mentioned you on task #N" rows open the popup at Comments */
+  window.designBOpenMention = function(id){
+    var api = window.designBNotifApi, x = null;
+    ((api && api.list()) || []).forEach(function(n){ if (String(n.id) === String(id)) x = n; });
+    if (x && x.cmTask != null && openTask(x.cmTask, { comments: "open" })) return;
+    toast("This task is not in your lists any more.", true);
+  };
+
+  /* ---------------- comments + @mentions ---------------- */
+  function cmState(){ return DB.cm || (DB.cm = {}); }
+  function peopleFor(id){
+    var c = client(); if (DB.people[id]) return Promise.resolve(DB.people[id]);
+    return TP.loadPeople(c, id).then(function(p){ DB.people[id] = p; if (p.length){ var seen = {}; DB.logins = (DB.logins || []).concat(p).filter(function(x){ if (seen[x.user_id]) return false; seen[x.user_id] = 1; return true; }); } return p; });
+  }
+  function loadCommentsInto(id, mode){
+    var c = client(), fold = $("dbCmFold"); if (!fold) return;
+    var tok = DB.cmTok = (DB.cmTok || 0) + 1;
+    peopleFor(id).then(function(people){
+      var cx = Object.assign({}, ctx(), { people: people, now: Date.now() });
+      return TP.loadComments(c, id, cx).then(function(r){ return { r: r, people: people }; });
+    }).then(function(o){
+      if (tok !== DB.cmTok || !DB.open || String(DB.open.id) !== String(id)) return;
+      var r = o.r, f = $("dbCmFold"); if (!f) return;
+      if (!r.available){ f.hidden = true; return; }
+      f.hidden = false;
+      $("dbCmCount").textContent = r.ok ? String(r.count) : "";
+      $("dbCmPeek").textContent = r.ok ? (r.preview || "No comments yet") : "";
+      cmState().list = r.comments; cmState().people = o.people; cmState().task = id;
+      $("dbCmList").innerHTML = r.ok ? r.comments.map(commentHTML).join("") : "";
+      if (!r.ok) cmMsg("Couldn't load the comments. " + (r.msg || "Try again."), true);
+      if (mode === "open"){ f.open = true; try { f.scrollIntoView({ block: "start" }); } catch(_){} var tx = $("dbCmText"); if (tx) try { tx.focus(); } catch(_){} }
+    });
+  }
+  function commentHTML(c){
+    var canEdit = c.canEdit && c.createdAt && (Date.now() - new Date(c.createdAt).getTime() < 10 * 60000);
+    return '<li class="db-cm-item" data-cm-id="' + e(c.id) + '"><span class="db-av" aria-hidden="true">' + e(initials(c.author)) + '</span><div>'
+      + '<div class="db-cm-who"><b>' + e(c.mine ? "You" : c.author) + '</b> <span class="t-label">' + e(c.whenLabel) + (c.edited ? " · edited" : "") + '</span></div>'
+      + '<div class="db-cm-body">' + c.bodyHtml + '</div>'
+      + (canEdit ? '<div class="db-cm-acts"><button type="button" class="link-btn" data-cm-edit="' + e(c.id) + '">Edit</button><button type="button" class="link-btn danger" data-cm-del="' + e(c.id) + '">Delete</button></div>' : "")
+      + '</div></li>';
+  }
+  function cmMsg(t, warn){ var m = $("dbCmMsg"); if (!m) return; m.textContent = t || ""; m.classList.toggle("warn", !!warn); }
+  function sendComment(){
+    var tx = $("dbCmText"), S = cmState(); if (!tx || !DB.open) return;
+    var body = String(tx.value || "").trim();
+    if (!body){ cmMsg("Not saved \u2013 write something first.", true); tx.focus(); return; }
+    if (body.length > 2000){ cmMsg("Not saved \u2013 a comment can be at most 2000 characters.", true); return; }
+    var ids = TP.parseMentions(body, S.people || []);
+    if (ids.length > 10){ cmMsg("Not saved \u2013 at most 10 people can be mentioned in one comment.", true); return; }
+    var btn = SHEET.sheet.querySelector("[data-db-cm-send]"); if (btn){ btn.disabled = true; btn.textContent = "Sending\u2026"; }
+    var id = DB.open.id;
+    TP.addComment(client(), id, body, ids).then(function(r){
+      if (btn){ btn.disabled = false; btn.textContent = "Send"; }
+      if (!r || r.ok === false){ cmMsg("Not saved \u2013 " + ((r && r.msg) || "try again."), true); return; }
+      tx.value = "";
+      var added = (r.mentions || []).filter(function(m){ return m && m.added_to_thread; }).map(function(m){ return TP.cleanName(m.name); });
+      cmMsg(added.length ? added.join(", ") + (added.length === 1 ? " can" : " can") + " now see this task and its comments." : "Comment added.", false);
+      loadCommentsInto(id, "open");
+    });
+  }
+  /* @ picker */
+  function atQuery(tx){ var v = tx.value.slice(0, tx.selectionStart == null ? tx.value.length : tx.selectionStart); var m = /(^|\s)@([A-Za-z][\w'-]*(?: [A-Za-z][\w'-]*)?)?$/.exec(v); return m ? { q: (m[2] || "").toLowerCase(), at: v.length - (m[2] || "").length - 1 } : null; }
+  function renderAt(){
+    var tx = $("dbCmText"), L = $("dbAt"); if (!tx || !L) return;
+    var q = atQuery(tx), P = (cmState().people || []).filter(function(p){ return p.user_id !== (A().userId); });
+    if (!q || !P.length){ L.hidden = true; return; }
+    var hits = P.filter(function(p){ var n = String(p.name || "").toLowerCase(); return !q.q || n.indexOf(q.q) === 0 || n.split(/\s+/).some(function(w){ return w.indexOf(q.q) === 0; }); }).slice(0, 6);
+    if (!hits.length){ L.hidden = true; return; }
+    L.innerHTML = hits.map(function(p, i){ return '<li role="option" id="dbAt' + i + '" data-at-id="' + e(p.user_id) + '" data-at-name="' + e(p.name) + '" aria-selected="' + (i === 0) + '">' + e(p.name) + '<span class="t-label">' + e(p.role === "owner" ? "Owner" : (p.role === "admin" ? "Admin" : (p.role ? "Physio" : ""))) + (p.can_see === false ? " · will be added" : "") + '</span></li>'; }).join("");
+    L.hidden = false; tx.setAttribute("aria-activedescendant", "dbAt0");
+  }
+  function pickAt(li){
+    var tx = $("dbCmText"), L = $("dbAt"); if (!tx || !li) return;
+    var q = atQuery(tx); if (!q) return;
+    var end = tx.selectionStart == null ? tx.value.length : tx.selectionStart;
+    var ins = "@" + li.getAttribute("data-at-name") + " ";
+    tx.value = tx.value.slice(0, q.at) + ins + tx.value.slice(end);
+    var pos = q.at + ins.length; try { tx.setSelectionRange(pos, pos); } catch(_){}
+    L.hidden = true; tx.focus();
+  }
+  document.addEventListener("input", function(ev){ if (ev.target && ev.target.id === "dbCmText") renderAt(); });
+  document.addEventListener("keydown", function(ev){
+    var tx = ev.target; if (!tx || tx.id !== "dbCmText") return;
+    var L = $("dbAt");
+    if (L && !L.hidden){
+      var items = [].slice.call(L.querySelectorAll("li")), i = items.findIndex(function(x){ return x.getAttribute("aria-selected") === "true"; });
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp"){ ev.preventDefault(); var n = (i + (ev.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; items.forEach(function(x, k){ x.setAttribute("aria-selected", k === n ? "true" : "false"); }); tx.setAttribute("aria-activedescendant", items[n].id); return; }
+      if (ev.key === "Enter" || ev.key === "Tab"){ ev.preventDefault(); pickAt(items[Math.max(0, i)]); return; }
+    }
+    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)){ ev.preventDefault(); sendComment(); }
+  });
+  document.addEventListener("mousedown", function(ev){ var li = ev.target && ev.target.closest ? ev.target.closest("#dbAt li") : null; if (li){ ev.preventDefault(); pickAt(li); } });
+  document.addEventListener("click", function(ev){
+    if (!SHEET || !ev.target || !ev.target.closest) return;
+    var t = ev.target, b, S = cmState();
+    if (t.closest("[data-db-cm-send]")){ sendComment(); return; }
+    if ((b = t.closest("[data-cm-edit]"))){
+      var c = (S.list || []).filter(function(x){ return String(x.id) === b.getAttribute("data-cm-edit"); })[0]; if (!c) return;
+      if (Date.now() - new Date(c.createdAt).getTime() >= 10 * 60000){ cmMsg("Not saved \u2013 comments can only be changed in the first 10 minutes.", true); loadCommentsInto(S.task); return; }
+      var li = b.closest(".db-cm-item"), bodyEl = li.querySelector(".db-cm-body");
+      bodyEl.innerHTML = '<div class="db-cm-edit"><textarea rows="2" maxlength="2000" aria-label="Edit your comment">' + e(c.body) + '</textarea><div class="db-cm-acts"><button type="button" class="link-btn" data-cm-save="' + e(c.id) + '">Save</button><button type="button" class="link-btn" data-cm-cancel>Cancel</button></div></div>';
+      li.querySelector(".db-cm-acts:not(.db-cm-edit .db-cm-acts)") && (li.querySelector("div > .db-cm-acts").hidden = true);
+      var ta = bodyEl.querySelector("textarea"); if (ta) ta.focus(); return;
+    }
+    if (t.closest("[data-cm-cancel]")){ loadCommentsInto(S.task); return; }
+    if ((b = t.closest("[data-cm-save]"))){
+      var ta2 = b.closest(".db-cm-edit").querySelector("textarea"), nb = String(ta2.value || "").trim();
+      if (!nb){ cmMsg("Not saved \u2013 write something first.", true); return; }
+      TP.editComment(client(), b.getAttribute("data-cm-save"), nb, TP.parseMentions(nb, S.people || [])).then(function(r){
+        if (!r || r.ok === false){ cmMsg("Not saved \u2013 " + ((r && r.msg) || "try again."), true); return; }
+        cmMsg("Comment changed.", false); loadCommentsInto(S.task, "open");
+      });
+      return;
+    }
+    if ((b = t.closest("[data-cm-del]"))){
+      var li2 = b.closest(".db-cm-item"), acts = b.parentNode;
+      acts.innerHTML = '<span class="t-label">Delete this comment?</span><button type="button" class="link-btn danger" data-cm-del-yes="' + e(b.getAttribute("data-cm-del")) + '">Delete</button><button type="button" class="link-btn" data-cm-cancel>Keep</button>';
+      return;
+    }
+    if ((b = t.closest("[data-cm-del-yes]"))){
+      TP.deleteComment(client(), b.getAttribute("data-cm-del-yes")).then(function(r){
+        if (!r || r.ok === false){ cmMsg("Not deleted \u2013 " + ((r && r.msg) || "try again."), true); return; }
+        cmMsg("Comment deleted.", false); loadCommentsInto(S.task, "open");
+      });
+    }
+  });
+  /* the bell: mentions of me, own seen-set (ids "cm:<comment>" never clash with task ids) */
+  var MKEY = function(){ return "fm_designb_mentions_" + (A().userId || "anon"); };
+  function mentionScan(){
+    var c = client(); if (!c || !A().loaded || !A().userId) return;
+    var since = new Date(Date.now() - 14 * 86400000).toISOString();
+    TP.mentionsForMe(c, since).then(function(rows){
+      if (!rows || !rows.length) return;
+      var seen = {}; try { seen = JSON.parse(localStorage.getItem(MKEY()) || "{}") || {}; } catch(_){ seen = {}; }
+      var api = window.designBNotifApi, L = api ? api.list() : null; if (!L) return;
+      var fresh = rows.filter(function(r){ return !seen[r.id] && !L.some(function(x){ return String(x.id) === r.id; }); });
+      if (!fresh.length) return;
+      fresh.slice().reverse().forEach(function(r){
+        seen[r.id] = r.at || "1";
+        L.unshift({ id: r.id, type: "mention", typeLabel: r.text, patient: "", title: r.preview || "", when: r.at || "", whenLabel: TP.whenLabel(r.at, ctx()) + (r.preview ? " · \u201c" + r.preview + "\u201d" : ""), read: false, cmTask: r.taskId, origin: "" });
+        try { api.bump(1); } catch(_){}
+      });
+      if (L.length > 20) L.length = 20;
+      try { localStorage.setItem(MKEY(), JSON.stringify(seen)); } catch(_){}
+      try { api.render(); api.save(); } catch(_){}
+    });
+  }
+  window.designBMentionScan = mentionScan;
+
+  /* ---------------- REFERRAL popup (TASKS-9): linked task, conversation, decision (tasks2Decide) ---------------- */
+  function refById(id){ var f = null; (window.REFERRALS || []).forEach(function(r){ if (String(r.id) === String(id)) f = r; }); return f; }
+  function canDecideRef(){ var a = A(); return !a.loaded || !!a.isOwner || a.role === "admin"; }
+  function openReferral(id, opts){
+    opts = opts || {};
+    var r = refById(id); if (!r) return false;
+    DB.ctx = null;
+    var D = RP.buildReferralPopupData(r, ctx());
+    var keep = DB.open && DB.open.type === "ref" && String(DB.open.id) === String(id);
+    var sh = keep ? SHEET : openSheet({ id: "dbRefBackdrop", titleId: "dbRTitle", opener: opts.opener, kind: "ref" });
+    var hostId = "dbRConv" + (++DB.seq), st = D.state;
+    var tag = st === "valid" ? '<span class="tag green">Valid</span>' : (st === "notvalid" ? '<span class="tag red">Not valid</span>' : '<span class="tag amber">To check</span>');
+    var rows = D.rows.map(function(x){
+      var y = { key: x.key, label: x.label, value: x.value, sub: x.sub };
+      if (x.key === "patient" && x.contactId != null && canOpenPatient(x.contactId)) y.html = e(x.value) + ' <button type="button" class="link-btn" data-db-patient="' + e(x.contactId) + '">Open patient file</button>';
+      if (x.key === "task" && D.task && !D.task.missing && (A().isOwner || A().role === "admin")) y.html = '<button type="button" class="link-btn" data-db-open-task="' + e(D.task.id) + '">#' + e(D.task.id) + '</button> · ' + e(D.task.holder + " · " + D.task.statusLabel);
+      return y;
+    });
+    var hist = D.history.length ? '<details class="ds-fold" data-db-fold="rhist"><summary>' + ICO.caret + 'Decision history <span class="count">' + D.history.length + '</span><span class="peek">' + e(D.history[D.history.length - 1].text) + '</span></summary><div class="ds-fold-body"><ul>'
+      + D.history.slice().reverse().map(function(h){ return '<li>' + e(h.text) + '<span class="t-label">' + e(h.atLabel) + '</span></li>'; }).join("") + '</ul></div></details>' : "";
+    var thist = D.task && D.task.history && D.task.history.length ? '<details class="ds-fold" data-db-fold="thist"><summary>' + ICO.caret + 'Its task\u2019s history <span class="count">' + D.task.history.filter(function(h){ return !h.todo; }).length + '</span></summary><div class="ds-fold-body"><ul>'
+      + D.task.history.map(function(h){ return '<li class="' + (h.todo ? "db-next" : "") + '">' + e(h.text) + (h.atLabel ? '<span class="t-label">' + e(h.atLabel) + '</span>' : "") + '</li>'; }).join("") + '</ul></div></details>' : "";
+    var conf = DB.refConfirm && String(DB.refConfirm.id) === String(id) ? DB.refConfirm : null;
+    var acts = !canDecideRef() ? '<span class="db-msg">Only an owner or admin login can decide</span>'
+      : (conf ? '<div class="db-ref-confirm" role="alertdialog" aria-label="Change decision"><span>Change from <b>' + e(D.stateLabel) + '</b> to <b>' + e(RP.STATE[conf.to]) + '</b>?</span><input type="text" class="select" id="dbRefNote" maxlength="300" placeholder="Why? (optional, kept in the history)" aria-label="Why (optional)"><button type="button" class="btn db-quiet" data-db-ref-cancel>Keep ' + e(D.stateLabel) + '</button><button type="button" class="btn primary" data-db-ref-yes="' + e(conf.to) + '">Change decision</button></div>'
+        : (st === "pending" ? '<button type="button" class="btn db-quiet" data-db-ref-decide="notvalid">Not valid</button><button type="button" class="btn primary" data-db-ref-decide="valid">Valid</button>'
+          : '<button type="button" class="btn db-quiet" data-db-ref-decide="pending">Back to pending</button><button type="button" class="btn db-quiet" data-db-ref-decide="' + (st === "valid" ? "notvalid" : "valid") + '">Change to ' + (st === "valid" ? "Not valid" : "Valid") + '</button>'));
+    var rowEl = document.querySelector('[data-t2-row="' + String(id).replace(/"/g, "") + '"]'), pageMsg = "";
+    for (var n = rowEl ? rowEl.nextElementSibling : null; n && !n.matches(".t2-row"); n = n.nextElementSibling){ if (n.matches(".t2-msg")) pageMsg = n.textContent; }
+    sh.sheet.innerHTML = '<div class="ds-sheet-head"><div class="ds-sheet-tags">' + tag + (D.isTest ? '<span class="tag amber">Test</span>' : "") + '<span class="t-label">Referral #' + e(D.id) + '</span></div>'
+      + '<h2 class="ds-sheet-title" id="dbRTitle">' + e(D.title) + '</h2><div class="ds-sheet-meta">Came in ' + e(D.receivedLabel) + (D.task && D.task.cameInVia ? '<span class="sep">\u00b7</span>' + e(D.task.cameInVia.label) : "") + '</div>'
+      + '<button type="button" class="ds-close" data-db-close aria-label="Close" title="Close (Esc)">' + ICO.x + '</button></div>'
+      + '<div class="ds-sheet-body" tabindex="-1"><div class="ds-sheet-cols"><div>'
+      + '<section class="ds-section"><h3 class="t-h">Note</h3><p class="db-need">' + e(D.note || "No note.") + '</p></section>'
+      + '<section class="ds-section"><h3 class="t-h">Details</h3><dl class="ds-kv">' + kvRows(rows) + '</dl></section>'
+      + '<div class="db-folds">' + hist + thist + '</div></div>'
+      + '<aside class="ds-side db-conv" aria-label="Conversation"><div class="db-conv-h"><h3 class="t-h">Conversation</h3></div><div class="db-src">' + e(D.recordingNote) + '</div>'
+      + (D.conversation.primary ? '<div id="' + hostId + '"></div>' : "") + '</aside></div></div>'
+      + '<div class="ds-actionbar db-bar"><span class="db-msg' + (/^Not saved/.test(pageMsg) ? " warn" : "") + '" id="dbMsg" role="status" aria-live="polite">' + e(pageMsg) + '</span><div class="db-ref-acts">' + acts + '</div></div>';
+    DB.open = { type: "ref", id: r.id };
+    sheetScrollShadow(sh);
+    if (D.conversation.primary){ DB.convOf = DB.convOf || {}; DB.convOf[hostId] = D.conversation.primary; try { loadConv(hostId, D.conversation.primary); } catch(_){} }
+    if (!keep) try { sh.sheet.focus(); } catch(_){}
+    if (conf){ var ni = $("dbRefNote"); if (ni) ni.focus(); }
+    return true;
+  }
+  window.designBOpenReferral = openReferral;
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var b;
+    if (SHEET && DB.open && DB.open.type === "ref" && SHEET.sheet.contains(t)){
+      var id = DB.open.id;
+      if ((b = t.closest("[data-db-ref-decide]"))){
+        var to = b.getAttribute("data-db-ref-decide"), r = refById(id), cur = r ? (r.status === "valid" ? "valid" : (r.status === "notvalid" ? "notvalid" : "pending")) : "pending";
+        if (cur !== "pending"){ DB.refConfirm = { id: id, to: to }; openReferral(id); return; }
+        if (typeof window.tasks2Decide === "function") window.tasks2Decide(id, to, false);
+        return;
+      }
+      if (t.closest("[data-db-ref-cancel]")){ DB.refConfirm = null; openReferral(id); return; }
+      if ((b = t.closest("[data-db-ref-yes]"))){ var note = $("dbRefNote"); DB.refConfirm = null; if (typeof window.tasks2Decide === "function") window.tasks2Decide(id, b.getAttribute("data-db-ref-yes"), true, note ? String(note.value || "").trim().slice(0, 300) : null); return; }
+      return;
+    }
+    /* a referral row (not its buttons / links) opens the popup */
+    var row = t.closest(".t2-row[data-t2-row]");
+    if (row && !t.closest("button,a,input,select,textarea,summary,details,.t2-menu")){ openReferral(row.getAttribute("data-t2-row"), { opener: row }); }
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Enter" && ev.target && ev.target.id === "dbRefNote"){ ev.preventDefault(); var y = SHEET && SHEET.sheet.querySelector("[data-db-ref-yes]"); if (y) y.click(); }
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target && ev.target.matches && ev.target.matches(".t2-row[data-t2-row]")){ ev.preventDefault(); openReferral(ev.target.getAttribute("data-t2-row"), { opener: ev.target }); }
+  });
+  /* the page re-renders after a decision: refresh the open referral popup (state, message) */
+  (function(){
+    var orig = window.tasks2RenderPage;
+    if (typeof orig !== "function") return;
+    window.tasks2RenderPage = function(){
+      var r = orig.apply(this, arguments);
+      try {
+        [].forEach.call(document.querySelectorAll(".t2-row[data-t2-row]"), function(x){ if (!x.hasAttribute("tabindex")){ x.setAttribute("tabindex", "0"); x.setAttribute("role", "button"); x.setAttribute("aria-label", "Open referral #" + x.getAttribute("data-t2-row")); } });
+        if (DB.open && DB.open.type === "ref" && SHEET) openReferral(DB.open.id);
+      } catch(_){}
+      return r;
+    };
+  })();
+
+  /* ---------------- ENQUIRY popup (instead of the in-page detail) ---------------- */
+  function enqByKey(k){ var f = null; try { (fx164Build(false) || []).forEach(function(x){ if (x.key === k) f = x; }); } catch(_){} return f; }
+  function openEnquiry(k, opener){
+    var en = enqByKey(k); if (!en || typeof fx164DetailHTML !== "function") return false;
+    var det = fx164DetailHTML(en), sd = typeof fx164StDef === "function" ? fx164StDef(en.st) : { tag: "", label: "" };
+    var sh = openSheet({ id: "dbEnqBackdrop", titleId: "dbETitle", opener: opener, kind: "enq", cls: "db-enq" });
+    var name = en.given && en.given.name ? "Name given: " + en.given.name : en.name;
+    sh.sheet.innerHTML = '<div class="ds-sheet-head"><div class="ds-sheet-tags"><span class="tag ' + e(sd.tag) + '">' + sd.label + '</span>' + (en.lead && en.lead.test_mode ? '<span class="tag amber">Test</span>' : "") + (en.given && en.given.name ? '<span class="tag grey">not verified</span>' : "") + '</div>'
+      + '<h2 class="ds-sheet-title" id="dbETitle">' + e(name) + '</h2><div class="ds-sheet-meta">' + e((typeof fx164ChLabel === "function" ? fx164ChLabel(en.ch) : en.ch) + " · " + (typeof ukWhenLabel === "function" ? ukWhenLabel(en.ts) : "")) + (en.next ? '<span class="sep">\u00b7</span>' + e(en.next) : "") + '</div>'
+      + '<button type="button" class="ds-close" data-db-close aria-label="Close" title="Close (Esc)">' + ICO.x + '</button></div>'
+      + '<div class="ds-sheet-body" tabindex="-1">' + (en.asked ? '<section class="ds-section"><h3 class="t-h">What they asked</h3><p class="db-need">' + e(typeof fx169MaskText === "function" ? fx169MaskText(en.asked) : en.asked) + '</p></section>' : "")
+      + '<section class="ds-section" id="dbEnqDet">' + det.html + '</section></div>';
+    DB.open = { type: "enq", id: k };
+    sheetScrollShadow(sh);
+    try { if (typeof bindPatientClicks === "function") bindPatientClicks(sh.sheet); } catch(_){}
+    if (det.auto && typeof loadCommsInto === "function"){ try { loadCommsInto(det.auto.hostId, det.auto.c); var rw = sh.sheet.querySelector('[data-comms-host="' + det.auto.hostId + '"]'); if (rw) rw.setAttribute("aria-expanded", "true"); } catch(_){} }
+    try { sh.sheet.focus(); } catch(_){}
+    return true;
+  }
+  window.designBOpenEnquiry = openEnquiry;
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    if (SHEET && DB.open && DB.open.type === "enq" && SHEET.sheet.contains(t)){
+      var b;
+      if ((b = t.closest("[data-fx164-task]"))){ ev.preventDefault(); var m = SHEET.sheet.querySelector(".fx164-msg"); if (typeof fx164OpenTask === "function") fx164OpenTask(b.getAttribute("data-fx164-task"), m); return; }
+      if ((b = t.closest("[data-fx164-goto]"))){ closeSheet(true); if (typeof openEnqSource === "function") openEnqSource(b.getAttribute("data-fx164-goto")); return; }
+      if ((b = t.closest("[data-patient-link]"))){ closeSheet(true); return; } /* bindPatientClicks opens the file */
+      return;
+    }
+    var row = t.closest("#enqLevel1 [data-fx164-row]");
+    if (row && !t.closest(".fx164-detail")){ ev.preventDefault(); ev.stopPropagation(); openEnquiry(row.getAttribute("data-fx164-row"), row); }
+  }, true);
+  document.addEventListener("keydown", function(ev){
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var t = ev.target; if (!t || !t.matches || !t.matches("#enqLevel1 [data-fx164-row]")) return;
+    ev.preventDefault(); ev.stopPropagation(); openEnquiry(t.getAttribute("data-fx164-row"), t);
+  }, true);
+
+  /* ---------------- refresh: data changes -> new ctx, an open popup re-renders in place ---------------- */
+  window.designBBeforeApply = function(){ DB.perfDone = false; };
+  window.designBAfterApply = function(){
+    DB.ctx = null;
+    try { excludeTests(); } catch(_){}
+    DB.perfDone = true;
+    try { allDatesOnce(); } catch(_){}
+    try {
+      if (SHEET && DB.open){
+        if (DB.open.type === "task") openTask(DB.open.id, { prefer: DB.open.kind });
+        else if (DB.open.type === "ref") openReferral(DB.open.id);
+      }
+    } catch(_){}
+  };
+
+  /* ---------------- REVIEW-2 #11: "All dates" once ---------------- */
+  function allDatesOnce(){
+    var rl = $("rangeLabel"), act = document.querySelector(".datebar .pill.active, [data-range].active");
+    if (rl){ var same = act && String(act.textContent || "").trim() === String(rl.textContent || "").trim(); rl.classList.toggle("db-range-same", !!same); }
+    var sub = $("adminSubtitle"); if (sub && /\u00b7 All dates$/.test(sub.textContent)) sub.textContent = sub.textContent.replace(/\s*\u00b7 All dates$/, "");
+  }
+  (function(){
+    var orig = window.applyDateFilter;
+    if (typeof orig === "function") window.applyDateFilter = function(){ var r = orig.apply(this, arguments); try { allDatesOnce(); } catch(_){} return r; };
+  })();
+
+  /* ---------------- TASKS-3b: test patients out of Physio Performance + the Overview numbers ---------------- */
+  function testAppt(a){ return !!a && TI.isTestContact(a.contact_id, a.practicehub_patient_id, null); }
+  function excludeTests(){
+    var L = window.DESIGNB_LISTS || {}; if (!L || !Array.isArray(L.appts)) return;
+    var con = {}; (L.contacts || []).forEach(function(c){ if (c && c.id != null) con[String(c.id)] = c; });
+    function testC(id){ var c = con[String(id)]; return TI.isTestContact(id, c ? c.practicehub_patient_id : null, c ? ((c.first_name || "") + " " + (c.last_name || "")).trim() : null); }
+    var ta = L.appts.filter(function(a){ return a && (testAppt(a) || (a.contact_id != null && testC(a.contact_id))); });
+    DB.testAppts = ta.length;
+    /* Physio Performance: attended / cancels / no-shows per physio + month from the server counts minus the test bookings */
+    var prac = {}; (L.practitioners || []).forEach(function(p){ prac[String(p.practitioner_id)] = p.name; });
+    var minus = {};
+    ta.forEach(function(a){
+      var mk = String(a.starts_at || "").slice(0, 7), nm = prac[String(a.practitioner_id)]; if (!nm || mk.length !== 7) return;
+      var k = a.status === "processed" ? "b" : (a.status === "cancelled" ? "c" : (a.status === "missed" ? "d" : null)); if (!k) return;
+      ((minus[mk] = minus[mk] || {})[nm] = minus[mk][nm] || { b: 0, c: 0, d: 0 })[k]++;
+    });
+    /* "New" = first appointment with that physio: recount without the test patients */
+    var first = {}, newN = {};
+    L.appts.slice().sort(function(x, y){ return String(x.starts_at || "") < String(y.starts_at || "") ? -1 : 1; }).forEach(function(a){
+      if (!a || a.contact_id == null || a.practitioner_id == null) return;
+      var fk = a.contact_id + "|" + a.practitioner_id; if (first[fk]) return; first[fk] = 1;
+      if (testAppt(a) || testC(a.contact_id)) return;
+      var mk = String(a.starts_at || "").slice(0, 7), nm = prac[String(a.practitioner_id)]; if (!nm || mk.length !== 7) return;
+      (newN[mk] = newN[mk] || {})[nm] = (newN[mk][nm] || 0) + 1;
+    });
+    var PM = (typeof PERF_MONTHS !== "undefined") ? PERF_MONTHS : null;
+    if (PM && !DB.perfDone){
+      Object.keys(PM).forEach(function(mk){
+        var rows = PM[mk] && PM[mk].rows; if (!rows) return;
+        Object.keys(rows).forEach(function(nm){
+          var r = rows[nm], m = (minus[mk] || {})[nm];
+          if (m){ r.b = Math.max(0, (r.b || 0) - m.b); r.c = Math.max(0, (r.c || 0) - m.c); r.d = Math.max(0, (r.d || 0) - m.d); }
+          if (newN[mk]) r.n = newN[mk][nm] || 0;
+        });
+      });
+      try { if (typeof renderPerformance === "function") renderPerformance(); } catch(_){}
+    }
+    var pf = $("perfFoot");
+    if (pf){ var q = pf.querySelector(".db-test-note"); if (!q){ q = document.createElement("span"); q.className = "db-test-note"; pf.appendChild(q); } q.textContent = ta.length ? "Test patients are left out of these numbers (" + ta.length + " test booking" + (ta.length === 1 ? "" : "s") + ")." : "Test patients are left out of these numbers."; }
+    /* Overview: appointments / cancellations / no-shows / patients without the test identities */
+    var cnt = window.__dbCounts || null;
+    function setN(id, n){ var el = $(id); if (el && isFinite(n)) el.textContent = (typeof fmtNum === "function" ? fmtNum(Math.max(0, n)) : String(Math.max(0, n))); }
+    if (cnt && (A().isOwner || A().role === "admin" || !A().loaded)){
+      var tc = (L.contacts || []).filter(function(c){ return c && testC(c.id); }).length;
+      setN("kpiAppts", cnt.appts - ta.length);
+      setN("kpiCanc", cnt.apptsCancelled - ta.filter(function(a){ return a.status === "cancelled"; }).length);
+      setN("kpiDna", cnt.apptsMissed - ta.filter(function(a){ return a.status === "missed"; }).length);
+      setN("kpiPatients", cnt.contacts - tc);
+      setN("nsUnproc", cnt.apptsPending - ta.filter(function(a){ return a.status === "pending"; }).length);
+      setN("ovUnproc", cnt.apptsPending - ta.filter(function(a){ return a.status === "pending"; }).length);
+      setN("ooUnproc", cnt.apptsPending - ta.filter(function(a){ return a.status === "pending"; }).length);
+      var mk2 = (typeof TODAY_ISO !== "undefined" ? TODAY_ISO : new Date().toISOString()).slice(0, 7);
+      var nt = (L.contacts || []).filter(function(c){ return c && String(c.created_at || "").slice(0, 7) === mk2; });
+      setN("ooNewPatients", nt.length - nt.filter(function(c){ return testC(c.id); }).length);
+      var row = $("ovKpiRow");
+      if (row){ var nn = $("dbOvTestNote"); if (!nn){ nn = document.createElement("p"); nn.id = "dbOvTestNote"; nn.className = "db-test-note"; row.parentNode.insertBefore(nn, row.nextSibling); } nn.textContent = "Test bookings and test patients are left out of these numbers."; }
+    }
+  }
+  window.designBExcludeTests = excludeTests;
 })();
 </script>
 
