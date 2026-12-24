@@ -1221,6 +1221,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="ns-item" data-goto="unprocessed" id="nsUnprocBtn">Unprocessed · <b class="num" id="nsUnproc">—</b></button>
           <button class="ns-item" data-goto="complaints" id="nsComplaintsBtn">Complaints &amp; refunds · <b class="num" id="nsComplaints">—</b> tasks</button>
           <button class="ns-item" data-goto="patients" data-goto-anchor="referralsPanel" id="nsReferralsBtn">Referrals to check · <b class="num" id="nsReferrals">0</b></button>
+          <button class="ns-item" data-goto="cancellations" data-fx184-golate="pending" id="nsLateFeesBtn">Late fees to check · <b class="num" id="nsLateFees">—</b></button><!-- 24 Dec 2026 FX-184 -->
           <button class="ns-item" data-goto="dnc" id="nsDncBtn">Do Not Call · <b class="num" id="nsDnc">—</b></button>
         </div>
 
@@ -1329,7 +1330,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <button class="kpi kpi-link" data-goto="progress"><div class="k-label">Package revenue</div><div class="k-value nodata" id="ooRev">No data yet</div><div class="k-sub" id="ooRevSub">No package data yet</div></button>
           <button class="kpi kpi-link" data-goto="progress"><div class="k-label">Packages sold</div><div class="k-value nodata" id="ooPkgSold">No data yet</div><div class="k-sub" id="ooPkgSoldSub">No package data yet</div></button>
           <button class="kpi kpi-link" data-goto="progress"><div class="k-label">New patient to package conversion</div><div class="k-value nodata" id="ooConv">No data yet</div><div class="k-sub">No package data yet</div></button>
-          <button class="kpi kpi-link" data-goto="payments"><div class="k-label">Late cancellation fees</div><div class="k-value nodata" id="ooLateFees">No data yet</div><div class="k-sub" id="ooLateFeesSub">No payment data yet</div></button>
+          <button class="kpi kpi-link" data-goto="cancellations" data-fx184-golate="1" title="Late cancellations whose fee was marked Valid. Click to see the late cancellations."><div class="k-label">Late cancellation fees</div><div class="k-value nodata" id="ooLateFees">No data yet</div><div class="k-sub" id="ooLateFeesSub">No payment data yet</div></button>
         </div>
         <h3 class="fx179-group fx181-ooh">Complaints &amp; refunds</h3>
         <p class="fx179-what fx181-oow">Every complaint and refund task, open or done.</p>
@@ -1574,6 +1575,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <option value="all">All physios</option><!-- 23 Dec 2026 FX-180: no hard-coded names - filled from the live physio list (rebuildPhysioFilters) -->
           </select>
           <select class="select" id="cxRebookFilter" aria-label="Rebooked or not"><option value="all">Rebooked or not</option><option value="yes">Rebooked</option><option value="no">Not rebooked</option></select>
+          <select class="select" id="fx184CxFee" aria-label="Late cancellation fee"><option value="all">Late fee: any</option><option value="pending">Fee review pending</option><option value="approved">Fee approved</option><option value="waived">Fee waived (not valid)</option><option value="none">No fee review yet</option></select><!-- 24 Dec 2026 FX-184 -->
           <input type="search" class="select fx181-q" data-fx181-q="cx" placeholder="Search a patient, reason or physio&hellip;" aria-label="Search cancellations" autocomplete="off" spellcheck="false" />
         </div>
         <div class="list-card">
@@ -1595,13 +1597,14 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div id="crDetail" hidden></div>
         <div id="crLists">
         <!-- 24 Dec 2026 FX-181 -->
-        <div class="kpis fx181-kpis" id="crKpis">
+        <div class="kpis kpis-5 fx181-kpis" id="crKpis">
           <button type="button" class="kpi kpi-link" data-cr-kpi="complaint" title="Complaint tasks created in the date range. Click to show only complaints."><div class="k-label">Complaints</div><div class="k-value num" id="crComp">—</div><div class="k-sub" id="crCompSub">In this date range</div></button>
           <button type="button" class="kpi kpi-link" data-cr-kpi="refund" title="Refund tasks created in the date range. Click to show only refunds."><div class="k-label">Refund requests</div><div class="k-value num" id="crRef">—</div><div class="k-sub" id="crRefSub">In this date range</div></button>
           <button type="button" class="kpi kpi-link" data-cr-kpi="open" title="Complaint and refund tasks still open (not done, not cancelled). Click to list them."><div class="k-label">Still open</div><div class="k-value num" id="crOpen">—</div><div class="k-sub" id="crOpenSub">Need an answer</div></button>
           <button type="button" class="kpi kpi-link" data-cr-kpi="completed" title="Complaint and refund tasks marked done. Click to list them."><div class="k-label">Dealt with</div><div class="k-value num" id="crDone">—</div><div class="k-sub" id="crCancSub"></div></button>
+          <button type="button" class="kpi kpi-link" id="fx184RefBox" data-fx184-ref="pending" title="Refund requests Stuart has not approved or rejected yet (all dates in the range). Click to list only those."><div class="k-label">Refunds to decide</div><div class="k-value" id="fx184RefBoxV">—</div><div class="k-sub" id="fx184RefBoxS">Stuart approves or rejects</div></button><!-- 24 Dec 2026 FX-184 -->
         </div>
-        <div class="toolbar fx179-filters"><div class="pills" id="crPills"></div><span class="spacer"></span><select class="select" id="crKindFilter" aria-label="Complaints or refunds"><option value="all">Complaints and refunds</option><option value="complaint">Complaints only</option><option value="refund">Refunds only</option></select><input type="search" class="select fx181-q" data-fx181-q="cr" placeholder="Search a patient, reason or physio&hellip;" aria-label="Search complaints and refunds" autocomplete="off" spellcheck="false" /></div>
+        <div class="toolbar fx179-filters"><div class="pills" id="crPills"></div><span class="spacer"></span><select class="select" id="crKindFilter" aria-label="Complaints or refunds"><option value="all">Complaints and refunds</option><option value="complaint">Complaints only</option><option value="refund">Refunds only</option></select><select class="select" id="fx184RefFilter" aria-label="Refund decision"><option value="all">Refund decision: any</option><option value="pending">To decide</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select><!-- 24 Dec 2026 FX-184 --><input type="search" class="select fx181-q" data-fx181-q="cr" placeholder="Search a patient, reason or physio&hellip;" aria-label="Search complaints and refunds" autocomplete="off" spellcheck="false" /></div>
         <h3 style="font-size:19px;margin:0 0 4px" id="crCompTitle">Complaints <span class="cell-sub" style="font-family:Manrope,sans-serif">· <span id="crCompHead">—</span></span></h3>
         <p class="fx179-what" style="margin:0 0 10px" id="crCompWhat">What this shows: one row per complaint &ndash; the patient, what they complained about, their physio and where it stands.</p>
         <div class="list-card" style="margin-bottom:28px" id="crCompCard">
@@ -1612,7 +1615,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div class="empty-note hidden-row" id="crComplaintsEmpty">No complaint tasks.</div>
         </div>
         <h3 style="font-size:19px;margin:0 0 4px" id="crRefTitle">Refunds <span class="cell-sub" style="font-family:Manrope,sans-serif">· <span id="crRefHead">—</span></span></h3>
-        <p class="fx179-what" style="margin:0 0 10px" id="crRefWhat">What this shows: one row per refund request. The owner approves or declines it in the row detail; the money itself is refunded in GHL / PracticeHub.</p>
+        <p class="fx179-what" style="margin:0 0 10px" id="crRefWhat">What this shows: one row per refund request and Stuart&rsquo;s decision (pending, approved or rejected). Stuart presses Approve or Reject on the row or in its detail; the money itself is refunded in GHL / PracticeHub.</p>
         <div class="list-card" id="crRefCard">
           <div class="list-head cr-grid">
             <span>Patient</span><span>Reason</span><span>Physio</span><span style="text-align:right">Task status</span>
@@ -3091,6 +3094,7 @@ function openMyApptDetail(apptId){
     if (a.cancelDate) rows += kvRow("Cancelled on", escHtml(a.cancelDate));
     if (a.cancelCat) rows += kvRow("Cancellation category", escHtml(a.cancelCat));
     if (a.cancelClass) rows += kvRow("Cancellation class", escHtml(a.cancelClass));
+    if (a.cancelClass === "late" && typeof fx184ApptRow === "function") rows += fx184ApptRow(a.id); /* 24 Dec 2026 FX-184 */
   }
   rows += kvRow("Deposit status", escHtml(a.deposit || "Not recorded"));
   rows += kvRow("Payment outcome", escHtml(a.charge || "Not recorded"));
@@ -3192,6 +3196,7 @@ function openApptDetail(apptId){
     if (a.cancelDate) rows += kvRow(a.status === "missed" ? "Recorded on" : "Cancelled on", escHtml(a.cancelDate));
     if (a.cancelCat) rows += kvRow("Cancellation category", escHtml(humanize(a.cancelCat)));
     if (a.cancelClass) rows += kvRow("Cancellation class", escHtml(a.cancelClass === "late" ? "Late cancellation" : (a.cancelClass === "not_late" ? "Not late" : humanize(a.cancelClass))));
+    if (a.cancelClass === "late" && typeof fx184ApptRow === "function") rows += fx184ApptRow(a.id); /* 24 Dec 2026 FX-184 */
   }
   rows += kvRow("Deposit status", a.deposit ? apptDepositTag(a) : "Not recorded");
   rows += kvRow("Payment outcome", escHtml(a.charge || "Not recorded"));
@@ -3743,7 +3748,7 @@ function apptCancelInfoHTML(a){
   if (!a || (a.status !== "cancelled" && a.status !== "missed")) return "";
   var bits = [];
   if (a.cancelCat && a.cancelCat !== "unknown") bits.push('<b>' + escHtml(humanize(a.cancelCat)) + '</b>');
-  if (a.cancelClass === "late") bits.push('<b>Late cancellation</b>');
+  if (a.cancelClass === "late") bits.push('<b>Late cancellation</b>' + (typeof fx184ApptChip === "function" ? fx184ApptChip(a.id) : "")); /* 24 Dec 2026 FX-184: fee approved / waived / pending */
   var txt = String(a.reason || "").trim();
   if (txt && a.cancelCat && txt.toLowerCase() === humanize(a.cancelCat).toLowerCase() && bits.length) txt = ""; /* reason text = the category word: shown once */
   var reason = txt ? '<span title="' + escHtml(txt) + '">' + escHtml(apptCut(txt, 70)) + '</span>' : "No reason given";
@@ -7130,6 +7135,7 @@ function renderCancellations(){
     if (cxPhysioFilter !== "all" && r.physio !== cxPhysioFilter) return false;
     if (FX181_CX_REBOOK === "yes" && r.rebooked !== true) return false;
     if (FX181_CX_REBOOK === "no" && r.rebooked !== false) return false;
+    if (typeof fx184CxFeeOk === "function" && !fx184CxFeeOk(r)) return false; /* 24 Dec 2026 FX-184: late fee filter */
     if (!fx181Has("cx", [cxName(r), r.physio, r.reason, r.when])) return false;
     return true;
   });
@@ -7143,7 +7149,8 @@ function renderCancellations(){
   function cxSet(id, v){ if (typeof FX180_LOADED !== "undefined" && !FX180_LOADED) return; /* keep the loading skeleton until the first load */ var el = document.getElementById(id); if (el) el.textContent = v; }
   cxSet("cxCanc", fmtCount(bC)); cxSet("cxCancSub", per);
   cxSet("cxDna", fmtCount(bD)); cxSet("cxDnaSub", per);
-  cxSet("cxLate", fmtCount(bL)); cxSet("cxLateSub", bC ? ("of " + fmtCount(bC) + " cancellations · inside the fee window") : "inside the fee window");
+  cxSet("cxLate", fmtCount(bL)); cxSet("cxLateSub", (typeof fx184CxLateSub === "function" && bL && fx184CxLateSub(base)) || (bC ? ("of " + fmtCount(bC) + " cancellations · inside the fee window") : "inside the fee window")); /* 24 Dec 2026 FX-184: fee approved / waived / pending */
+  var fx184Sel = document.getElementById("fx184CxFee"); if (fx184Sel && window.FX184) fx184Sel.value = FX184.lateFilter;
   cxSet("cxRebooked", fmtCount(bR)); cxSet("cxRebookedSub", base.length ? ("of " + fmtCount(base.length) + " (" + Math.round(100 * bR / base.length) + "%) have a later appointment") : "No cancellations or DNAs");
   cxSet("cxLostRev", "\u00a3" + fmtCount(base.length * 75)); cxSet("cxLostRevSub", "\u00a3" + fmtCount(bN * 75) + " for the " + fmtCount(bN) + " not rebooked · \u00a375 each, upper estimate");
   var kOn = cxTypeFilter === "cancelled" ? "cancelled" : cxTypeFilter === "late" ? "late" : cxTypeFilter === "missed" ? "missed" : (FX181_CX_REBOOK === "yes" ? "rebooked" : (FX181_CX_REBOOK === "no" ? "notrebooked" : ""));
@@ -7168,7 +7175,8 @@ function renderCancellations(){
   CX_SHOWN = sorted.slice(0, cxShowN);
   listEl.innerHTML = CX_SHOWN.map(function(r, i){
     var p = enqPatient(r.pid);
-    var typeTag = r.type==="cancelled" ? '<span class="tag red">Cancelled</span>' : '<span class="tag amber">DNA</span>';
+    var typeTag = (r.type==="cancelled" ? '<span class="tag red">Cancelled</span>' : '<span class="tag amber">DNA</span>')
+      + (r.late ? ' <span class="tag amber">Late</span>' + (typeof fx184CxLateHTML === "function" ? fx184CxLateHTML(r) : "") : ""); /* 24 Dec 2026 FX-184: fee review chip + Valid / Not valid */
     var reb = r.rebooked===null
       ? '<span class="tag grey">Not recorded</span>'
       : (r.rebooked
@@ -7279,7 +7287,7 @@ function crRowHTML(t){
     + '<div><button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+t.pid+'">'+escHtml(p.name)+'</button><div class="cell-sub">'+fmtISO(t.dateISO)+' · patient file</div></div>'
     + '<div class="cell-sub" style="color:var(--ink-2)">'+escHtml(t.reason)+'</div>'
     + '<div style="font-size:14px;font-weight:600">'+escHtml(t.physio)+(t.physioVia ? '<div class="cell-sub">via patient</div>' : '')+'</div>'
-    + '<div style="text-align:right"><span class="tag '+t.tag+'">'+t.status+'</span></div></div>';
+    + '<div style="text-align:right"><span class="tag '+t.tag+'">'+t.status+'</span>' + (typeof fx184RefRowHTML === "function" ? fx184RefRowHTML(t) : "") /* 24 Dec 2026 FX-184: refund decision + Approve / Reject (owner) */ + '</div></div>';
 }
 function renderComplaints(){
   var cEl = document.getElementById("crComplaints"); if(!cEl) return;
@@ -7300,7 +7308,7 @@ function renderComplaints(){
   /* 24 Dec 2026 FX-181: search (patient, reason, physio) + complaints / refunds only */
   rowsF = rowsF.filter(function(t){ return fx181Has("cr", [(typeof enqPatient === "function" ? enqPatient(t.pid).name : ""), t.reason, t.physio, t.id]); });
   var comp = FX181_CR_KIND === "refund" ? [] : rowsF.filter(function(t){ return t.kind==="complaint"; });
-  var ref = FX181_CR_KIND === "complaint" ? [] : rowsF.filter(function(t){ return t.kind==="refund"; });
+  var ref = FX181_CR_KIND === "complaint" ? [] : rowsF.filter(function(t){ return t.kind==="refund" && (typeof fx184RefOk !== "function" || fx184RefOk(t)); }); /* 24 Dec 2026 FX-184: + refund decision filter */
   ["crCompTitle","crCompWhat","crCompCard"].forEach(function(id){ var el = document.getElementById(id); if (el) el.hidden = FX181_CR_KIND === "refund"; });
   ["crRefTitle","crRefWhat","crRefCard"].forEach(function(id){ var el = document.getElementById(id); if (el) el.hidden = FX181_CR_KIND === "complaint"; });
   /* Boxes = the date range (were: Complaints / Refunds all time next to Open / Completed in the range) */
@@ -7308,7 +7316,8 @@ function renderComplaints(){
   function crOpenOf(list){ return list.filter(function(t){ return t.rawStatus !== "completed" && t.rawStatus !== "cancelled"; }).length; }
   var crLoaded = typeof FX180_LOADED === "undefined" || FX180_LOADED; /* keep the loading skeleton until the first load */
   if (crLoaded) setText("crComp", fmtCount(allC.length)); if (crLoaded) setText("crCompSub", crOpenOf(allC) + " open · " + (typeof rangeText === "function" ? rangeText() : ""));
-  if (crLoaded) setText("crRef", fmtCount(allR.length)); setText("crRefSub", crOpenOf(allR) + " open · " + (typeof rangeText === "function" ? rangeText() : ""));
+  if (crLoaded) setText("crRef", fmtCount(allR.length)); setText("crRefSub", crOpenOf(allR) + " open · " + (typeof fx184CrRefSub === "function" ? fx184CrRefSub(allR) + " · " : "") + (typeof rangeText === "function" ? rangeText() : "")); /* 24 Dec 2026 FX-184: + decisions */
+  if (crLoaded && typeof fx184CrBox === "function") fx184CrBox(allR);
   var crOn = FX181_CR_KIND !== "all" ? FX181_CR_KIND : (crStatusFilter === "open" ? "open" : (crStatusFilter === "completed" ? "completed" : ""));
   document.querySelectorAll("#crKpis [data-cr-kpi]").forEach(function(k){ var on = k.getAttribute("data-cr-kpi") === crOn; k.classList.toggle("fx181-on", on); k.setAttribute("aria-pressed", on ? "true" : "false"); });
   var crKs = document.getElementById("crKindFilter"); if (crKs) crKs.value = FX181_CR_KIND;
@@ -10071,7 +10080,10 @@ function fetchAll(){
        missed appointments by status, each fetched on its own so the page
        lists always match their headline counts. */
     gated(["complaints"], function(){ return listAll("tasks",TASK_COLS,"created_at",false,[["task_type","complaint"]]).then(function(d){ lists.crComplaint = d; }); }, function(d){ lists.crComplaint = d; }),
-    gated(["complaints"], function(){ return listAll("tasks",TASK_COLS,"created_at",false,[["task_type","refund"]]).then(function(d){ lists.crRefund = d; }); }, function(d){ lists.crRefund = d; }),
+    gated(["complaints","owner-overview","payments"] /* 24 Dec 2026 FX-184: + Owner Overview / Payments (refund decisions) */, function(){ return listAll("tasks",TASK_COLS,"created_at",false,[["task_type","refund"]]).then(function(d){ lists.crRefund = d; }); }, function(d){ lists.crRefund = d; }),
+    /* 24 Dec 2026 FX-184: late-cancellation fee review tasks (n8n WF-LATEFEE-001, one per late cancellation) - their Valid / Not valid
+       decision is counted on Owner Overview, Cancellations, Payments, the appointment and the patient file. Refused / missing -> null. */
+    gated(["owner-overview","overview","cancellations","appointments","patients","payments","admin-today","team-tasks"], function(){ return listAll("tasks",TASK_COLS,"created_at",false,[["task_type","late_cancellation_review"]]).then(function(d){ lists.lateReviews = d; }).catch(function(){ lists.lateReviews = null; }); }, function(d){ lists.lateReviews = null; }),
     gated(["dnc"], function(){ return listAll("tasks",TASK_COLS,"created_at",false,[["task_type","dnc_confirmation"]]).then(function(d){ lists.dncTasks = d; }).catch(function(){ lists.dncTasks = null; }); }, function(d){ lists.dncTasks = null; }), /* 24 Dec 2026 FX-181: Do Not Call requests (7 rows live) */
     gated(["cancellations"], function(){ return listAll("appointments",APPT_COLS,"starts_at",false,[["status","cancelled"]]).then(function(d){ lists.cxCancelled = d; }); }, function(d){ lists.cxCancelled = d; }),
     gated(["cancellations"], function(){ return listAll("appointments",APPT_COLS,"starts_at",false,[["status","missed"]]).then(function(d){ lists.cxMissed = d; }); }, function(d){ lists.cxMissed = d; }),
@@ -11539,6 +11551,7 @@ function applyLiveData(data){
       physio: pracName[a.practitioner_id] || "—", reason: stripMarkup(a.cancel_reason || "No reason given"),
       rebooked: rebooked, next: next, fu: ss.fu, seq: ss.seq, seqState: ss.seqState,
       late: a.status === "cancelled" && a.cancellation_class === "late", /* 24 Dec 2026 FX-181 */
+      apptId: a.id, /* 24 Dec 2026 FX-184: links the row to its late-cancellation fee review task */
       seqId: ss.seqId, seqStatus: ss.seqStatus, seqKey: ss.seqKey, seqEvents: ss.seqEvents };
   });
   /* Per-contact sequence map for the appointment detail (1 Dec 2026). */
@@ -12134,6 +12147,8 @@ function updateLiveTotals(counts, lists){
     var lfv = document.getElementById("ooLateFees"), lfs = document.getElementById("ooLateFeesSub");
     if (lfs) lfs.textContent = (lfv && !lfv.classList.contains("nodata") ? "Late cancellations marked valid for a fee \u00b7 " : "No fee decisions yet \u00b7 ") + window.FX181_LATE_N + " late cancellation" + (window.FX181_LATE_N === 1 ? "" : "s") + " recorded";
   }
+  /* 24 Dec 2026 FX-184: fee review tasks + refund decisions -> every counter (Owner Overview, Overview strip, Cancellations, Payments) */
+  if (typeof window.fx184Ingest === "function"){ try { window.fx184Ingest(lists); } catch(e){} }
   setText("ooDna", fmtNum(counts.apptsMissed));
   if (lm) setText("ooDnaSub", "All time \u00b7 " + fmtNum(lm.no_shows) + " in " + lab);
   setText("ooLost", fmtNum(lost));
@@ -14046,59 +14061,11 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 })();
 </script>
 
-<!-- ===== Late-cancel fee and refund decisions (9 Dec 2026) ===== -->
-<style>
-.fm-dec{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
-.fm-dec h4{margin:0 0 4px;font-size:13px}
-.fm-dec .fm-dec-now{font-size:13px;margin:4px 0 8px}
-.fm-dec .fm-dec-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.fm-dec input{width:100%;margin-top:8px}
-.fm-dec .fm-dec-msg{font-size:12.5px;margin-top:6px}
-</style>
+<!-- ===== Owner Overview: payment issues + package conversion (9 Dec 2026). The fee / refund decision part of this block was
+     replaced on 24 Dec 2026 by FX-184 (see the FX-184 block right below). ===== -->
 <script>
 (function(){
   "use strict";
-  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-  function role(){ try { return (window.ACCESS && ACCESS.role) || ""; } catch(_) { return ""; } }
-  var CFG = {
-    late_cancellation_review: { title:"Late cancellation fee", field:"fee_decision", who:["owner","admin"],
-      opts:[["fee_valid","Valid for fee","primary"],["fee_not_valid","Not valid for fee",""]],
-      label:{ fee_valid:"Valid for fee", fee_not_valid:"Not valid for fee" } },
-    refund: { title:"Refund decision", field:"refund_decision", who:["owner"],
-      opts:[["refund_approved","Approve refund","primary"],["refund_declined","Decline refund",""]],
-      label:{ refund_approved:"Refund approved", refund_declined:"Refund declined" },
-      hint:"Records Stuart's decision only. The refund itself is still made in GHL / PracticeHub." }
-  };
-  window.fmDecisionBlock = function(t){
-    var c = CFG[t && t.type]; if (!c) return "";
-    var md = (t && t.metadata) || {}, cur = md[c.field];
-    var now = cur ? '<div class="fm-dec-now"><b>' + e(c.label[cur] || cur) + '</b>' + (md.decision_by ? ' · ' + e(md.decision_by) : '') + (md.decision_note ? ' · “' + e(md.decision_note) + '”' : '') + '</div>' : '<div class="fm-dec-now" style="color:var(--muted)">No decision yet</div>';
-    var can = c.who.indexOf(role()) >= 0;
-    var btns = can ? '<input class="fm-dec-note" type="text" maxlength="300" placeholder="Note (optional)"><div class="fm-dec-row">' + c.opts.map(function(o){ return '<button class="btn small ' + o[2] + '" type="button" data-fm-decide="' + o[0] + '" data-fm-task="' + e(t.id) + '">' + e(o[1]) + '</button>'; }).join("") + '</div>' : '<div class="fm-dec-now" style="color:var(--muted)">Only ' + (c.who.length > 1 ? "the owner or admin" : "Stuart") + ' can decide this.</div>';
-    return '<div class="fm-dec"><h4>' + e(c.title) + '</h4>' + now + (c.hint ? '<div style="font-size:12px;color:var(--muted)">' + e(c.hint) + '</div>' : '') + btns + '<div class="fm-dec-msg" role="status"></div></div>';
-  };
-  document.addEventListener("click", function(ev){
-    var b = ev.target && ev.target.closest ? ev.target.closest("[data-fm-decide]") : null; if (!b) return;
-    var box = b.closest(".fm-dec"), msg = box.querySelector(".fm-dec-msg"), note = box.querySelector(".fm-dec-note");
-    var sb = window.__fmSb; if (!sb) { msg.textContent = "Not connected. Refresh and try again."; return; }
-    box.querySelectorAll("[data-fm-decide]").forEach(function(x){ x.disabled = true; });
-    msg.textContent = "Saving…";
-    sb.rpc("fn_task_decision", { p_task_id: Number(b.getAttribute("data-fm-task")), p_decision: b.getAttribute("data-fm-decide"), p_note: note ? note.value : "" }).then(function(r){
-      if (r.error) { msg.textContent = "Not saved: " + (r.error.message || "error"); box.querySelectorAll("[data-fm-decide]").forEach(function(x){ x.disabled = false; }); return; }
-      var lbl = b.textContent; msg.innerHTML = "<b>Saved:</b> " + e(lbl) + ". Mark the task done when finished.";
-      var nowEl = box.querySelector(".fm-dec-now"); if (nowEl) nowEl.innerHTML = "<b>" + e(lbl) + "</b>";
-      try { loadFees(); } catch(_) {}
-    });
-  });
-  /* Owner Overview: Late cancellation fees = late-cancel tasks marked valid for a fee */
-  function loadFees(){
-    var sb = window.__fmSb, el = document.getElementById("ooLateFees"); if (!sb || !el) return;
-    sb.from("tasks").select("id", { count:"exact", head:true }).eq("task_type", "late_cancellation_review").eq("metadata->>fee_decision", "fee_valid").then(function(r){
-      if (r.error || r.count == null) return;
-      el.textContent = String(r.count); el.classList.remove("nodata"); el.classList.add("num");
-      var sub = el.parentNode && el.parentNode.querySelector(".k-sub"); if (sub) sub.textContent = "Late cancellations marked valid for a fee" + (window.FX181_LATE_N != null ? " \u00b7 " + window.FX181_LATE_N + " late cancellation" + (window.FX181_LATE_N === 1 ? "" : "s") + " recorded" : ""); /* 24 Dec 2026 FX-181 */
-    });
-  }
   function setBox(id, val, sub){ var el = document.getElementById(id); if (!el) return; el.textContent = val; el.classList.remove("nodata"); el.classList.add("num"); var s = el.parentNode && el.parentNode.querySelector(".k-sub"); if (s) s.textContent = sub; }
   /* Payment issues = patients whose latest deposit is still pending or whose slot was released unpaid */
   function loadPayIssues(){
@@ -14124,9 +14091,342 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       setBox("ooConv", n ? Math.round(b / n * 100) + "%" : "0%", b + " of " + n + " new patients bought a package · last 90 days");
     });
   }
-  var n = 0, t = setInterval(function(){ n++; if (window.__fmSb && window.ACCESS && ACCESS.loaded) { clearInterval(t); loadFees(); try { loadPayIssues(); loadConversion(); } catch(_) {} } else if (n > 120) clearInterval(t); }, 1000);
+  var n = 0, t = setInterval(function(){ n++; if (window.__fmSb && window.ACCESS && ACCESS.loaded) { clearInterval(t); try { loadPayIssues(); loadConversion(); } catch(_) {} } else if (n > 120) clearInterval(t); }, 1000);
 })();
 </script>
+<!-- ===== 24 Dec 2026 FX-184: late-cancellation fee review (Valid / Not valid) + refund decisions (Approve / Reject) =====
+     Replaces the 9 Dec fee/refund block. Same pattern as Referrals to check: one review item per case, buttons record the
+     decision, every counter reads the decision. Backend: n8n WF-LATEFEE-001 makes one late_cancellation_review task per late
+     cancellation (admin queue); the decision is saved by the Supabase function fn_review_decision (owner SQL FX184_1):
+     late fee = owner or admin, refund = owner (Stuart) only. Until that SQL runs the buttons say "needs one setup step".
+     Nothing is sent to the patient and no money moves: the fee is charged / the refund paid in PracticeHub / GHL. -->
+<style>
+.fm-dec{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.fm-dec h4{margin:0 0 6px;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fm-dec .fm-dec-now{font-size:13px;margin:4px 0 8px}
+.fm-dec .fm-dec-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.fm-dec input.fm-dec-note{width:100%;margin-top:8px}
+.fm-dec .fm-dec-msg{font-size:12.5px;margin-top:6px;min-height:1em}
+.fm-dec .fx184-facts{font-size:12.5px;color:var(--ink-2);display:grid;gap:2px;margin:2px 0 6px}
+.fm-dec label.fx184-done{display:flex;gap:6px;align-items:center;font-size:12.5px;margin-top:8px;cursor:pointer}
+.fx184-fee{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.fx184-fee .ref-btn{min-height:28px;padding:3px 12px;font-size:12.5px;transition:transform .12s ease, box-shadow .12s ease, background-color .15s ease}
+.fx184-fee .ref-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.fx184-fee .ref-btn:active:not(:disabled){transform:translateY(0) scale(.97)}
+.fx184-fee .ref-btn:disabled,.fm-dec button:disabled{opacity:.55;cursor:default}
+.fx184-fee .ref-btn.reject{border:1.5px solid var(--red);color:var(--red)}
+.fx184-fee .ref-btn.reject.on{background:var(--red);border-color:var(--red);color:#fff}
+.fx184-msg{font-size:12px;width:100%}
+.fx184-msg.err,.fm-dec-msg.err{color:var(--red)}
+.fx184-msg.ok,.fm-dec-msg.ok{color:var(--green)}
+.fx184-busy{position:relative;pointer-events:none}
+.fx184-busy::after{content:"";display:inline-block;width:10px;height:10px;margin-left:6px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:fx184spin .7s linear infinite;vertical-align:-1px}
+@keyframes fx184spin{to{transform:rotate(360deg)}}
+.fx184-setup{font-size:12.5px;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:6px 10px;margin-top:8px}
+.fx184-panel .fx184-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+.fx184-panel .fx184-kpis .kpi{min-height:0}
+.fx184-plist .list-row{grid-template-columns:1.2fr 1.4fr 1.4fr}
+@media (max-width:720px){.fx184-plist .list-row{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){
+  "use strict";
+  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function A(){ return window.ACCESS || {}; }
+  function canLate(){ var a = A(); return !!(a.isOwner || a.role === "owner" || a.role === "admin"); }
+  function canRefund(){ var a = A(); return !!(a.isOwner || a.role === "owner"); }
+  function n(x){ return Number(x || 0).toLocaleString("en-GB"); }
+  function plural(k, w){ return n(k) + " " + w + (k === 1 ? "" : "s"); }
+  var F = window.FX184 = { late: [], lateByAppt: {}, lateAppts: [], refunds: [], lateLoaded: false, refLoaded: false,
+    setup: "unknown", lateFilter: "all", refFilter: "all" };
+
+  /* ---------- decision state (also reads the 9 Dec values: fee_valid / fee_not_valid / refund_declined) ---------- */
+  function lateState(md){ var d = md && md.fee_decision; return d === "fee_valid" ? "approved" : (d === "fee_not_valid" ? "waived" : "pending"); }
+  function refState(md){ var d = md && md.refund_decision; return d === "refund_approved" ? "approved" : ((d === "refund_rejected" || d === "refund_declined") ? "rejected" : "pending"); }
+  var LATE = { pending:["amber","Fee review pending","Late cancellation \u2013 fee pending"], approved:["green","Fee approved","Late cancellation \u2013 fee approved"],
+               waived:["grey","Fee waived","Late cancellation \u2013 fee waived (not valid)"], none:["grey","No fee review yet","Late cancellation \u2013 no fee review task yet"] };
+  var REF = { pending:["amber","Decision pending","Refund \u2013 decision pending"], approved:["green","Refund approved","Refund \u2013 approved"], rejected:["red","Refund rejected","Refund \u2013 rejected"] };
+  function chip(map, st, long){ var m = map[st] || map.pending; return '<span class="tag ' + m[0] + ' fx184-chip" data-fx184-state="' + st + '">' + e(long ? m[2] : m[1]) + '</span>'; }
+  window.fx184LateState = lateState; window.fx184RefState = refState;
+
+  /* ---------- data: called from applyLiveData with the live lists ---------- */
+  window.fx184Ingest = function(lists){
+    lists = lists || {};
+    var L = lists.lateReviews;
+    F.lateLoaded = Array.isArray(L);
+    F.late = F.lateLoaded ? L.filter(function(t){ return t && t.task_type === "late_cancellation_review"; }) : [];
+    rebuildLate();
+    var src = Array.isArray(lists.cxCancelled) && lists.cxCancelled.length ? lists.cxCancelled : (lists.appts || []);
+    F.lateAppts = (src || []).filter(function(a){ return a && a.status === "cancelled" && a.cancellation_class === "late"; });
+    F.refLoaded = Array.isArray(lists.crRefund);
+    F.refunds = F.refLoaded ? lists.crRefund.filter(function(t){ return t && t.task_type === "refund"; }) : [];
+    renderCounts();
+  };
+  function rebuildLate(){
+    F.lateByAppt = {};
+    F.late.forEach(function(t){
+      var k = t.metadata && t.metadata.appointment_id != null ? String(t.metadata.appointment_id) : null; if (!k) return;
+      var cur = F.lateByAppt[k];
+      /* one task per appointment; if two exist the decided one wins, then the newest */
+      if (!cur || (lateState(cur.metadata) === "pending" && lateState(t.metadata) !== "pending") || (lateState(cur.metadata) === lateState(t.metadata) && Number(t.id) > Number(cur.id))) F.lateByAppt[k] = t;
+    });
+  }
+  function stateForAppt(id){ var t = F.lateByAppt[String(id)]; return t ? lateState(t.metadata) : "none"; }
+  window.fx184TaskForAppt = function(id){ return F.lateByAppt[String(id)] || null; };
+  /* Late counts: one per late cancellation (its review task), plus review tasks whose appointment is not in the list */
+  function lateCounts(rows){
+    var c = { total: 0, pending: 0, approved: 0, waived: 0, none: 0 }, seen = {};
+    (rows || F.lateAppts).forEach(function(a){ var id = a.apptId != null ? a.apptId : a.id; if (id == null) return; seen[String(id)] = 1; c.total++; c[stateForAppt(id)]++; });
+    if (!rows) F.late.forEach(function(t){ var k = t.metadata && t.metadata.appointment_id != null ? String(t.metadata.appointment_id) : "t" + t.id; if (seen[k] || (F.lateByAppt[k] && F.lateByAppt[k] !== t)) return; seen[k] = 1; c.total++; c[lateState(t.metadata)]++; });
+    return c;
+  }
+  function refCounts(list){ var c = { total: 0, pending: 0, approved: 0, rejected: 0 }; (list || F.refunds).forEach(function(t){ c.total++; c[refState(t.metadata)]++; }); return c; }
+  window.fx184LateCounts = lateCounts; window.fx184RefCounts = refCounts;
+  function lateSummary(c){ var s = plural(c.approved, "fee") + " approved \u00b7 " + n(c.waived) + " waived \u00b7 " + n(c.pending) + " pending"; if (c.none) s += " \u00b7 " + n(c.none) + " without a review task yet"; return s; }
+  function refSummary(c){ return n(c.pending) + " to decide \u00b7 " + n(c.approved) + " approved \u00b7 " + n(c.rejected) + " rejected"; }
+
+  function setKpi(id, val, sub){ var el = document.getElementById(id); if (!el) return; el.textContent = val; el.classList.remove("nodata"); el.classList.add("num"); var s = el.parentNode && el.parentNode.querySelector(".k-sub"); if (s && sub != null) s.textContent = sub; }
+  function renderCounts(){
+    if (F.lateLoaded){
+      var c = lateCounts();
+      setKpi("ooLateFees", n(c.approved), c.total ? (lateSummary(c).replace(/^\S+ fees? approved \u00b7 /, "") + " \u00b7 of " + plural(c.total, "late cancellation")) : "No late cancellations recorded");
+      var lb = document.getElementById("ooLateFees"); if (lb && lb.parentNode) lb.parentNode.title = "Late cancellations whose fee the admin or owner marked Valid (fee applies). Pending = not decided yet; waived = marked Not valid. Click to see them on Cancellations.";
+      var ns = document.getElementById("nsLateFees"); if (ns) ns.textContent = n(c.pending + c.none);
+    }
+    if (F.refLoaded){
+      var r = refCounts(); var rb = document.getElementById("ooCompRef2");
+      if (rb){ var s = rb.parentNode && rb.parentNode.querySelector(".k-sub"); if (s) s.textContent = refSummary(r) + " \u00b7 all time"; }
+    }
+  }
+  window.fx184RenderCounts = renderCounts;
+
+  /* ---------- Cancellations page ---------- */
+  window.fx184CxFeeOk = function(r){ if (F.lateFilter === "all") return true; if (!r || !r.late) return false; return stateForAppt(r.apptId) === F.lateFilter; };
+  window.fx184CxLateSub = function(base){ if (!F.lateLoaded) return ""; var c = lateCounts((base || []).filter(function(r){ return r.late; })); return c.total ? lateSummary(c) : "No late cancellations in this range"; };
+  function buttonsLate(t, small){
+    if (!t || !canLate()) return "";
+    var st = lateState(t.metadata), dis = F.setup === "missing" ? " disabled" : "";
+    var tip = ' title="Records the decision and marks the task done. Open the task to add a note."';
+    return '<button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="fee_valid" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1"' + tip + dis + '>Valid</button>'
+      + '<button type="button" class="ref-btn notvalid' + (st === "waived" ? " on" : "") + '" data-fx184-decide="fee_not_valid" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1"' + tip + dis + '>Not valid</button>';
+  }
+  window.fx184CxLateHTML = function(r){
+    var t = F.lateByAppt[String(r && r.apptId)];
+    if (!F.lateLoaded) return "";
+    var st = t ? lateState(t.metadata) : "none";
+    var by = t && st !== "pending" && t.metadata.decision_by ? '<span class="cell-sub">by ' + e(t.metadata.decision_by) + '</span>' : "";
+    return '<div class="fx184-fee" data-fx184-row="' + e(t ? t.id : "") + '">' + chip(LATE, st, false) + by + buttonsLate(t) + (F.setup === "missing" && t && canLate() ? '<span class="fx184-msg">Needs one setup step (Supabase) before decisions can be saved</span>' : '<span class="fx184-msg" role="status"></span>') + '</div>';
+  };
+  /* short chip for the Appointments list cell + the appointment detail row */
+  window.fx184ApptChip = function(apptId){ if (!F.lateLoaded) return ""; return " " + chip(LATE, stateForAppt(apptId), false); };
+  window.fx184ApptRow = function(apptId){
+    if (!F.lateLoaded) return "";
+    var t = F.lateByAppt[String(apptId)], st = t ? lateState(t.metadata) : "none", md = (t && t.metadata) || {};
+    var v = chip(LATE, st, true) + (st !== "pending" && st !== "none" && md.decision_by ? ' <span class="cell-sub">by ' + e(md.decision_by) + (md.decision_note ? ' \u00b7 \u201c' + e(md.decision_note) + '\u201d' : '') + '</span>' : "") + (t ? ' <span class="cell-sub">\u00b7 task #' + e(t.id) + '</span>' : "");
+    return typeof kvRow === "function" ? kvRow("Late cancellation fee", v) : "";
+  };
+
+  /* ---------- Complaints & Refunds ---------- */
+  window.fx184RefOk = function(t){ return F.refFilter === "all" || refState(t && t.metadata) === F.refFilter; };
+  window.fx184RefRowHTML = function(t){
+    if (!t || t.kind !== "refund") return "";
+    var st = refState(t.metadata), dis = F.setup === "missing" ? " disabled" : "";
+    var b = canRefund() ? '<button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="refund_approved" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done. The money is refunded in GHL / PracticeHub."' + dis + '>Approve</button>'
+      + '<button type="button" class="ref-btn reject' + (st === "rejected" ? " on" : "") + '" data-fx184-decide="refund_rejected" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done."' + dis + '>Reject</button>' : "";
+    return '<div class="fx184-fee" style="justify-content:flex-end" data-fx184-row="' + e(t.id) + '">' + chip(REF, st, false) + b + '<span class="fx184-msg" role="status" style="text-align:right"></span></div>';
+  };
+  window.fx184CrRefSub = function(list){ return refSummary(refCounts(list)); };
+  window.fx184CrBox = function(list){
+    var c = refCounts(list);
+    var v = document.getElementById("fx184RefBoxV"), s = document.getElementById("fx184RefBoxS"), b = document.getElementById("fx184RefBox");
+    if (v){ v.textContent = n(c.pending); v.classList.add("num"); }
+    if (s) s.textContent = n(c.approved) + " approved \u00b7 " + n(c.rejected) + " rejected \u00b7 Stuart decides";
+    if (b){ var on = F.refFilter === "pending"; b.classList.toggle("fx181-on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
+    var sel = document.getElementById("fx184RefFilter"); if (sel) sel.value = F.refFilter;
+  };
+
+  /* ---------- task detail (Admin Today, My Tasks, Team Tasks, patient file, Complaints detail) ---------- */
+  function fmtW(ts){ var d = new Date(ts); if (!ts || isNaN(d.getTime())) return ""; try { return d.toLocaleString("en-GB", { timeZone:"Europe/London", weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }); } catch(_) { return d.toISOString(); } }
+  function dur(m){ m = Math.abs(m); if (m < 60) return m + " min"; var h = Math.floor(m / 60), r = m % 60; return h + " h" + (r ? " " + r + " min" : ""); }
+  window.fmDecisionBlock = function(t){
+    var type = t && (t.type || t.task_type); if (type !== "late_cancellation_review" && type !== "refund") return "";
+    var late = type === "late_cancellation_review", live = null;
+    (late ? F.late : F.refunds).forEach(function(x){ if (x && String(x.id) === String(t.id)) live = x; }); /* freshest copy (full metadata + decisions saved on this page) */
+    var md = (live && live.metadata) || (t && t.metadata) || {};
+    var st = late ? lateState(md) : refState(md), can = late ? canLate() : canRefund();
+    var facts = "";
+    if (late){
+      var nm = Number(md.notice_minutes);
+      if (md.appointment_start) facts += '<div><b>Appointment:</b> ' + e(fmtW(md.appointment_start)) + (md.physio_name ? ' \u00b7 ' + e(md.physio_name) : '') + '</div>';
+      if (md.cancelled_at) facts += '<div><b>Cancelled (recorded in PracticeHub):</b> ' + e(fmtW(md.cancelled_at)) + (isFinite(nm) && md.notice_minutes != null ? ' \u00b7 ' + (nm < 0 ? e(dur(nm)) + ' after the start time' : e(dur(nm)) + ' before the start') : '') + '</div>';
+      if (md.fx184_backfill) facts += '<div class="cell-sub">Backfill: this late cancellation happened before fee reviews started (24 Dec 2026).</div>';
+    }
+    var now = st === "pending" ? '<div class="fm-dec-now" style="color:var(--muted)">No decision yet' + (late ? ' \u2013 contact the patient, then decide.' : '.') + '</div>'
+      : '<div class="fm-dec-now"><b>' + e((late ? LATE : REF)[st][2]) + '</b>' + (md.decision_by ? ' \u00b7 ' + e(md.decision_by) : '') + (md.decision_at ? ' \u00b7 ' + e(fmtW(md.decision_at)) : '') + (md.decision_note ? ' \u00b7 \u201c' + e(md.decision_note) + '\u201d' : '') + '</div>';
+    var open = !(t.done === true || /^(done|cancelled|completed)$/i.test(String(t.st || t.status || "")));
+    var opts = late ? [["fee_valid","Valid \u2013 fee applies","primary"],["fee_not_valid","Not valid \u2013 waive the fee",""]] : [["refund_approved","Approve refund","primary"],["refund_rejected","Reject refund",""]];
+    var dis = F.setup === "missing" ? " disabled" : "";
+    var btns = can
+      ? '<input class="fm-dec-note" type="text" maxlength="300" placeholder="Note (optional) \u2013 e.g. what the patient said">'
+        + (open ? '<label class="fx184-done"><input type="checkbox" class="fx184-done-cb" checked> Also mark this task done</label>' : '')
+        + '<div class="fm-dec-row">' + opts.map(function(o){ return '<button class="btn small ' + o[2] + '" type="button" data-fx184-decide="' + o[0] + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>' + e(o[1]) + '</button>'; }).join("")
+        + (st !== "pending" ? '<button class="btn small" type="button" data-fx184-decide="' + (late ? "fee_pending" : "refund_pending") + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>Back to pending</button>' : '') + '</div>'
+        + (F.setup === "missing" ? '<div class="fx184-setup">Needs one setup step: the owner runs the FX-184 SQL in Supabase. Until then nothing can be saved here.</div>' : '')
+      : '<div class="fm-dec-now" style="color:var(--muted)">' + (late ? 'Only the owner or an admin can decide a late-cancellation fee.' : 'Only Stuart (owner) can approve or reject a refund.') + '</div>';
+    var hint = late ? 'Valid records that the fee applies \u2013 charge it in PracticeHub as usual. Not valid waives it. Nothing is sent to the patient.' : 'Records Stuart\u2019s decision only. The refund itself is still made in GHL / PracticeHub.';
+    return '<div class="fm-dec fx184-dec" data-fx184-box="' + e(t.id) + '"><h4>' + (late ? 'Late cancellation fee' : 'Refund decision') + ' ' + chip(late ? LATE : REF, st, false) + '</h4>' + (facts ? '<div class="fx184-facts">' + facts + '</div>' : '') + now
+      + '<div style="font-size:12px;color:var(--muted)">' + e(hint) + '</div>' + btns + '<div class="fm-dec-msg" role="status"></div></div>';
+  };
+
+  /* ---------- saving: one delegated listener (capture: a button inside a clickable row must not open the row) ---------- */
+  function setupMissing(err){ var c = String((err && err.code) || ""), m = String((err && err.message) || ""); return c === "PGRST202" || c === "42883" || /could not find the function|function .*does not exist/i.test(m); }
+  function friendly(err, late){
+    var m = String((err && err.message) || "");
+    if (/FX184_ROLE_NOT_ALLOWED/.test(m)) return late ? "Only the owner or an admin can decide a late-cancellation fee." : "Only Stuart (owner) can decide a refund.";
+    if (/FX184_NO_ACCESS|FX184_NOT_SIGNED_IN/.test(m)) return "Your login is not allowed to decide this. Sign in again.";
+    if (/FX184_TASK_NOT_FOUND/.test(m)) return "This task no longer exists. Refresh the page.";
+    return "Not saved \u2013 try again" + (m ? " (" + m.replace(/^FX184_[A-Z_]+:\s*/, "").slice(0, 120) + ")" : "") + ".";
+  }
+  function patchLocal(id, res, decision, completed){
+    var late = /^fee_/.test(decision), field = late ? "fee_decision" : "refund_decision", undo = /_pending$/.test(decision);
+    function upd(md){
+      md = Object.assign({}, md || {});
+      if (undo){ delete md[field]; delete md.decision_by; delete md.decision_at; delete md.decision_note; md.review_status = "pending"; }
+      else { md[field] = decision; md.review_status = (res && res.review_status) || ""; md.decision_by = (res && res.decision_by) || ((A().displayName) || "You"); md.decision_at = (res && res.decision_at) || new Date().toISOString(); }
+      return md;
+    }
+    var lists = [F.late, F.refunds];
+    ["CR_TASKS","ADMIN_ACTIONS","COMPLETED_TASKS","CANCELLED_TASKS","MY_TASKS","TEAM_TASKS"].forEach(function(k){ if (Array.isArray(window[k])) lists.push(window[k]); });
+    lists.forEach(function(L){ L.forEach(function(t){ if (t && String(t.id) === String(id)){ t.metadata = upd(t.metadata); if (completed && t.status === "open"){ t.status = "completed"; } } }); });
+    rebuildLate();
+  }
+  function rerender(){
+    renderCounts();
+    ["renderCancellations","renderComplaints","renderPayments"].forEach(function(f){ try { if (typeof window[f] === "function") window[f](); } catch(_) {} });
+    try { if (window.currentPatientId != null && window.activePage === "patient") fx184PatientPanel(window.currentPatientId); } catch(_) {}
+  }
+  window.fx184Decide = function(taskId, decision, note, complete){
+    var sb = window.__fmSb; if (!sb) return Promise.resolve({ ok:false, msg:"Not connected. Refresh and try again." });
+    return Promise.resolve(sb.rpc("fn_review_decision", { p_task_id: Number(taskId), p_decision: decision, p_note: note || null, p_complete: !!complete })).then(function(r){
+      r = r || {};
+      if (r.error){ if (setupMissing(r.error)){ F.setup = "missing"; return { ok:false, setup:true, msg:"Needs one setup step: the owner runs the FX-184 SQL in Supabase. Nothing was saved." }; } return { ok:false, msg: friendly(r.error, /^fee_/.test(decision)) }; }
+      F.setup = "ok";
+      var res = Array.isArray(r.data) ? r.data[0] : r.data;
+      patchLocal(taskId, res, decision, !!complete && !/_pending$/.test(decision));
+      return { ok:true, res: res };
+    }, function(err){ return { ok:false, msg: friendly(err, /^fee_/.test(decision)) }; });
+  };
+  var LBL = { fee_valid:"Valid \u2013 fee applies", fee_not_valid:"Not valid \u2013 fee waived", fee_pending:"Back to pending", refund_approved:"Refund approved", refund_rejected:"Refund rejected", refund_pending:"Back to pending" };
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-fx184-decide]") : null; if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (b.disabled || b.classList.contains("on")) return;
+    var box = b.closest(".fm-dec") || b.closest(".fx184-fee"), msg = box && box.querySelector(".fm-dec-msg, .fx184-msg");
+    var note = box && box.querySelector(".fm-dec-note"), cb = box && box.querySelector(".fx184-done-cb");
+    var dec = b.getAttribute("data-fx184-decide"), detail = b.hasAttribute("data-fx184-detail");
+    var complete = detail ? !!(cb && cb.checked) : b.getAttribute("data-fx184-complete") === "1";
+    var all = box ? box.querySelectorAll("[data-fx184-decide]") : [b];
+    Array.prototype.forEach.call(all, function(x){ x.disabled = true; });
+    b.classList.add("fx184-busy");
+    if (msg){ msg.className = msg.className.replace(/\s*\b(ok|err)\b/g, ""); msg.textContent = "Saving\u2026"; }
+    window.fx184Decide(b.getAttribute("data-fx184-task"), dec, note ? note.value : "", complete).then(function(out){
+      b.classList.remove("fx184-busy");
+      if (!out.ok){
+        Array.prototype.forEach.call(all, function(x){ x.disabled = !!out.setup; });
+        if (msg){ msg.textContent = out.msg; msg.className += " err"; }
+        if (out.setup) rerender();
+        return;
+      }
+      if (msg){ msg.innerHTML = "<b>Saved:</b> " + e(LBL[dec] || dec) + (complete && !/_pending$/.test(dec) ? " \u00b7 task marked done" : ""); msg.className += " ok"; }
+      if (detail){
+        var host = b.closest(".fm-dec"), t = null;
+        [F.late, F.refunds].forEach(function(L){ L.forEach(function(x){ if (String(x.id) === b.getAttribute("data-fx184-task")) t = x; }); });
+        if (host && t){ var keep = msg ? msg.innerHTML : ""; var tmp = document.createElement("div"); tmp.innerHTML = window.fmDecisionBlock({ id: t.id, type: t.task_type || t.type, metadata: t.metadata, status: t.status, done: t.status !== "open" });
+          var nb = tmp.firstChild; if (nb){ host.parentNode.replaceChild(nb, host); var m2 = nb.querySelector(".fm-dec-msg"); if (m2){ m2.innerHTML = keep; m2.className += " ok"; } } }
+        else Array.prototype.forEach.call(all, function(x){ x.disabled = false; });
+      }
+      setTimeout(rerender, detail ? 0 : 900); /* list rows: let the "Saved" line show before the row re-draws */
+      try { if (typeof window.fmRefreshLive === "function") setTimeout(window.fmRefreshLive, 1500); } catch(_) {}
+    });
+  }, true);
+  /* Owner Overview "Late cancellation fees" box + Overview "Late fees to check" → Cancellations, late cancellations only */
+  document.addEventListener("click", function(ev){
+    var g = ev.target && ev.target.closest ? ev.target.closest("[data-fx184-golate]") : null; if (!g) return;
+    try { window.cxTypeFilter = "late"; F.lateFilter = g.getAttribute("data-fx184-golate") === "pending" ? "pending" : "all"; } catch(_) {}
+  }, true);
+
+  /* Cancellations "Late fee" filter, Complaints "Refund decision" filter + "Refunds to decide" box */
+  document.addEventListener("change", function(ev){
+    var t = ev.target; if (!t || !t.id) return;
+    if (t.id === "fx184CxFee"){ F.lateFilter = t.value; if (t.value !== "all") window.cxTypeFilter = "late"; window.cxShowN = 60; if (typeof window.renderCancellations === "function") window.renderCancellations(); }
+    else if (t.id === "fx184RefFilter"){ F.refFilter = t.value; if (t.value !== "all" && window.FX181_CR_KIND === "complaint") window.FX181_CR_KIND = "all"; if (typeof window.renderComplaints === "function") window.renderComplaints(); }
+  });
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-fx184-ref]") : null; if (!b) return;
+    var on = F.refFilter === "pending";
+    F.refFilter = on ? "all" : "pending"; window.FX181_CR_KIND = on ? "all" : "refund";
+    if (typeof window.renderComplaints === "function") window.renderComplaints();
+  });
+
+  /* ---------- patient file: "Late cancellation fees" panel ---------- */
+  function fx184PatientPanel(id){
+    var wrap = document.getElementById("profileWrap"); if (!wrap || !F.lateLoaded) return;
+    var old = document.getElementById("fx184PatPanel"); if (old) old.parentNode.removeChild(old);
+    if (document.getElementById("taskDetailBack")) return; /* a task detail is open, not the file */
+    var cid = String(id);
+    var rows = F.lateAppts.filter(function(a){ return String(a.contact_id) === cid; }).map(function(a){ return { apptId: a.id, start: a.starts_at, cancel: a.cancel_date, t: F.lateByAppt[String(a.id)] || null }; });
+    F.late.forEach(function(t){ var md = t.metadata || {}; if (String(t.contact_id) === cid && !rows.some(function(r){ return String(r.apptId) === String(md.appointment_id); })) rows.push({ apptId: md.appointment_id, start: md.appointment_start, cancel: md.cancelled_at, t: t }); });
+    if (!rows.length) return;
+    rows.sort(function(x, y){ return String(y.start || "") < String(x.start || "") ? -1 : 1; });
+    var p = document.createElement("div"); p.className = "panel fx184-panel"; p.id = "fx184PatPanel";
+    p.innerHTML = '<h3>Late cancellations \u00b7 fee</h3><p class="fx179-what" style="margin:0 0 8px">Each late cancellation and whether its fee was approved, waived or is still pending. The admin contacts the patient, then decides.</p>'
+      + '<div class="list-card fx184-plist fx179-flat"><div class="list-head" style="grid-template-columns:1.2fr 1.4fr 1.4fr"><span>Appointment</span><span>Cancelled</span><span>Fee</span></div>'
+      + rows.map(function(r){ return '<div class="list-row"><div class="cell-main">' + e(fmtW(r.start) || "Time not recorded") + '</div><div class="cell-sub">' + e(fmtW(r.cancel) || "\u2014") + '</div><div>' + window.fx184CxLateHTML({ apptId: r.apptId }) + '</div></div>'; }).join("") + '</div>';
+    var first = wrap.querySelector(".panel");
+    if (first && first.parentNode === wrap) wrap.insertBefore(p, first.nextSibling); else wrap.appendChild(p);
+  }
+  window.fx184PatientPanel = fx184PatientPanel;
+  if (typeof window.openPatient === "function"){
+    var op = window.openPatient;
+    window.openPatient = function(id){ var r = op.apply(this, arguments); try { fx184PatientPanel(id); } catch(_) {} return r; };
+  }
+
+  /* ---------- Payments: what was decided (the money itself is in PracticeHub / GHL) ---------- */
+  if (typeof window.renderPayments === "function"){
+    var rp = window.renderPayments;
+    window.renderPayments = function(){
+      var r = rp.apply(this, arguments);
+      try {
+        var body = document.getElementById("payBody"); if (!body || !F.lateLoaded) return r;
+        var old = document.getElementById("fx184PayPanel"); if (old) old.parentNode.removeChild(old);
+        if (window.PAY_DETAIL) return r;
+        var c = lateCounts(), rf = F.refLoaded ? refCounts() : null;
+        var p = document.createElement("div"); p.className = "panel fx184-panel fx179-sec"; p.id = "fx184PayPanel";
+        p.innerHTML = '<div class="fx179-sec-head"><div><h3>Late cancellation fees &amp; refunds</h3><p class="fx179-what">What this shows: the decisions recorded on the dashboard. The fee is charged and refunds are paid in PracticeHub / GHL, so the money is not in these boxes.</p></div><span class="fx179-period">All time</span></div>'
+          + '<div class="fx184-kpis">'
+          + '<button type="button" class="kpi kpi-link" data-goto="cancellations" data-fx184-golate="1"><div class="k-label">Late fees approved</div><div class="k-value num" id="fx184PayApproved">' + n(c.approved) + '</div><div class="k-sub">to charge in PracticeHub</div></button>'
+          + '<button type="button" class="kpi kpi-link" data-goto="cancellations" data-fx184-golate="pending"><div class="k-label">Late fees to decide</div><div class="k-value num" id="fx184PayPending">' + n(c.pending + c.none) + '</div><div class="k-sub">' + n(c.waived) + ' waived \u00b7 of ' + plural(c.total, "late cancellation") + '</div></button>'
+          + (rf ? '<button type="button" class="kpi kpi-link" data-goto="complaints"><div class="k-label">Refunds approved</div><div class="k-value num" id="fx184PayRefunds">' + n(rf.approved) + '</div><div class="k-sub">' + n(rf.pending) + ' to decide \u00b7 ' + n(rf.rejected) + ' rejected</div></button>' : '')
+          + '</div>';
+        body.appendChild(p);
+      } catch(_) {}
+      return r;
+    };
+  }
+
+  /* ---------- "needs one setup step": one harmless check (task 0 does not exist, so nothing can be written) ---------- */
+  function probe(){
+    var sb = window.__fmSb; if (!sb || !(canLate() || canRefund()) || F.setup !== "unknown") return;
+    F.setup = "checking";
+    Promise.resolve(sb.rpc("fn_review_decision", { p_task_id: 0, p_decision: "fx184_setup_check" })).then(function(r){
+      F.setup = r && r.error && setupMissing(r.error) ? "missing" : "ok";
+      if (F.setup === "missing") rerender();
+    }, function(){ F.setup = "unknown"; });
+  }
+  var tries = 0, tm = setInterval(function(){ tries++; if (window.__fmSb && A().loaded){ clearInterval(tm); probe(); renderCounts(); } else if (tries > 120) clearInterval(tm); }, 1000);
+})();
+</script>
+
 <script>
 /* Assign task (16 Dec 2026) — owner, admin and physio assign tasks to
    each other: pass an existing task to someone, or create a new task
