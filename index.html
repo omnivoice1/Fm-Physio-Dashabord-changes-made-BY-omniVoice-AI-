@@ -1980,11 +1980,9 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div id="adminAllTasks"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
 
-        <div class="panel" style="margin-top:22px">
-          <div class="panel-head"><h3>Passed to Admin</h3><span class="tag blue" id="passedAdminCount"></span></div>
-          <div class="cell-sub" style="margin-bottom:10px">Tasks physios passed up for the admin · all time</div>
-          <div id="passedToAdminList"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
-        </div>
+        <!-- 24 Dec 2026 REVIEW-1 fix: the old "Passed to Admin · all time" panel is gone - after TASKS-1 a passed task stays OPEN, so this
+             list of completed "Passed to Admin" tasks could never fill again and said "Nothing passed to Admin" under the new
+             "Passed / escalated to Admin" section. That section is the one place; the history of a pass is in the task History. -->
       </section>
 
       <!-- ======== MY APPOINTMENTS ======== -->
@@ -2512,6 +2510,7 @@ function showPage(id, restoreY){
   pages.forEach(function(p){ var el=document.getElementById("page-"+p); if(el) el.classList.toggle("active", p===id); });
   document.querySelectorAll(".nav-item").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-page")===id); });
   if(id!=="patient" && id!=="physio") lastPage=id;
+  if(activePage!==id) window.__pageOpenSeq = (window.__pageOpenSeq || 0) + 1; /* 24 Dec 2026 REVIEW-1 fix: counts page openings (setup checks run once per opening) */
   activePage=id;
   closeSidebar();
   window.scrollTo({top:(typeof restoreY==="number" ? restoreY : 0)});
@@ -4771,7 +4770,7 @@ function journeyHTML(s){
 }
 var adminShowN = 60;
 var adminAllShowN = 120;
-var paShowN = 60;
+/* 24 Dec 2026 REVIEW-1 fix: paShowN (old Passed to Admin "Load more") removed */
 var ptShowN = 50;
 /* ================= STATUS FILTER CHIPS ================= */
 /* Clickable status filters (28 Nov): every list page with a real,
@@ -5324,30 +5323,7 @@ function renderAdmin(){
     bindAdminTaskDetail(bottomEl);
   }
 
-  /* Passed to Admin inbox (29 Nov 2026) — completed tasks physios
-     escalated to the admin (metadata.outcome "Passed to Admin"),
-     newest first, ALL TIME (mirrors the owner's "Needs your decision"
-     list, which is also all-time — the date filter does not apply).
-     Rows are the same read-only completed rows as the bottom list, so
-     a click opens the same task detail with History. */
-  var passedAdmin = passedToAdminTasks();
-  var paHost = document.getElementById("passedToAdminList");
-  if (paHost){
-    /* Capped at 60 with Load more (29 Nov 2026) — the inbox used to
-       stop at 60 with no way to expand. */
-    var paShown = Math.min(paShowN, passedAdmin.length);
-    paHost.innerHTML = passedAdmin.length
-      ? passedAdmin.slice(0, paShowN).map(function(a){ return adminDoneRowHTML(a, "completed"); }).join("")
-        + '<div class="load-more-row"><span class="cell-sub">Showing ' + paShown + ' of ' + passedAdmin.length + '</span>'
-        + (passedAdmin.length > paShowN ? ' <button class="btn" id="paMore">Load more · ' + (passedAdmin.length - paShowN) + ' more</button>' : '') + '</div>'
-      : '<div class="empty-note">Nothing passed to Admin.</div>';
-    bindPatientClicks(paHost);
-    bindAdminTaskDetail(paHost);
-    var pab = document.getElementById("paMore");
-    if (pab) pab.addEventListener("click", function(){ paShowN += 60; renderAdmin(); });
-  }
-  var paCount = document.getElementById("passedAdminCount");
-  if (paCount) paCount.textContent = passedAdmin.length ? (passedAdmin.length + " passed up") : "";
+  /* 24 Dec 2026 REVIEW-1 fix: the old Passed to Admin inbox render is removed (panel removed - see the Admin Today markup). */
   /* KPI drill-down overlay (2 Dec 2026): while open, a refresh
      re-renders it from the fresh lists (same as the Owner drill-down) —
      a task completed inside it leaves the bucket without closing it. */
@@ -15525,7 +15501,11 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 
   /* ---------- server calls (fall back to the old path when the TASKS-1 SQL has not run yet) ---------- */
   function client(){ return window.__fmSb || null; }
-  function missing(err){ var m = String((err && (err.message || err.hint)) || ""); return !!err && (err.code === "PGRST202" || err.code === "42883" || /Could not find the function|does not exist/i.test(m)); }
+  /* 24 Dec 2026 REVIEW-1 fix: "not installed" ONLY when PostgREST cannot find the function (PGRST202) or Postgres says this very function
+     does not exist (42883 naming it). A bug INSIDE an installed function (e.g. 42703 column ... does not exist) is NOT a missing
+     function: it is shown as "Not saved - <reason>", nothing is written directly and the old path is not remembered. */
+  function missing(err){ var m = String((err && (err.message || err.hint)) || ""); return !!err && (err.code === "PGRST202" || (err.code === "42883" && /fn_task_(complete|pass|create)|fn_reassign_task/.test(m))); }
+  function notSaved(msg){ var t = window.tasks1Friendly(msg); return "Not saved \u2013 " + (t || "try again."); } /* 24 Dec 2026 REVIEW-1 fix */
   window.tasks1Friendly = function(msg){
     var m = String(msg || "");
     var k = /^(?:ERROR:\s*)?(TASKS1_[A-Z_]+):\s*(.*)$/.exec(m);
@@ -15564,7 +15544,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     }
     if (T1.rpc.pass === "missing") return legacy();
     return c.rpc("fn_task_pass", { p_task_id: Number(taskId), p_to_staff: toStaff || null, p_reason: reason || null, p_to_role: toStaff ? null : (toRole || null) }).then(function(r){
-      if (r.error){ if (missing(r.error)){ T1.rpc.pass = "missing"; return legacy(); } return { ok: false, msg: window.tasks1Friendly(r.error.message) }; }
+      if (r.error){ if (missing(r.error)){ T1.rpc.pass = "missing"; return legacy(); } return { ok: false, msg: window.tasks1Friendly(r.error.message), refused: true }; } /* 24 Dec 2026 REVIEW-1 fix: refused - not the old path (the Assign / New task boxes add "Not saved:") */
       T1.rpc.pass = "ok";
       return { ok: true, toName: (r.data && r.data.to_name) || "" };
     }, function(){ return { ok: false, msg: "Not saved \u2013 check the connection and try again." }; });
@@ -15580,6 +15560,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     if (pass){
       return window.tasks1Pass(taskId, null, "Passed to " + pass[1], pass[1] === "Stuart" ? "owner" : "admin").then(function(o){
         if (o.ok){ markLocal(taskId, "open", null); T1.pendingToast = "\u2192 Passed to " + (o.toName || (pass[1] === "Stuart" ? "Stuart" : "Admin")) + " \u2013 it stays open in their list"; }
+        else if (o.refused) o = { ok: false, msg: "Not saved \u2013 " + (o.msg || "try again.") }; /* 24 Dec 2026 REVIEW-1 fix */
         return o;
       });
     }
@@ -15587,7 +15568,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     return c.rpc("fn_task_complete", { p_task_id: Number(taskId), p_outcome: outcome || "" }).then(function(r){
       if (r.error){
         if (missing(r.error)){ T1.rpc.done = "missing"; return legacy().then(function(ok){ return { ok: ok }; }); }
-        return { ok: false, msg: window.tasks1Friendly(r.error.message) };
+        return { ok: false, msg: notSaved(r.error.message) }; /* 24 Dec 2026 REVIEW-1 fix */
       }
       T1.rpc.done = "ok";
       var d = r.data || {};
@@ -15604,7 +15585,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     return c.rpc("fn_task_create", { p_title: payload.title, p_to_staff: payload.assigned_to, p_note: payload.reason || null, p_priority: payload.priority || "normal", p_due: payload.due_at || null }).then(function(r){
       if (r.error){
         if (missing(r.error)){ T1.rpc.create = "missing"; return c.from("tasks").insert(payload).select("id"); }
-        return { data: null, error: { message: window.tasks1Friendly(r.error.message) } };
+        return { data: null, error: { message: window.tasks1Friendly(r.error.message) } }; /* 24 Dec 2026 REVIEW-1 fix: refused - no direct insert (the box adds "Not saved:") */
       }
       T1.rpc.create = "ok";
       return { data: [{ id: r.data && r.data.task_id }], error: null };
@@ -15847,15 +15828,19 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 
   /* ---------- server calls ---------- */
   function client(){ return window.__fmSb || null; }
-  function missing(err){ var m = String((err && (err.message || err.hint)) || ""); return !!err && (err.code === "PGRST202" || err.code === "42883" || /Could not find the function|does not exist/i.test(m)); }
+  /* 24 Dec 2026 REVIEW-1 fix: missing ONLY for PGRST202 or 42883 naming fn_referral_decide (see TASKS-1 above). */
+  function missing(err){ var m = String((err && (err.message || err.hint)) || ""); return !!err && (err.code === "PGRST202" || (err.code === "42883" && /fn_referral_decide/.test(m))); }
   function friendly(m){ m = String(m || ""); var k = /^(?:ERROR:\s*)?TASKS2_[A-Z_]+:\s*(.*)$/.exec(m); return k ? k[1].charAt(0).toUpperCase() + k[1].slice(1) : (m || "Not saved \u2013 try again."); }
   function probe(){
     if (T2.rpc || T2.probing) return;
     var c = client(), a = acc(); if (!c || !a.loaded) return;
+    /* 24 Dec 2026 REVIEW-1 fix: the setup check runs once per opening of the Referrals page, not on every re-render */
+    var seq = window.__pageOpenSeq || 0;
+    if (T2.probedSeq === seq) return;   /* an inconclusive check already ran during this opening */
     T2.probing = true;
     c.rpc("fn_referral_decide", { p_id: 0, p_status: "probe", p_note: null }).then(function(r){
       T2.probing = false;
-      if (r && r.error){ T2.rpc = missing(r.error) ? "missing" : null; }
+      if (r && r.error){ T2.rpc = missing(r.error) ? "missing" : null; if (!T2.rpc) T2.probedSeq = window.__pageOpenSeq || 0; } /* 24 Dec 2026 REVIEW-1 fix */
       else { T2.rpc = "ok"; T2.rights = (r && r.data) || null; }
       if (T2.rpc) window.tasks2RenderPage();
     }, function(){ T2.probing = false; });
@@ -17821,7 +17806,7 @@ html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-ra
   }
   function clearSkeletons(){ document.querySelectorAll(".fx180-sk").forEach(function(v){ v.classList.remove("fx180-sk"); }); }
   /* A list placeholder that no renderer replaced (e.g. a page this login cannot load) becomes an honest note. */
-  var SETTLE = { unprocRows: "Nothing to show yet – pending appointments appear here once PracticeHub appointments are synced.", adminTypeList: "No open tasks yet.", adminAllTasks: "No tasks yet.", passedToAdminList: "Nothing passed to the admin yet.", myApptRows: "No appointments yet – they appear once your PracticeHub appointments are synced.", myPatRows: "No patients yet – patients appear once you have an appointment with them.", perfList: "No data yet – each physio's month appears once appointments are synced." };
+  var SETTLE = { unprocRows: "Nothing to show yet – pending appointments appear here once PracticeHub appointments are synced.", adminTypeList: "No open tasks yet.", adminAllTasks: "No tasks yet.", myApptRows: "No appointments yet – they appear once your PracticeHub appointments are synced.", myPatRows: "No patients yet – patients appear once you have an appointment with them.", perfList: "No data yet – each physio's month appears once appointments are synced." };
   function settle(){
     Object.keys(SETTLE).forEach(function(id){ var el = $(id); if (el && el.querySelector(".fx180-ph") && el.children.length === 1) el.innerHTML = '<div class="empty-note">' + SETTLE[id] + "</div>"; });
     var dnc = document.querySelector("#page-dnc .list-card .fx180-ph"); if (dnc) dnc.outerHTML = '<div class="empty-note">Nobody is on the Do Not Call list yet.</div>';
