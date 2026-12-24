@@ -2485,8 +2485,8 @@ function kvRow(k, v){
    Reason values start at the left and wrap naturally instead of running
    to the right edge. The patient file ("On file" panel), appointment
    detail and My Patients rows keep kvRow's right-aligned values. */
-function kvRowLeft(k, v){
-  return '<div style="display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="color:var(--muted);font-size:13px;font-weight:700;flex:none">'+k+'</span><span style="font-weight:700;font-size:13.5px;text-align:left;flex:1;min-width:0">'+v+'</span></div>';
+function kvRowLeft(k, v){ /* 24 Dec 2026 FX-188: class fx188-kv only lines the labels up (CSS); text unchanged */
+  return '<div class="fx188-kv" style="display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="color:var(--muted);font-size:13px;font-weight:700;flex:none">'+k+'</span><span style="font-weight:700;font-size:13.5px;text-align:left;flex:1;min-width:0">'+v+'</span></div>';
 }
 function filePanels(id, p){
   var f = FILES[id] || {seq:"None active", tasks:[]};
@@ -16231,5 +16231,61 @@ html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-ra
   }, true);
 })();
 </script>
+<!-- ===== 24 Dec 2026 FX-188: visual QA of every page (owner request 24 Dec) - layout only. CSS + two class names, no data,
+     no wording, no behaviour change: every id / data-* attribute / handler is untouched. ===== -->
+<style id="fx188-css">
+/* 24 Dec 2026 FX-188 - KPI boxes that are buttons: content starts at the top like the plain boxes (a button centres its
+   content vertically, so boxes in one row had their labels / numbers at different heights). */
+.kpi-link{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+.kpi-link[hidden]{display:none}
+.kpi-link > .tag{align-self:flex-start}
+/* 24 Dec 2026 FX-188 - list columns: every row of a list uses exactly the header's column widths (a long name or reason
+   no longer widens its column in that one row and pushes the header out of line); long words wrap inside their cell. */
+.list-head > *,.list-row > *,.action-head > *,.action-row > *{min-width:0}
+.list-row > *,.action-row > *{overflow-wrap:anywhere}
+.list-row > * .btn,.list-row > * .ref-btn,.list-row > * .tag,.action-row > * .btn,.action-row > * .tag{overflow-wrap:normal}
+/* a status chip wider than its column ("Decision pending" at laptop width) wraps inside its pill instead of spilling over */
+.list-row > * .tag,.action-row > * .tag{max-width:100%;white-space:normal}
+/* 24 Dec 2026 FX-188 - Admin Today / My Tasks / Team Tasks: "Tasks I assigned" sits next to "+ New task" on the right
+   (it floated alone in the middle of the page header). */
+.page-head > [data-fm-my-assigned]{margin-left:auto}
+/* 24 Dec 2026 FX-188 - task detail (Admin Today / Owner / Team / My task): labels in one column, values lined up. */
+.fx188-kv > span:first-child{flex:0 0 150px !important}
+@media (max-width:560px){.fx188-kv > span:first-child{flex-basis:112px !important}}
+/* 24 Dec 2026 FX-188 - My Tasks / Team Tasks rows (desktop + laptop): the outcome dropdown + "type an outcome" box were
+   squeezed one above the other in a narrow last column (placeholder cut off, tall rows, a cramped patient column). Same
+   fix as the FX-184c fee strip: they sit side by side in a full-width strip under the row; the six columns above get
+   the room back. */
+@media (min-width:861px){
+  .action-head,.action-row{grid-template-columns:112px minmax(96px,.75fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,.8fr)}
+  .action-head > span:nth-child(7){display:none}
+  .action-row > .a-outcome{grid-column:2 / -1;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;margin-top:-2px}
+  .action-row > .a-outcome::before{content:"Outcome";font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-right:2px}
+  .action-row > .a-outcome select{width:auto;flex:0 1 250px;min-width:170px}
+  .action-row > .a-outcome input{width:auto;flex:1 1 220px;max-width:440px}
+}
+/* phones: the button and the status sit side by side on the first line, everything else full width (a 104 px column used
+   to stay empty for the owner, whose rows start with "Assign to"); outcome dropdown + box side by side. */
+@media (max-width:860px){
+  .action-row{grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
+  .action-row > *{grid-column:1 / -1}
+  .action-row > button{grid-column:1;grid-row:1}
+  .action-row > div:nth-of-type(1){grid-column:2;grid-row:1;align-self:center}
+  .action-row > .a-outcome{flex-direction:row;flex-wrap:wrap}
+  .action-row > .a-outcome select,.action-row > .a-outcome input{width:auto;flex:1 1 120px;min-width:0}
+}
+/* 24 Dec 2026 FX-188 - Physio Performance on a laptop (861-1180 px): 11 columns did not fit (the page scrolled sideways
+   by up to 160 px). Same card layout as on the phone: each number carries its column name. */
+@media (min-width:861px) and (max-width:1180px){
+  #perfHead{display:none}
+  #perfList .list-row{grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:8px 14px}
+  #perfList .list-row > div:first-child{grid-column:1 / -1}
+  #perfList .list-row > div[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:1px}
+}
+/* 24 Dec 2026 FX-188 - Users & Access list: a long name ran over the e-mail column. It now stops at its column with
+   "..." (the row's hover text "Open <name>" and the side panel show the full name). */
+.fx179-uname > span:last-child{min-width:0;overflow:hidden}
+.fx179-uname b,.fx179-uname small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
 </body>
 </html>
