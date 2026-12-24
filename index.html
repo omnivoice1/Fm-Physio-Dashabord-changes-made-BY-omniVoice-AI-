@@ -18123,5 +18123,328 @@ html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-ra
   .nb-bucket.clickable{min-height:40px}
 }
 </style>
+<style id="design-a-css">
+/* 24 Dec 2026 DESIGN-A - the calm design system (packs/TASKS-8/DESIGN_RULES.md, mockup_v3.html) on every page.
+   Layout / look only: no wording, data or behaviour change; every id, data-* attribute and handler untouched.
+   Font sizes / weights / uppercase / muted text colour / hairlines were mapped in place (src/design_a.py);
+   this block holds the tokens, the shared components, the quiet buttons, spacing, hidden scrollbars (TASKS-4)
+   and the transitions (TASKS-5). Last style block on the page, so it wins over equal-specificity rules above. */
+:root{
+  --text-1:var(--ink); --text-2:var(--ink-2); --text-3:#736F66; --icon:var(--muted); --link:var(--teal-deep);
+  --hair:color-mix(in srgb,var(--line) 70%,transparent);
+  --font-ui:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif; --font-title:"Fraunces",Georgia,serif;
+  --fs-title:22px; --lh-title:30px; --fs-heading:16px; --lh-heading:24px;
+  --fs-body:14px;  --lh-body:22px;  --fs-label:12px;   --lh-label:16px;
+  --fw-regular:400; --fw-medium:500; --fw-semi:600;
+  --sp-1:4px; --sp-2:8px; --sp-3:16px; --sp-4:24px; --sp-5:32px; --sp-6:48px;
+  --row-h:48px; --kv-row:40px; --ctl-h:36px; --ctl-h-touch:44px; --r-card:12px; --r-ctl:8px;
+  --radius:12px; --radius-s:8px;
+  --shadow-card:0 1px 2px rgba(43,38,30,.04),0 4px 16px rgba(43,38,30,.05);
+  --shadow-pop:0 2px 6px rgba(43,38,30,.08),0 24px 64px rgba(43,38,30,.24);
+  --shadow:var(--shadow-card);
+  --q-fill:color-mix(in srgb,var(--ink) 5%,transparent);        /* quiet button: a soft tint, no outline */
+  --q-fill-hover:color-mix(in srgb,var(--ink) 9%,transparent);
+  --orange-dot:#D08A3C;
+}
+:root[data-theme="dark"]{
+  --text-3:#A39C8F;                                  /* 5.9:1 on the dark card */
+  --hair:var(--line);
+  --shadow-card:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.22);
+  --shadow-pop:0 2px 6px rgba(0,0,0,.4),0 24px 64px rgba(0,0,0,.5);
+  --q-fill:color-mix(in srgb,var(--ink) 7%,transparent);
+  --q-fill-hover:color-mix(in srgb,var(--ink) 12%,transparent);
+}
+
+/* ---------- type: 22 title / 16 heading / 14 body / 12 label; weights 400 / 500 / 600 ---------- */
+body{font-size:var(--fs-body);line-height:1.55;color:var(--text-1)}
+b,strong,h4,h5,h6,dt,summary{font-weight:600}
+th{font-weight:500}
+h3,h4,h5,h6{font-family:var(--font-ui);letter-spacing:0}
+h3{font-size:var(--fs-heading);line-height:var(--lh-heading);font-weight:600}
+h4{font-size:var(--fs-body);line-height:var(--lh-body)}
+.page-head h2,.profile-head h2{font-size:var(--fs-title);line-height:var(--lh-title);letter-spacing:-.1px}
+.page-head p{color:var(--text-3);font-size:var(--fs-body);margin-top:var(--sp-1)}
+.t-title{font:var(--fw-semi) var(--fs-title)/var(--lh-title) var(--font-title);color:var(--text-1);margin:0;letter-spacing:-.1px}
+.t-h{font:var(--fw-semi) var(--fs-heading)/var(--lh-heading) var(--font-ui);color:var(--text-1);margin:0}
+.t-body{font:var(--fw-regular) var(--fs-body)/var(--lh-body) var(--font-ui);color:var(--text-2)}
+.t-label{font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+.ds-muted{color:var(--text-3)}
+/* row titles: one 500 item per line, colour does the rest */
+.row-title,.cell-main,.a-patient,.task-title,.tl-title,.pcomms-title,.conv-item .ci-name,.uc-name,.notif-row.unread .notif-row-main{font-weight:500;color:var(--text-1)}
+.row-sub,.cell-sub,.task-meta{color:var(--text-3)}
+.row-side .t,.ai-num,.health-row .hv,.nb-bucket .nb-num,.bar-val{font-weight:500}
+.a-action{font-weight:500}
+
+/* ---------- page frame + spacing (8px grid) ---------- */
+.content{padding:var(--sp-5) var(--sp-6) 150px;max-width:1272px}
+.topbar{padding-left:var(--sp-6);padding-right:var(--sp-6)}
+.datebar{padding-left:var(--sp-6);padding-right:var(--sp-6)}
+@media (max-width:1280px){.content{padding:var(--sp-5) var(--sp-5) 150px}.topbar,.datebar{padding-left:var(--sp-5);padding-right:var(--sp-5)}}
+.page-head{margin-bottom:var(--sp-4);gap:var(--sp-3)}
+.kpis,.kpis-5,.kpis-6,.dx-kpis,.grid-2,.grid-2eq,.agent-grid,.oc-grid{gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.count-grid{gap:var(--sp-2)}
+.journey,.needs-strip,#apptTypeCard,#apptSrcBoxes{margin-bottom:var(--sp-5)}
+.mx-wrap{margin-top:var(--sp-5)}
+
+/* ---------- one surface card per area, no boxes inside boxes ---------- */
+.panel,.kpi,.list-card,.agent-card,.profile-head,.info-note,.conv-list,.chat-pane,.gate-card{border-radius:var(--r-card);box-shadow:var(--shadow-card)}
+.panel,.agent-card,.profile-head{padding:var(--sp-4)}
+.list-card{padding:var(--sp-2) var(--sp-4)}
+.kpi{padding:var(--sp-3) var(--sp-3)}
+@media (min-width:1281px){.kpi{padding:var(--sp-3) var(--sp-4)}}
+.panel h3{margin-bottom:var(--sp-2)}
+.panel-head{margin-bottom:var(--sp-2)}
+.count-cell,.ph-stat{background:var(--surface-3)}
+.ph-stat + .ph-stat{border-left-color:var(--hair)}
+.tl-card{background:var(--surface-3)}
+.tl-card:hover{border-color:transparent;background:var(--q-fill-hover)}
+.empty-state{box-shadow:none}
+.empty-state .big{font-family:var(--font-ui);font-size:var(--fs-heading);line-height:var(--lh-heading);font-weight:600}
+.empty-state p,.empty-note{color:var(--text-3)}
+
+/* KPI boxes: muted 12px label in sentence case, 22px number */
+.kpi .k-label{color:var(--text-3);font-weight:500}
+.kpi .k-value,.kpi .k-value.wide,.kpi .k-value.nodata{line-height:var(--lh-title);margin-top:var(--sp-1)}
+.kpi .k-sub{color:var(--text-3);margin-top:var(--sp-1)}
+.kpi-link:hover{border-color:transparent}
+.journey .j-step{background:var(--surface)}
+.journey .j-step + .j-step{border-left:1px solid var(--hair)}
+
+/* ---------- lists + tables: 48px rows, hairlines, 40px muted header ---------- */
+.list-head,.action-head,.fx164-head{color:var(--text-3);font-weight:500;letter-spacing:0;text-transform:none}
+.list-head{min-height:40px;align-items:end}
+.list-row,.row-item,.task-row,.action-row,.physio-row,.conv-item,.notif-row,.fx164-row{min-height:var(--row-h)}
+.list-row,.row-item,.task-row{padding-top:12px;padding-bottom:12px}
+.map-table th,.mx-t th{color:var(--text-3);font-weight:500}
+.num,.ai-num,.row-side .t{font-variant-numeric:tabular-nums}
+
+/* ---------- status: one soft tag style + an 8px dot ---------- */
+.badge,.tag,.prio{min-height:20px;padding:2px var(--sp-2);border-radius:6px;font-size:var(--fs-label);line-height:var(--lh-label);font-weight:500;border-color:transparent}
+.badge[class],.tag[class],.prio[class]{border-color:transparent}   /* the variant rules above set coloured outlines - status is the soft fill only */
+.b-flag{background:var(--red-bg);color:var(--red);font-weight:600}
+:where(.tag){background:var(--surface-2);color:var(--text-2)}
+.tag.late{background:var(--red-bg);color:var(--red);font-weight:600}
+.tag.neutral{background:var(--surface-2);color:var(--text-2)}
+.dot{width:8px;height:8px;border-radius:50%;background:#C9C3B6;display:inline-block;flex:none}
+.dot.red{background:var(--red-dot)} .dot.orange{background:var(--orange-dot)}
+
+/* ---------- buttons: one filled primary per area, everything else quiet ---------- */
+.btn{border-color:transparent;background:var(--q-fill);color:var(--text-2);font-weight:500;box-shadow:none;border-radius:var(--r-ctl)}
+.btn:hover{background:var(--q-fill-hover);border-color:transparent;color:var(--text-1)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.btn.danger{background:transparent;border-color:transparent;color:var(--red)}
+.btn.danger:hover{background:var(--red-bg);border-color:transparent;color:var(--red)}
+.btn.danger.confirm{background:var(--red);border-color:var(--red);color:#fff}
+.btn.done-state{background:var(--green-bg);border-color:transparent;color:var(--green)}
+.btn.confirm{background:var(--amber-bg);border-color:transparent;color:var(--amber)}
+.list-row .btn.primary,.action-row .btn.primary,.task-row .btn.primary,.row-item .btn.primary,.fx164-row .btn.primary,.dx-row .btn.primary,.ml-row .btn.primary,.wl-row .btn.primary,.t2-row .btn.primary,.user-card .btn.primary{background:var(--teal-soft);border-color:transparent;color:var(--teal-deep)}
+.list-row .btn.primary:hover,.action-row .btn.primary:hover,.task-row .btn.primary:hover,.row-item .btn.primary:hover,.fx164-row .btn.primary:hover,.dx-row .btn.primary:hover,.ml-row .btn.primary:hover,.wl-row .btn.primary:hover,.t2-row .btn.primary:hover,.user-card .btn.primary:hover{background:color-mix(in srgb,var(--teal) 22%,transparent);border-color:transparent;color:var(--teal-deep)}
+.logout-btn{border-color:transparent;background:rgba(255,255,255,.08);font-weight:500}
+.logout-btn:hover{border-color:transparent;background:rgba(255,255,255,.14)}
+.link-btn{color:var(--link);font-weight:500;font-size:var(--fs-body)}
+.icon-btn{width:var(--ctl-h);height:var(--ctl-h);padding:0;justify-content:center}
+/* tabs / period filters: text with a 2px accent underline on the active one, no pill backgrounds */
+.pill{border-color:transparent;background:transparent;color:var(--text-2);font-weight:500;border-radius:6px 6px 0 0;box-shadow:none}
+.pill:hover{background:var(--q-fill);border-color:transparent;color:var(--text-1)}
+.pill.active{background:transparent;border-color:transparent;color:var(--text-1);font-weight:600;box-shadow:inset 0 -2px 0 var(--teal)}
+.chip,.needs-strip .ns-item,.fx164-ch,.theme-btn,.avatar-chip,.menu-btn,.cal-nav,.assist-icon-btn{border-color:transparent;background:var(--q-fill);color:var(--text-2);font-weight:500;box-shadow:none}
+.chip:hover,.needs-strip .ns-item:hover,.fx164-ch:hover,.theme-btn:hover,.menu-btn:hover,.cal-nav:hover,.assist-icon-btn:hover{border-color:transparent;background:var(--q-fill-hover);color:var(--text-1)}
+.needs-strip .ns-item{background:var(--surface)}
+.chip.active,.fx164-ch.on{background:var(--teal-soft);border-color:transparent;color:var(--teal-deep);font-weight:600}
+.fx164-ch.on .fx164-n{background:color-mix(in srgb,var(--teal-deep) 14%,transparent);color:var(--teal-deep)}
+.fx164-ch .fx164-n{font-weight:500}
+.assist-icon-btn.on{background:var(--teal-deep);color:#fff}
+.select,.a-outcome select,.a-outcome input,.field input,.field select{font-weight:500}
+.topbar-date{color:var(--text-2);font-weight:500}
+@media (pointer:fine){
+  button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.theme-btn,.link-btn,.chip{min-height:var(--ctl-h)}
+  .btn.small{min-height:32px}
+  .nav-item{min-height:40px}
+}
+
+/* ---------- sidebar: calm active item (accent edge, no filled block) ---------- */
+.nav-item{font-weight:500}
+.nav-item.active{background:var(--sidebar-2);color:#fff;box-shadow:inset 3px 0 0 var(--teal)}
+.nav-badge{font-weight:500}
+.nav-group-label{font-weight:500;padding-bottom:var(--sp-1)}
+.brand p,.gate-brand p{font-weight:500}
+
+/* ---------- Progress (TASKS-3) keeps its approved layout; its 28 / 18px sizes join the site scale (22 / 16) ---------- */
+#page-progress.t3-page{--t3-xl:var(--fs-title);--t3-l:var(--fs-heading);--t3-m:var(--fs-body);--t3-s:var(--fs-label)}
+
+/* ---------- popup / drawer heads use the same type ---------- */
+.ml-d-h,.dx-d-h,.fx164-why-sec,.task-group-label,.appt-src-head{color:var(--text-3);font-weight:500}
+.ml-k,.dx-k{color:var(--text-3);font-weight:500}
+
+/* ---------- TASKS-4: no visible scrollbars; scrolling (wheel / touch / keyboard) unchanged ---------- */
+html,body,*{scrollbar-width:none}
+::-webkit-scrollbar{width:0;height:0;background:transparent}
+/* a box that scrolls sideways shows a soft fade on the side that has more (set by design-a-js) */
+.ds-hs.ds-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
+.ds-hs.ds-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 32px);mask-image:linear-gradient(to right,transparent,#000 32px)}
+.ds-hs.ds-l.ds-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
+.ds-hs:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* ---------- TASKS-5: short, calm transitions ---------- */
+@keyframes dsFade{from{opacity:0}to{opacity:1}}
+@keyframes dsRise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes dsPop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.page.active{animation:dsRise .18s ease-out}
+/* detail views opened in the page (they switch from display:none, so the fade runs on every open) */
+#adminTaskDetail,#adminKpiDetail,#ooDetail,#apptDetail,#crDetail,#cxDetail,#myApptDetail,#myPatDetail,#myTaskDetail,#teamTaskDetail,#aiBookedDetail,
+.fx164-detail,.pcomms-detail,.tl-item.open .tl-detail,.user-card-body,.fx179-fold[open]>:not(summary),details[open]>:not(summary){animation:dsFade .2s ease-out}
+/* things that float over the page */
+.notif-panel:not([hidden]),.cal-pop:not([hidden]){animation:dsPop .16s ease-out;transform-origin:top right}
+.fm-asg-overlay{animation:dsFade .18s ease-out}
+.fm-asg-overlay>*{animation:dsPop .22s cubic-bezier(.2,.8,.2,1)}
+.ml-scrim.open,.dx-scrim.open{animation:dsFade .2s ease-out}
+/* skeleton -> content (design-a-js adds .ds-swap where a loading placeholder was replaced) */
+.ds-swap{animation:dsFade .24s ease-out}
+/* press state on every clickable row / button */
+button:active:not(:disabled),[role="button"]:active{transform:scale(.98)}
+.list-row.clickable:active,.row-item:active,.fx164-row:active,.pcomms-row:active,.task-row.clickable:active,.action-row.clickable:active{transform:none}
+button,.btn,.pill,.chip,.nav-item{transition:background-color .15s ease,color .15s ease,box-shadow .15s ease,transform .1s ease}
+
+/* ---------- shared popup component (DESIGN-B uses it: S 480 / M 720 / L 1040) ---------- */
+.ds-backdrop{position:fixed;inset:0;z-index:250;background:rgba(37,35,32,.32);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:var(--sp-5);animation:dsFade .18s ease-out}
+.ds-backdrop[hidden]{display:none}
+:root[data-theme="dark"] .ds-backdrop{background:rgba(0,0,0,.5)}
+.ds-sheet{position:relative;width:min(1040px,100%);max-height:min(90vh,920px);background:var(--surface);color:var(--text-1);border-radius:16px;box-shadow:var(--shadow-pop);display:flex;flex-direction:column;overflow:hidden;animation:dsPop .22s cubic-bezier(.2,.8,.2,1)}
+.ds-sheet.s{width:min(480px,100%)} .ds-sheet.m{width:min(720px,100%)} .ds-sheet.l{width:min(1040px,100%)}
+.ds-sheet-head{position:relative;padding:var(--sp-5) calc(var(--sp-5) + 40px) var(--sp-4) var(--sp-5);transition:box-shadow .15s}
+.ds-sheet-head.scrolled{box-shadow:0 1px 0 var(--hair)}
+.ds-sheet-tags{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.ds-sheet-title{font:var(--fw-semi) var(--fs-title)/var(--lh-title) var(--font-title);color:var(--text-1);margin:0}
+.ds-sheet-meta{margin-top:var(--sp-1);color:var(--text-3);font-size:var(--fs-body);line-height:var(--lh-body)}
+.ds-close{position:absolute;top:var(--sp-4);right:var(--sp-4);width:var(--ctl-h);height:var(--ctl-h);min-height:var(--ctl-h);border:0;border-radius:var(--r-ctl);background:transparent;color:var(--icon);display:grid;place-items:center;padding:0}
+.ds-close:hover{background:var(--q-fill-hover);color:var(--text-1)}
+.ds-sheet-body{flex:1;min-height:0;overflow-y:auto;padding:0 var(--sp-5) var(--sp-5)}
+.ds-sheet-cols{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:var(--sp-6);align-items:start}
+.ds-side{background:var(--surface-3);border-radius:var(--r-card);padding:var(--sp-4)}
+.ds-section + .ds-section{margin-top:var(--sp-5)}
+.ds-section > h3,.ds-section > .t-h{margin-bottom:var(--sp-2)}
+.ds-actionbar{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--hair);background:var(--surface)}
+.ds-actionbar .spacer{flex:1}
+body.ds-modal-open{overflow:hidden}
+/* key / value Details list: 4 rows, then "Show all details (N more)" */
+.ds-kv{display:grid;grid-template-columns:168px minmax(0,1fr);column-gap:var(--sp-3);margin:0}
+.ds-kv dt,.ds-kv dd{margin:0;padding:var(--sp-2) 0;min-height:var(--kv-row);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:400}
+.ds-kv dt{color:var(--text-3)}
+.ds-kv dd{color:var(--text-1);min-width:0}
+.ds-kv dd .sub{display:block;color:var(--text-3)}
+.ds-kv .more{display:none}
+.ds-kv.open .more{display:block}
+.ds-kv-toggle{margin-top:var(--sp-1);padding:0;min-height:0;height:auto;border:0;background:none;color:var(--link);font:var(--fw-medium) var(--fs-body)/var(--lh-body) var(--font-ui);cursor:pointer}
+.ds-kv-toggle:hover{text-decoration:underline}
+/* fold row: 48px, chevron, title, count, one-line preview */
+.ds-fold{border-top:1px solid var(--hair)}
+.ds-fold:last-child{border-bottom:1px solid var(--hair)}
+.ds-fold>summary{list-style:none;display:flex;align-items:center;gap:var(--sp-2);min-height:var(--row-h);cursor:pointer;color:var(--text-1);font-weight:600;white-space:nowrap}
+.ds-fold>summary::-webkit-details-marker{display:none}
+.ds-fold>summary .caret{width:16px;height:16px;color:var(--icon);transform:rotate(-90deg);transition:transform .15s;flex:none}
+.ds-fold[open]>summary .caret{transform:none}
+.ds-fold>summary .count{color:var(--text-3);font-weight:500}
+.ds-fold>summary .peek{margin-left:auto;padding-left:var(--sp-3);color:var(--text-3);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ds-fold[open]>summary .peek{visibility:hidden}
+.ds-fold .ds-fold-body{padding:0 0 var(--sp-4) var(--sp-4)}
+.ds-clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* empty + loading */
+.ds-empty{padding:var(--sp-6) var(--sp-4);text-align:center;color:var(--text-3)}
+.skel{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--surface-2),var(--surface-3),var(--surface-2));background-size:200% 100%;animation:dsSk 1.4s infinite}
+@keyframes dsSk{to{background-position:-200% 0}}
+@media (max-width:860px){
+  .ds-backdrop{padding:0;align-items:flex-end}
+  .ds-sheet,.ds-sheet.s,.ds-sheet.m,.ds-sheet.l{width:100%;max-height:100dvh;height:100dvh;border-radius:16px 16px 0 0}
+  .ds-sheet-head{padding:var(--sp-4) calc(var(--sp-3) + 44px) var(--sp-3) var(--sp-3)}
+  .ds-close{top:var(--sp-3);right:var(--sp-2);width:var(--ctl-h-touch);height:var(--ctl-h-touch)}
+  .ds-sheet-body{padding:0 var(--sp-3) var(--sp-4)}
+  .ds-sheet-cols{grid-template-columns:1fr;gap:var(--sp-5)}
+  .ds-actionbar{padding:var(--sp-2) var(--sp-3) calc(var(--sp-2) + env(safe-area-inset-bottom))}
+  .ds-actionbar .btn{min-height:var(--ctl-h-touch)}
+  .ds-kv{grid-template-columns:112px minmax(0,1fr)}
+}
+
+/* ---------- phone ---------- */
+@media (max-width:860px){
+  .content{padding:var(--sp-4) var(--sp-3) 130px}
+  .topbar,.datebar{padding-left:var(--sp-3);padding-right:var(--sp-3)}
+  .panel,.agent-card,.profile-head{padding:var(--sp-3)}
+  .list-card{padding:var(--sp-1) var(--sp-3)}
+  .kpis,.kpis-5,.kpis-6,.dx-kpis,.grid-2,.grid-2eq,.agent-grid,.oc-grid{gap:var(--sp-2);margin-bottom:var(--sp-4)}
+  .journey,.needs-strip,#apptTypeCard,#apptSrcBoxes{margin-bottom:var(--sp-4)}
+}
+
+/* ---------- reduced motion: no movement at all ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+  button:active,[role="button"]:active{transform:none}
+}
+</style>
+<script id="design-a-js">
+/* 24 Dec 2026 DESIGN-A - (TASKS-4) a box that scrolls sideways gets a soft fade edge instead of a scrollbar and can be
+   scrolled with the keyboard; (TASKS-5) a loading placeholder that is replaced fades its content in.
+   Look only: no data, no handlers of the page are touched. */
+(function(){
+  "use strict";
+  var FOCUSABLE = 'a[href],button,input,select,textarea,summary,[tabindex]';
+  function edges(el){
+    var max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft);
+    el.classList.toggle("ds-l", x > 2);
+    el.classList.toggle("ds-r", x < max - 2);
+  }
+  function mark(el){
+    if (!el.__dsHs){
+      el.__dsHs = true;
+      el.addEventListener("scroll", function(){ edges(el); }, { passive: true });
+      if (!el.hasAttribute("tabindex") && !el.querySelector(FOCUSABLE)) el.setAttribute("tabindex", "0");
+    }
+    if (!el.classList.contains("ds-hs")) el.classList.add("ds-hs");
+    edges(el);
+  }
+  function unmark(el){ if (el.classList.contains("ds-hs")) el.classList.remove("ds-hs", "ds-l", "ds-r"); }
+  function scan(){
+    timer = 0;
+    var all = document.body ? document.body.querySelectorAll("*") : [];   /* static list (a live collection is slow to walk) */
+    for (var i = 0; i < all.length; i++){
+      var el = all[i];
+      if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)){
+        var ox = getComputedStyle(el).overflowX;
+        if (ox === "auto" || ox === "scroll") { mark(el); continue; }
+      }
+      if (el.__dsHs) unmark(el);
+    }
+  }
+  var timer = 0;
+  function later(){ if (!timer) timer = setTimeout(scan, 250); }
+  var SKEL = /(^|\s)(fx179-skel|fx179-skel-kpi|fx179-skel-line|fx180-ph|boot-loader)(\s|$)/;
+  function swap(el){
+    if (!el || el.nodeType !== 1 || el.classList.contains("ds-swap")) return;
+    el.classList.add("ds-swap");
+    setTimeout(function(){ el.classList.remove("ds-swap"); }, 320);
+  }
+  function watch(){
+    if (!window.MutationObserver || !document.body) return;
+    new MutationObserver(function(recs){
+      for (var i = 0; i < recs.length; i++){
+        var r = recs[i];
+        if (r.type === "childList"){
+          for (var j = 0; j < r.removedNodes.length; j++){
+            var n = r.removedNodes[j];
+            if (n.nodeType === 1 && SKEL.test(n.className || "")) { swap(r.target); break; }
+          }
+        } else if (r.type === "attributes" && r.attributeName === "class" && /fx180-sk/.test(r.oldValue || "") && !r.target.classList.contains("fx180-sk")){
+          swap(r.target);
+        }
+      }
+      later();
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"], attributeOldValue: true });
+  }
+  window.addEventListener("resize", later, { passive: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ watch(); later(); });
+  else { watch(); later(); }
+})();
+</script>
+
 </body>
 </html>
