@@ -7186,7 +7186,7 @@ function renderCancellations(){
   listEl.innerHTML = CX_SHOWN.map(function(r, i){
     var p = enqPatient(r.pid);
     var typeTag = (r.type==="cancelled" ? '<span class="tag red">Cancelled</span>' : '<span class="tag amber">DNA</span>')
-      + (r.late ? ' <span class="tag amber">Late</span>' + (typeof fx184CxLateHTML === "function" ? fx184CxLateHTML(r) : "") : ""); /* 24 Dec 2026 FX-184: fee review chip + Valid / Not valid */
+      + (r.late ? ' <span class="tag amber">Late</span>' + (typeof fx184CxLateChip === "function" ? fx184CxLateChip(r) : "") : ""); /* 24 Dec 2026 FX-184c: only the small fee chip here – the controls are in the fee strip under the row */
     var reb = r.rebooked===null
       ? '<span class="tag grey">Not recorded</span>'
       : (r.rebooked
@@ -7205,7 +7205,9 @@ function renderCancellations(){
       + '<div><div style="font-weight:700;font-size:14px">'+r.when+'</div><div class="cell-sub">'+escHtml(r.physio)+'</div></div>'
       + '<div class="cell-sub" style="color:var(--ink-2)">'+reason+'</div>'
       + '<div>'+reb+'</div>'
-      + '<div>'+seqCell+'</div></div>';
+      + '<div>'+seqCell+'</div>'
+      + (r.late && typeof fx184CxLateHTML === "function" ? fx184CxLateHTML(r) : "") /* 24 Dec 2026 FX-184c: full-width "Late cancellation fee" strip under the row (£ amount + Valid / Not valid) */
+      + '</div>';
   }).join("") + (sorted.length > cxShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + cxShown + ' of ' + sorted.length + '</span> <button class="btn" id="cxMore">Load more · ' + (sorted.length - cxShowN) + ' more</button></div>' : "");
   document.getElementById("cxEmpty").classList.toggle("hidden-row", cxList.length>0);
   var cxEmptyEl = document.getElementById("cxEmpty");
@@ -7297,7 +7299,8 @@ function crRowHTML(t){
     + '<div><button class="link-btn cell-main" style="padding:0;min-height:0;text-align:left" data-patient-link="'+t.pid+'">'+escHtml(p.name)+'</button><div class="cell-sub">'+fmtISO(t.dateISO)+' · patient file</div></div>'
     + '<div class="cell-sub" style="color:var(--ink-2)">'+escHtml(t.reason)+'</div>'
     + '<div style="font-size:14px;font-weight:600">'+escHtml(t.physio)+(t.physioVia ? '<div class="cell-sub">via patient</div>' : '')+'</div>'
-    + '<div style="text-align:right"><span class="tag '+t.tag+'">'+t.status+'</span>' + (typeof fx184RefRowHTML === "function" ? fx184RefRowHTML(t) : "") /* 24 Dec 2026 FX-184: refund decision + Approve / Reject (owner) */ + '</div></div>';
+    + '<div style="text-align:right"><span class="tag '+t.tag+'">'+t.status+'</span>' + (typeof fx184RefChip === "function" ? fx184RefChip(t) : "") + '</div>'
+    + (typeof fx184RefRowHTML === "function" ? fx184RefRowHTML(t) : "") /* 24 Dec 2026 FX-184c: refund decision strip (Approve / Reject, Stuart only) under the row, full width */ + '</div>';
 }
 function renderComplaints(){
   var cEl = document.getElementById("crComplaints"); if(!cEl) return;
@@ -14176,6 +14179,39 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 .fx184-panel .fx184-kpis .kpi{min-height:0}
 .fx184-plist .list-row{grid-template-columns:1.2fr 1.4fr 1.4fr}
 @media (max-width:720px){.fx184-plist .list-row{grid-template-columns:1fr}}
+/* 24 Dec 2026 FX-184c (owner feedback + screenshot): late-fee / refund decision = a full-width strip under the row, not squeezed into
+   the Patient / Status column. Left: label + chip + who / when. Right: ONE control line (£ box, Valid / Not valid or Approve / Reject,
+   "Back to pending"), Saving… / Saved / error under it. Narrow screens: label row, then the controls as one group. */
+.list-row > .fx184-strip{grid-column:1/-1}
+.fx184-fee.fx184-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin:2px 0 0;padding:9px 12px 9px 14px;background:var(--surface-2);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:10px;cursor:default}
+.fx184-strip.fx184-st-approved{border-left-color:var(--green)}
+.fx184-strip.fx184-st-waived,.fx184-strip.fx184-st-none{border-left-color:var(--line-strong)}
+.fx184-strip.fx184-st-rejected{border-left-color:var(--red)}
+.fx184-strip-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0;flex:1 1 260px}
+.fx184-strip-t{font-size:12.5px;font-weight:800;color:var(--ink)}
+.fx184-strip-l .cell-sub{font-size:12px;margin:0}
+.fx184-strip-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:auto;min-width:0;max-width:100%;flex:0 1 auto}
+.fx184-strip .fx184-msg{width:auto;max-width:440px;text-align:right}
+.fx184-strip .fx184-msg:empty{display:none}
+.fx184-ctl{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.fm-dec .fx184-ctl{flex-wrap:wrap}
+.fx184-ctl .fx184-amt{width:110px;flex:0 0 110px;min-height:32px;font-size:13px}
+.fx184-ctl .ref-btn{min-height:32px;padding:4px 14px;font-size:12.5px;font-weight:800;white-space:nowrap;line-height:1.2}
+.fx184-ctl .ref-btn.reject{border:1.5px solid var(--red);color:var(--red)}
+.fx184-ctl .ref-btn.reject.on{background:var(--red);border-color:var(--red);color:#fff}
+.fx184-ctl .ref-btn:disabled,.fx184-undo:disabled{opacity:.55;cursor:default}
+.fx184-undo{background:none;border:0;padding:4px 2px;min-height:0;font:inherit;font-size:12px;font-weight:700;color:var(--teal);text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
+.fx184-undo:hover:not(:disabled){color:var(--teal-deep)}
+.fm-dec .fx184-ctl-cap{display:block;font-size:12.5px;font-weight:700;margin-top:10px;color:var(--ink-2)}
+.fm-dec .fx184-ctl-cap + .fx184-ctl{margin-top:4px}
+@media (max-width:860px){
+  .fx184-fee.fx184-strip{flex-direction:column;align-items:stretch;gap:8px}
+  .fx184-strip-l,.fx184-strip-r{flex:0 0 auto}
+  .fx184-strip-r{align-items:flex-start;margin-left:0}
+  .fx184-strip .fx184-msg{text-align:left;max-width:none}
+  .fx184-ctl{flex-wrap:wrap}
+}
+@media (max-width:560px){ .fx184-strip .fx184-long{display:none} .fx184-strip .fx184-ctl{gap:6px} .fx184-strip .fx184-ctl .fx184-amt{width:92px;flex-basis:92px} .fx184-strip .fx184-ctl .ref-btn{padding:4px 12px} }
 </style>
 <script>
 (function(){
@@ -14204,7 +14240,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   /* ---------- decision state (also reads the 9 Dec values: fee_valid / fee_not_valid / refund_declined) ---------- */
   function lateState(md){ var d = md && md.fee_decision; return d === "fee_valid" ? "approved" : (d === "fee_not_valid" ? "waived" : "pending"); }
   function refState(md){ var d = md && md.refund_decision; return d === "refund_approved" ? "approved" : ((d === "refund_rejected" || d === "refund_declined") ? "rejected" : "pending"); }
-  var LATE = { pending:["amber","Fee review pending","Late cancellation \u2013 fee pending"], approved:["green","Fee approved","Late cancellation \u2013 fee approved"],
+  var LATE = { pending:["amber","Fee pending","Late cancellation \u2013 fee pending"], /* 24 Dec 2026 FX-184c: short chip "Fee pending" */ approved:["green","Fee approved","Late cancellation \u2013 fee approved"],
                waived:["grey","Fee waived","Late cancellation \u2013 fee waived (not valid)"], none:["grey","No fee review yet","Late cancellation \u2013 no fee review task yet"] };
   var REF = { pending:["amber","Decision pending","Refund \u2013 decision pending"], approved:["green","Refund approved","Refund \u2013 approved"], rejected:["red","Refund rejected","Refund \u2013 rejected"] };
   function chip(map, st, long, amt){ var m = map[st] || map.pending; var a = (st === "approved" && amt != null) ? (long ? " (" + money(amt) + ")" : " \u00b7 " + money(amt)) : ""; /* 24 Dec 2026 FX-184b: approved fee shows its \u00a3 amount */
@@ -14270,21 +14306,36 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   /* ---------- Cancellations page ---------- */
   window.fx184CxFeeOk = function(r){ if (F.lateFilter === "all") return true; if (!r || !r.late) return false; return stateForAppt(r.apptId) === F.lateFilter; };
   window.fx184CxLateSub = function(base){ if (!F.lateLoaded) return ""; var c = lateCounts((base || []).filter(function(r){ return r.late; })); return c.total ? lateSummary(c) : "No late cancellations in this range"; };
-  function buttonsLate(t, small){
+  /* 24 Dec 2026 FX-184c (owner, screenshot): the fee controls no longer sit squeezed in the Patient column. The Patient column keeps
+     only the small chip (fx184CxLateChip); everything else is a full-width "Late cancellation fee" strip under the row (fx184CxLateHTML):
+     left = label + chip + who / when, right = ONE line: £ box, "Valid – charge fee", "Not valid – waive", "Back to pending" after a
+     decision, with the Saving… / Saved / error line under it. Same data attributes, same click / Enter / amount checks as FX-184b. */
+  function undoBtn(t, dec, dis){ return '<button type="button" class="fx184-undo" data-fx184-decide="' + dec + '" data-fx184-task="' + e(t.id) + '" data-fx184-complete="0" title="Clears the decision so it can be decided again."' + dis + '>Back to pending</button>'; }
+  function buttonsLate(t){
     if (!t) return "";
     if (!canLate()) return '<span class="fx184-who">' + WHO_LATE + '</span>'; /* 24 Dec 2026 FX-184b */
     var st = lateState(t.metadata), dis = blocked() ? " disabled" : "", cur = feeOf(t.metadata);
     var tip = ' title="Records the decision and marks the task done. Open the task to add a note."';
-    return '<input class="fx184-amt" type="text" inputmode="decimal" maxlength="9" aria-label="Fee amount in pounds" placeholder="\u00a3 e.g. 30.00" title="The late-cancellation fee in pounds \u2013 needed for Valid" value="' + (cur != null ? cur.toFixed(2) : '') + '"' + dis + '>' /* 24 Dec 2026 FX-184b: amount required for Valid */
-      + '<button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="fee_valid" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Type the fee in \u00a3 first. Records the decision and marks the task done. Open the task to add a note."' + dis + '>Valid</button>'
-      + '<button type="button" class="ref-btn notvalid' + (st === "waived" ? " on" : "") + '" data-fx184-decide="fee_not_valid" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1"' + tip + dis + '>Not valid</button>';
+    return '<div class="fx184-ctl">'
+      + '<input class="fx184-amt" type="text" inputmode="decimal" maxlength="9" aria-label="Fee amount in pounds" placeholder="\u00a3 30.00" title="The late-cancellation fee in pounds \u2013 needed for Valid" value="' + (cur != null ? cur.toFixed(2) : '') + '"' + dis + '>' /* 24 Dec 2026 FX-184b: amount required for Valid */
+      + '<button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="fee_valid" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Type the fee in \u00a3 first. Records the decision and marks the task done. Open the task to add a note."' + dis + '>Valid<span class="fx184-long"> \u2013 charge fee</span></button>'
+      + '<button type="button" class="ref-btn notvalid' + (st === "waived" ? " on" : "") + '" data-fx184-decide="fee_not_valid" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1"' + tip + dis + '>Not valid<span class="fx184-long"> \u2013 waive</span></button>'
+      + (st !== "pending" ? undoBtn(t, "fee_pending", dis) : '')
+      + '</div>';
   }
+  function byLine(md){ return md && md.decision_by ? '<span class="cell-sub fx184-by">by ' + e(md.decision_by) + (md.decision_at && fmtW(md.decision_at) ? ' \u00b7 ' + e(fmtW(md.decision_at)) : '') + '</span>' : ""; }
+  function strip(id, st, title, chipHTML, by, right){
+    return '<div class="fx184-fee fx184-strip fx184-st-' + st + '" data-fx184-row="' + e(id) + '"><div class="fx184-strip-l"><span class="fx184-strip-t">' + title + '</span>' + chipHTML + by + '</div>'
+      + '<div class="fx184-strip-r">' + right + '</div></div>';
+  }
+  window.fx184CxLateChip = function(r){ if (!F.lateLoaded) return ""; var t = F.lateByAppt[String(r && r.apptId)]; return " " + chip(LATE, t ? lateState(t.metadata) : "none", false, t && feeOf(t.metadata)); };
   window.fx184CxLateHTML = function(r){
     var t = F.lateByAppt[String(r && r.apptId)];
     if (!F.lateLoaded) return "";
     var st = t ? lateState(t.metadata) : "none";
-    var by = t && st !== "pending" && t.metadata.decision_by ? '<span class="cell-sub">by ' + e(t.metadata.decision_by) + '</span>' : "";
-    return '<div class="fx184-fee" data-fx184-row="' + e(t ? t.id : "") + '">' + chip(LATE, st, false, t && feeOf(t.metadata)) + by + buttonsLate(t) + (blocked() && t && canLate() ? '<span class="fx184-msg">Needs one setup step (Supabase, FX-184b) before decisions can be saved</span>' : '<span class="fx184-msg" role="status"></span>') + '</div>';
+    var by = t && st !== "pending" ? byLine(t.metadata) : "";
+    return strip(t ? t.id : "", st, "Late cancellation fee", chip(LATE, st, false, t && feeOf(t.metadata)), by,
+      (t ? buttonsLate(t) : '<span class="fx184-who">No review task yet \u2013 nothing to decide</span>') + (blocked() && t && canLate() ? '<span class="fx184-msg">Needs one setup step (Supabase, FX-184b) before decisions can be saved</span>' : '<span class="fx184-msg" role="status"></span>'));
   };
   /* short chip for the Appointments list cell + the appointment detail row */
   window.fx184ApptChip = function(apptId){ if (!F.lateLoaded) return ""; var t = F.lateByAppt[String(apptId)]; return " " + chip(LATE, stateForAppt(apptId), false, t && feeOf(t.metadata)); };
@@ -14297,12 +14348,14 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 
   /* ---------- Complaints & Refunds ---------- */
   window.fx184RefOk = function(t){ return F.refFilter === "all" || refState(t && t.metadata) === F.refFilter; };
+  window.fx184RefChip = function(t){ return (t && t.kind === "refund") ? " " + chip(REF, refState(t.metadata), false) : ""; }; /* 24 Dec 2026 FX-184c: small chip in the Status column */
   window.fx184RefRowHTML = function(t){
     if (!t || t.kind !== "refund") return "";
     var st = refState(t.metadata), dis = blocked() ? " disabled" : "";
-    var b = canRefund() ? '<button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="refund_approved" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done. The money is refunded in GHL / PracticeHub."' + dis + '>Approve</button>'
-      + '<button type="button" class="ref-btn reject' + (st === "rejected" ? " on" : "") + '" data-fx184-decide="refund_rejected" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done."' + dis + '>Reject</button>' : '<span class="fx184-who">' + WHO_REF + '</span>'; /* 24 Dec 2026 FX-184b */
-    return '<div class="fx184-fee" style="justify-content:flex-end" data-fx184-row="' + e(t.id) + '">' + chip(REF, st, false) + b + '<span class="fx184-msg" role="status" style="text-align:right"></span></div>';
+    var b = canRefund() ? '<div class="fx184-ctl"><button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="refund_approved" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done. The money is refunded in GHL / PracticeHub."' + dis + '>Approve<span class="fx184-long"> refund</span></button>'
+      + '<button type="button" class="ref-btn reject' + (st === "rejected" ? " on" : "") + '" data-fx184-decide="refund_rejected" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done."' + dis + '>Reject<span class="fx184-long"> refund</span></button>'
+      + (st !== "pending" ? undoBtn(t, "refund_pending", dis) : '') + '</div>' : '<span class="fx184-who">' + WHO_REF + '</span>'; /* 24 Dec 2026 FX-184b */
+    return strip(t.id, st, "Refund decision", chip(REF, st, false), st !== "pending" ? byLine(t.metadata) : "", b + '<span class="fx184-msg" role="status"></span>'); /* 24 Dec 2026 FX-184c */
   };
   window.fx184CrRefSub = function(list){ return refSummary(refCounts(list)); };
   window.fx184CrBox = function(list){
@@ -14334,14 +14387,17 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     var now = st === "pending" ? '<div class="fm-dec-now" style="color:var(--muted)">No decision yet' + (late ? ' \u2013 contact the patient, then decide.' : '.') + '</div>'
       : '<div class="fm-dec-now"><b>' + e((late ? LATE : REF)[st][2]) + '</b>' + (late && st === "approved" && amt != null ? ' \u00b7 <b>' + e(money(amt)) + '</b>' : '') + (md.decision_by ? ' \u00b7 ' + e(md.decision_by) : '') + (md.decision_at ? ' \u00b7 ' + e(fmtW(md.decision_at)) : '') + (md.decision_note ? ' \u00b7 \u201c' + e(md.decision_note) + '\u201d' : '') + '</div>';
     var open = !(t.done === true || /^(done|cancelled|completed)$/i.test(String(t.st || t.status || "")));
-    var opts = late ? [["fee_valid","Valid \u2013 fee applies","primary"],["fee_not_valid","Not valid \u2013 waive the fee",""]] : [["refund_approved","Approve refund","primary"],["refund_rejected","Reject refund",""]];
+    var opts = late ? [["fee_valid","Valid \u2013 fee applies","valid"],["fee_not_valid","Not valid \u2013 waive the fee","notvalid"]] : [["refund_approved","Approve refund","valid"],["refund_rejected","Reject refund","reject"]];
     var dis = blocked() ? " disabled" : "";
+    /* 24 Dec 2026 FX-184c: note + "mark done" first, then ONE control line: £ box, Valid / Not valid (or Approve / Reject), Back to pending */
     var btns = can
-      ? (late ? '<label class="fx184-amt-l">Fee amount (\u00a3) \u2013 needed for Valid <input class="fx184-amt" type="text" inputmode="decimal" maxlength="9" aria-label="Fee amount in pounds" placeholder="e.g. 30.00" value="' + (amt != null ? amt.toFixed(2) : '') + '"' + dis + '></label>' : '') /* 24 Dec 2026 FX-184b */
-        + '<input class="fm-dec-note" type="text" maxlength="300" placeholder="Note (optional) \u2013 e.g. what the patient said">'
+      ? '<input class="fm-dec-note" type="text" maxlength="300" placeholder="Note (optional) \u2013 e.g. what the patient said">'
         + (open ? '<label class="fx184-done"><input type="checkbox" class="fx184-done-cb" checked> Also mark this task done</label>' : '')
-        + '<div class="fm-dec-row">' + opts.map(function(o){ return '<button class="btn small ' + o[2] + '" type="button" data-fx184-decide="' + o[0] + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>' + e(o[1]) + '</button>'; }).join("")
-        + (st !== "pending" ? '<button class="btn small" type="button" data-fx184-decide="' + (late ? "fee_pending" : "refund_pending") + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>Back to pending</button>' : '') + '</div>'
+        + (late ? '<label class="fx184-ctl-cap" for="fx184amt' + e(t.id) + '">Fee amount (\u00a3) \u2013 needed for Valid</label>' : '') /* 24 Dec 2026 FX-184b */
+        + '<div class="fm-dec-row fx184-ctl">'
+        + (late ? '<input class="fx184-amt" id="fx184amt' + e(t.id) + '" type="text" inputmode="decimal" maxlength="9" aria-label="Fee amount in pounds" placeholder="\u00a3 30.00" value="' + (amt != null ? amt.toFixed(2) : '') + '"' + dis + '>' : '')
+        + opts.map(function(o){ return '<button class="ref-btn ' + o[2] + '" type="button" data-fx184-decide="' + o[0] + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>' + e(o[1]) + '</button>'; }).join("")
+        + (st !== "pending" ? '<button class="fx184-undo" type="button" data-fx184-decide="' + (late ? "fee_pending" : "refund_pending") + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>Back to pending</button>' : '') + '</div>'
         + (blocked() ? '<div class="fx184-setup">' + SETUP_MSG + '</div>' : '')
       : '<div class="fm-dec-now" style="color:var(--muted)">' + (late ? WHO_LATE + ' the late-cancellation fee.' : WHO_REF + ' a refund (approve or reject).') + '</div>'; /* 24 Dec 2026 FX-184b */
     var hint = late ? 'Type the fee in \u00a3, then Valid records that the fee applies \u2013 charge it in PracticeHub as usual. Not valid waives it. Nothing is sent to the patient.' : 'Records Stuart\u2019s decision only. The refund itself is still made in GHL / PracticeHub.';
@@ -14477,7 +14533,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     p.innerHTML = '<h3>Late cancellations \u00b7 fee</h3><p class="fx179-what" style="margin:0 0 8px">Each late cancellation and whether its fee was approved (with the \u00a3 amount), waived or is still pending. The admin contacts the patient, then decides.</p>'
       + '<div class="fx184-pat-total" id="fx184PatTotal">Approved fees: <b>' + e(amtPart(pc)) + '</b>' + ' \u00b7 ' + e(lateRest(pc)) + '</div>'
       + '<div class="list-card fx184-plist fx179-flat"><div class="list-head" style="grid-template-columns:1.2fr 1.4fr 1.4fr"><span>Appointment</span><span>Cancelled</span><span>Fee</span></div>'
-      + rows.map(function(r){ return '<div class="list-row"><div class="cell-main">' + e(fmtW(r.start) || "Time not recorded") + '</div><div class="cell-sub">' + e(fmtW(r.cancel) || "\u2014") + '</div><div>' + window.fx184CxLateHTML({ apptId: r.apptId }) + '</div></div>'; }).join("") + '</div>';
+      + rows.map(function(r){ return '<div class="list-row"><div class="cell-main">' + e(fmtW(r.start) || "Time not recorded") + '</div><div class="cell-sub">' + e(fmtW(r.cancel) || "\u2014") + '</div><div>' + window.fx184CxLateChip({ apptId: r.apptId }) + '</div>' + window.fx184CxLateHTML({ apptId: r.apptId }) + '</div>'; }).join("") + '</div>'; /* 24 Dec 2026 FX-184c: chip in the Fee column, controls in the strip under the row */
     var first = wrap.querySelector(".panel");
     if (first && first.parentNode === wrap) wrap.insertBefore(p, first.nextSibling); else wrap.appendChild(p);
   }
