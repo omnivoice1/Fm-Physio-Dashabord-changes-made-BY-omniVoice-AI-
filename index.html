@@ -20670,6 +20670,9 @@ body.t6-on #dateBar{display:none}
 .fm-asg-overlay{z-index:320} /* Assign / confirm boxes open above a popup */
 #saveToast{z-index:340}
 .db-sheet:focus{outline:none}
+/* REVIEW-2 #6: a popup body with more below fades at the bottom (cue), the top fades once scrolled */
+.db-sheet .ds-sheet-body.db-vb{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+.db-sheet .ds-sheet-body:focus-visible{-webkit-mask-image:none;mask-image:none}
 .db-sheet .ds-sheet-cols > *{min-width:0}
 .db-sheet .ds-sheet-meta .link-btn{display:inline;padding:0;min-height:0;height:auto;background:none;border:0;font:inherit;color:var(--text-1);font-weight:500;cursor:pointer}
 .db-sheet .ds-sheet-meta .link-btn:hover{text-decoration:underline}
@@ -20716,7 +20719,7 @@ body.t6-on #dateBar{display:none}
 .db-decision .fm-dec > h4,.db-decision .fm-dec > .fm-dec-now,.db-decision .fm-dec > div[style],.db-decision .fm-dec > .fm-dec-msg,.db-decision .fm-dec > .fx184-setup{flex-basis:100%}
 .db-decision .fm-dec > div[style*="fs-label"]{order:9}
 .db-decision .fm-dec-note{flex:1 1 220px;max-width:none !important;margin:0 !important}
-.db-decision .fx184-ctl-cap{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.db-decision .fx184-ctl-cap{display:none} /* the £ box keeps its aria-label and placeholder */
 .db-decision .fx184-done{margin:0 !important;white-space:nowrap}
 .db-decision .fm-dec-row{margin:0 !important}
 .db-decision .fm-dec-row{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
@@ -20781,11 +20784,11 @@ body.t6-on #dateBar{display:none}
 .db-enq .fx164-dh{font:600 var(--fs-heading)/var(--lh-heading) var(--font-ui);color:var(--text-1);margin:var(--sp-5) 0 var(--sp-2)}
 .db-enq .fx164-dh:first-child{margin-top:0}
 /* REVIEW-2 #10: Patients / Enquiries columns at laptop width (no squeezed or clipped columns) */
-@media (max-width:1180px){
+@media (min-width:861px) and (max-width:1180px){
   .fx164-row .fx164-c-asked,.fx164-head > :nth-child(4){display:none}
   .fx164-row,.fx164-head{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,1.2fr) 16px !important}
 }
-.fx164-row .fx164-asked{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:861px){ .fx164-row .fx164-asked{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} }
 /* REVIEW-2 #11: "All dates" once - the right-hand range label only for a custom range */
 .db-range-same{display:none !important}
 /* test bookings left out: one muted line */
@@ -20793,6 +20796,8 @@ body.t6-on #dateBar{display:none}
 @media (max-width:860px){
   .db-decision{padding:var(--sp-2) var(--sp-3) 0;max-height:38dvh;overflow-y:auto}
   .db-bar .db-msg:empty{display:none}
+  .db-sheet .ds-kv-toggle,.db-sheet .db-conv-more{min-height:var(--ctl-h-touch)}
+  #myTaskRows .load-more-row .btn,#teamTaskRows .load-more-row .btn,#adminAllTasks .load-more-row .btn{min-height:var(--ctl-h-touch)}
   .ds-actionbar.db-bar{padding:var(--sp-2) var(--sp-3) calc(var(--sp-2) + env(safe-area-inset-bottom));flex-wrap:wrap}
   .db-bar .db-msg{flex-basis:100%;order:-1}
   .db-bar .btn{min-height:var(--ctl-h-touch);height:var(--ctl-h-touch)}
@@ -21024,7 +21029,8 @@ body.t6-on #dateBar{display:none}
   }
   function sheetScrollShadow(sh){
     var b = sh.sheet.querySelector(".ds-sheet-body"), h = sh.sheet.querySelector(".ds-sheet-head");
-    if (b && h) b.addEventListener("scroll", function(){ h.classList.toggle("scrolled", b.scrollTop > 0); });
+    function cue(){ if (!b) return; if (h) h.classList.toggle("scrolled", b.scrollTop > 0); b.classList.toggle("db-vb", b.scrollHeight - b.scrollTop - b.clientHeight > 4); }
+    if (b){ b.addEventListener("scroll", cue); setTimeout(cue, 50); setTimeout(cue, 600); }
   }
   function focusables(root){ return [].slice.call(root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"],summary')).filter(function(x){ return !x.closest("[hidden]") && x.offsetParent !== null || x === document.activeElement; }); }
   document.addEventListener("keydown", function(ev){
