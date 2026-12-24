@@ -7721,7 +7721,18 @@ function payMetricKey(r){ return String(payMeta(r).metric_key || ""); }
    appear in either list. */
 function payDepositRows(kind){
   var want = kind === "paid" ? "deposit_paid" : "deposit_pending";
-  return (PAY_EVENTS || []).filter(function(r){ return r && r.event_type === "payment_status" && payMetricKey(r) === want; });
+  /* 24 Dec 2026 FX-181: one row per invoice (the latest event) - GHL sends the same invoice status more than once
+     (live 24 Dec: 53 "paid" events for 44 invoices), so the list and the box count each invoice once.
+     "unpaid" = a deposit request whose invoice has no paid event. */
+  if (kind === "unpaid"){
+    var paidRefs = {}; payDepositRows("paid").forEach(function(r){ var k = String(payMeta(r).invoice_ref || ""); if (k) paidRefs[k] = 1; });
+    return payDepositRows("pending").filter(function(r){ var k = String(payMeta(r).invoice_ref || ""); return !k || !paidRefs[k]; });
+  }
+  var seen = {}, out = [];
+  (PAY_EVENTS || []).filter(function(r){ return r && r.event_type === "payment_status" && payMetricKey(r) === want; })
+    .slice().sort(function(a, b){ var x = String(a.occurred_at || ""), y = String(b.occurred_at || ""); return x < y ? 1 : (x > y ? -1 : 0); })
+    .forEach(function(r){ var k = String(payMeta(r).invoice_ref || ""); if (k && seen[k]) return; if (k) seen[k] = 1; out.push(r); });
+  return out;
 }
 function paySlotRows(){ return (PAY_SLOTS || []).filter(function(r){ return r && r.event_type === "unpaid_deposit_slot_release"; }); }
 /* "ph-patient:4941" -> contact name via the live PATIENTS map (entries
@@ -11369,7 +11380,10 @@ function applyLiveData(data){
     var rebooked = null, next = "";
     var pool = a.contact_id != null ? apptsByContact[String(a.contact_id)] : ((a.practicehub_patient_id != null && a.practicehub_patient_id !== "") ? apptsByPh[String(a.practicehub_patient_id)] : null); /* 23 Dec 2026 FX-180 */
     if (pool){
-      var laters = (pool || []).filter(function(x){ return x.id !== a.id && a.starts_at && x.starts_at && x.starts_at > a.starts_at; });
+      /* 24 Dec 2026 FX-181: a later appointment that was ITSELF cancelled / missed is not a rebooking (same rule as the
+         Appointments page Rebooked box). Live 24 Dec: 44 of 65 counted as rebooked, 5 really have a later appointment that
+         is not cancelled - the test patient cancelled 40 appointments in a row and each counted the next one. */
+      var laters = (pool || []).filter(function(x){ return x.id !== a.id && a.starts_at && x.starts_at && x.starts_at > a.starts_at && x.status !== "cancelled" && x.status !== "missed"; });
       rebooked = laters.length > 0;
       if (rebooked) next = fmtDay(laters[0].starts_at);
     }
