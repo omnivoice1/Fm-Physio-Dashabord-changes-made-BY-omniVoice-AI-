@@ -13,10 +13,11 @@
 --      fn_tasks6_is_test_identity(...) = THE SHARED TEST-LEAD RULE (also used by the page):
 --        a lead is a TEST lead when ANY of these is true:
 --          - the Meta workflows marked it test_mode (true for every lead while STL_CONFIG.test_mode is on),
---          - Supabase contact 117 (the Omnivoice test contact),
---          - PracticeHub patient 5099 (the Omnivoice test patient),
+--          - Supabase contact 117 or 157 (the Omnivoice test contacts),
+--          - PracticeHub patient 5099 or 5184 (the Omnivoice test patients),
 --          - campaign "Test campaign" (the Paul-only test form, WF-STL-TEST-001),
---          - the name starts with "Zztest" (any letter case).
+--          - the name starts with "Zztest" or "Zz Test" (any letter case).
+--        Same identities as the TASKS-3 v3 shared list (vw_progress_test_identities, packs/TASKS-3/v3_data).
 --   2. NEW view public.dashboard_meta_stl_enquiries (security_invoker) - one row per enquiry (form submission): when it came
 --      in (UK), campaign / form / ad / ad set (once captured), the form answers WITHOUT phone or e-mail, out-of-hours flag,
 --      first call, seconds to first call, called within 5 minutes, calls / picked up / texts / replies / hand-offs, and the
@@ -158,10 +159,10 @@ begin
                                                                p_name text, p_test_mode boolean) returns boolean
   language sql immutable set search_path = public, pg_temp as $b$
     select coalesce(p_test_mode, false)
-        or coalesce(p_contact_id = 117, false)
-        or btrim(coalesce(p_practicehub_patient_id, '')) = '5099'
+        or coalesce(p_contact_id in (117, 157), false)
+        or btrim(coalesce(p_practicehub_patient_id, '')) in ('5099', '5184')
         or lower(btrim(coalesce(p_campaign, ''))) = 'test campaign'
-        or lower(btrim(coalesce(p_name, ''))) like 'zztest%' $b$ $f$;
+        or lower(btrim(coalesce(p_name, ''))) ~ '^zz ?test' $b$ $f$;
 
   -- ---------------------------------------------------------------- views
   execute $enq$
@@ -1076,7 +1077,7 @@ left join lateral (
   execute 'comment on function public.fn_tasks6_ts(text) is ''TASKS-6 (24 Dec 2026): text -> timestamptz, NULL when unreadable''';
   execute 'comment on function public.fn_tasks6_pick(jsonb, text[]) is ''TASKS-6 (24 Dec 2026): first filled value of the keys in the objects (form / ad / ad set)''';
   execute 'comment on function public.fn_tasks6_can_read() is ''TASKS-6 (24 Dec 2026): owner / admin login (or no login: SQL editor / service role) may read Meta leads''';
-  execute 'comment on function public.fn_tasks6_is_test_identity(bigint, text, text, text, boolean) is ''TASKS-6 (24 Dec 2026): shared test-lead rule - test_mode, contact 117, PracticeHub patient 5099, campaign "Test campaign", name starting Zztest''';
+  execute 'comment on function public.fn_tasks6_is_test_identity(bigint, text, text, text, boolean) is ''TASKS-6 (24 Dec 2026): shared test-lead rule - test_mode, contact 117 / 157, PracticeHub patient 5099 / 5184, campaign "Test campaign", name starting Zztest / Zz Test''';
   execute 'comment on function public.fn_meta_stl_enquiries() is ''TASKS-6 (24 Dec 2026): Meta enquiries (one row per form) for owner / admin''';
   execute 'comment on function public.fn_meta_lead_calls(text) is ''TASKS-6 (24 Dec 2026): a Meta lead''''s calls with transcript + recording link (owner / admin)''';
   execute 'comment on function public.fn_meta_ads_performance() is ''TASKS-6 (24 Dec 2026): Meta ads performance per month / campaign / form / ad, test leads left out (owner / admin)''';

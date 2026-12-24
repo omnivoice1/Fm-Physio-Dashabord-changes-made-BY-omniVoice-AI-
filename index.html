@@ -16958,7 +16958,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
      dashboard_meta_ads_performance (per month / campaign / form / ad, test leads left out) and, when a popup opens,
      fn_meta_lead_calls(ghl_contact_id) (transcript + recording per call; before the SQL the call rows are read from interactions).
      Loaded when the page opens (cached 5 minutes), never during the dashboard's own load. Test leads (shared rule: test_mode,
-     contact 117, PracticeHub 5099, campaign "Test campaign", names starting Zztest) are left out of every number; the owner can
+     contact 117 / 157, PracticeHub 5099 / 5184, campaign "Test campaign", names starting Zztest / Zz Test) are left out of every number; the owner can
      show them in the list ("Show test leads"). -->
 <style id="t6-css">
 #page-meta-leads .t6-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3)}
@@ -17169,7 +17169,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   function isTestLead(l){
     if (typeof l.is_test_lead === "boolean") return l.is_test_lead;
     var nm = String(l.patient_name || "");
-    return !!l.test_mode || String(l.contact_id) === "117" || /^\s*zztest/i.test(nm) || /^\s*test campaign\s*$/i.test(String(l.meta_campaign || ""));
+    return !!l.test_mode || String(l.contact_id) === "117" || String(l.contact_id) === "157" || /^\s*zz ?test/i.test(nm) || /^\s*test campaign\s*$/i.test(String(l.meta_campaign || ""));
   }
   function groupOf(l){
     if (l.page_group) return l.page_group;

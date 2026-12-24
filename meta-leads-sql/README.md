@@ -54,5 +54,5 @@ behaves exactly as before.
    `page_group`; the latest reply now decides "Do not contact"; every timeline step also gets `kind / step / day_uk /
    clock_uk` for the journey by day), the per-form view `dashboard_meta_stl_enquiries`, `fn_meta_lead_calls(ghl_contact_id)`
    (recordings + transcripts), `fn_meta_stl_enquiries()` and `dashboard_meta_ads_performance` (test leads left out — shared
-   rule: test_mode, contact 117, PracticeHub 5099, campaign "Test campaign", names starting Zztest). One DO block + one check
+   rule: test_mode, contact 117 / 157, PracticeHub 5099 / 5184, campaign "Test campaign", names starting Zztest / Zz Test). One DO block + one check
    row; stops and changes nothing when something is not as expected. `TASKS6_1_ROLLBACK.sql` puts version 4 back exactly.
