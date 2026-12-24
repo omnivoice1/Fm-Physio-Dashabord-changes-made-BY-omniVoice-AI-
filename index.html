@@ -20896,7 +20896,7 @@ body.t6-on #dateBar{display:none}
     var attrs = kind === "oo" ? ' data-oo-task="' + e(a.id) + '"' : ' data-action-kind="' + kind + '" data-action-idx="' + idx + '"' + (kind === "admin" || kind === "extra" ? ' data-admin-task="' + e(a.id) + '"' : "");
     var acts = "";
     if (open && kind !== "oo"){
-      acts = (canAssign(a) ? '<button type="button" class="db-act" data-fm-row-assign="' + e(a.id) + '" tabindex="-1">Assign</button>' : "")
+      acts = (canAssign(a) && !(typeof window.r9CanClose === "function" && !window.r9CanClose(rawById(a.id) || synthRaw(a), a)) /* 24 Dec 2026 REVIEW-10 fix (S1): fn_task_pass has the same refusal */ ? '<button type="button" class="db-act" data-fm-row-assign=""' + e(a.id) + '" tabindex="-1">Assign</button>' : "")
         + (typeof window.r9CanClose === "function" && !window.r9CanClose(rawById(a.id) || synthRaw(a), a) ? "" : '<button type="button" class="db-act" data-db-done="' + e(a.id) + '" data-db-kind="' + kind + '" tabindex="-1">Done</button>'); /* 24 Dec 2026 REVIEW-9 fix */
     }
     var label = title + (a.patient ? " – " + a.patient : "") + (P.late ? " – " + P.when : "");
@@ -20905,7 +20905,7 @@ body.t6-on #dateBar{display:none}
       + '<div class="db-main">' + P.tags.join("") + '<span class="db-title">' + e(title) + '</span>' + (P.links ? '<span class="db-cnt" title="' + P.links + ' linked task' + (P.links === 1 ? "" : "s") + '">' + ICO.link + P.links + '</span>' : "") + '</div>'
       + '<div class="db-pat">' + e(a.patient || "No patient") + '</div>'
       + (kind === "oo" ? "" : '<div class="db-from' + (P.partner ? " db-partner" : "") + '" title="' + e(P.fromLong) + '" data-origin="' + e(P.partner || P.originShort) + '">' + e(P.from) + '</div>')
-      + (opt.withCol ? '<div class="db-with">' + e(P.who || "\u2014") + '</div>' : "")
+      + (opt.withCol ? '<div class="db-with"' + (P.whoLong ? ' title="' + e(P.whoLong) + '"' : "") + '>' + e(P.who || "\u2014") + '</div>' : "") /* 24 Dec 2026 REVIEW-10 fix (S6): hover = the person */
       + (function(d){ return typeof window.t10WhenCell === "function" ? window.t10WhenCell(a, kind, d) : d; })('<div class="db-when' + (P.late ? " late" : "") + '"' + (P.late ? ' title="Past its reply time"' : "") + '>' + e(P.when) + '</div>') /* 24 Dec 2026 TASKS-10: Due by */
       + (kind === "oo" || typeof window.t10ExtraCells !== "function" ? "" : window.t10ExtraCells(a, kind))
       + (kind === "oo" ? "" : '<div class="db-acts">' + acts + '</div>')
@@ -22159,10 +22159,16 @@ body.t10-det .db-head .db-h-openfor,body.t10-det .db-row:not(.db-oo) > .t10-open
 body.t10-det .db-head .db-h-hand,body.t10-det .db-row:not(.db-oo) > .t10-hand{order:8}
 body.t10-det .db-head:not(.db-with-col):not(.t10-done-head),body.t10-det .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(96px,150px) minmax(110px,180px) minmax(96px,130px) 80px 88px}
 body.t10-det .db-head.db-with-col,body.t10-det .db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(96px,150px) minmax(96px,150px) minmax(110px,170px) minmax(96px,130px) 80px 88px}
-@media (max-width:1599px){ /* laptop (and a 1440 screen with the sidebar): "From" folds into the popup (as DESIGN-B does) */
+@media (max-width:1599px){ /* 24 Dec 2026 REVIEW-10 fix (S5): at 1440 (with the sidebar) Detailed keeps every Calm column - "Open for" folds instead of "From" */
+  body.t10-det .db-head:not(.db-with-col):not(.t10-done-head),body.t10-det .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(72px,140px) minmax(88px,130px) 128px 72px}
+  body.t10-det .db-head.db-with-col,body.t10-det .db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(72px,130px) minmax(72px,120px) minmax(88px,130px) 128px 72px}
+  body.t10-det .db-head:not(.t10-done-head) .db-h-openfor.t10-hc,body.t10-det .db-row:not(.db-oo) > .t10-openfor{display:none}
+}
+@media (max-width:1359px){ /* laptop: "From" folds into the popup (as DESIGN-B does), "Open for" is back */
   body.t10-det .db-head:not(.db-with-col):not(.t10-done-head),body.t10-det .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(72px,140px) 128px 72px 80px}
   body.t10-det .db-head.db-with-col,body.t10-det .db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(72px,140px) minmax(72px,130px) 128px 72px 80px}
   body.t10-det .db-head .db-h-from,body.t10-det .db-row:not(.db-oo) > .db-from{display:none}
+  body.t10-det .db-head:not(.t10-done-head) .db-h-openfor.t10-hc,body.t10-det .db-row:not(.db-oo) > .t10-openfor{display:block}
 }
 @media (max-width:1023px){
   body.t10-det .db-head.db-with-col,body.t10-det .db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(72px,130px) 120px 64px 72px}
@@ -22343,6 +22349,13 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
 .t10-latest .id{color:var(--text-3)}
 .t10-latest .ft{color:var(--text-1)}
 .t10-latest .nx{color:var(--text-3)}
+/* 24 Dec 2026 REVIEW-10 fix (S7): two lines per handover - line 1 from -> to, line 2 why · what happened next (no cut fragments) */
+.t10-latest button{grid-template-columns:72px 56px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"w id ft ft" "w id why nx";row-gap:2px;padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+.t10-latest .w{grid-area:w} .t10-latest .id{grid-area:id} .t10-latest .ft{grid-area:ft;white-space:normal} .t10-latest .why{grid-area:why;white-space:normal} .t10-latest .nx{grid-area:nx;white-space:normal}
+.t10-latest .why,.t10-latest .nx{font-size:var(--fs-label);line-height:var(--lh-label)}
+/* 24 Dec 2026 REVIEW-10 fix (S8b): the phone bottom sheet is modal - a dim backdrop under it */
+.t10-mbd{display:none}
+@media (max-width:860px){ .t10-mbd{display:block;position:fixed;inset:0;background:rgba(20,18,15,.36);z-index:119} .t10-mbd[hidden]{display:none} }
 .t10-empty{padding:var(--sp-3) var(--sp-4);color:var(--text-3);margin:0}
 .t10-err{padding:var(--sp-4);color:var(--red);margin:0}
 .t10-err .link-btn{min-height:0;padding:0;margin-left:4px}
@@ -22516,13 +22529,28 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
   var LISTN = ["MY_TASKS", "MY_TASKS_DONE", "TT_TASKS", "TT_TASKS_DONE", "ADMIN_ACTIONS", "COMPLETED_TASKS", "URGENT_EXTRA"];
   function allIds(){ var ids = [], seen = {}; LISTN.forEach(function(n){ (window[n] || []).forEach(function(a){ if (a && a.id != null && !seen[a.id]){ seen[a.id] = 1; ids.push(a.id); } }); }); return ids; }
   function sig(o){ return Object.keys(o).sort().map(function(k){ var d = o[k] || {}; return k + ":" + [d.status, d.holder_due_at, d.minutes_late, d.waiting, d.done_kind, d.on_time, d.done_by].join(","); }).join("|"); }
-  function loadDue(){
-    var c = client(), ids = allIds(); if (!c || !ids.length) return;
+  /* 24 Dec 2026 REVIEW-10 fix (S4): clinic_hours.is_placeholder (readable by every login) - read once; while true the due times are provisional */
+  var PH_NOTE = "Clinic hours not confirmed yet \u2013 due times are provisional.";
+  function loadPh(c){
+    if (T.phRead) return; T.phRead = true;
+    try { Promise.resolve(c.from("clinic_hours").select("is_placeholder").eq("is_placeholder", true).limit(1)).then(function(r){ var on = !!(r && !r.error && Array.isArray(r.data) && r.data.length); if (on !== !!T.hoursPh){ T.hoursPh = on; rerender(); } }, function(){}); } catch(_){}
+  }
+  var TASK_PAGES = { "my-tasks": 1, "team-tasks": 1, "admin-today": 1 };
+  function onTaskPage(){ return !!TASK_PAGES[window.activePage || ""]; }
+  function loadDue(force){
+    /* 24 Dec 2026 REVIEW-10 fix (S9): only while a task page is shown (a page opened later reads then); finished tasks keep their row (their due / on time
+       cannot change) - only open ids and ids not seen yet are sent */
+    if (!force && !onTaskPage()){ T.due.stale = true; return; }
+    T.due.stale = false;
+    var c = client(), all = allIds(); if (!c || !all.length) return;
+    loadPh(c);
+    var keep = {}, ids = all.filter(function(id){ var d = dueOf(id); if (d && /^(completed|cancelled)$/.test(String(d.status || ""))){ keep[id] = d; return false; } return true; });
     var tok = T.due.tok = (T.due.tok || 0) + 1;
+    if (!ids.length){ T.due.state = "ok"; notes(); return; }
     T.due.state = "loading"; notes();
     TD.loadDueTimes(c, ids).then(function(r){
       if (tok !== T.due.tok) return;
-      if (r && r.ok){ var before = sig(T.due.byId); T.due.byId = r.byId || {}; T.due.state = "ok"; T.due.err = ""; if (sig(T.due.byId) !== before) rerender(); else notes(); }
+      if (r && r.ok){ var before = sig(T.due.byId), nb = Object.assign({}, keep, r.byId || {}); T.due.byId = nb; T.due.state = "ok"; T.due.err = ""; if (sig(T.due.byId) !== before) rerender(); else notes(); }
       else { T.due.state = "error"; T.due.err = (r && r.message) || ""; notes(); }
     });
   }
@@ -22536,6 +22564,7 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     var cls = L.tone === "red" ? " late" : (L.tone === "amber" ? " t10-amber" : (L.text ? "" : " t10-none"));
     var title = L.bucket === "late" ? "Past its reply deadline \u2013 " + (d.rule_label || "") + " in clinic hours"
       : (d.waiting ? "Waiting on the patient \u2013 the clock is paused" : (d.holder_due_at ? "Reply due by " + TD.whenText(d.holder_due_at) + " \u2013 " + (d.rule_label || "") + " in clinic hours" : "No reply deadline for this task"));
+    if (T.hoursPh && d.holder_due_at) title += " \u00b7 " + PH_NOTE; /* 24 Dec 2026 REVIEW-10 fix (S4) */
     return '<div class="db-when t10-due' + cls + '" title="' + e(title) + '">' + e(text) + '</div>';
   };
   function handovers(a){
@@ -22552,6 +22581,12 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
   /* escalation copies say so in the row (tag + From) */
   window.t10RowParts = function(a, P){
     var md = a.metadata || {};
+    /* 24 Dec 2026 REVIEW-10 fix (S6): With = "Admin team" for the shared admin queue, as the filter, chips, Journey and Who did what say */
+    try {
+      var rr = rawFor(a), hs = rr && rr.assigned_to ? staff().filter(function(x){ return x.id === rr.assigned_to; })[0] : null;
+      var grp = (hs && hs.clinic_role) || (rr && rr.assigned_clinic_role) || md.assigned_role || "";
+      if (grp === "admin" && P.who !== "Admin team"){ P.whoLong = "Admin team \u2013 " + (P.who || (hs && hs.display_name) || "shared queue"); P.who = "Admin team"; }
+    } catch(_){}
     if (md.tasks10_escalation_copy === true || md.tasks10_escalation_copy === "true"){
       if (P.tags.join("").indexOf("Escalated") < 0 && P.tags.length < 2) P.tags.unshift('<span class="tag amber">Escalated</span>');
       var fromL = holderName(md.escalated_from_label || "");
@@ -22642,7 +22677,7 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
       return { set: page + "|due|" + o[0], label: o[1], count: n, on: cur === o[0] };
     });
     var lab = DUE_OPTS.filter(function(o){ return o[0] === cur; })[0];
-    return menu("t10Due" + page, "Due", lab ? lab[1] : "Any", cur !== "any", items, T.due.state === "error" ? "Due times couldn\u2019t be loaded \u2013 try again." : "Numbers = open tasks. In clinic hours.");
+    return menu("t10Due" + page, "Due", lab ? lab[1] : "Any", cur !== "any", items, T.due.state === "error" ? "Due times couldn\u2019t be loaded \u2013 try again." : "Numbers = open tasks. In clinic hours." + (T.hoursPh ? " " + PH_NOTE : "")); /* 24 Dec 2026 REVIEW-10 fix (S4) */
   }
   function colBtn(page){
     var det = detailed();
@@ -22762,7 +22797,8 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
   window.t10Rerender = rerender;
 
   /* menus: open / close / pick (one delegated handler) */
-  function closeMenus(except){ [].forEach.call(document.querySelectorAll(".t10-menu:not([hidden])"), function(m){ if (m.id !== except){ m.hidden = true; var b = $(m.id.replace(/M$/, "")); if (b) b.setAttribute("aria-expanded", "false"); } }); if (!except) T.menuOpen = null; }
+  function closeMenus(except){ [].forEach.call(document.querySelectorAll(".t10-menu:not([hidden])"), function(m){ if (m.id !== except){ m.hidden = true; m.removeAttribute("aria-modal"); var b = $(m.id.replace(/M$/, "")); if (b) b.setAttribute("aria-expanded", "false"); } }); if (!except) T.menuOpen = null; [].forEach.call(document.querySelectorAll(".t10-mbd"), function(x){ x.hidden = true; }); } /* 24 Dec 2026 REVIEW-10 fix (S8b): + the sheet backdrop */
+  function isSheet(m){ try { return !!m && getComputedStyle(m).position === "fixed"; } catch(_){ return false; } }
   function showMenu(id, focus){
     var b = $(id), m = $(id + "M"); if (!b || !m) return;
     closeMenus(id + "M"); m.hidden = false; b.setAttribute("aria-expanded", "true"); T.menuOpen = id;
@@ -22772,6 +22808,11 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
       if (getComputedStyle(m).position !== "fixed"){ m.style.maxHeight = ""; var room = window.innerHeight - m.getBoundingClientRect().top - 12; if (room < m.getBoundingClientRect().height) m.style.maxHeight = Math.max(200, Math.floor(room)) + "px"; }
       if (getComputedStyle(m).position !== "fixed"){ var ovf = m.getBoundingClientRect().bottom - (window.innerHeight - 8); if (ovf > 0 && window.scrollBy) window.scrollBy(0, Math.ceil(ovf)); } /* 24 Dec 2026 merge: the whole menu on screen (AUDIT-A's taller date bar at 1024 px) */
     } catch(_){}
+    /* 24 Dec 2026 REVIEW-10 fix (S8b): on the phone the menu is a modal bottom sheet - dim backdrop (tap closes), aria-modal, focus inside */
+    if (isSheet(m)){
+      var bd = m.parentNode.querySelector(".t10-mbd"); if (!bd){ bd = document.createElement("div"); bd.className = "t10-mbd"; bd.setAttribute("aria-hidden", "true"); m.parentNode.insertBefore(bd, m); }
+      bd.hidden = false; m.setAttribute("aria-modal", "true"); focus = true;
+    }
     if (focus){ var f = m.querySelector('[aria-checked="true"]') || m.querySelector(".t10-mi"); if (f) try { f.focus(); } catch(_){} }
   }
   function pick(set){
@@ -22796,9 +22837,14 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     var b;
     if ((b = t.closest("[data-t10-mbtn]"))){ ev.preventDefault(); var id = b.id; if (b.getAttribute("aria-expanded") === "true"){ closeMenus(); } else showMenu(id, ev.detail === 0); return; }
     if ((b = t.closest("[data-t10-set]"))){ ev.preventDefault(); var mb = b.closest(".t10-menu"), btnId = mb ? mb.id.replace(/M$/, "") : null; pick(b.getAttribute("data-t10-set")); var nb = btnId && $(btnId); if (nb) try { nb.focus(); } catch(_){} return; }
-    if ((b = t.closest("[data-t10-chip]"))){ ev.preventDefault(); var c = b.getAttribute("data-t10-chip").split("|"); clearChip(c[0], c[1]); return; }
+    if ((b = t.closest("[data-t10-chip]"))){ ev.preventDefault(); var c = b.getAttribute("data-t10-chip").split("|"), hostC = b.parentNode, ci = hostC ? [].indexOf.call(hostC.querySelectorAll("[data-t10-chip]"), b) : -1, hadF = document.activeElement === b; clearChip(c[0], c[1]);
+      /* 24 Dec 2026 REVIEW-10 fix (S8c): focus stays in the bar - the next chip, else the matching filter button */
+      if (hadF) setTimeout(function(){ var hc = $("t10Chips" + c[0]), L = hc && !hc.hidden ? hc.querySelectorAll("[data-t10-chip]") : [], nx = L[ci] || L[ci - 1];
+        if (!nx){ var MB = { assignedTo: "t10Assigned", doneBy: "t10DoneBy", type: "t10Type", due: "t10Due" + c[0], clear: c[0] === "team" ? "t10Assigned" : "t10Due" + c[0] }; nx = $(MB[c[1]] || "") || $("t10Due" + c[0]); }
+        if (nx) try { nx.focus(); } catch(_){} }, 0);
+      return; }
     if ((b = t.closest("[data-t10-ftoggle]"))){ var pg = b.getAttribute("data-t10-ftoggle"); T.fopen[pg] = !T.fopen[pg]; var host = $("t10Bar" + pg); if (host) host.classList.toggle("t10-fopen", !!T.fopen[pg]); b.setAttribute("aria-expanded", T.fopen[pg] ? "true" : "false"); return; }
-    if ((b = t.closest("[data-t10-due-retry]"))){ loadDue(); return; }
+    if ((b = t.closest("[data-t10-due-retry]"))){ loadDue(true); return; }
     if (!t.closest(".t10-menu")) closeMenus();
   });
   document.addEventListener("keydown", function(ev){
@@ -22806,6 +22852,12 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     var m = t.closest(".t10-menu");
     if (ev.key === "Escape" && (m || T.menuOpen)){
       var id = m ? m.id.replace(/M$/, "") : T.menuOpen; closeMenus(); var b = id && $(id); if (b) try { b.focus(); } catch(_){} ev.preventDefault(); ev.stopPropagation(); return;
+    }
+    /* 24 Dec 2026 REVIEW-10 fix (S8a): Tab closes the menu and moves on (menu-button pattern); in the phone sheet Tab stays inside (modal) */
+    if (m && ev.key === "Tab"){
+      var mi = [].slice.call(m.querySelectorAll(".t10-mi"));
+      if (isSheet(m) && mi.length){ ev.preventDefault(); var k = mi.indexOf(t); var nt = mi[(k + (ev.shiftKey ? mi.length - 1 : 1) + mi.length) % mi.length]; if (nt) try { nt.focus(); } catch(_){} return; }
+      var ob = $(m.id.replace(/M$/, "")); closeMenus(); if (ob) try { ob.focus(); } catch(_){} return;
     }
     if (m && (ev.key === "ArrowDown" || ev.key === "ArrowUp")){
       ev.preventDefault(); var all = [].slice.call(m.querySelectorAll(".t10-mi")), i = all.indexOf(t);
@@ -22843,11 +22895,17 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
   /* ---------------- the popup Journey (replaces the History fold) ---------------- */
   function stepCount(j){ var s = (j.steps || []).filter(function(x){ return x.kind !== "open_now"; }); var hand = s.filter(function(x){ return /^(passed_on|moved|escalated)$/.test(x.kind); }).length, auto = s.filter(function(x){ return x.kind === "escalated"; }).length;
     return s.length + " step" + (s.length === 1 ? "" : "s") + (hand ? " \u00b7 " + hand + " handover" + (hand === 1 ? "" : "s") + (auto ? " (" + auto + " automatic)" : "") : ""); }
+  /* 24 Dec 2026 REVIEW-10 fix (S3): plain words for automatic actors - no "System (database / SQL)", workflow codes or "(F7)" on a client page */
+  function plainWho(t){
+    return String(t == null ? "" : t).replace(/System \((automation, not named|database \/ SQL|[^)]*)\)/g, "System").replace(/\s*\[WF-[A-Z0-9-]+\]/g, "")
+      .replace(/\bWF-[A-Z0-9]+(-[A-Z0-9]+)*\b/g, "Automation").replace(/^F7 Escalation Record$/, "Deadline check").replace(/Deadline check \(F7\)/g, "Deadline check").replace(/\(old deadline check - record only\)/, "(record only)");
+  }
+  function plainStep(v){ var o = Object.assign({}, v); o.title = plainWho(v.title); o.detail = plainWho(v.detail); o.who = plainWho(v.who); return o; }
   function jBody(j){
     var days = TD.journeyDays(j);
     if (!days.length) return '<p class="t10-jmsg">Nothing recorded for this task yet.</p>';
     return days.map(function(d){
-      return '<div class="t10-jday">' + e(d.day) + '</div><ol class="t10-steps">' + d.steps.map(function(v){
+      return '<div class="t10-jday">' + e(d.day) + '</div><ol class="t10-steps">' + d.steps.map(plainStep).map(function(v){ /* 24 Dec 2026 REVIEW-10 fix (S3) */
         var whoTxt = v.who && v.title.indexOf(v.who) < 0 && !/^(given_to|comment|open_now)$/.test(v.kind) ? " \u00b7 " + v.who : "";
         return '<li class="t10-step ' + e(v.tone) + '" data-kind="' + e(v.kind) + '"><span class="t10-ic">' + sicon(v.icon) + '</span><span class="t10-clk">' + e(v.clock) + '</span><span class="t10-stxt"><span class="t10-st">' + e(v.title) + '</span>'
           + (v.detail || whoTxt ? '<br><span class="t10-sd">' + e((v.detail || "") + (v.detail ? "" : whoTxt.replace(/^ \u00b7 /, "By "))) + '</span>' : "") + '</span></li>';
@@ -22864,10 +22922,17 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     var tw = TD.timeWith(j), h = "";
     if (tw.length){
       h += '<h3 class="t-h">Time with each person</h3><span class="t-label">clinic hours</span><div class="t10-split" aria-hidden="true">' + tw.map(function(x, i){ return '<i class="t10-c' + (i % 6) + '" style="flex:' + Math.max(x.minutes, 1) + '"></i>'; }).join("") + '</div>'
-        + '<ul class="t10-tw">' + tw.map(function(x, i){ return '<li><span class="sw t10-c' + (i % 6) + '"></span><span class="nm">' + e(x.name) + '</span><span class="v">' + e(x.text || "0 m") + '</span></li>'; }).join("") + '</ul>';
+        + '<ul class="t10-tw">' + tw.map(function(x, i){ return '<li><span class="sw t10-c' + (i % 6) + '"></span><span class="nm">' + e(plainWho(x.name)) + '</span><span class="v">' + e(x.text || "0 m") + '</span></li>'; }).join("") + '</ul>';
     }
-    var g = [], due = j.holder_due_at || j.due_at;
-    if (due) g.push(["Reply due", TD.whenText(due), j.rule && j.rule.label ? j.rule.label + " (clinic hours)" : ""]);
+    var g = [], rl = j.rule && j.rule.label ? j.rule.label + " (clinic hours)" : "";
+    /* 24 Dec 2026 REVIEW-10 fix (S2): a finished task is judged against due_at - show that one; an open task shows its holder's due time ("Due with X")
+       and, when it differs, the first due time quietly */
+    if (j.status === "completed" || j.status === "cancelled"){ if (j.due_at) g.push(["Reply due", TD.whenText(j.due_at), rl]); }
+    else {
+      var hd = j.holder_due_at || j.due_at, hn = j.holder && (j.holder.name || j.holder.person) ? plainWho(holderName(j.holder.name || j.holder.person)) : "";
+      if (hd) g.push([hn ? "Due with " + hn : "Reply due", TD.whenText(hd), rl]);
+      if (j.holder_due_at && j.due_at && String(j.holder_due_at) !== String(j.due_at)) g.push(["First due", TD.whenText(j.due_at), ""]);
+    }
     if (j.status === "completed"){
       var late = TD.fmtMinutes(j.minutes_late_clinic);
       g.push(["Done", dayClock(j.done_at), "", j.done_kind === "person" && j.on_time === false && late ? late + " late" : ""]);
@@ -22876,7 +22941,7 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     else if (TD.fmtMinutes(j.minutes_late_clinic) && j.minutes_late_clinic > 0) g.push(["Now", "Open", "", TD.fmtMinutes(j.minutes_late_clinic) + " late"]);
     if (j.paused_minutes > 0) g.push(["Waiting", TD.fmtMinutes(j.paused_minutes) + " on the patient", "not counted"]);
     var rt = ruleText(j.rule); if (rt) g.push(["Escalation rule", rt, ""]);
-    g.push(["Counts for", TD.countsFor(j) || "Nobody yet", ""]);
+    g.push(["Counts for", plainWho(TD.countsFor(j)) || "Nobody yet", ""]); /* 24 Dec 2026 REVIEW-10 fix (S3) */
     h += '<h3 class="t-h">At a glance</h3><dl class="t10-glance">' + g.map(function(x){ return '<dt>' + e(x[0]) + '</dt><dd>' + e(x[1]) + (x[3] ? (x[1] ? " \u00b7 " : "") + '<span class="late">' + e(x[3]) + '</span>' : "") + (x[2] ? '<span class="sub">' + e(x[2]) + '</span>' : "") + '</dd>'; }).join("") + '</dl>';
     return h;
   }
@@ -22889,7 +22954,7 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
   window.t10SideHTML = function(D){ var j = T.jny[String(D.id)]; return '<div class="t10-side" id="t10Side"' + (j ? "" : " hidden") + '>' + (j ? jSide(j) : "") + '</div>'; };
   function fillJourney(id){
     var j = T.jny[id], f = $("t10JnyFold"); if (!f || f.getAttribute("data-task") !== id) return;
-    $("t10JnyCount").textContent = stepCount(j); $("t10JnyPeek").textContent = TD.journeyPreview(j);
+    $("t10JnyCount").textContent = stepCount(j); $("t10JnyPeek").textContent = plainWho(TD.journeyPreview(j)); /* 24 Dec 2026 REVIEW-10 fix (S3) */
     $("t10JnyBody").innerHTML = jBody(j);
     var s = $("t10Side"); if (s){ s.innerHTML = jSide(j); s.hidden = false; }
     if (jOpen(id, j) && !f.open){ T.jnySet = true; f.open = true; }
@@ -22902,9 +22967,9 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
       var f = $("t10JnyFold"); if (!f || f.getAttribute("data-task") !== id) return;
       if (r && r.ok && r.data && typeof r.data === "object" && Array.isArray(r.data.steps)){ T.jny[id] = r.data; fillJourney(id); return; }
       if (T.jny[id]) return; /* an earlier answer for this task stays on screen */
-      var why = r && /^(NOT_ALLOWED|OWNER_ONLY|NOT_VISIBLE)$/.test(r.code) ? "This login cannot see this task\u2019s journey." : "Couldn\u2019t load the journey.";
+      var why = r && /(NOT_ALLOWED|OWNER_ONLY|NOT_VISIBLE|NOT_YOURS)$/.test(String(r.code || "")) ? "You can\u2019t see this task\u2019s history." : (r && /TASK_NOT_FOUND$/.test(String(r.code || "")) ? "This task no longer exists." : "Couldn\u2019t load the journey."); /* 24 Dec 2026 REVIEW-10 fix (S10) */
       $("t10JnyPeek").textContent = why;
-      $("t10JnyBody").innerHTML = '<p class="t10-jmsg warn">' + e(why) + (/cannot see/.test(why) ? "" : ' <button type="button" class="link-btn" data-t10-jny-retry="' + e(id) + '">Try again</button>') + '</p>';
+      $("t10JnyBody").innerHTML = '<p class="t10-jmsg warn">' + e(why) + (/can\u2019t see|no longer exists/.test(why) ? "" : ' <button type="button" class="link-btn" data-t10-jny-retry="' + e(id) + '">Try again</button>') + '</p>';
     });
   }
   window.t10AfterOpen = function(id){ try { loadJourney(id); } catch(_){} };
@@ -23117,8 +23182,13 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
 
   /* ---------------- Progress: the per-person task block becomes a link (Stuart) ---------------- */
   window.t10ProgressTasks = function(m){
-    if (!isStuart() || T.whoDenied) return false;
     var el = $("t3Tasks"); if (!el) return false;
+    /* 24 Dec 2026 REVIEW-10 fix (M2): Who did what is Stuart's login only (owner decision, REVIEW-7 S4) - other owner logins (developer / test) and
+       admins see no per-person task numbers here; the clinic-total "Tasks on time" box above stays */
+    if (!isStuart() || T.whoDenied){
+      var ac = A(); if (ac.isOwner || ac.role === "admin"){ el.innerHTML = '<p class="t3-note" data-t10-progress="others">Task numbers per person are on Stuart\u2019s login only.</p>'; return true; }
+      return false;
+    }
     el.innerHTML = '<p class="t3-note" data-t10-progress>Who received, finished and passed on each task \u2013 per person, with the handovers \u2013 is on Team Tasks.</p>'
       + '<button type="button" class="link-btn" data-t10-who-month="' + e(m && m.month || "") + '">See who did what \u2192</button>';
     return true;
@@ -23194,11 +23264,14 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     var ac = A(); if (!ac.loaded || ac.isOwner) return "";
     var t = String((raw && raw.task_type) || (a && a.type) || "");
     if (ac.role === "admin"){
-      if (t === "refund" || t === "complaint") return "only Stuart can close " + (t === "refund" ? "a refund" : "a complaint");
+      if (/^(refund|deposit_refund|complaint)$/.test(t)) return "only Stuart can close " + (t === "complaint" ? "a complaint" : "a refund"); /* 24 Dec 2026 REVIEW-10 fix (S1): + deposit_refund */
       if (heldByStuart(raw)) return "only Stuart can close his own tasks";
       return "";
     }
-    if (t === "refund" || t === "complaint") return "only Stuart can close " + (t === "refund" ? "a refund" : "a complaint");
+    /* 24 Dec 2026 REVIEW-10 fix (S1): anyone else = the server rule: only a task held by their own staff record (their own complaint / refund too;
+       never an unassigned task). The label test below is only the fallback while the staff list is not known yet. */
+    var sid0 = myStaffId();
+    if (sid0 && raw) return raw.assigned_to === sid0 ? "" : "only the person it is with can close it";
     /* someone else's = it names another holder (staff record or label); a task of their patient with no holder stays theirs to close */
     var md = (raw && raw.metadata) || (a && a.metadata) || {}, sid = myStaffId(), lab = String(md.assigned_label || "");
     var mine = [ac.practitionerName, ac.displayName, (staff().filter(function(x){ return x.id === sid; })[0] || {}).display_name].filter(Boolean).map(function(n){ return String(n).replace(/\s+-\s+\w+\s*$/, "").toLowerCase(); });
@@ -23213,7 +23286,7 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     var o = window.showPage;
     if (typeof o === "function") window.showPage = function(pg){
       var r = o.apply(this, arguments);
-      try { closeMenus(); if (pg === "my-tasks") myLineRender(); if (pg === "team-tasks") whoTabs(); } catch(_){}
+      try { closeMenus(); if (pg === "my-tasks") myLineRender(); if (pg === "team-tasks") whoTabs(); if (T.due.stale && onTaskPage()) loadDue(); } catch(_){} /* 24 Dec 2026 REVIEW-10 fix (S9): a task page opened after a refresh reads its due times then */
       return r;
     };
   })();
