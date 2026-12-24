@@ -1233,7 +1233,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         </div>
 
         <div class="kpis" id="ovKpiRow">
-          <button class="kpi kpi-link" data-goto="appointments" id="kpiApptsBtn"><div class="k-label" id="kpiApptsLabel">Total appointments</div><div class="k-value num" id="kpiAppts">—</div><div class="k-sub">All time</div></button>
+          <button class="kpi kpi-link" data-goto="appointments" id="kpiApptsBtn"><div class="k-label" id="kpiApptsLabel">Total appointments</div><div class="k-value num" id="kpiAppts">—</div><div class="k-sub" id="kpiApptsSub" title="Every booking, phone calls included – Attended leaves the calls out">All time · incl. phone calls</div><!-- 24 Dec 2026 REVIEW-9 fix --></button>
           <button class="kpi kpi-link" data-goto="patients" id="kpiPatientsBtn"><div class="k-label" id="kpiPatientsLabel">Patients</div><div class="k-value num" id="kpiPatients">—</div><div class="k-sub">Contacts</div></button>
           <button class="kpi kpi-link" data-goto="admin-today" id="kpiOpenTasksBtn"><div class="k-label" id="kpiOpenTasksLabel">Open tasks</div><div class="k-value num" id="kpiOpenTasks">—</div><div class="k-sub" id="kpiTasksSub"></div></button>
           <button class="kpi kpi-link" data-goto="ai" id="ovAiKpi"><div class="k-label">AI interactions</div><div class="k-value num" id="kpiInteractions">—</div><div class="k-sub">All AI agents · all time</div></button>
@@ -1555,7 +1555,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div id="perfList"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
         <p class="foot-note" style="text-align:left" id="perfFoot">Hover a column name to see what it counts. Attended / New / Cancels / No-shows / Rebook rate / Complaints follow the month you pick; Tasks overdue and Unprocessed are as of now. Appointment records start on 13 Dec 2026, so earlier months hold only a few test records. The date bar at the top does not change this page.</p><!-- 23 Dec 2026 FX-180: was "complaints / refunds per physio and rebook rate: no data yet" (both are calculated) -->
-        <div class="fx186-moved" id="fx186PerfMoved" data-fx186-mgr hidden><!-- 24 Dec 2026 FX-186 --><span id="mxStaffPerf-moved"></span><b>Tasks by person</b> and <b>Tasks passed on</b> are now on Team Tasks, next to the other task numbers. <button type="button" class="link-btn" data-fx186-goto="team-tasks" data-fx186-anchor="mxStaffPerf">Open them on Team Tasks &rarr;</button></div>
+        <div class="fx186-moved" id="fx186PerfMoved" data-fx186-mgr hidden><!-- 24 Dec 2026 FX-186 --><span id="mxStaffPerf-moved"></span><b>Tasks per person</b> and <b>tasks passed on</b> are now in <b>Who did what</b> on Team Tasks (owner only).<!-- 24 Dec 2026 TASKS-10 --> <button type="button" class="link-btn" data-fx186-goto="team-tasks" data-fx186-anchor="t10Who">Open Who did what &rarr;</button></div>
       </section>
 
       <!-- ======== CANCELLATIONS & DNA ======== -->
@@ -1961,11 +1961,12 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
             <div id="adminTypeList"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
           </div>
         </div>
-        <div class="toolbar fx179-filters"><div class="pills" id="adminTaskPills"></div><span class="spacer"></span><input type="search" class="select fx181-q" data-fx181-q="admin" placeholder="Search a patient or task&hellip;" aria-label="Search admin tasks" autocomplete="off" spellcheck="false" /></div>
+        <div class="toolbar fx179-filters"><div class="pills" id="adminTaskPills"></div><span class="spacer"></span><span class="t10-fbar" id="t10Baradmin"></span><span class="t10-sgroup"><input type="search" class="select fx181-q" data-fx181-q="admin" placeholder="Search a patient or task&hellip;" aria-label="Search admin tasks" autocomplete="off" spellcheck="false" /><span id="t10ColadminHost"></span></span></div>
+        <div class="t10-chips" id="t10Chipsadmin" aria-label="Filters that are set" hidden></div><p class="t10-note" id="t10Noteadmin" role="status" hidden></p>
         <div class="panel">
           <div class="task-group-label" style="color:var(--red)">Needs action</div>
           <div class="cell-sub" id="adminCancNote" hidden>Cancelled by the system when the appointment or request ended, or when the task was a duplicate — no action needed.</div>
-          <div class="db-head" aria-hidden="true"><span></span><span>Task</span><span>Patient</span><span class="db-h-from">From</span><span class="db-h-when">Opened</span></div><!-- 24 Dec 2026 DESIGN-B -->
+          <div class="db-head" aria-hidden="true"><span></span><span>Task</span><span>Patient</span><span class="db-h-from">From</span><span class="db-h-when">Due by</span><span class="db-h-openfor t10-hc">Open for</span><span class="db-h-hand t10-hc">Handovers</span></div><!-- 24 Dec 2026 DESIGN-B -->
           <div id="adminAllTasks"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
 
@@ -2023,15 +2024,18 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div class="panel" id="myTaskUnmapped" hidden>
           <div class="empty-note">No physio linked to this account — ask the owner.</div>
         </div>
-        <div class="toolbar fx179-filters" id="myTaskPillsBar"><select class="select" id="myTaskKindSelect" aria-label="Filter by type" hidden></select><div class="pills" id="myTaskPills"></div><span class="spacer"></span><input type="search" class="select fx181-q" data-fx181-q="my" placeholder="Search a patient or task&hellip;" aria-label="Search my tasks" autocomplete="off" spellcheck="false" /></div>
+        <p class="t10-my" id="t10MyLine" aria-live="polite" hidden></p> <!-- 24 Dec 2026 TASKS-10 -->
+        <div class="toolbar fx179-filters" id="myTaskPillsBar"><select class="select" id="myTaskKindSelect" aria-label="Filter by type" hidden></select><div class="pills" id="myTaskPills"></div><span class="spacer"></span><span class="t10-fbar" id="t10Barmy"></span><span class="t10-sgroup"><input type="search" class="select fx181-q" data-fx181-q="my" placeholder="Search a patient or task&hellip;" aria-label="Search my tasks" autocomplete="off" spellcheck="false" /><span id="t10ColmyHost"></span></span></div>
+        <div class="t10-chips" id="t10Chipsmy" aria-label="Filters that are set" hidden></div><p class="t10-note" id="t10Notemy" role="status" hidden></p>
         <div class="panel" id="myTaskOpenPanel" style="margin-bottom:22px">
           <div class="panel-head"><h3 id="myTaskOpenHead">Open tasks</h3><span class="cell-sub" id="myTaskOpenSub">Urgent rows sit at the top of this list</span></div>
-          <div class="db-head" aria-hidden="true"><span></span><span>Task</span><span>Patient</span><span class="db-h-from">From</span><span class="db-h-when">Opened</span></div><!-- 24 Dec 2026 DESIGN-B: one-line rows, actions on hover / in the popup -->
+          <div class="db-head" aria-hidden="true"><span></span><span>Task</span><span>Patient</span><span class="db-h-from">From</span><span class="db-h-when">Due by</span><span class="db-h-openfor t10-hc">Open for</span><span class="db-h-hand t10-hc">Handovers</span></div><!-- 24 Dec 2026 DESIGN-B: one-line rows, actions on hover / in the popup -->
           <div id="myTaskRows"></div>
           <div class="empty-note hidden-row" id="myTaskEmpty">No pending tasks.</div>
         </div>
         <div class="panel" id="myTaskDonePanel">
           <div class="panel-head"><h3>Completed</h3></div>
+          <div class="t10-done-head" aria-hidden="true"><span>Task</span><span>Patient</span><span class="t10-dwas">Was with</span><span>Done by</span><span class="t10-dwhen">Done</span><span class="t10-dok">On time?</span><span class="t10-dtook">Took</span></div> <!-- 24 Dec 2026 TASKS-10 -->
           <div id="myTaskDoneRows"></div>
           <div class="empty-note hidden-row" id="myTaskDoneEmpty">Nothing completed yet.</div>
         </div>
@@ -2050,18 +2054,22 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div><h2>Team Tasks</h2><p id="teamTaskSubtitle">Everyone else's tasks — the clinic queue outside Stuart's own tasks · click a task to see the full story</p></div>
           <button class="btn ovBackBtn" id="ovBackTeamTasksBtn" data-back-page="team-tasks" type="button" hidden>← Back to Overview</button>
         </div>
+        <div class="t10-tabs" id="t10Tabs" role="tablist" aria-label="Team Tasks views" hidden><!-- 24 Dec 2026 TASKS-10 --><button type="button" class="t10-tab" role="tab" id="t10TabTasks" data-t10-tab="tasks" aria-selected="true" aria-controls="teamTaskOpenPanel">Tasks</button><button type="button" class="t10-tab" role="tab" id="t10TabWho" data-t10-tab="who" aria-selected="false" aria-controls="t10Who" tabindex="-1">Who did what <span class="t-label">owner only</span></button></div>
+        <section id="t10Who" role="tabpanel" aria-labelledby="t10TabWho" hidden></section>
         <p class="fx179-what" style="margin:-6px 0 14px"><!-- 24 Dec 2026 FX-181 -->Every open, done and cancelled task outside your own queue. Narrow it by who it belongs to, by type (technical alerts such as API outages are most of the open list) or by searching a patient.</p>
-        <div class="toolbar fx179-filters"><div class="pills" id="teamTaskPills"></div><span class="spacer"></span><select class="select" id="teamTaskTypeFilter" aria-label="Filter by task type"><option value="all">All types</option></select><select class="select" id="teamTaskPhysioFilter" aria-label="Filter by physio or team"><option value="all">All</option></select><input type="search" class="select fx181-q" data-fx181-q="team" placeholder="Search a patient or task&hellip;" aria-label="Search team tasks" autocomplete="off" spellcheck="false" /></div>
+        <div class="toolbar fx179-filters"><div class="pills" id="teamTaskPills"></div><span class="spacer"></span><select class="select" id="teamTaskTypeFilter" aria-label="Filter by task type" hidden><option value="all">All types</option></select><select class="select" id="teamTaskPhysioFilter" aria-label="Filter by physio or team" hidden><option value="all">All</option></select><span class="t10-fbar" id="t10Barteam"></span><span class="t10-sgroup"><input type="search" class="select fx181-q" data-fx181-q="team" placeholder="Search a patient or task&hellip;" aria-label="Search team tasks" autocomplete="off" spellcheck="false" /><span id="t10ColteamHost"></span></span></div> <!-- 24 Dec 2026 TASKS-10 -->
+        <div class="t10-chips" id="t10Chipsteam" aria-label="Filters that are set" hidden></div><p class="t10-note" id="t10Noteteam" role="status" hidden></p>
         <details class="fx179-fold fx186-fold" id="fx186Rules"><!-- 24 Dec 2026 FX-186: task_sla_rules (who should get each task type) next to who has the open tasks --><summary><span class="fx179-fold-t">Who gets which task</span><span class="fx179-fold-d">For every task type: whose job it is by the rules, how fast it must be answered, and who holds the open ones now. Opens on click.</span><span class="fx179-fold-n" id="fx186RulesN"></span></summary><div class="fx186-body" id="fx186RulesBody"></div></details>
         <div class="fx179-note" id="fx184bTeamOverdueNote" hidden><!-- 24 Dec 2026 FX-184b -->Showing <b>overdue clinic tasks</b> only (from the Owner Overview box &ndash; technical alerts are counted separately). <button type="button" class="btn small" id="fx184bTeamOverdueAll">Show all tasks</button></div>
         <div class="panel" id="teamTaskOpenPanel" style="margin-bottom:22px">
           <div class="panel-head"><h3 id="teamTaskOpenHead">Open tasks</h3><span class="cell-sub" id="teamTaskOpenSub">Urgent rows sit at the top of this list</span></div>
-          <div class="db-head db-with-col" aria-hidden="true"><span></span><span>Task</span><span>Patient</span><span class="db-h-from">From</span><span class="db-h-with">With</span><span class="db-h-when">Opened</span></div><!-- 24 Dec 2026 DESIGN-B -->
+          <div class="db-head db-with-col" aria-hidden="true"><span></span><span>Task</span><span>Patient</span><span class="db-h-from">From</span><span class="db-h-with">With</span><span class="db-h-when">Due by</span><span class="db-h-openfor t10-hc">Open for</span><span class="db-h-hand t10-hc">Handovers</span></div><!-- 24 Dec 2026 DESIGN-B -->
           <div id="teamTaskRows" class="db-list-with"></div>
           <div class="empty-note hidden-row" id="teamTaskEmpty">No pending tasks.</div>
         </div>
         <div class="panel" id="teamTaskDonePanel">
           <div class="panel-head"><h3>Completed</h3></div>
+          <div class="t10-done-head" aria-hidden="true"><span>Task</span><span>Patient</span><span class="t10-dwas">Was with</span><span>Done by</span><span class="t10-dwhen">Done</span><span class="t10-dok">On time?</span><span class="t10-dtook">Took</span></div> <!-- 24 Dec 2026 TASKS-10 -->
           <div id="teamTaskDoneRows"></div>
           <div class="empty-note hidden-row" id="teamTaskDoneEmpty">Nothing completed yet.</div>
         </div>
@@ -2208,7 +2216,7 @@ function escHtml(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").rep
    and without a global copy it threw ReferenceError, aborting
    applyDateFilter before renderPayments ever ran (28 Nov live check:
    Discharged empty + Payments "No data yet" from one missing global). */
-function setText(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; }
+function setText(id, v){ var el = document.getElementById(id); if (el && el.getAttribute("data-t3-lock") !== "1") el.textContent = v; } /* 24 Dec 2026 REVIEW-9 fix */ /* a Progress-owned value stays */
 /* Global number formatter — same IIFE-scope trap as setText: fmtNum lives
    only inside the live-data script, but renderPayments (page renderer)
    calls it. Without this global copy, the Payments cards threw
@@ -5298,6 +5306,7 @@ function renderAdmin(){
       bottom = bottom.filter(function(a){ return adminTypeMatch(a, adminTypeFilter); });
     }
     if (FX181_Q.admin) bottom = bottom.filter(function(a){ return fx181TaskHas("admin", a); }); /* 24 Dec 2026 FX-181: search */
+    if (typeof window.t10ListMatch === "function") bottom = bottom.filter(function(a){ return window.t10ListMatch("admin", a); }); /* 24 Dec 2026 TASKS-10: Due filter */
     /* Urgent rows pin to the top of the Open list (30 Nov 2026) — the
        Urgent tab's rows are all urgent by definition, so the sort is a
        no-op there and keeps the list stable. */
@@ -9176,7 +9185,7 @@ function londonDayParts(ts){
 function fmtWhen(ts){ var p = dparts(ts); return p ? p.dow + " " + p.day + " " + p.mon + " \u00b7 " + p.hh + ":" + p.mm : ""; }
 function fmtDay(ts){ var p = londonDayParts(ts); return p ? p.day + " " + p.mon + " " + p.year : ""; }
 function fmtNum(n){ return (n == null ? 0 : n).toLocaleString("en-GB"); }
-function setText(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; }
+function setText(id, v){ var el = document.getElementById(id); if (el && el.getAttribute("data-t3-lock") !== "1") el.textContent = v; } /* 24 Dec 2026 REVIEW-9 fix */ /* a Progress-owned value stays */
 function outcomeTag(outcome){
   var o = String(outcome || "").toLowerCase();
   if (o.indexOf("booked") !== -1) return "green";
@@ -9589,6 +9598,7 @@ function notifScan(){
 /* 24 Dec 2026 DESIGN-B: the comment mentions share the bell list (ids "cm:<comment>", their own seen-set) */
 window.designBNotifApi = { list: function(){ return NOTIF_LIST; }, bump: function(n){ NOTIF_TOTAL += n; }, render: function(){ renderNotifBell(); }, save: function(){ notifSaveState(); }, close: function(){ notifClosePanel(); } };
 function notifOpenTask(taskId){
+  if (/^esc:/.test(String(taskId)) && typeof window.t10OpenEsc === "function"){ notifClosePanel(); window.t10OpenEsc(String(taskId)); return; } /* 24 Dec 2026 TASKS-10: escalation bell rows */
   if (/^cm:/.test(String(taskId)) && typeof window.designBOpenMention === "function"){ notifClosePanel(); window.designBOpenMention(String(taskId)); return; } /* 24 Dec 2026 DESIGN-B */
   fromOverviewPage = null;
   notifClosePanel();
@@ -10684,6 +10694,7 @@ function isProfessionalEnquiry(a){
   return !!(a && a.metadata && a.metadata.subtype === "professional_enquiry");
 }
 function myTaskKindMatch(a){
+  if (typeof window.t10ListMatch === "function" && !window.t10ListMatch("my", a)) return false; /* 24 Dec 2026 TASKS-10: Due */
   if (FX181_Q.my && !fx181TaskHas("my", a)) return false; /* 24 Dec 2026 FX-181: search box (counts follow it too) */
   if (myTaskKindFilter === "professional") return isProfessionalEnquiry(a);
   if (myTaskKindFilter === "clinical") return CLINICAL_TASK_TYPES.indexOf(a.type) !== -1;
@@ -10808,6 +10819,7 @@ function renderMyTasks(){
   }
   renderMyTasksDone();
   renderMyTasksCancelled();
+  if (typeof window.t10AfterRender === "function") window.t10AfterRender("my"); /* 24 Dec 2026 TASKS-10 */
 }
 function renderMyTasksCancelled(){
   var wrap = document.getElementById("myTaskCancRows"); if (!wrap) return;
@@ -10837,6 +10849,7 @@ function renderMyTasksDone(){
   /* Capped at 50 with Load more (29 Nov 2026) — same as Cancelled. */
   var doneShown = Math.min(myDoneShowN, list.length);
   wrap.innerHTML = list.slice(0, myDoneShowN).map(function(a){
+    if (typeof window.t10DoneRowHTML === "function") return window.t10DoneRowHTML(a, "my"); /* 24 Dec 2026 TASKS-10 */
     return '<div class="list-row clickable" data-my-task="'+a.id+'" role="button" tabindex="0" title="Open task detail" style="grid-template-columns:1.5fr 1fr .8fr"><div class="cell-main">'+escHtml(a.patient)+' — '+escHtml(a.action)+'</div><div class="cell-sub">'+escHtml(taskHistoryText(a) || a.openedLabel)+'</div><div style="text-align:right"><span class="tag green">'+escHtml(a.savedOutcome || "Done")+'</span></div></div>';
   }).join("") + (list.length > myDoneShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + doneShown + ' of ' + list.length + '</span> <button class="btn" id="myDoneMore">Load more · ' + (list.length - myDoneShowN) + ' more</button></div>' : "");
   wrap.querySelectorAll("[data-my-task]").forEach(function(el){
@@ -10908,6 +10921,7 @@ function bindTeamTaskDetail(container){
 /* 24 Dec 2026 FX-181: Team Tasks type filter + search. Live 24 Dec: 272 of the 528 open tasks are api_outage
    technical alerts, so the clinic's own work was buried. The type list (with open counts) comes from the tasks loaded. */
 function fx181TeamExtra(a){
+  if (typeof window.t10ListMatch === "function" && !window.t10ListMatch("team", a)) return false; /* 24 Dec 2026 TASKS-10: Assigned to / Done by / Due */
   if (FX184B_TEAM_OVERDUE && !taskOverdueClinic(a)) return false; /* 24 Dec 2026 FX-184b: opened from the Owner Overview "Overdue tasks" box */
   if (FX181_TEAM_TYPE !== "all" && String((a && a.type) || "__none") !== FX181_TEAM_TYPE) return false;
   return !FX181_Q.team || fx181TaskHas("team", a);
@@ -10970,7 +10984,7 @@ function renderTeamTasks(){
   openIdx.sort(function(i, j){ return urgentFirstCmp(TT_TASKS[i], TT_TASKS[j]); });
   if (!openIdx.length){
     rows.innerHTML = "";
-    if (empty){ empty.classList.remove("hidden-row"); empty.textContent = (FX181_Q.team || FX181_TEAM_TYPE !== "all") ? "No task matches these filters." : (teamTaskFilter === "urgent" ? "No urgent tasks." : "No pending tasks."); }
+    if (empty){ empty.classList.remove("hidden-row"); empty.textContent = (FX181_Q.team || FX181_TEAM_TYPE !== "all" || (typeof window.t10HasFilter === "function" && window.t10HasFilter("team"))) ? "No task matches these filters." : (teamTaskFilter === "urgent" ? "No urgent tasks." : "No pending tasks."); }
   } else {
     if (empty) empty.classList.add("hidden-row");
     var openShown = Math.min(teamOpenShowN, openIdx.length);
@@ -10983,6 +10997,7 @@ function renderTeamTasks(){
   }
   renderTeamTasksDone();
   renderTeamTasksCancelled();
+  if (typeof window.t10AfterRender === "function") window.t10AfterRender("team"); /* 24 Dec 2026 TASKS-10 */
 }
 function renderTeamTasksDone(){
   var wrap = document.getElementById("teamTaskDoneRows"); if (!wrap) return;
@@ -10992,6 +11007,7 @@ function renderTeamTasksDone(){
   if (empty) empty.classList.add("hidden-row");
   var doneShown = Math.min(teamDoneShowN, list.length);
   wrap.innerHTML = list.slice(0, teamDoneShowN).map(function(a){
+    if (typeof window.t10DoneRowHTML === "function") return window.t10DoneRowHTML(a, "team"); /* 24 Dec 2026 TASKS-10 */
     return '<div class="list-row clickable" data-team-task="'+a.id+'" role="button" tabindex="0" title="Open task detail" style="grid-template-columns:1.5fr 1fr .8fr"><div class="cell-main">'+escHtml(a.patient)+' — '+escHtml(a.action)+'</div><div class="cell-sub">'+escHtml(taskHistoryText(a) || a.openedLabel)+'</div><div style="text-align:right"><span class="tag green">'+escHtml(a.savedOutcome || "Done")+'</span></div></div>';
   }).join("") + (list.length > teamDoneShowN ? '<div class="load-more-row"><span class="cell-sub">Showing ' + doneShown + ' of ' + list.length + '</span> <button class="btn" id="teamDoneMore">Load more · ' + (list.length - teamDoneShowN) + ' more</button></div>' : "");
   wrap.querySelectorAll("[data-team-task]").forEach(function(el){
@@ -12198,6 +12214,7 @@ function updateLiveTotals(counts, lists){
   setText("dncBucketNum", fmtNum(counts.contactsDnc));
   var mk = TODAY_ISO.slice(0,7);
   var newThisMonth = (lists.contacts || []).filter(function(c){ return (c.created_at || "").slice(0,7) === mk; }).length;
+  window.OV_NEW_CONTACTS = newThisMonth; /* 24 Dec 2026 REVIEW-9 fix */
   setText("ooNewPatients", fmtNum(newThisMonth));
   var lp2 = dparts(TODAY_ISO);
   setText("ooNewPatientsSub", "New contacts \u00b7 " + (lp2 ? lp2.mon + " " + lp2.year : ""));
@@ -13740,6 +13757,7 @@ window.rfClearRedFlag = function(id){
 window.renderMyAppts = renderMyAppts;
 window.renderMyPatients = renderMyPatients;
 window.renderTeamTasks = renderTeamTasks;
+window.myTaskDateInRange = myTaskDateInRange; /* 24 Dec 2026 TASKS-10: the filter menus count in the same date range */
 /* Published for the node harness (and any script-2 caller): the live-data
    entry point, so the CONTACT_PHYSIO derivation + queue split are
    testable as real code, not copies. */
@@ -13933,7 +13951,8 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
      units" …). Only labels / notes are added - the queries, columns and owner-only rules are unchanged. A panel's own
      labels (FX-164 / FX-179) win. Follow-up types without a display name (LOST_CHAT, DISCHARGE_RETRY) get a readable one. */
   /* 24 Dec 2026 FX-186: the two task panels that sat on Physio Performance now follow Deadlines on Team Tasks (same ids, queries and owner-only rule) */
-  CFG["team-tasks"] = (CFG["team-tasks"] || []).concat(CFG["fx186-moved"] || []); delete CFG["fx186-moved"];
+  /* 24 Dec 2026 TASKS-10: "Tasks by person", "Tasks passed on" and "Deadlines" are replaced by Team Tasks · Who did what (Stuart) + the Due filter + the task Journey - no copies */
+  CFG["team-tasks"] = []; delete CFG["fx186-moved"];
   var FX180_SEQ = { LOST_CHAT: "Lost website chat follow-up", DISCHARGE_RETRY: "Discharge call retry", B: "Advance cancellation recovery", C: "Late cancellation recovery", D: "Cost concern" };
   function fx180SeqName(r, col){ if (r && !r[col] && r.sequence_key) { var o = Object.assign({}, r); o[col] = FX180_SEQ[r.sequence_key] || String(r.sequence_key).replace(/_/g, " ").toLowerCase().replace(/^./, function(c){ return c.toUpperCase(); }); return o; } return r; }
   var FX180_MX = {
@@ -15712,7 +15731,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     });
     return c;
   };
-  function setText(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; }
+  function setText(id, v){ var el = document.getElementById(id); if (el && el.getAttribute("data-t3-lock") !== "1") el.textContent = v; } /* 24 Dec 2026 REVIEW-9 fix */ /* a Progress-owned value stays */
 
   /* Called by renderReferrals() (every data load, every date change): every counter + the Patients link + the page. */
   window.tasks2RenderAll = function(){
@@ -16058,6 +16077,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   #page-referrals .t2-line .t2-l-state{grid-column:3;grid-row:1}
   #page-referrals .t2-line .t2-l-when{grid-column:2 / span 2;grid-row:2;color:var(--text-3);font-size:var(--fs-label)}
   #page-referrals .t2-line .t2-l-acts,#page-referrals .t2-line .t2-l-by{display:none !important}
+  #page-referrals .t2-line .t2-l-name{max-width:100%;flex:0 1 auto} #page-referrals .t2-line .t2-l-note{display:none} /* 24 Dec 2026 REVIEW-9 fix */
 } /* 24 Dec 2026 FIX-1 (REVIEW-2 #1): was 900px - at 1024 the 3 columns pushed "Not valid" off the right edge */
 </style>
 <!-- ===== 24 Dec 2026 TASKS-3 v3: Progress = the owner-approved v3 =====
@@ -17318,6 +17338,7 @@ body.t3-on #dateBar{display:none}
     $("t3Physios").innerHTML = h + '</tbody></table>';
   }
   function renderTasks(m){
+    if (typeof window.t10ProgressTasks === "function" && window.t10ProgressTasks(m)) return; /* 24 Dec 2026 TASKS-10: link to Team Tasks · Who did what */
     var T = m.tasks, st = T.status === "not_recorded" ? '<p class="t3-empty big" data-t3-state="not_recorded">Tasks are recorded from 13 December 2026.</p>' : blockState(T.status, "the tasks");
     if (st){ $("t3Tasks").innerHTML = st; return; }
     var tx = Math.max.apply(null, T.people.map(function(p){ return p.onTime + p.late + p.open; }).concat([1]));
@@ -17586,11 +17607,19 @@ body.t3-on #dateBar{display:none}
     if (!(a.isOwner || a.role === "admin")){ if (lab) sub(lab + " \u00b7 from 13 Dec"); return; }
     var x = api(); if (!x) return;
     var mk = today().slice(0, 7), label = mShort(mk) + " so far";
-    function setSub(id, n, what){ var el = $(id); if (el && n != null) el.textContent = "All time \u00b7 " + int(n) + " in " + label + (what || ""); }
+    /* 24 Dec 2026 REVIEW-9 fix (M1 + owner decision OV-NEW): the box value AND its line come from the same Progress row; data-t3-lock
+       stops the all-time / new-contact writers (applyLiveData, DESIGN-B test exclusion) from painting over them on the next refresh */
+    function lockSet(id, t){ var el = $(id); if (!el || t == null) return; el.removeAttribute("data-t3-lock"); el.textContent = t; el.setAttribute("data-t3-lock", "1"); el.setAttribute("data-t3-src", "progress"); }
     function paint(v){
       [ov, oo].forEach(function(el){ if (el){ el.textContent = int(v.value); el.setAttribute("data-t3-attended", String(v.value)); el.title = v.definition; } }); sub(label);
-      setSub("kpiCancSub", v.cancelled); setSub("kpiDnaSub", v.noShow); setSub("ooDnaSub", v.noShow);
-      ["kpiCancSub", "kpiDnaSub", "ooDnaSub"].forEach(function(id){ var el = $(id); if (el) el.setAttribute("data-t3-src", "progress"); });
+      if (v.cancelled != null){ lockSet("kpiCanc", int(v.cancelled)); lockSet("kpiCancSub", label); }
+      if (v.noShow != null){ lockSet("kpiDna", int(v.noShow)); lockSet("kpiDnaSub", label); lockSet("ooDna", int(v.noShow)); lockSet("ooDnaSub", label); }
+      if (v.newPatients != null){
+        var nc = window.OV_NEW_CONTACTS, ncl = nc != null ? " \u00b7 " + int(nc) + " new contact" + (nc === 1 ? "" : "s") : "";
+        lockSet("ovNewPatients", int(v.newPatients)); lockSet("ooNewPatients", int(v.newPatients));
+        lockSet("ovNewSub", "First visits \u00b7 " + label + ncl); lockSet("ooNewPatientsSub", "First visits \u00b7 " + label + ncl);
+        [$("ovNewPatients"), $("ooNewPatients")].forEach(function(el){ if (el) el.title = "First real visit in PracticeHub this month (phone calls and test patients left out) \u2013 the Progress definition"; });
+      }
     }
     if (S.att && S.att.mk === mk) paint(S.att.v);
     /* FIX-2: the number on screen stays until the Progress row arrives (before TASKS3_3 it stays, labelled) - never a "—" */
@@ -18971,9 +19000,9 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
   /* ---------- 3. See also: one topic, several pages ---------- */
   /* [text, target page, anchor element id or null, owner/admin only] */
   var SEE = {
-    "owner-overview": [["Tasks by person and who gets which task", "team-tasks", "mxStaffPerf", true], ["The invoices behind the deposit numbers", "payments", null, false], ["Late-cancellation fees per appointment", "cancellations", null, false]],
+    "owner-overview": [["Who did what – tasks per person (owner only)", "team-tasks", "t10Who", true], ["The invoices behind the deposit numbers", "payments", null, false], ["Late-cancellation fees per appointment", "cancellations", null, false]],
     "team-tasks": [["Task totals and tasks past escalation", "owner-overview", "mxTaskMetrics", true], ["Who gets which task (rules)", "team-tasks", "fx186Rules", false]],
-    "performance": [["Clinic progress \u2013 each physio\u2019s month with tasks and packages (click a physio)", "progress", "t3Physios", false] /* 24 Dec 2026 TASKS-3 */, ["Tasks by person / passed on", "team-tasks", "mxStaffPerf", true], ["Package sales and packages per patient", "patients", "t3PatPkg", true] /* 24 Dec 2026 TASKS-3: moved to Patients */, ["Cancellations and rebooking per patient", "cancellations", null, false]],
+    "performance": [["Clinic progress \u2013 each physio\u2019s month with tasks and packages (click a physio)", "progress", "t3Physios", false] /* 24 Dec 2026 TASKS-3 */, ["Who did what – tasks per person, passed on", "team-tasks", "t10Who", true], ["Package sales and packages per patient", "patients", "t3PatPkg", true] /* 24 Dec 2026 TASKS-3: moved to Patients */, ["Cancellations and rebooking per patient", "cancellations", null, false]],
     /* 24 Dec 2026 TASKS-3 v3: Progress has its See also in the header's ⋯ menu (owner point 3: one header line) - no row here */
     "cancellations": [["Follow-ups paused per patient", "patients", "mxHolds", false], ["Discharge follow-ups", "discharged", null, false], ["Which automations are switched on", "ai", "mxAutomation", true]],
     "discharged": [["Cancellation follow-ups by type", "cancellations", "mxRecovery", true], ["Which automations are switched on", "ai", "mxAutomation", true]],
@@ -21085,11 +21114,12 @@ body.t6-on #dateBar{display:none}
   function rowHTML(a, kind, idx, opt){
     opt = opt || {};
     var P = rowParts(a, kind), title = rowTitle(a, P), open = !a.done;
+    if (typeof window.t10RowParts === "function") try { window.t10RowParts(a, P); } catch(_t10){} /* 24 Dec 2026 TASKS-10 */
     var attrs = kind === "oo" ? ' data-oo-task="' + e(a.id) + '"' : ' data-action-kind="' + kind + '" data-action-idx="' + idx + '"' + (kind === "admin" || kind === "extra" ? ' data-admin-task="' + e(a.id) + '"' : "");
     var acts = "";
     if (open && kind !== "oo"){
       acts = (canAssign(a) ? '<button type="button" class="db-act" data-fm-row-assign="' + e(a.id) + '" tabindex="-1">Assign</button>' : "")
-        + '<button type="button" class="db-act" data-db-done="' + e(a.id) + '" data-db-kind="' + kind + '" tabindex="-1">Done</button>';
+        + (typeof window.r9CanClose === "function" && !window.r9CanClose(rawById(a.id) || synthRaw(a), a) ? "" : '<button type="button" class="db-act" data-db-done="' + e(a.id) + '" data-db-kind="' + kind + '" tabindex="-1">Done</button>'); /* 24 Dec 2026 REVIEW-9 fix */
     }
     var label = title + (a.patient ? " – " + a.patient : "") + (P.late ? " – " + P.when : "");
     return '<div class="' + (kind === "oo" ? "list-row clickable db-oo " : "action-row ") + 'db-row' + (open ? "" : " db-done-row") + '"' + attrs + ' data-db-task="' + e(a.id) + '" data-type="' + e(a.type || "") + '" role="button" tabindex="0" aria-label="' + e("Open task: " + label) + '" title="' + e(title) + '">'
@@ -21098,7 +21128,8 @@ body.t6-on #dateBar{display:none}
       + '<div class="db-pat">' + e(a.patient || "No patient") + '</div>'
       + (kind === "oo" ? "" : '<div class="db-from' + (P.partner ? " db-partner" : "") + '" title="' + e(P.fromLong) + '" data-origin="' + e(P.partner || P.originShort) + '">' + e(P.from) + '</div>')
       + (opt.withCol ? '<div class="db-with">' + e(P.who || "\u2014") + '</div>' : "")
-      + '<div class="db-when' + (P.late ? " late" : "") + '"' + (P.late ? ' title="Past its reply time"' : "") + '>' + e(P.when) + '</div>'
+      + (function(d){ return typeof window.t10WhenCell === "function" ? window.t10WhenCell(a, kind, d) : d; })('<div class="db-when' + (P.late ? " late" : "") + '"' + (P.late ? ' title="Past its reply time"' : "") + '>' + e(P.when) + '</div>') /* 24 Dec 2026 TASKS-10: Due by */
+      + (kind === "oo" || typeof window.t10ExtraCells !== "function" ? "" : window.t10ExtraCells(a, kind))
       + (kind === "oo" ? "" : '<div class="db-acts">' + acts + '</div>')
       + '</div>';
   }
@@ -21340,7 +21371,7 @@ body.t6-on #dateBar{display:none}
   function barHTML(it, a, D){
     if (!it || !it.kind || !it.open){
       var st = D.status === "completed" ? "Done" + (a && a.savedOutcome ? " \u2013 " + plain(a.savedOutcome) : "") + (a && a.outcomeBy ? " · " + TP.byName(a.outcomeBy) : "")
-             : (D.status === "cancelled" ? "Cancelled" : (D.open ? "Open \u2013 with " + (D.routed && D.routed.to ? D.routed.to : "someone else") : D.status));
+             : (D.status === "cancelled" ? "Cancelled" : (D.open ? "Open \u2013 with " + (D.routed && D.routed.to ? D.routed.to : "someone else") + (it && it.ro ? " \u00b7 " + it.ro : "") : D.status));
       return '<div class="ds-actionbar db-bar" data-db-bar="ro"><span class="db-msg" id="dbMsg" role="status">' + e(st) + '</span><button type="button" class="btn db-quiet" data-db-close>Close</button></div>';
     }
     var cur = outcomeLabel(a), pass = /^Passed to (Stuart|Admin)$/.exec(cur);
@@ -21370,11 +21401,12 @@ body.t6-on #dateBar{display:none}
       + '<button type="button" class="ds-close" data-db-close aria-label="Close" title="Close (Esc)">' + ICO.x + '</button></div>'
       + '<div class="ds-sheet-body" tabindex="-1"><div class="ds-sheet-cols"><div>'
       + '<section class="ds-section"><h3 class="t-h">What needs doing</h3><p class="db-need">' + e(D.need || D.title) + '</p></section>'
+      + (typeof window.t10JourneyHTML === "function" ? window.t10JourneyHTML(D) : "") /* 24 Dec 2026 TASKS-10: the Journey */
       + '<section class="ds-section"><h3 class="t-h">Details</h3><dl class="ds-kv" id="dbKv">' + kvRows(top) + kvRows(more) + '</dl>'
       + (more.length ? '<button type="button" class="ds-kv-toggle" data-db-kv aria-expanded="false" aria-controls="dbKv">Show all details (' + more.length + ' more)</button>' : "") + '</section>'
-      + '<div class="db-folds">' + linkedFold(D) + historyFold(D) + commentsFold(D.id) + '</div>'
-      + '</div><aside class="ds-side db-conv" aria-label="Conversation">' + convHTML(D, hostId, raw) + '</aside></div></div>'
-      + decisionHTML(a, raw) + barHTML(it, a, D);
+      + '<div class="db-folds">' + linkedFold(D) + (typeof window.t10JourneyHTML === "function" ? "" : historyFold(D)) + commentsFold(D.id) + '</div>'
+      + '</div><aside class="ds-side db-conv" aria-label="' + (typeof window.t10SideHTML === "function" ? "Time with each person and conversation" : "Conversation") + '">' + (typeof window.t10SideHTML === "function" ? window.t10SideHTML(D) : "") + convHTML(D, hostId, raw) + '</aside></div></div>'
+      + decisionHTML(a, raw) + barHTML(it && it.open && typeof window.r9CanClose === "function" && !window.r9CanClose(raw, a) ? Object.assign({}, it, { open: false, ro: window.r9CloseWho(raw, a) }) : it, a, D); /* 24 Dec 2026 REVIEW-9 fix */
     return { html: html, hostId: hostId };
   }
   function openTask(id, opts){
@@ -21401,6 +21433,7 @@ body.t6-on #dateBar{display:none}
     sheetScrollShadow(sh);
     if (D.conversation.primary){ DB.convOf = DB.convOf || {}; DB.convOf[R.hostId] = D.conversation.primary; try { loadConv(R.hostId, D.conversation.primary); } catch(_){} }
     loadCommentsInto(raw.id, opts.comments);
+    if (typeof window.t10AfterOpen === "function") window.t10AfterOpen(raw.id); /* 24 Dec 2026 TASKS-10: load the Journey */
     if (!keep){
       if (opts.outcome){ var mb = sh.sheet.querySelector("[data-db-outcome-btn]"); if (mb){ toggleMenu(true); } }
       else { try { sh.sheet.focus(); } catch(_){} }
@@ -21408,6 +21441,7 @@ body.t6-on #dateBar{display:none}
     return true;
   }
   window.designBOpenTask = openTask;
+  DB.openSheet = openSheet; DB.closeSheet = closeSheet; DB.sheetScrollShadow = sheetScrollShadow; /* 24 Dec 2026 TASKS-10: the person popup uses the same sheet */
   /* 24 Dec 2026 FIX-2 (REVIEW-6 S2): below 720 px the fee / refund decision is the first section of the scrolling body (DESIGN_RULES
      section 7: only the header and the action bar stay in place); wider screens keep it above the bar */
   function placeDecision(sheet){
@@ -21852,7 +21886,8 @@ body.t6-on #dateBar{display:none}
     if (pf){ var q = pf.querySelector(".db-test-note"); if (!q){ q = document.createElement("span"); q.className = "db-test-note"; pf.appendChild(q); } q.textContent = ta.length ? "Test patients are left out of these numbers (" + ta.length + " test booking" + (ta.length === 1 ? "" : "s") + ")." : "Test patients are left out of these numbers."; }
     /* Overview: appointments / cancellations / no-shows / patients without the test identities */
     var cnt = window.__dbCounts || null;
-    function setN(id, n){ var el = $(id); if (el && isFinite(n)) el.textContent = (typeof fmtNum === "function" ? fmtNum(Math.max(0, n)) : String(Math.max(0, n))); }
+    function setN(id, n){ var el = $(id); if (el && el.getAttribute("data-t3-lock") === "1") return; /* 24 Dec 2026 REVIEW-9 fix */
+      if (el && isFinite(n)) el.textContent = (typeof fmtNum === "function" ? fmtNum(Math.max(0, n)) : String(Math.max(0, n))); }
     if (cnt && (A().isOwner || A().role === "admin" || !A().loaded)){
       var tc = (L.contacts || []).filter(function(c){ return c && testC(c.id); }).length;
       setN("kpiAppts", cnt.appts - ta.length);
@@ -21882,6 +21917,1528 @@ body.t6-on #dateBar{display:none}
     }
   }
   window.designBExcludeTests = excludeTests;
+})();
+</script>
+
+<script id="tasks10-data">
+/* 24 Dec 2026 TASKS-10: packs/TASKS-10/src/tasks10Data.js (unchanged) */
+/* TASKS-10 (24 Dec 2026) - data module for the task Journey, "Who did what" (owner only), "My numbers" and the task-list
+   filters (Assigned to / Done by / Due). Pure functions + thin RPC loaders; NO DOM. Plain ES5 + Intl so it can be pasted into
+   index.html (window.Tasks10Data) or required by node tests (module.exports).
+   Database side: packs/TASKS-10/sql/TASKS10_1_CHANGE.sql -
+     fn_task_journey(task_id) · fn_task_due_times(task_ids) · fn_staff_task_stats(from, to) · fn_my_task_stats(from, to) ·
+     fn_task_handovers(from, to, limit). Refusals arrive as "TASKS10_<CODE>: plain words"; before the owner runs the SQL every
+   loader answers {ok:false, code:'NOT_INSTALLED'} so the page can fall back to what it shows today.
+   Wording follows PLAN.md B3 / B4 (owner decisions 24 Dec 2026). */
+(function (root, factory) {
+  var m = factory();
+  if (typeof module === "object" && module.exports) module.exports = m;
+  else root.Tasks10Data = m;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  var TZ = "Europe/London";
+
+  // ---------------------------------------------------------------- small helpers
+  function str(v) { return v == null ? "" : String(v); }
+  function num(v) { if (v == null || v === "") return null; var n = Number(v); return isFinite(n) ? n : null; }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function holderName(n) { return n === "Admin" ? "Admin team" : str(n); }
+
+  /* clinic minutes -> "25 m", "1 h 05 m", "26 h"; null -> "" */
+  function fmtMinutes(m) {
+    m = num(m); if (m == null) return "";
+    m = Math.max(0, Math.round(m));
+    if (m < 60) return m + " m";
+    var h = Math.floor(m / 60), r = m % 60;
+    if (h >= 100) return h + " h";
+    return h + " h " + pad2(r) + " m";
+  }
+  var fmtDay = typeof Intl !== "undefined" ? new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "2-digit", month: "short" }) : null;
+  var fmtClock = typeof Intl !== "undefined" ? new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }) : null;
+  function ukDay(iso) { if (!iso) return ""; var d = new Date(iso); return isNaN(d) ? "" : fmtDay.format(d).replace(",", ""); }
+  function ukClock(iso) { if (!iso) return ""; var d = new Date(iso); return isNaN(d) ? "" : fmtClock.format(d); }
+  function sameUkDay(a, b) { return ukDay(a) === ukDay(b); }
+  /* "today 17:05" / "tomorrow 09:00" / "Tue 29 Dec 09:00" */
+  function whenText(iso, now) {
+    if (!iso) return "";
+    now = now ? new Date(now) : new Date();
+    if (sameUkDay(iso, now)) return "today " + ukClock(iso);
+    if (sameUkDay(iso, new Date(now.getTime() + 864e5))) return "tomorrow " + ukClock(iso);
+    return ukDay(iso) + " " + ukClock(iso);
+  }
+
+  // ---------------------------------------------------------------- RPC loaders
+  /* error -> {code, message}. "TASKS10_OWNER_ONLY: only Stuart ..." -> {code:'OWNER_ONLY', message:'only Stuart ...'} */
+  function refusal(err) {
+    var msg = str(err && (err.message || err.details || err)).trim();
+    var m = /TASKS10_([A-Z_]+):\s*([\s\S]*)$/.exec(msg);
+    if (m) return { code: m[1], message: m[2].trim() };
+    if (err && (err.code === "PGRST202" || /could not find the function|does not exist/i.test(msg)))
+      return { code: "NOT_INSTALLED", message: "The task history update is not switched on yet." };
+    if (/permission denied/i.test(msg)) return { code: "NOT_ALLOWED", message: "This login cannot see this." };
+    return { code: "ERROR", message: msg || "Something went wrong - try again." };
+  }
+  function callRpc(client, fn, args) {
+    if (!client || typeof client.rpc !== "function") return Promise.resolve({ ok: false, code: "NO_CLIENT", message: "Not connected." });
+    return Promise.resolve(client.rpc(fn, args)).then(function (r) {
+      if (r && r.error) { var x = refusal(r.error); return { ok: false, code: x.code, message: x.message }; }
+      var d = r ? r.data : null;
+      if (d && d.ok === false) return { ok: false, code: "ERROR", message: str(d.message) };
+      return { ok: true, data: d };
+    }, function (e) { var x = refusal(e); return { ok: false, code: x.code, message: x.message }; });
+  }
+  function iso(v) { return v == null ? null : (v instanceof Date ? v.toISOString() : String(v)); }
+  function loadJourney(client, taskId) { return callRpc(client, "fn_task_journey", { p_task_id: Number(taskId) }); }
+  function loadStaffStats(client, from, to) { return callRpc(client, "fn_staff_task_stats", { p_from: iso(from), p_to: iso(to) }); }
+  function loadMyStats(client, from, to) { return callRpc(client, "fn_my_task_stats", { p_from: iso(from), p_to: iso(to) }); }
+  function loadHandovers(client, from, to, limit) { return callRpc(client, "fn_task_handovers", { p_from: iso(from), p_to: iso(to), p_limit: limit || 50 }); }
+  /* due times for a page of the list, in chunks of 1000 -> {ok, byId: {id: row}} */
+  function loadDueTimes(client, ids) {
+    var uniq = [], seen = {};
+    (ids || []).forEach(function (i) { i = Number(i); if (i && !seen[i]) { seen[i] = 1; uniq.push(i); } });
+    var chunks = []; for (var k = 0; k < uniq.length; k += 1000) chunks.push(uniq.slice(k, k + 1000));
+    if (!chunks.length) return Promise.resolve({ ok: true, byId: {} });
+    return Promise.all(chunks.map(function (c) { return callRpc(client, "fn_task_due_times", { p_task_ids: c }); })).then(function (rs) {
+      var byId = {}, bad = null;
+      rs.forEach(function (r) { if (!r.ok) bad = bad || r; else ((r.data && r.data.tasks) || []).forEach(function (t) { byId[t.task_id] = t; }); });
+      return bad ? bad : { ok: true, byId: byId };
+    });
+  }
+
+  // ---------------------------------------------------------------- Journey (task popup)
+  var CHANNEL = { voice: "phone call with the AI receptionist", call: "phone call with the AI receptionist", phone: "phone call",
+                  chat: "website chat", sms: "text message", whatsapp: "WhatsApp", email: "e-mail", dashboard: "added on the dashboard" };
+  function lateText(m) { m = num(m); return m && m > 0 ? fmtMinutes(m) + " late" : ""; }
+  /* one step -> {kind, icon, tone, title, detail, who, clock, day} */
+  function stepView(s, j) {
+    var v = { kind: s.kind, icon: "dot", tone: "muted", title: "", detail: "", who: str(s.actor_name), clock: s.clock_uk || ukClock(s.at), day: s.day_uk || ukDay(s.at) };
+    var to = holderName(s.to_name), from = holderName(s.from_name);
+    switch (s.kind) {
+      case "came_in":
+        v.icon = "in"; v.title = "Came in" + (CHANNEL[str(s.channel).toLowerCase()] ? " – " + CHANNEL[str(s.channel).toLowerCase()] : "");
+        v.detail = s.copy_of_task_id ? "Copy of task #" + s.copy_of_task_id : ""; break;
+      case "given_to":
+        v.icon = "person"; v.title = "Given to " + (to || "nobody yet");
+        v.detail = [s.reason ? "Why: " + s.reason : "", s.due_at ? "Reply due by " + whenText(s.due_at) + (s.rule ? " (" + s.rule + ")" : "") : ""].filter(Boolean).join(" · ");
+        v.who = ""; break;
+      case "passed_on":
+        v.icon = "pass"; v.tone = "blue"; v.title = str(s.actor_name) + " passed it to " + to + (from ? " (was with " + from + ")" : "");
+        v.detail = s.reason ? "“" + s.reason + "”" : "No reason given"; break;
+      case "moved":
+        v.icon = "pass"; v.title = "Moved to " + to + (from ? " (was with " + from + ")" : ""); v.detail = "By " + str(s.actor_name); break;
+      case "deadline_passed":
+        v.icon = "clock"; v.tone = "amber"; v.title = "Reply deadline passed – still with " + (to || "the holder"); v.detail = "Old deadline check (record only)"; break;
+      case "reminded":
+        v.icon = "bell"; v.tone = "amber";
+        v.title = "Reminder: " + from + " hadn't finished it" + (s.rule ? " within " + s.rule : "");
+        v.detail = "Sent to " + (s.remind || [from]).join(" and ") + (s.mode === "remind_only" ? " (remind-only period)" : "");
+        var oc = /already has the escalated copy #(\d+)/.exec(str(s.reason));
+        if (oc) v.detail += " – the escalated copy #" + oc[1] + " is still open";
+        break;
+      case "escalated":
+        v.icon = "up"; v.tone = "amber";
+        v.title = "Escalated automatically to " + to + " – " + from + " hadn't finished it" + (s.rule ? " within " + s.rule : "");
+        v.detail = from + " keeps it too" + (s.linked_task_id ? " (linked copy #" + s.linked_task_id + ")" : "") + " – whoever finishes closes both"; break;
+      case "linked_closed":
+        v.icon = "link"; v.tone = "green"; v.title = str(s.reason) || "Closed with its linked task"; break;
+      case "done":
+        v.icon = "check";
+        if (s.done_kind === "person") {
+          v.tone = s.on_time === false ? "red" : "green";
+          v.title = "Done by " + str(s.actor_name) + (s.on_time === true ? " – on time" : (lateText(s.minutes_late) ? " – " + lateText(s.minutes_late) : ""));
+        } else { v.title = "Closed automatically" + (s.actor_name ? " – " + s.actor_name : ""); v.detail = "Not counted for anyone"; }
+        if (s.reason) v.detail = (v.detail ? v.detail + " · " : "") + "Outcome: " + s.reason;
+        break;
+      case "cancelled": v.icon = "x"; v.title = "Cancelled" + (s.actor_name ? " by " + s.actor_name : ""); v.detail = str(s.reason); break;
+      case "reopened": v.icon = "undo"; v.title = "Re-opened" + (s.actor_name ? " by " + s.actor_name : ""); break;
+      case "waiting": v.icon = "pause"; v.title = "Waiting on the patient" + (s.until ? " until " + whenText(s.until) : ""); v.detail = "Clock paused"; break;
+      case "waiting_ended": v.icon = "play"; v.title = "Back from waiting on the patient"; v.detail = "Clock running again"; break;
+      case "comment": v.icon = "comment"; v.title = str(s.actor_name) + " commented"; v.detail = "“" + str(s.reason) + "”"; v.who = ""; break;
+      case "open_now":
+        v.icon = "dot"; v.title = s.waiting ? "Waiting on the patient – with " + to : "Still open – with " + to;
+        v.tone = num(s.minutes_late) > 0 ? "red" : "muted";
+        v.detail = num(s.minutes_late) > 0 ? lateText(s.minutes_late) : (s.due_at ? "Due by " + whenText(s.due_at) : ""); v.who = ""; break;
+      default: v.title = str(s.kind).replace(/_/g, " "); v.detail = str(s.reason);
+    }
+    return v;
+  }
+  /* -> [{day, steps:[stepView]}] in order (PLAN B3: grouped by day) */
+  function journeyDays(j) {
+    var out = [], cur = null;
+    ((j && j.steps) || []).forEach(function (s) {
+      var v = stepView(s, j);
+      if (!cur || cur.day !== v.day) { cur = { day: v.day, steps: [] }; out.push(cur); }
+      cur.steps.push(v);
+    });
+    return out;
+  }
+  /* "Admin → Stuart Goldfinch (auto) → Lucy Byott · done 6 h 13 m late" */
+  function journeyPreview(j) {
+    if (!j || !j.steps) return "";
+    var chain = [];
+    j.steps.forEach(function (s) {
+      if (s.kind === "given_to" && s.to_name) chain.push(holderName(s.to_name));
+      else if ((s.kind === "passed_on" || s.kind === "moved") && s.to_name) chain.push(holderName(s.to_name));
+      else if (s.kind === "escalated" && s.to_name) chain.push(holderName(s.to_name) + " (auto)");
+    });
+    var end = "";
+    if (j.status === "completed") {
+      if (j.done_kind === "person") end = "done by " + j.done_by + (j.on_time === true ? " on time" : (lateText(j.minutes_late_clinic) ? " " + lateText(j.minutes_late_clinic) : ""));
+      else if (j.done_kind === "linked") end = "closed with its linked task";
+      else end = "closed – person not recorded";
+    } else if (j.status === "cancelled") end = "cancelled";
+    else end = num(j.minutes_late_clinic) > 0 ? "open, " + lateText(j.minutes_late_clinic) : "open";
+    return chain.join(" → ") + (end ? " · " + end : "");
+  }
+  /* open the Journey fold by default when the task was passed on, escalated, or is late (PLAN B3) */
+  function journeyOpenByDefault(j) {
+    if (!j || !j.steps) return false;
+    return j.steps.some(function (s) { return /^(passed_on|moved|escalated|reminded)$/.test(s.kind); }) || num(j.minutes_late_clinic) > 0;
+  }
+  /* "Time with each person": [{name, minutes, text, pct}] (pct of the total, for one split bar) */
+  function timeWith(j) {
+    var rows = ((j && j.time_with) || []).map(function (x) { return { name: holderName(x.name), minutes: Math.max(0, num(x.clinic_minutes) || 0) }; });
+    var tot = rows.reduce(function (a, r) { return a + r.minutes; }, 0);
+    return rows.map(function (r) { return { name: r.name, minutes: r.minutes, text: fmtMinutes(r.minutes), pct: tot ? Math.round(1000 * r.minutes / tot) / 10 : 0 }; });
+  }
+  /* "Counts for": "Lucy Byott: done late · Admin team: escalated" */
+  function countsFor(j) {
+    return ((j && j.counts_for) || []).map(function (c) { return holderName(c.name) + ": " + c.what; }).join(" · ");
+  }
+
+  // ---------------------------------------------------------------- Who did what (owner) + my numbers
+  function pct(a, b) { return b > 0 ? Math.round(100 * a / b) : null; }
+  function periodNote(st) {
+    if (!st) return "";
+    if (st.test_period) return "Test period – these numbers start counting at go-live";
+    return "Clinic tasks · technical alerts and test patients left out · counted from " + ukDay(st.counting_from || st.from);
+  }
+  function kpis(st) {
+    var t = (st && st.totals) || {};
+    var lateBy = ((st && st.people) || []).filter(function (p) { return p.late_now > 0; })
+      .sort(function (a, b) { return b.late_now - a.late_now; }).map(function (p) { return p.name + " " + p.late_now; });
+    return [
+      { key: "came_in", label: "Came in", value: num(t.came_in) || 0, text: String(num(t.came_in) || 0), series: weekly(st).map(function (w) { return w.came_in; }) },
+      { key: "on_time", label: "Done on time", value: t.on_time_pct, text: t.on_time_pct == null ? "–" : t.on_time_pct + "%",
+        sub: (num(t.done_on_time) || 0) + " of " + (num(t.done) || 0) + " done", series: weekly(st).map(function (w) { return pct(w.done_on_time, w.done); }) },
+      { key: "typical", label: "Typical time to done", value: t.median_minutes, text: t.median_minutes == null ? "–" : fmtMinutes(t.median_minutes), sub: "median, clinic hours" },
+      { key: "late_now", label: "Open past deadline", value: num(t.late_now) || 0, text: String(num(t.late_now) || 0), tone: num(t.late_now) > 0 ? "red" : "muted",
+        sub: lateBy.length ? "with " + lateBy.slice(0, 3).join(", ") : "none" },
+      { key: "not_counted", label: "Closed automatically (not counted)", value: num(t.closed_not_counted) || 0, text: String(num(t.closed_not_counted) || 0), quiet: true }
+    ];
+  }
+  function weekly(st) {
+    return ((st && st.weekly) || []).map(function (w) { return { week_start: w.week_start, came_in: num(w.came_in) || 0, done: num(w.done) || 0, done_on_time: num(w.done_on_time) || 0 }; });
+  }
+  /* one 48 px row per person (PLAN B4); Admin team gets quiet sub-rows per login */
+  function peopleRows(st) {
+    return ((st && st.people) || []).map(function (p) {
+      var done = num(p.done) || 0, ot = num(p.done_on_time) || 0, late = num(p.done_late) || 0;
+      var empty = !(p.received || done || p.open_now || p.passed_on || p.escalated_away);
+      return {
+        staffId: p.staff_id, name: p.name, group: p.group, empty: empty, emptyText: empty ? "No tasks this month" : "",
+        received: num(p.received) || 0, done: done, onTimePct: p.on_time_pct == null ? null : num(p.on_time_pct),
+        bar: { onTime: done ? Math.round(100 * ot / done) : 0, late: done ? Math.round(100 * late / done) : 0 },
+        onTimeText: done ? ot + " of " + done + " on time" : "–",
+        typical: fmtMinutes(p.median_minutes) || "–", open: num(p.open_now) || 0, lateNow: num(p.late_now) || 0,
+        passedOn: num(p.passed_on) || 0, passedWithReason: num(p.passed_on_with_reason) || 0,
+        cameTo: num(p.came_to_them) || 0, escalatedAway: num(p.escalated_away) || 0,
+        cameToText: (num(p.came_to_them) || 0) + (num(p.escalated_away) ? " · " + p.escalated_away + " esc." : ""),
+        logins: (p.logins || []).map(function (l) { return { name: l.name, done: num(l.done) || 0, onTime: num(l.done_on_time) || 0,
+                                                             onTimePct: pct(num(l.done_on_time) || 0, num(l.done) || 0) }; })
+      };
+    });
+  }
+  function handoverFlows(h) {
+    var KIND = { escalated: "automatic", reminded: "reminder", passed: "passed on", moved: "moved" };
+    return ((h && h.flows) || []).map(function (f) {
+      return { text: holderName(f.from_name) + " → " + (f.kind === "reminded" ? "reminder" : holderName(f.to_name)), count: num(f.count) || 0, kind: f.kind, kindText: KIND[f.kind] || f.kind };
+    });
+  }
+  function latestHandovers(h) {
+    return ((h && h.latest) || []).map(function (x) {
+      var nx = x.next || {};
+      var next = nx.status === "completed" ? "done" + (nx.done_by ? " by " + nx.done_by : "") : nx.status === "cancelled" ? "cancelled" : "still open" + (nx.now_with ? " – with " + holderName(nx.now_with) : "");
+      return { at: x.at, when: whenText(x.at), taskId: x.task_id, title: str(x.title), from: holderName(x.from_name), to: x.kind === "reminded" ? "reminder" : holderName(x.to_name),
+               kind: x.kind, by: str(x.by_name), why: str(x.reason), next: next };
+    });
+  }
+  /* My Tasks top line (only the person's own numbers, never a ranking) */
+  function myLine(my) {
+    if (!my || my.ok === false) return "";
+    var done = num(my.done) || 0;
+    var parts = [done + " done"];
+    if (done && my.on_time_pct != null) parts.push(my.on_time_pct + "% on time");
+    if (done && my.median_minutes != null) parts.push("typical " + fmtMinutes(my.median_minutes));
+    if (!done) parts = ["nothing marked done yet"];
+    return (my.test_period ? "Test period: " : "This month: ") + parts.join(" · ") + (my.test_period ? " – numbers count from go-live" : "");
+  }
+
+  // ---------------------------------------------------------------- task list: Due by + filters (PLAN B1 / B2)
+  function md(t) { return (t && t.metadata) || {}; }
+  function isOpen(t) { return /^(open|in_progress|snoozed)$/.test(str(t.status)); }
+  function holderGroup(t) { return t.assigned_clinic_role || md(t).assigned_role || null; }
+  function wasPassedByPerson(t) { var b = str(md(t).last_assigned_by_name); return !!b && !/^System/.test(b); }
+  function isEscalationCopy(t) { return md(t).tasks10_escalation_copy === true || md(t).tasks10_escalation_copy === "true"; }
+  /* Due column: {text, tone, bucket} from a fn_task_due_times row */
+  function dueLabel(due, now) {
+    now = now ? new Date(now) : new Date();
+    if (!due) return { text: "", tone: "muted", bucket: "none" };
+    if (due.waiting) return { text: "waiting on patient", tone: "muted", bucket: "none" };
+    if (due.status === "completed") {
+      if (due.done_kind === "person") return due.on_time === false ? { text: fmtMinutes(due.minutes_late) + " late", tone: "red", bucket: "done" } : { text: "On time", tone: "green", bucket: "done" };
+      return { text: "Not recorded", tone: "muted", bucket: "done" };
+    }
+    if (!due.holder_due_at) return { text: "", tone: "muted", bucket: "none" };
+    if (num(due.minutes_late) > 0) return { text: fmtMinutes(due.minutes_late) + " late", tone: "red", bucket: "late" };
+    var at = new Date(due.holder_due_at), ms = at - now;
+    return { text: whenText(due.holder_due_at, now), tone: ms <= 2 * 3600e3 ? "amber" : "muted",
+             bucket: ms <= 2 * 3600e3 ? "next2h" : (sameUkDay(at, now) ? "today" : "later") };
+  }
+  /* "Assigned to" menu (open counts). ctx: {myStaffId, role, staff:[{id, display_name, clinic_role}]} */
+  function assignedToOptions(tasks, ctx) {
+    ctx = ctx || {}; var open = (tasks || []).filter(isOpen);
+    var count = function (fn) { return open.filter(fn).length; };
+    var opts = [{ value: "anyone", label: "Anyone", count: open.length, group: "top" }];
+    if (ctx.myStaffId) opts.push({ value: "me", label: "Me", count: count(function (t) { return t.assigned_to === ctx.myStaffId; }), group: "top" });
+    opts.push({ value: "unassigned", label: "Unassigned", count: count(function (t) { return !t.assigned_to; }), group: "top" });
+    opts.push({ value: "admin", label: "Admin team (shared queue)", count: count(function (t) { return holderGroup(t) === "admin"; }), group: "team" });
+    (ctx.staff || []).filter(function (s) { return s.clinic_role === "physio" || (s.clinic_role === "owner" && /^(owner|admin)$/.test(str(ctx.role))); })
+      .sort(function (a, b) { return a.clinic_role === b.clinic_role ? str(a.display_name).localeCompare(str(b.display_name)) : (a.clinic_role === "owner" ? 1 : -1); })
+      .forEach(function (s) { opts.push({ value: "staff:" + s.id, label: s.display_name, count: count(function (t) { return t.assigned_to === s.id; }), group: "team" }); });
+    opts.push({ value: "passed", label: "Passed on by a person", count: count(wasPassedByPerson), group: "how" });
+    opts.push({ value: "escalated", label: "Escalated automatically", count: count(isEscalationCopy), group: "how" });
+    opts.push({ value: "technical", label: "Technical inbox (alerts)", count: count(function (t) { return holderGroup(t) === "technical"; }), group: "how" });
+    return opts;
+  }
+  /* "Done by" menu on the Completed tab (from fn_task_due_times rows) */
+  /* the person who marked it done (never a linked / batch / system close); due row first, else the task's own stamp */
+  function donePerson(t, due) {
+    if (due) return due.done_kind === "person" ? str(due.done_by) || null : null;
+    var m = md(t);
+    if (t.status !== "completed" || m.auto_closed_by_sibling === true || m.auto_closed_by_sibling === "true" || !m.done_by_user_id) return null;
+    return str(m.done_by_name) || null;
+  }
+  function doneByOptions(tasks, dueById) {
+    var c = {}, nr = 0;
+    (tasks || []).filter(function (t) { return t.status === "completed"; }).forEach(function (t) {
+      var who = donePerson(t, (dueById || {})[t.id]);
+      if (who) c[who] = (c[who] || 0) + 1; else nr++;
+    });
+    var opts = [{ value: "anyone", label: "Anyone" }];
+    Object.keys(c).sort().forEach(function (n) { opts.push({ value: "done:" + n, label: n, count: c[n] }); });
+    opts.push({ value: "not_recorded", label: "Not recorded (before 24 Dec, or closed automatically)", count: nr });
+    return opts;
+  }
+  function matchAssigned(t, v, ctx) {
+    ctx = ctx || {};
+    if (!v || v === "anyone") return true;
+    if (v === "me") return !!ctx.myStaffId && t.assigned_to === ctx.myStaffId;
+    if (v === "unassigned") return !t.assigned_to;
+    if (v === "admin" || v === "technical") return holderGroup(t) === v;
+    if (v === "passed") return wasPassedByPerson(t);
+    if (v === "escalated") return isEscalationCopy(t);
+    if (v.indexOf("staff:") === 0) return t.assigned_to === v.slice(6);
+    return true;
+  }
+  function matchDoneBy(t, v, due) {
+    if (!v || v === "anyone") return true;
+    if (t.status !== "completed") return false;
+    var person = donePerson(t, due);
+    if (v === "not_recorded") return !person;
+    return v.indexOf("done:") === 0 && person === v.slice(5);
+  }
+  /* f: {assignedTo, doneBy, type, due ('any'|'late'|'next2h'|'today'|'none'), search}; ctx: {now, dueById, myStaffId} */
+  function filterTasks(tasks, f, ctx) {
+    f = f || {}; ctx = ctx || {};
+    var q = str(f.search).trim().toLowerCase();
+    return (tasks || []).filter(function (t) {
+      var due = (ctx.dueById || {})[t.id];
+      if (!matchAssigned(t, f.assignedTo, ctx)) return false;
+      if (!matchDoneBy(t, f.doneBy, due)) return false;
+      if (f.type && f.type !== "all" && t.task_type !== f.type) return false;
+      if (f.due && f.due !== "any") {
+        var b = dueLabel(due, ctx.now).bucket;
+        if (f.due === "today" ? !(b === "today" || b === "next2h" || b === "late") : b !== f.due) return false;
+      }
+      if (q) {
+        var hay = [t.id, t.title, t.patient_name, t.assigned_to_name, t.task_type_label, md(t).reported_patient_name].map(str).join(" ").toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+  /* chips under the bar - only for filters that are set (PLAN B2) */
+  function activeChips(f, opts) {
+    f = f || {}; opts = opts || {};
+    var find = function (list, v) { var o = (list || []).filter(function (x) { return x.value === v; })[0]; return o ? o.label : v; };
+    var DUE = { late: "late now", next2h: "due in the next 2 h", today: "due today", none: "no deadline" };
+    var chips = [];
+    if (f.assignedTo && f.assignedTo !== "anyone") chips.push({ key: "assignedTo", label: "With: " + find(opts.assignedTo, f.assignedTo) });
+    if (f.doneBy && f.doneBy !== "anyone") chips.push({ key: "doneBy", label: "Done by: " + find(opts.doneBy, f.doneBy) });
+    if (f.type && f.type !== "all") chips.push({ key: "type", label: "Type: " + find(opts.type, f.type) });
+    if (f.due && f.due !== "any") chips.push({ key: "due", label: "Due: " + (DUE[f.due] || f.due) });
+    if (str(f.search).trim()) chips.push({ key: "search", label: "“" + str(f.search).trim() + "”" });
+    if (chips.length > 1) chips.push({ key: "clear", label: "Clear filters" });
+    return chips;
+  }
+  /* filters persist per page per login until cleared */
+  function filterKey(page, userId) { return "tasks10.filters." + str(page) + "." + str(userId || "anon"); }
+  function saveFilters(storage, page, userId, f) { try { storage.setItem(filterKey(page, userId), JSON.stringify(f || {})); return true; } catch (e) { return false; } }
+  function loadFilters(storage, page, userId) {
+    try { var v = JSON.parse(storage.getItem(filterKey(page, userId)) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; }
+  }
+
+  return {
+    fmtMinutes: fmtMinutes, ukDay: ukDay, ukClock: ukClock, whenText: whenText, refusal: refusal,
+    loadJourney: loadJourney, loadDueTimes: loadDueTimes, loadStaffStats: loadStaffStats, loadMyStats: loadMyStats, loadHandovers: loadHandovers,
+    stepView: stepView, journeyDays: journeyDays, journeyPreview: journeyPreview, journeyOpenByDefault: journeyOpenByDefault, timeWith: timeWith, countsFor: countsFor,
+    periodNote: periodNote, kpis: kpis, weekly: weekly, peopleRows: peopleRows, handoverFlows: handoverFlows, latestHandovers: latestHandovers, myLine: myLine,
+    dueLabel: dueLabel, assignedToOptions: assignedToOptions, doneByOptions: doneByOptions, filterTasks: filterTasks, activeChips: activeChips,
+    saveFilters: saveFilters, loadFilters: loadFilters, filterKey: filterKey
+  };
+});
+</script>
+<style id="tasks10-css">
+/* ===================== 24 Dec 2026 TASKS-10 - task lists: Due by + Calm / Detailed columns, filter bar (Assigned to / Done by,
+   Type, Due) with chips only when set, Completed rows with Done by / On time?, the popup Journey, the owner-only "Who did what" tab,
+   My numbers, escalation bell rows. DESIGN-A tokens + the DESIGN-B .ds-sheet / fold components; reduced motion respected. ===================== */
+:root{--t10-good:#6F8F69;--t10-bad:var(--red-dot,#AE584A);--t10-track:color-mix(in srgb,var(--ink) 8%,transparent);--t10-amber:#B07A2E}
+:root[data-theme="dark"]{--t10-good:#93B08C;--t10-bad:#DE9A8C;--t10-amber:#D8AE6A}
+@supports not (color: color-mix(in srgb, red, blue)){:root{--t10-track:#E6E2DA}:root[data-theme="dark"]{--t10-track:#2E2A25}}
+
+/* ---------- filter bar: quiet "Label: value ▾" buttons, a menu under each, chips only when something is set ---------- */
+.t10-fbar{display:flex;align-items:center;gap:var(--sp-1);flex-wrap:wrap;min-width:0}
+.t10-fgroup{display:flex;align-items:center;gap:var(--sp-1);flex-wrap:wrap;min-width:0}
+/* the search box + the column button wrap together (never a lone icon on its own line) */
+.t10-sgroup{display:inline-flex;align-items:center;gap:var(--sp-1);flex:1 1 180px;min-width:160px;max-width:300px}
+.t10-sgroup .fx181-q{flex:1 1 auto;min-width:0 !important;max-width:none !important}
+@media (max-width:860px){ .t10-sgroup{flex:1 1 100%;max-width:none} }
+.t10-fbtn,.t10-colbtn,.t10-ftoggle{display:inline-flex;align-items:center;gap:6px;min-height:var(--ctl-h);height:var(--ctl-h);padding:0 6px;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--text-3);font:500 var(--fs-body)/1 var(--font-ui);cursor:pointer;white-space:nowrap;max-width:100%}
+.t10-fbtn b{font-weight:500;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.t10-fbtn svg,.t10-colbtn svg,.t10-ftoggle svg{width:14px;height:14px;flex:none;color:var(--icon)}
+.t10-fbtn:hover,.t10-colbtn:hover,.t10-ftoggle:hover,.t10-fbtn[aria-expanded="true"],.t10-colbtn[aria-expanded="true"]{background:var(--q-fill-hover);color:var(--text-1)}
+.t10-fbtn.set b{color:var(--teal-deep)}
+.t10-colbtn{width:var(--ctl-h);padding:0;justify-content:center}
+.t10-colbtn.on{color:var(--teal-deep)}
+.t10-ftoggle{display:none}
+.t10-mwrap{position:relative;display:inline-flex;min-width:0}
+.t10-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:120;min-width:240px;max-width:min(340px,calc(100vw - 32px));max-height:min(70vh,520px);overflow-y:auto;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:var(--sp-2);animation:dsPop .14s ease-out}
+.t10-menu.right{left:auto;right:0}
+.t10-menu[hidden]{display:none}
+.t10-menu .t10-mh{padding:var(--sp-2) var(--sp-2) var(--sp-1);color:var(--text-3);font:500 var(--fs-label)/var(--lh-label) var(--font-ui)}
+.t10-menu .t10-mh + .t10-mi{margin-top:0}
+.t10-menu .t10-msep{height:1px;background:var(--hair);margin:var(--sp-1) var(--sp-2)}
+.t10-mi{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-height:36px;padding:0 var(--sp-2);border:0;border-radius:var(--r-ctl);background:transparent;color:var(--text-1);font:400 var(--fs-body)/var(--lh-body) var(--font-ui);text-align:left;cursor:pointer}
+.t10-mi:hover,.t10-mi:focus-visible{background:var(--q-fill-hover);outline:none}
+.t10-mi .chk{width:14px;flex:none;color:var(--teal-deep)}
+.t10-mi .lab{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t10-mi .lab small{color:var(--text-3);font-size:var(--fs-label);margin-left:4px}
+.t10-mi .n{color:var(--text-3);font-size:var(--fs-label);font-variant-numeric:tabular-nums}
+.t10-menu .t10-mfoot{padding:var(--sp-2) var(--sp-2) var(--sp-1);color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+.t10-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:calc(var(--sp-2) * -1) 0 var(--sp-3)}
+.t10-chips[hidden]{display:none}
+.t10-chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;height:28px;padding:0 6px 0 10px;border:0;border-radius:14px;background:var(--teal-soft);color:var(--teal-deep);font:500 var(--fs-label)/1 var(--font-ui);cursor:pointer}
+.t10-chip svg{width:12px;height:12px}
+.t10-chip.clear{background:transparent;color:var(--link);padding:0 6px}
+.t10-chip:hover{text-decoration:underline}
+.t10-note{margin:0 0 var(--sp-3);color:var(--text-3);font-size:var(--fs-body)}
+.t10-note.warn{color:var(--red)}
+.t10-note .link-btn{min-height:0;padding:0;margin-left:4px}
+/* text for screen readers only (the done row's history line, already in the hover text) */
+.t10-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#teamTaskPhysioFilter[hidden],#teamTaskTypeFilter[hidden]{display:none !important}
+
+/* ---------- task rows: Due by (+ Detailed: Open for, Handovers) ---------- */
+/* "Due by" needs room for "tomorrow 10:00" / "Sun 27 Dec 09:00" (DESIGN-B's "Opened" column was 96 px) */
+@media (min-width:861px){
+  .db-head:not(.db-with-col),.db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(120px,168px) minmax(120px,200px) 128px}
+  .db-head.db-with-col,.db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(120px,168px) minmax(120px,190px) minmax(96px,140px) 128px}
+}
+@media (min-width:861px) and (max-width:1180px){
+  .db-head:not(.db-with-col),.db-row:not(.db-oo){grid-template-columns:16px minmax(0,2.2fr) minmax(0,1fr) 120px}
+  .db-head.db-with-col,.db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) 120px}
+}
+@media (min-width:861px) and (max-width:1023px){ .db-head.db-with-col,.db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,2.2fr) minmax(0,1fr) 120px} }
+/* the filter bar shares the line with the status tabs: the search box gives way first */
+@media (min-width:861px){ #page-team-tasks .fx179-filters .fx181-q,#page-my-tasks .fx179-filters .fx181-q,#page-admin-today .fx179-filters .fx181-q{flex:1 1 150px;min-width:120px;max-width:240px} }
+.db-when.t10-amber{color:var(--t10-amber)}
+.db-when.t10-none{color:var(--text-3)}
+.t10-c,.t10-hc{display:none}
+.db-head .t10-hc{text-align:right}
+.t10-c{text-align:right;color:var(--text-3);font-variant-numeric:tabular-nums}
+.t10-hand .up{color:var(--t10-amber)}
+/* Detailed view (remembered per login): Task · Patient · With · From · Due by · Open for · Handovers */
+body.t10-det .db-head:not(.t10-done-head) .t10-hc,body.t10-det .db-row:not(.db-oo) .t10-c{display:block}
+body.t10-det .db-head:not(.t10-done-head) > *,body.t10-det .db-row:not(.db-oo) > *{order:9}
+body.t10-det .db-head:not(.t10-done-head) > :nth-child(1),body.t10-det .db-row:not(.db-oo) > .db-dot{order:1}
+body.t10-det .db-head:not(.t10-done-head) > :nth-child(2),body.t10-det .db-row:not(.db-oo) > .db-main{order:2}
+body.t10-det .db-head:not(.t10-done-head) > :nth-child(3),body.t10-det .db-row:not(.db-oo) > .db-pat{order:3}
+body.t10-det .db-head .db-h-with,body.t10-det .db-row:not(.db-oo) > .db-with{order:4}
+body.t10-det .db-head .db-h-from,body.t10-det .db-row:not(.db-oo) > .db-from{order:5}
+body.t10-det .db-head .db-h-when,body.t10-det .db-row:not(.db-oo) > .db-when{order:6}
+body.t10-det .db-head .db-h-openfor,body.t10-det .db-row:not(.db-oo) > .t10-openfor{order:7}
+body.t10-det .db-head .db-h-hand,body.t10-det .db-row:not(.db-oo) > .t10-hand{order:8}
+body.t10-det .db-head:not(.db-with-col):not(.t10-done-head),body.t10-det .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(96px,150px) minmax(110px,180px) minmax(96px,130px) 80px 88px}
+body.t10-det .db-head.db-with-col,body.t10-det .db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(96px,150px) minmax(96px,150px) minmax(110px,170px) minmax(96px,130px) 80px 88px}
+@media (max-width:1599px){ /* laptop (and a 1440 screen with the sidebar): "From" folds into the popup (as DESIGN-B does) */
+  body.t10-det .db-head:not(.db-with-col):not(.t10-done-head),body.t10-det .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(72px,140px) 128px 72px 80px}
+  body.t10-det .db-head.db-with-col,body.t10-det .db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(72px,140px) minmax(72px,130px) 128px 72px 80px}
+  body.t10-det .db-head .db-h-from,body.t10-det .db-row:not(.db-oo) > .db-from{display:none}
+}
+@media (max-width:1023px){
+  body.t10-det .db-head.db-with-col,body.t10-det .db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) minmax(72px,130px) 120px 64px 72px}
+  body.t10-det .db-head .db-h-with,body.t10-det .db-row:not(.db-oo) > .db-with{display:none}
+}
+/* the laptop keeps the calm "With" when the title column gets tight */
+@media (max-width:860px){ /* phone: always the 2-line rows (no extra columns) */
+  body.t10-det .db-row:not(.db-oo) .t10-c{display:none}
+  body.t10-det .db-row:not(.db-oo),body.t10-det .db-list-with .db-row:not(.db-oo){grid-template-columns:16px minmax(0,1fr) auto}
+  .t10-ftoggle{display:inline-flex}
+  .t10-fbar .t10-fgroup{display:none;width:100%}
+  .t10-fbar.t10-fopen .t10-fgroup{display:flex}
+  .t10-fbar{width:100%}
+  .t10-fbtn,.t10-colbtn,.t10-ftoggle{min-height:var(--ctl-h-touch);height:var(--ctl-h-touch)}
+  .t10-colbtn{display:none}
+  .t10-menu{position:fixed;left:var(--sp-3) !important;right:var(--sp-3) !important;top:auto;bottom:var(--sp-3);min-width:0;max-width:none;max-height:70vh}
+  .t10-mi{min-height:var(--ctl-h-touch)}
+}
+
+/* ---------- Completed rows: Task · Patient · (Was with) · Done by · Done · On time? · (Took) ---------- */
+.t10-drow,.t10-done-head{display:grid !important;grid-template-columns:minmax(0,1fr) minmax(96px,160px) minmax(110px,180px) minmax(96px,130px) 112px;gap:var(--sp-3);align-items:center;padding:0 var(--sp-2) !important}
+.t10-done-head{min-height:40px;border-bottom:1px solid var(--hair);font-size:var(--fs-label);line-height:var(--lh-label);font-weight:500;color:var(--text-3)}
+.t10-done-head > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t10-drow{min-height:var(--row-h);border-bottom:1px solid var(--hair);cursor:pointer;color:var(--text-2)}
+.t10-drow:hover{background:var(--surface-3)}
+.t10-drow:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.t10-drow > *{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t10-drow .t10-dt{color:var(--text-1);font-weight:500}
+.t10-drow .t10-dwhen,.t10-drow .t10-dtook,.t10-drow .t10-dwas{color:var(--text-3);font-variant-numeric:tabular-nums}
+.t10-drow .t10-dok,.t10-done-head .t10-dok{text-align:right}
+.t10-drow .tag{height:20px;line-height:20px;padding:0 6px;border-radius:6px;font-size:var(--fs-label);font-weight:500;border:0}
+.t10-drow .tag.t10-ontime{background:color-mix(in srgb,var(--t10-good) 16%,transparent);color:var(--t10-good)}
+:root:not([data-theme="dark"]) .t10-drow .tag.t10-ontime{color:#4F6E4A}
+.t10-drow .t10-nr{color:var(--text-3)}
+.t10-dwas,.t10-dtook{display:none}
+body.t10-det .t10-drow,body.t10-det .t10-done-head{grid-template-columns:minmax(0,1fr) minmax(96px,150px) minmax(96px,150px) minmax(110px,170px) minmax(96px,130px) 112px 80px}
+body.t10-det .t10-dwas,body.t10-det .t10-dtook{display:block}
+body.t10-det .t10-drow > .t10-dt,body.t10-det .t10-done-head > :nth-child(1){order:1}
+body.t10-det .t10-drow > .t10-dpat,body.t10-det .t10-done-head > :nth-child(2){order:2}
+body.t10-det .t10-drow > .t10-dwas,body.t10-det .t10-done-head > .t10-dwas{order:3}
+body.t10-det .t10-drow > *,body.t10-det .t10-done-head > *{order:4}
+body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{order:9}
+.t10-dtook{text-align:right}
+@media (max-width:1359px){
+  body.t10-det .t10-drow,body.t10-det .t10-done-head{grid-template-columns:minmax(0,1fr) minmax(80px,140px) minmax(96px,150px) minmax(88px,120px) 104px}
+  body.t10-det .t10-dwas,body.t10-det .t10-dtook{display:none}
+}
+@media (max-width:1023px){
+  .t10-drow,.t10-done-head,body.t10-det .t10-drow,body.t10-det .t10-done-head{grid-template-columns:minmax(0,1fr) minmax(80px,140px) minmax(80px,120px) 104px}
+  .t10-drow .t10-dwhen,.t10-done-head .t10-dwhen{display:none}
+}
+@media (max-width:860px){
+  .t10-done-head{display:none !important}
+  .t10-drow,body.t10-det .t10-drow{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:2px;padding:var(--sp-2) var(--sp-1) !important;min-height:56px}
+  .t10-drow .t10-dt{grid-column:1;grid-row:1}
+  .t10-drow .t10-dok{grid-column:2;grid-row:1}
+  .t10-drow .t10-dpat{grid-column:1 / span 2;grid-row:2;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+  .t10-drow .t10-dby,.t10-drow .t10-dwhen,.t10-drow .t10-dwas,.t10-drow .t10-dtook{display:none !important}
+}
+/* Admin Today done rows: + Done by */
+.db-oo.t10-adone{grid-template-columns:16px minmax(0,1fr) minmax(96px,170px) minmax(96px,170px) 112px}
+.t10-adone .t10-dby{color:var(--text-3)}
+@media (max-width:860px){ .db-oo.t10-adone .t10-dby{display:none} }
+
+/* ---------- My numbers (own line only) ---------- */
+.t10-my{margin:calc(var(--sp-2) * -1) 0 var(--sp-3);color:var(--text-3);font-size:var(--fs-body);line-height:var(--lh-body)}
+.t10-my[hidden]{display:none}
+.t10-my b{font-weight:500;color:var(--text-2)}
+.t10-my .t10-test{color:var(--text-3)}
+
+/* ---------- the popup Journey (replaces the History fold) ---------- */
+.t10-jny > summary .count{white-space:nowrap}
+.t10-jday{margin:var(--sp-3) 0 var(--sp-1);color:var(--text-1);font-weight:500}
+.t10-jday:first-child{margin-top:var(--sp-1)}
+.t10-steps{list-style:none;margin:0;padding:0}
+.t10-step{position:relative;display:grid;grid-template-columns:28px 48px minmax(0,1fr);column-gap:var(--sp-2);padding:0 0 var(--sp-3)}
+.t10-step::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:1px;background:var(--hair)}
+.t10-step:last-child::before{display:none}
+.t10-ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--icon);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);position:relative;z-index:1}
+.t10-ic svg{width:14px;height:14px}
+.t10-step.amber .t10-ic{background:var(--amber-bg);box-shadow:none;color:var(--amber)}
+.t10-step.red .t10-ic{background:var(--red-bg);box-shadow:none;color:var(--red)}
+.t10-step.green .t10-ic{background:color-mix(in srgb,var(--t10-good) 18%,transparent);box-shadow:none;color:var(--t10-good)}
+.t10-step.blue .t10-ic{background:var(--teal-soft);box-shadow:none;color:var(--teal-deep)}
+.t10-clk{color:var(--text-3);font-variant-numeric:tabular-nums;padding-top:3px}
+.t10-stxt{padding-top:3px;min-width:0}
+.t10-st{color:var(--text-1)}
+.t10-sd{color:var(--text-3);overflow-wrap:anywhere}
+.t10-step.red .t10-sd{color:var(--red)}
+.t10-jmsg{color:var(--text-3);margin:var(--sp-2) 0}
+.t10-jmsg.warn{color:var(--red)}
+.t10-jmsg .link-btn{min-height:0;padding:0;margin-left:4px}
+/* side column: time with each person, at a glance */
+.t10-side{margin-bottom:var(--sp-5)}
+.t10-side h3{margin:0 0 var(--sp-1)}
+.t10-side .t-label{display:block;margin-bottom:var(--sp-2)}
+.t10-split{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--t10-track);margin:var(--sp-2) 0}
+.t10-split i{display:block;height:100%;min-width:2px}
+.t10-tw{list-style:none;margin:0 0 var(--sp-4);padding:0}
+.t10-tw li{display:flex;align-items:center;gap:var(--sp-2);min-height:28px}
+.t10-tw .sw{width:8px;height:8px;border-radius:2px;flex:none}
+.t10-tw .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-1)}
+.t10-tw .v{color:var(--text-2);font-variant-numeric:tabular-nums}
+.t10-glance{display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:var(--sp-3);row-gap:var(--sp-2);margin:0}
+.t10-glance dt{color:var(--text-3);font-weight:400;margin:0}
+.t10-glance dd{color:var(--text-1);margin:0;min-width:0;overflow-wrap:anywhere}
+.t10-glance dd .sub{display:block;color:var(--text-3)}
+.t10-glance .late{color:var(--red)}
+.t10-c0{background:#7E8C74}.t10-c1{background:#C07A45}.t10-c2{background:#8C7AA0}.t10-c3{background:#5F7F98}.t10-c4{background:#A39484}.t10-c5{background:#B5986A}
+
+/* ---------- Team Tasks: Tasks · Who did what (Stuart only) ---------- */
+.t10-tabs{display:flex;gap:var(--sp-4);border-bottom:1px solid var(--hair);margin:0 0 var(--sp-4)}
+.t10-tabs[hidden]{display:none}
+.t10-tab{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:var(--row-h);padding:0;border:0;background:none;color:var(--text-3);font:500 var(--fs-body)/var(--lh-body) var(--font-ui);cursor:pointer}
+.t10-tab[aria-selected="true"]{color:var(--text-1)}
+.t10-tab[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--teal);border-radius:1px}
+.t10-tab .t-label{font-weight:400}
+#page-team-tasks.t10-who-on > :not(.page-head):not(.t10-tabs):not(#t10Who){display:none !important}
+#t10Who[hidden]{display:none}
+.t10-whead{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:0 0 var(--sp-4)}
+.t10-whead .select{min-height:var(--ctl-h);border:0;background:transparent;color:var(--text-1);font-weight:500;padding:0 var(--sp-2);border-radius:var(--r-ctl);max-width:100%}
+.t10-whead .select:hover{background:var(--q-fill-hover)}
+.t10-whead .t10-pnote{margin-left:auto;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);text-align:right;min-width:0}
+.t10-whead .t10-pnote.test{color:var(--amber)}
+.t10-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-2)}
+.t10-kpi{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4) var(--sp-4) var(--sp-3);min-width:0;display:flex;flex-direction:column;min-height:168px}
+.t10-kpi .k-l{color:var(--text-3);font-size:var(--fs-body)}
+.t10-kpi .k-v{font:600 28px/36px var(--font-ui);color:var(--text-1);margin-top:var(--sp-1);font-variant-numeric:tabular-nums}
+.t10-kpi.red .k-v{color:var(--red)}
+.t10-kpi .k-s{color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t10-kpi.red .k-s{color:var(--red)}
+.t10-kpi .k-c{margin-top:auto;padding-top:var(--sp-2);height:44px}
+.t10-kpi .k-c svg{width:100%;height:40px;display:block;overflow:visible}
+.t10-bars{display:flex;align-items:flex-end;gap:6px;height:40px}
+.t10-bars i{flex:1;background:var(--teal-soft);border-radius:4px 4px 0 0;min-height:2px;transform-origin:bottom}
+.t10-bars i:last-child{background:var(--teal)}
+.t10-kpi .line{fill:none;stroke:var(--teal);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.t10-quiet{color:var(--text-3);font-size:var(--fs-label);margin:0 0 var(--sp-5)}
+.t10-card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4) 0 var(--sp-2);margin-bottom:var(--sp-5);min-width:0}
+.t10-card > .t10-ch{display:flex;align-items:baseline;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-2)}
+.t10-card > .t10-ch h3{margin:0}
+.t10-card > .t10-ch .t-label{margin-left:auto}
+.t10-pt{width:100%;border-collapse:collapse;table-layout:fixed}
+.t10-pt th{color:var(--text-3);font:500 var(--fs-label)/var(--lh-label) var(--font-ui);text-align:right;padding:var(--sp-2) var(--sp-2);border-bottom:1px solid var(--hair);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t10-pt th:first-child,.t10-pt td:first-child{text-align:left;padding-left:var(--sp-4)}
+.t10-pt th.ot,.t10-pt td.ot{text-align:left}
+.t10-pt td{height:var(--row-h);padding:0 var(--sp-2);border-bottom:1px solid var(--hair);text-align:right;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t10-pt tr:last-child td{border-bottom:0}
+.t10-pt tr.p{cursor:pointer}
+.t10-pt tr.p:hover td,.t10-pt tr.p:focus-visible td{background:var(--surface-3)}
+.t10-pt tr.p:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.t10-pt td.nm{color:var(--text-1)}
+.t10-pt td.nm .t-label{margin-left:6px}
+.t10-pt tr.sub td{height:40px;color:var(--text-3)}
+.t10-pt tr.sub td.nm{padding-left:calc(var(--sp-4) + 24px);color:var(--text-2)}
+.t10-pt td.late{color:var(--red)}
+.t10-pt td .esc{color:var(--t10-amber)}
+.t10-pt td.empty{color:var(--text-3);text-align:left}
+.t10-pt col.c-nm{width:24%} .t10-pt col.c-n{width:7%} .t10-pt col.c-ot{width:19%} .t10-pt col.c-ty{width:10%} .t10-pt col.c-ct{width:10%}
+.t10-otbar{display:flex;align-items:center;gap:var(--sp-2)}
+.t10-otbar .tr{flex:1;display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--t10-track);min-width:24px}
+.t10-otbar .tr i{display:block;height:100%;transform-origin:left}
+.t10-otbar .g{background:var(--t10-good)} .t10-otbar .r{background:var(--t10-bad)}
+.t10-otbar .pc{width:40px;text-align:right;color:var(--text-1)}
+.t10-hgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--sp-4)}
+.t10-flows,.t10-latest{list-style:none;margin:0;padding:0}
+.t10-flows li{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--row-h);padding:0 var(--sp-4);border-bottom:1px solid var(--hair)}
+.t10-flows li:last-child,.t10-latest li:last-child{border-bottom:0}
+.t10-flows .ft{flex:1;min-width:0;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t10-flows .ft small{display:block;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+.t10-flows .k-auto{color:var(--t10-amber)}
+.t10-flows .n{color:var(--text-1);font-variant-numeric:tabular-nums}
+.t10-latest li{border-bottom:1px solid var(--hair)}
+.t10-latest button{display:grid;grid-template-columns:72px 64px minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1fr);gap:var(--sp-2);align-items:center;width:100%;min-height:var(--row-h);padding:var(--sp-1) var(--sp-4);border:0;background:none;text-align:left;color:var(--text-2);font:400 var(--fs-body)/var(--lh-body) var(--font-ui);cursor:pointer}
+.t10-latest button:hover{background:var(--surface-3)}
+.t10-latest button > *{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t10-latest .w{color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);white-space:normal}
+.t10-latest .id{color:var(--text-3)}
+.t10-latest .ft{color:var(--text-1)}
+.t10-latest .nx{color:var(--text-3)}
+.t10-empty{padding:var(--sp-3) var(--sp-4);color:var(--text-3);margin:0}
+.t10-err{padding:var(--sp-4);color:var(--red);margin:0}
+.t10-err .link-btn{min-height:0;padding:0;margin-left:4px}
+.t10-about{margin:0 0 var(--sp-5)}
+.t10-about ul{margin:0;padding-left:18px;color:var(--text-2)}
+.t10-about li + li{margin-top:var(--sp-1)}
+.t10-skel{display:grid;gap:var(--sp-3)}
+.t10-skel .skel{height:14px}
+@media (max-width:1180px){ .t10-kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .t10-hgrid{grid-template-columns:1fr} .t10-pt .c-hide-l{display:none} .t10-pt col.c-hide-l{width:0} }
+@media (max-width:860px){
+  .t10-kpis{gap:var(--sp-2)} .t10-kpi{padding:var(--sp-3);min-height:140px} .t10-kpi .k-v{font-size:22px;line-height:30px}
+  .t10-whead .t10-pnote{margin-left:0;text-align:left;flex-basis:100%}
+  .t10-pt .c-hide-p{display:none}
+  .t10-pt col.c-nm{width:46%} .t10-pt col.c-ot{width:38%} .t10-pt col.c-n{width:16%}
+  .t10-latest button{grid-template-columns:56px minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto}
+  .t10-latest .id,.t10-latest .nx{display:none}
+  .t10-card > .t10-ch{padding:0 var(--sp-3) var(--sp-2)}
+  .t10-pt th:first-child,.t10-pt td:first-child,.t10-flows li,.t10-latest button{padding-left:var(--sp-3)}
+}
+/* person popup */
+.t10-pnums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin:var(--sp-2) 0 var(--sp-5)}
+.t10-pnums .l{color:var(--text-3);font-size:var(--fs-body)}
+.t10-pnums .v{font:600 22px/30px var(--font-ui);color:var(--text-1);font-variant-numeric:tabular-nums}
+.t10-pnums .v.red{color:var(--red)}
+.t10-wk{display:flex;align-items:flex-end;gap:var(--sp-4);height:96px;margin:var(--sp-2) 0 var(--sp-1)}
+.t10-wk .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.t10-wk .st{width:32px;max-width:100%;display:flex;flex-direction:column-reverse;height:64px;justify-content:flex-start}
+.t10-wk .st i{display:block;width:100%;transform-origin:bottom}
+.t10-wk .st .g{background:var(--t10-good);border-radius:0 0 3px 3px} .t10-wk .st .r{background:var(--t10-bad);border-radius:3px 3px 0 0}
+.t10-wk .st .g:only-child{border-radius:3px}
+.t10-wk .lb{color:var(--text-3);font-size:var(--fs-label);white-space:nowrap}
+.t10-legend{display:flex;gap:var(--sp-3);color:var(--text-3);font-size:var(--fs-label);margin-bottom:var(--sp-4)}
+.t10-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.t10-ptabs{display:flex;gap:var(--sp-3);border-bottom:1px solid var(--hair);flex-wrap:wrap}
+.t10-ptabs button{position:relative;min-height:40px;padding:0;border:0;background:none;color:var(--text-3);font:500 var(--fs-body)/var(--lh-body) var(--font-ui);cursor:pointer}
+.t10-ptabs button[aria-selected="true"]{color:var(--text-1)}
+.t10-ptabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--teal)}
+.t10-plist{list-style:none;margin:0;padding:0}
+.t10-plist li{border-bottom:1px solid var(--hair)}
+.t10-plist button{display:grid;grid-template-columns:minmax(0,1fr) 96px 120px;gap:var(--sp-2);align-items:center;width:100%;min-height:var(--row-h);padding:var(--sp-1) 0;border:0;background:none;text-align:left;font:400 var(--fs-body)/var(--lh-body) var(--font-ui);color:var(--text-1);cursor:pointer}
+.t10-plist button:hover{background:var(--surface-3)}
+.t10-plist .s{display:block;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t10-plist .d{color:var(--text-3);font-variant-numeric:tabular-nums}
+.t10-plist .tg{text-align:right}
+.t10-plist .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:860px){ .t10-pnums{grid-template-columns:repeat(2,minmax(0,1fr))} .t10-plist button{grid-template-columns:minmax(0,1fr) 96px} .t10-plist .d{display:none} }
+
+/* ---------- animation: count-up / bars grow / line draws, once per open; none with reduced motion ---------- */
+@keyframes t10Grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes t10GrowX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes t10Draw{from{stroke-dashoffset:var(--len,400)}to{stroke-dashoffset:0}}
+.t10-anim .t10-bars i,.t10-anim .t10-wk .st i{animation:t10Grow .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms)}
+.t10-anim .t10-otbar .tr i{animation:t10GrowX .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 40ms)}
+.t10-anim .t10-kpi .line{stroke-dasharray:var(--len,400);animation:t10Draw .9s ease-out both}
+@media (prefers-reduced-motion: reduce){
+  .t10-anim .t10-bars i,.t10-anim .t10-wk .st i,.t10-anim .t10-otbar .tr i,.t10-anim .t10-kpi .line{animation:none}
+  .t10-menu{animation:none}
+}
+</style>
+<script id="tasks10-js">
+/* ===================== 24 Dec 2026 TASKS-10 (dashboard part A + C) =====================
+   Owner-approved plan packs/TASKS-10-plan (PLAN.md + mockup_tasks10.html). Data: window.Tasks10Data (packs/TASKS-10/src/tasks10Data.js,
+   pasted above) over the live SQL TASKS10_1 (fn_task_due_times · fn_task_journey · fn_staff_task_stats · fn_task_handovers ·
+   fn_my_task_stats). Read-only: this block never writes data (saving stays in the DESIGN-B popup / TASKS-1 helpers).
+   - Task lists (My Tasks, Team Tasks, Admin Today): "Opened" becomes "Due by" (clinic-hours due time, "6 h late" in red); a quiet column
+     button switches Calm (default) / Detailed (Open for, Handovers; Completed: Was with, Took), remembered per login; the phone keeps
+     the 2-line rows.
+   - Team Tasks filter bar: Assigned to (Me / Unassigned / Admin team / each person / passed on / escalated automatically / technical
+     inbox) - Done by on the Completed tab - Type - Due (late now / due in 2 h / today / no deadline); chips only when something is set;
+     remembered per page per login. My Tasks / Admin Today: Due. Completed rows: Task · Patient · Done by · Done · On time?.
+   - Task popup: Journey (grouped by day) replaces the History fold; side: time with each person, At a glance, Counts for.
+   - Team Tasks "Who did what" tab: Stuart's login only (the SQL refuses everyone else too) - replaces the FX-186 "Tasks by person" /
+     "Tasks passed on" and the "Deadlines" tables; Progress keeps a link. My Tasks: each login's own one-line numbers.
+   - Bell: rows for 'escalated' task events (the escalation switch is OFF today - nothing shows until such events exist).
+   Failures show "Couldn't load … Try again" and are never cached. */
+(function(){
+  "use strict";
+  var TD = window.Tasks10Data, DB = window.DESIGNB;
+  if (!TD || !DB) return;
+  var T = window.TASKS10 = { due: { byId: {}, state: "idle", err: "" }, f: {}, fUser: null, raw: null, jny: {}, jnyToggled: {}, my: { state: "idle" },
+    who: { on: false, month: null, role: "all", state: "idle" }, staff: null, menuOpen: null, fopen: {} };
+  function e(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function A(){ return window.ACCESS || {}; }
+  function client(){ return window.__fmSb || null; }
+  function $(id){ return document.getElementById(id); }
+  function uid(){ return A().userId || "anon"; }
+  function isStuart(){ var a = A(); return a.role === "owner" && /^\s*stuart goldfinch/i.test(String(a.displayName || "")); }
+  function ls(){ try { return window.localStorage; } catch(_){ return null; } }
+  function reduced(){ try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch(_){ return false; } }
+  function toast(msg, warn){ try { if (window.tasks2Live && window.tasks2Live.toast) window.tasks2Live.toast(msg, !!warn); } catch(_){} }
+  function first(n){ return String(n || "").trim().split(/\s+/)[0] || ""; }
+  var ICO = {
+    caret: '<svg class="caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
+    down: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
+    x: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    check: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+    cols: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.5 3v10M10 3v10"/></svg>',
+    filter: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3"/></svg>'
+  };
+  var SI = { /* journey step icons (16px, stroke) */
+    "in": '<path d="M8 2.5v7M5 6.5l3 3 3-3M3 12.5h10"/>', person: '<circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.8-2.5 2.7-3.5 5-3.5s4.2 1 5 3.5"/>',
+    pass: '<path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5"/>', clock: '<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>',
+    bell: '<path d="M4.5 11V7.5a3.5 3.5 0 0 1 7 0V11l1 1.2h-9zM6.8 13.5a1.3 1.3 0 0 0 2.4 0"/>', up: '<path d="M8 13V3M4.5 6.5L8 3l3.5 3.5"/>',
+    link: '<path d="M7 9a3 3 0 0 0 4.2 0l2-2A3 3 0 0 0 9 2.8l-.8.8M9 7a3 3 0 0 0-4.2 0l-2 2A3 3 0 0 0 7 13.2l.8-.8"/>', check: '<path d="M3.5 8.5l3 3 6-7"/>',
+    x: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>', undo: '<path d="M5 6H10a3 3 0 0 1 0 6H6M5 6l2.5-2.5M5 6l2.5 2.5"/>', pause: '<path d="M6 4v8M10 4v8"/>',
+    play: '<path d="M5.5 4l6 4-6 4z"/>', comment: '<path d="M3 4.5h10v6H7l-3 2.5v-2.5H3z"/>', dot: '<circle cx="8" cy="8" r="2"/>'
+  };
+  function sicon(k){ return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (SI[k] || SI.dot) + '</svg>'; }
+
+  /* ---------------- shared data: raw rows (with the holder's group), staff, my staff id ---------------- */
+  function ctx(){ try { return window.designBCtx ? window.designBCtx() : null; } catch(_){ return null; } }
+  function staff(){ var s = window.TASKS1 && window.TASKS1.staff; return s && s.length ? s : (T.staff || []); }
+  function ensureStaff(){
+    if (staff().length || T.staffLoading) return;
+    var c = client(); if (!c) return;
+    T.staffLoading = true;
+    try {
+      c.from("staff_members").select("id,display_name,clinic_role,notification_label,practitioner_id").eq("active", true).then(function(r){
+        T.staffLoading = false;
+        if (r && !r.error && Array.isArray(r.data) && r.data.length){
+          T.staff = r.data; T.raw = null;
+          if (window.TASKS1 && !window.TASKS1.staff) window.TASKS1.staff = r.data; /* the same read TASKS-1 makes on the first pass */
+          DB.ctx = null; rerender();
+          try { escScan(); } catch(_){} /* the bell rows need to know whose tasks are mine */
+        }
+      }, function(){ T.staffLoading = false; });
+    } catch(_){ T.staffLoading = false; }
+  }
+  function rawMap(){
+    if (T.raw) return T.raw;
+    var m = {}, roles = {}, c = ctx();
+    staff().forEach(function(s){ roles[s.id] = s.clinic_role; });
+    ((c && c.tasks) || []).forEach(function(t){
+      if (!t || t.id == null) return;
+      m[String(t.id)] = Object.assign({}, t, { assigned_clinic_role: t.assigned_clinic_role || roles[t.assigned_to] || ((t.metadata || {}).assigned_role) || null });
+    });
+    return (T.raw = m);
+  }
+  function itemStatus(a){ if (!a.done) return "open"; return a.st === "Cancelled" || (window.TT_TASKS_CANCELLED || []).indexOf(a) >= 0 || (window.MY_TASKS_CANCELLED || []).indexOf(a) >= 0 || (window.CANCELLED_TASKS || []).indexOf(a) >= 0 ? "cancelled" : "completed"; }
+  function rawFor(a){
+    var r = rawMap()[String(a.id)];
+    var st = itemStatus(a);
+    if (r) return st === "open" || r.status === st ? r : Object.assign({}, r, { status: st });
+    return { id: a.id, status: st, assigned_to: null, assigned_clinic_role: ((a.metadata || {}).assigned_role) || null, task_type: a.type || "", title: a.t || a.action || "", metadata: a.metadata || {}, created_at: a.createdAt || null };
+  }
+  function myStaffId(){ var c = ctx(); return c && c.me ? c.me.staffId : null; }
+  function who(a){ try { return (typeof taskNamedPerson === "function" ? taskNamedPerson(a.metadata || {}) : "") || ((a.metadata || {}).assigned_label || ""); } catch(_){ return ""; } }
+  function holderName(n){ return n === "Monique" || n === "Admin" ? "Admin team" : String(n || ""); }
+
+  /* ---------------- time helpers ---------------- */
+  function dur(ms){
+    if (!isFinite(ms) || ms < 0) return "";
+    var m = Math.round(ms / 60000); if (m < 60) return Math.max(0, m) + " m";
+    var h = Math.floor(m / 60), r = m % 60; if (h < 24) return h + " h" + (r ? " " + (r < 10 ? "0" : "") + r + " m" : "");
+    var d = Math.floor(h / 24), hh = h % 24; return d + " d" + (hh ? " " + hh + " h" : "");
+  }
+  function ms(iso){ var d = new Date(iso); return iso && !isNaN(d.getTime()) ? d.getTime() : NaN; }
+  function dayClock(iso){ return iso ? (TD.ukDay(iso) + ", " + TD.ukClock(iso)).replace(/^, |, $/, "") : ""; }
+  function londonStart(y, mo){ /* 00:00 UK time on the 1st of the month, as a Date */
+    var g = Date.UTC(y, mo - 1, 1, 0, 0, 0);
+    try { var h = parseInt(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hour12: false }).format(new Date(g)), 10); if (h === 1) g -= 3600e3; } catch(_){}
+    return new Date(g);
+  }
+  function curMonth(){ var p = {}; try { new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit" }).formatToParts(new Date()).forEach(function(x){ p[x.type] = x.value; }); return p.year + "-" + p.month; } catch(_){ return new Date().toISOString().slice(0, 7); } }
+  var MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  function monthLabel(k){ var p = String(k).split("-"); return MON[parseInt(p[1], 10) - 1] + " " + p[0]; }
+  function monthRange(k){ var p = String(k).split("-"), y = +p[0], m = +p[1]; return { from: londonStart(y, m), to: m === 12 ? londonStart(y + 1, 1) : londonStart(y, m + 1) }; }
+  function prevMonths(n){ var k = curMonth(), out = [], p = k.split("-"), y = +p[0], m = +p[1]; for (var i = 0; i < n; i++){ out.push(y + "-" + (m < 10 ? "0" : "") + m); m--; if (!m){ m = 12; y--; } } return out; }
+
+  /* ---------------- Due by: one fn_task_due_times read per data refresh (all loaded task ids, 1,000 per call) ---------------- */
+  var LISTN = ["MY_TASKS", "MY_TASKS_DONE", "TT_TASKS", "TT_TASKS_DONE", "ADMIN_ACTIONS", "COMPLETED_TASKS", "URGENT_EXTRA"];
+  function allIds(){ var ids = [], seen = {}; LISTN.forEach(function(n){ (window[n] || []).forEach(function(a){ if (a && a.id != null && !seen[a.id]){ seen[a.id] = 1; ids.push(a.id); } }); }); return ids; }
+  function sig(o){ return Object.keys(o).sort().map(function(k){ var d = o[k] || {}; return k + ":" + [d.status, d.holder_due_at, d.minutes_late, d.waiting, d.done_kind, d.on_time, d.done_by].join(","); }).join("|"); }
+  function loadDue(){
+    var c = client(), ids = allIds(); if (!c || !ids.length) return;
+    var tok = T.due.tok = (T.due.tok || 0) + 1;
+    T.due.state = "loading"; notes();
+    TD.loadDueTimes(c, ids).then(function(r){
+      if (tok !== T.due.tok) return;
+      if (r && r.ok){ var before = sig(T.due.byId); T.due.byId = r.byId || {}; T.due.state = "ok"; T.due.err = ""; if (sig(T.due.byId) !== before) rerender(); else notes(); }
+      else { T.due.state = "error"; T.due.err = (r && r.message) || ""; notes(); }
+    });
+  }
+  window.t10ReloadDue = loadDue;
+  function dueOf(id){ return T.due.byId[id] || T.due.byId[String(id)] || null; }
+  /* the row's "Due by" cell (DESIGN-B rowHTML calls this; without a due row it keeps the DESIGN-B cell) */
+  window.t10WhenCell = function(a, kind, dflt){
+    if (kind === "oo" || !a || a.done) return dflt;
+    var d = dueOf(a.id); if (!d) return dflt;
+    var L = TD.dueLabel(d, Date.now()), text = L.text || "\u2013";
+    var cls = L.tone === "red" ? " late" : (L.tone === "amber" ? " t10-amber" : (L.text ? "" : " t10-none"));
+    var title = L.bucket === "late" ? "Past its reply deadline \u2013 " + (d.rule_label || "") + " in clinic hours"
+      : (d.waiting ? "Waiting on the patient \u2013 the clock is paused" : (d.holder_due_at ? "Reply due by " + TD.whenText(d.holder_due_at) + " \u2013 " + (d.rule_label || "") + " in clinic hours" : "No reply deadline for this task"));
+    return '<div class="db-when t10-due' + cls + '" title="' + e(title) + '">' + e(text) + '</div>';
+  };
+  function handovers(a){
+    var md = a.metadata || {}, h = Array.isArray(md.pass_history) ? md.pass_history.length : 0;
+    if (!h && md.last_assigned_by_name && !/^System/.test(String(md.last_assigned_by_name))) h = 1;
+    var up = (md.tasks10_escalation_copy === true || md.tasks10_escalation_copy === "true") ? 1 : 0;
+    return { passed: h, up: up };
+  }
+  window.t10ExtraCells = function(a){
+    var of = a.done ? "" : dur(Date.now() - ms(a.createdAt)), H = handovers(a);
+    var hand = (H.passed ? '<span title="Passed on by a person">\u2192 ' + H.passed + '</span>' : "") + (H.up ? (H.passed ? " " : "") + '<span class="up" title="Escalated automatically">\u2191 ' + H.up + '</span>' : "");
+    return '<div class="t10-c t10-openfor" title="Open for (calendar time)">' + e(of || "\u2013") + '</div><div class="t10-c t10-hand">' + (hand || "\u2013") + '</div>';
+  };
+  /* escalation copies say so in the row (tag + From) */
+  window.t10RowParts = function(a, P){
+    var md = a.metadata || {};
+    if (md.tasks10_escalation_copy === true || md.tasks10_escalation_copy === "true"){
+      if (P.tags.join("").indexOf("Escalated") < 0 && P.tags.length < 2) P.tags.unshift('<span class="tag amber">Escalated</span>');
+      var fromL = holderName(md.escalated_from_label || "");
+      P.from = "Auto \u00b7 " + (fromL ? fromL + " didn\u2019t finish it" : "escalated"); P.fromLong = md.copy_reason || P.from;
+    }
+  };
+
+  /* ---------------- Completed rows: Task · Patient · (Was with) · Done by · Done · On time? · (Took) ---------------- */
+  function doneInfo(a){
+    var d = dueOf(a.id), r = rawFor(a), md = r.metadata || a.metadata || {}, person = null, linked = false;
+    if (d && d.status === "completed"){ if (d.done_kind === "person") person = d.done_by || null; else if (d.done_kind === "linked") linked = true; }
+    else if (md.auto_closed_by_sibling === true || md.auto_closed_by_sibling === "true") linked = true;
+    else if (md.done_by_user_id && md.done_by_name) person = md.done_by_name;
+    var holder = who(a), grp = r.assigned_clinic_role;
+    var by = person ? (typeof TD.fmtMinutes === "function" ? String(person) : person) : (linked ? "Closed with its linked task" : "Not recorded");
+    if (person && grp === "physio" && holder && String(person).toLowerCase() !== String(holder).toLowerCase()) by = person + " (for " + first(holder) + ")";
+    var ok;
+    if (d && d.status === "completed" && d.done_kind === "person") ok = d.on_time === false ? { cls: "red", text: (TD.fmtMinutes(d.minutes_late) || "") + " late" } : (d.on_time === true ? { cls: "t10-ontime", text: "On time" } : { cls: "", text: "Not recorded", nr: true });
+    else ok = { cls: "", text: linked ? "Not counted" : "Not recorded", nr: true };
+    var doneAt = r.completed_at || (d && d.done_at) || md.done_at || null;
+    var took = doneAt && (r.created_at || a.createdAt) ? dur(ms(doneAt) - ms(r.created_at || a.createdAt)) : "";
+    return { by: by, nr: !person, ok: ok, when: doneAt ? dayClock(doneAt) : (a.completedLabel || ""), took: took, was: holder || "\u2013" };
+  }
+  function titleOf(a){ return String(a.t || a.why || a.action || "Task").replace(/\s+/g, " ").trim(); }
+  window.t10DoneRowHTML = function(a, kind){
+    var I = doneInfo(a), attr = kind === "team" ? "data-team-task" : "data-my-task", hist = "";
+    try { hist = typeof taskHistoryText === "function" ? (taskHistoryText(a) || "") : ""; } catch(_){}
+    var tag = I.ok.nr ? '<span class="t10-nr">' + e(I.ok.text) + '</span>' : '<span class="tag ' + I.ok.cls + '">' + e(I.ok.text) + '</span>';
+    return '<div class="list-row clickable t10-drow" ' + attr + '="' + e(a.id) + '" data-db-task="' + e(a.id) + '" role="button" tabindex="0" title="' + e([hist, "Outcome: " + (a.savedOutcome || "Done")].filter(Boolean).join(" \u00b7 ")) + '" aria-label="' + e("Open task: " + titleOf(a) + " – done by " + I.by) + '">'
+      + '<span class="t10-dt">' + e(titleOf(a)) + (hist ? '<span class="t10-sr"> \u00b7 ' + e(hist) + '</span>' : "") + '</span><span class="t10-dpat">' + e(a.patient || "No patient") + '</span><span class="t10-dwas">' + e(I.was) + '</span>'
+      + '<span class="t10-dby' + (I.nr ? " t10-nr" : "") + '">' + e(I.by) + '</span><span class="t10-dwhen">' + e(I.when) + '</span><span class="t10-dok">' + tag + '</span><span class="t10-dtook">' + e(I.took || "\u2013") + '</span></div>';
+  };
+  /* Admin Today done rows: + Done by (tells the admin logins apart) */
+  (function(){
+    var orig = window.adminDoneRowHTML;
+    if (typeof orig !== "function") return;
+    window.adminDoneRowHTML = function(a, kind){
+      if (kind !== "completed") return orig.apply(this, arguments);
+      var I = doneInfo(a);
+      var tag = I.ok.nr ? '<span class="tag green">Done</span>' : '<span class="tag ' + (I.ok.cls === "t10-ontime" ? "green" : I.ok.cls) + '">' + e(I.ok.text) + '</span>';
+      return '<div class="list-row clickable db-row db-done-row db-oo t10-adone" data-admin-task="' + e(a.id) + '" data-db-task="' + e(a.id) + '" role="button" tabindex="0" aria-label="' + e("Open task: " + titleOf(a)) + '">'
+        + '<span class="db-dot" aria-hidden="true"></span><div class="db-main"><span class="db-title">' + e(titleOf(a)) + '</span></div>'
+        + '<div class="db-pat">' + e(a.patient || "No patient") + '</div><div class="t10-dby" title="Done by">' + e(I.by) + '</div>'
+        + '<div class="db-when">' + tag + '</div></div>';
+    };
+  })();
+
+  /* ---------------- filters (state per page per login) ---------------- */
+  function F(page){
+    if (T.fUser !== uid()){ T.fUser = uid(); T.f = {}; }
+    if (!T.f[page]){ var s = ls(); T.f[page] = s ? TD.loadFilters(s, page, uid()) : {}; }
+    return T.f[page];
+  }
+  function saveF(page){ var s = ls(); if (s) TD.saveFilters(s, page, uid(), F(page)); }
+  function setF(page, key, val){ var f = F(page); if (!val || val === "anyone" || val === "any" || val === "all") delete f[key]; else f[key] = val; saveF(page); }
+  function hasF(page){ var f = F(page); return !!((f.assignedTo && f.assignedTo !== "anyone") || (f.doneBy && f.doneBy !== "anyone") || (f.due && f.due !== "any")); }
+  window.t10HasFilter = hasF;
+  function fctx(){ return { now: Date.now(), dueById: T.due.byId, myStaffId: myStaffId() }; }
+  function dueMatch(page, a){
+    var f = F(page); if (a.done || !f.due || f.due === "any") return true;
+    return TD.filterTasks([rawFor(a)], { due: f.due }, fctx()).length === 1;
+  }
+  function teamMatch(a){
+    var f = F("team"), r = rawFor(a), cx = fctx();
+    if (f.assignedTo && f.assignedTo !== "anyone" && !TD.filterTasks([r], { assignedTo: f.assignedTo }, cx).length) return false;
+    if (f.doneBy && f.doneBy !== "anyone" && r.status === "completed" && !TD.filterTasks([r], { doneBy: f.doneBy }, cx).length) return false;
+    return dueMatch("team", a);
+  }
+  window.t10ListMatch = function(page, a){ return page === "team" ? teamMatch(a) : dueMatch(page, a); };
+  /* fx181TeamExtra (Team Tasks) and myTaskKindMatch (My Tasks) call t10ListMatch first; Admin Today filters its list with it */
+
+  /* ---------------- the quiet menus ---------------- */
+  function menu(id, label, value, isSet, items, foot, right){
+    var h = '<div class="t10-mwrap"><button type="button" class="t10-fbtn' + (isSet ? " set" : "") + '" id="' + id + '" data-t10-mbtn aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + 'M">'
+      + e(label) + ': <b>' + e(value) + '</b>' + ICO.down + '</button><div class="t10-menu' + (right ? " right" : "") + '" id="' + id + 'M" role="menu" aria-label="' + e(label) + '" hidden>';
+    items.forEach(function(it){
+      if (it.h) h += '<div class="t10-mh" role="presentation">' + e(it.h) + '</div>';
+      else if (it.sep) h += '<div class="t10-msep" role="separator"></div>';
+      else h += '<button type="button" class="t10-mi" role="menuitemradio" aria-checked="' + (it.on ? "true" : "false") + '" data-t10-set="' + e(it.set) + '"><span class="chk">' + (it.on ? ICO.check : "") + '</span><span class="lab">' + e(it.label) + (it.sub ? '<small>' + e(it.sub) + '</small>' : "") + '</span>' + (it.count != null ? '<span class="n">' + e(it.count) + '</span>' : "") + '</button>';
+    });
+    return h + (foot ? '<div class="t10-mfoot">' + e(foot) + '</div>' : "") + '</div></div>';
+  }
+  var DUE_OPTS = [["any", "Any"], ["late", "Late now"], ["next2h", "Due in the next 2 h"], ["today", "Due today"], ["none", "No deadline"]];
+  function dueMenu(page, openItems){
+    var f = F(page), cur = f.due || "any", cx = fctx();
+    var items = DUE_OPTS.map(function(o){
+      var n = o[0] === "any" ? openItems.length : TD.filterTasks(openItems.map(rawFor), { due: o[0] }, cx).length;
+      return { set: page + "|due|" + o[0], label: o[1], count: n, on: cur === o[0] };
+    });
+    var lab = DUE_OPTS.filter(function(o){ return o[0] === cur; })[0];
+    return menu("t10Due" + page, "Due", lab ? lab[1] : "Any", cur !== "any", items, T.due.state === "error" ? "Due times couldn\u2019t be loaded \u2013 try again." : "Numbers = open tasks. In clinic hours.");
+  }
+  function colBtn(page){
+    var det = detailed();
+    return '<div class="t10-mwrap"><button type="button" class="t10-colbtn' + (det ? " on" : "") + '" id="t10Col' + page + '" data-t10-mbtn aria-haspopup="menu" aria-expanded="false" aria-controls="t10Col' + page + 'M" aria-label="Columns: ' + (det ? "Detailed" : "Calm") + '" title="Columns: ' + (det ? "Detailed" : "Calm") + '">' + ICO.cols + '</button>'
+      + '<div class="t10-menu right" id="t10Col' + page + 'M" role="menu" aria-label="Columns" hidden><div class="t10-mh">Columns</div>'
+      + '<button type="button" class="t10-mi" role="menuitemradio" aria-checked="' + !det + '" data-t10-set="cols|calm"><span class="chk">' + (!det ? ICO.check : "") + '</span><span class="lab">Calm<small>the usual columns</small></span></button>'
+      + '<button type="button" class="t10-mi" role="menuitemradio" aria-checked="' + det + '" data-t10-set="cols|detailed"><span class="chk">' + (det ? ICO.check : "") + '</span><span class="lab">Detailed<small>open for, handovers, took</small></span></button>'
+      + '<div class="t10-mfoot">Remembered for your login. The phone keeps the short rows.</div></div></div>';
+  }
+  function colKey(){ return "tasks10.cols." + uid(); }
+  function detailed(){ var s = ls(); try { return !!s && s.getItem(colKey()) === "detailed"; } catch(_){ return false; } }
+  function applyCols(){ document.body.classList.toggle("t10-det", detailed()); }
+  function ftoggle(page){ return '<button type="button" class="t10-ftoggle" data-t10-ftoggle="' + page + '" aria-expanded="' + (T.fopen[page] ? "true" : "false") + '">' + ICO.filter + 'Filters' + (hasF(page) ? " \u00b7 on" : "") + '</button>'; }
+
+  function openItems(page){
+    if (page === "team") return (window.TT_TASKS || []).filter(function(a){ return a && !a.done && (typeof myTaskDateInRange !== "function" || myTaskDateInRange(a, false)); });
+    if (page === "my") return (window.MY_TASKS || []).filter(function(a){ return a && !a.done; });
+    return (window.ADMIN_ACTIONS || []).filter(function(a){ return a && !a.done; });
+  }
+  function typeOpts(){
+    var sel = $("teamTaskTypeFilter"); if (!sel) return [];
+    return [].map.call(sel.options, function(o){ var m = /^(.*) \((\d+) open\)$/.exec(o.textContent); return { value: o.value, label: m ? m[1] : o.textContent, count: m ? +m[2] : null }; });
+  }
+  function teamBar(){
+    var f = F("team"), completed = (typeof teamTaskFilter !== "undefined" && teamTaskFilter === "completed");
+    var open = openItems("team"), raws = open.map(rawFor), cx = { myStaffId: myStaffId(), role: A().role, staff: staff() };
+    var aopts = TD.assignedToOptions(raws, cx), curA = f.assignedTo || "anyone";
+    var me = (staff().filter(function(s){ return s.id === cx.myStaffId; })[0] || {}).display_name;
+    var groups = { top: "", team: "Team", how: "How it got there" }, items = [{ h: "Show open tasks with" }], last = "top";
+    aopts.forEach(function(o){
+      if (o.group !== last){ items.push({ sep: true }); items.push({ h: groups[o.group] }); last = o.group; }
+      var lab = o.label, sub = "";
+      if (o.value === "me" && me) sub = " \u00b7 " + first(me);
+      if (o.value === "admin"){ lab = "Admin team"; sub = " \u00b7 shared queue"; }
+      if (o.value === "technical"){ lab = "Technical inbox"; sub = " \u00b7 alerts"; }
+      items.push({ set: "team|assignedTo|" + o.value, label: lab, sub: sub, count: o.count, on: curA === o.value });
+    });
+    var curLab = (aopts.filter(function(o){ return o.value === curA; })[0] || { label: "Anyone" }).label;
+    if (curA === "admin") curLab = "Admin team"; if (curA === "technical") curLab = "Technical inbox";
+    var h = "";
+    if (completed){
+      var done = (window.TT_TASKS_DONE || []).filter(function(a){ return a && (typeof myTaskDateInRange !== "function" || myTaskDateInRange(a, true)); });
+      var dopts = TD.doneByOptions(done.map(rawFor), T.due.byId), curD = f.doneBy || "anyone";
+      var ditems = [{ h: "Who marked it done" }].concat(dopts.map(function(o){ return { set: "team|doneBy|" + o.value, label: o.label, count: o.count != null ? o.count : null, on: curD === o.value }; }));
+      var dl = (dopts.filter(function(o){ return o.value === curD; })[0] || { label: "Anyone" }).label;
+      h += menu("t10DoneBy", "Done by", /^Not recorded/.test(dl) ? "Not recorded" : dl, curD !== "anyone", ditems, "Done by = the login that marked it done (recorded from 24 Dec 2026).");
+      if (curA !== "anyone") h += menu("t10Assigned", "With", curLab, true, items, "Numbers = open tasks. Remembered until you clear it.");
+    } else h += menu("t10Assigned", "Assigned to", curLab, curA !== "anyone", items, "Numbers = open tasks. Remembered until you clear it.");
+    var tops = typeOpts(), curT = (typeof FX181_TEAM_TYPE !== "undefined" ? FX181_TEAM_TYPE : "all");
+    if (tops.length) h += menu("t10Type", "Type", ((tops.filter(function(o){ return o.value === curT; })[0] || { label: "All" }).label).replace(/^All types$/, "All"), curT !== "all",
+      tops.map(function(o){ return { set: "team|type|" + o.value, label: o.value === "all" ? "All types" : o.label, count: o.count, on: o.value === curT }; }), "Numbers = open tasks.");
+    if (!completed) h += dueMenu("team", open);
+    return { html: h, aopts: aopts, tops: tops };
+  }
+  function chipsHTML(page, B){
+    var f = F(page), opts = {};
+    if (B){ opts.assignedTo = B.aopts.map(function(o){ return { value: o.value, label: o.value === "admin" ? "Admin team" : (o.value === "technical" ? "Technical inbox" : o.label) }; }); opts.type = B.tops; }
+    var fx = { assignedTo: f.assignedTo, doneBy: f.doneBy, due: f.due };
+    if (page === "team" && typeof FX181_TEAM_TYPE !== "undefined" && FX181_TEAM_TYPE !== "all") fx.type = FX181_TEAM_TYPE;
+    var ch = TD.activeChips(fx, opts);
+    return ch.map(function(c){
+      var lab = c.key === "doneBy" ? c.label.replace(/^Done by: done:/, "Done by: ").replace(/^Done by: not_recorded$/, "Done by: not recorded") : c.label;
+      return c.key === "clear" ? '<button type="button" class="t10-chip clear" data-t10-chip="' + page + '|clear">' + e(lab) + '</button>'
+        : '<button type="button" class="t10-chip" data-t10-chip="' + page + '|' + c.key + '" aria-label="' + e("Remove filter " + lab) + '">' + e(lab) + ICO.x + '</button>';
+    }).join("");
+  }
+  function notes(){
+    ["team", "my", "admin"].forEach(function(p){
+      var n = $("t10Note" + p); if (!n) return;
+      var f = F(p), need = (f.due && f.due !== "any") || (p === "team" && typeof teamTaskFilter !== "undefined" && teamTaskFilter === "completed") || (f.doneBy && f.doneBy !== "anyone");
+      if (T.due.state === "error"){ n.hidden = false; n.className = "t10-note warn"; n.innerHTML = 'Couldn\u2019t load the due times. <button type="button" class="link-btn" data-t10-due-retry>Try again</button>'; }
+      else if (T.due.state === "loading" && need){ n.hidden = false; n.className = "t10-note"; n.textContent = "Loading the due times\u2026"; }
+      else { n.hidden = true; n.textContent = ""; }
+    });
+  }
+  function renderBar(page){
+    var host = $("t10Bar" + page), col = $("t10Col" + page + "Host"), chips = $("t10Chips" + page);
+    if (!host) return;
+    var openId = T.menuOpen, B = null, h;
+    if (page === "team"){ B = teamBar(); h = B.html; }
+    else h = dueMenu(page, openItems(page));
+    host.className = "t10-fbar" + (T.fopen[page] ? " t10-fopen" : "");
+    host.innerHTML = ftoggle(page) + '<span class="t10-fgroup">' + h + '</span>';
+    if (col) col.innerHTML = colBtn(page);
+    if (chips){ var c = chipsHTML(page, B); chips.innerHTML = c; chips.hidden = !c; }
+    notes();
+    if (openId && $(openId) && $(openId + "M")) showMenu(openId, false);
+  }
+  /* the old unlabelled physio select is replaced by "Assigned to"; the Type select stays the source of the Type menu (FX-181) */
+  function afterRender(page){
+    try {
+      applyCols(); ensureStaff();
+      if (page === "team"){ if (typeof teamTaskPhysio !== "undefined" && teamTaskPhysio !== "all"){ /* never filter twice */ } restoreType(); }
+      renderBar(page);
+      if (page === "team") whoTabs();
+      if (page === "my") myLineRender();
+    } catch(err){ if (window.console) console.warn("TASKS-10", err); }
+  }
+  function restoreType(){
+    if (T.typeRestored === uid()) return; T.typeRestored = uid();
+    var t = F("team").type; if (!t || typeof FX181_TEAM_TYPE === "undefined") return;
+    var sel = $("teamTaskTypeFilter"); if (!sel || ![].some.call(sel.options, function(o){ return o.value === t; })) return;
+    FX181_TEAM_TYPE = t; sel.value = t; setTimeout(function(){ if (typeof renderTeamTasks === "function") renderTeamTasks(); }, 0);
+  }
+  window.t10AfterRender = afterRender; /* called at the end of renderTeamTasks / renderMyTasks (inside the live-data script) */
+  (function(){
+    var o = window.renderAdmin; if (typeof o !== "function") return;
+    window.renderAdmin = function(){ var r = o.apply(this, arguments); afterRender("admin"); return r; };
+  })();
+  /* the three task lists are drawn on every data load (also when hidden) - redraw them all so a page opened later is current */
+  function rerender(){
+    T.raw = null;
+    [["renderTeamTasks", "team-tasks"], ["renderMyTasks", "my-tasks"], ["renderAdmin", "admin-today"]].forEach(function(x){
+      try { if (typeof window[x[0]] === "function") window[x[0]](); } catch(_){}
+    });
+  }
+  window.t10Rerender = rerender;
+
+  /* menus: open / close / pick (one delegated handler) */
+  function closeMenus(except){ [].forEach.call(document.querySelectorAll(".t10-menu:not([hidden])"), function(m){ if (m.id !== except){ m.hidden = true; var b = $(m.id.replace(/M$/, "")); if (b) b.setAttribute("aria-expanded", "false"); } }); if (!except) T.menuOpen = null; }
+  function showMenu(id, focus){
+    var b = $(id), m = $(id + "M"); if (!b || !m) return;
+    closeMenus(id + "M"); m.hidden = false; b.setAttribute("aria-expanded", "true"); T.menuOpen = id;
+    try {
+      var r = m.getBoundingClientRect(); if (r.right > window.innerWidth - 8 && !m.classList.contains("right")) m.classList.add("right");
+      /* never past the bottom of the screen: the menu scrolls inside (it keeps at least 200 px; then the page scrolls) */
+      if (getComputedStyle(m).position !== "fixed"){ m.style.maxHeight = ""; var room = window.innerHeight - m.getBoundingClientRect().top - 12; if (room < m.getBoundingClientRect().height) m.style.maxHeight = Math.max(200, Math.floor(room)) + "px"; }
+    } catch(_){}
+    if (focus){ var f = m.querySelector('[aria-checked="true"]') || m.querySelector(".t10-mi"); if (f) try { f.focus(); } catch(_){} }
+  }
+  function pick(set){
+    var p = set.split("|"), page = p[0];
+    if (page === "cols"){ var s = ls(); try { if (s) s.setItem(colKey(), p[1] === "detailed" ? "detailed" : "calm"); } catch(_){} applyCols(); closeMenus(); rerender(); return; }
+    var key = p[1], val = p.slice(2).join("|");
+    if (key === "type"){
+      var sel = $("teamTaskTypeFilter"); if (sel){ sel.value = val; if (typeof sel.onchange === "function") sel.onchange(); else sel.dispatchEvent(new Event("change")); }
+      setF("team", "type", val); closeMenus(); return;
+    }
+    setF(page, key, val);
+    closeMenus(); rerender();
+  }
+  function clearChip(page, key){
+    if (key === "clear"){ ["assignedTo", "doneBy", "due"].forEach(function(k){ setF(page, k, null); }); key = "type"; }
+    if (key === "type"){ var sel = $("teamTaskTypeFilter"); setF("team", "type", null); if (sel && sel.value !== "all"){ sel.value = "all"; if (typeof sel.onchange === "function") sel.onchange(); return; } }
+    else setF(page, key, null);
+    rerender();
+  }
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var b;
+    if ((b = t.closest("[data-t10-mbtn]"))){ ev.preventDefault(); var id = b.id; if (b.getAttribute("aria-expanded") === "true"){ closeMenus(); } else showMenu(id, ev.detail === 0); return; }
+    if ((b = t.closest("[data-t10-set]"))){ ev.preventDefault(); var mb = b.closest(".t10-menu"), btnId = mb ? mb.id.replace(/M$/, "") : null; pick(b.getAttribute("data-t10-set")); var nb = btnId && $(btnId); if (nb) try { nb.focus(); } catch(_){} return; }
+    if ((b = t.closest("[data-t10-chip]"))){ ev.preventDefault(); var c = b.getAttribute("data-t10-chip").split("|"); clearChip(c[0], c[1]); return; }
+    if ((b = t.closest("[data-t10-ftoggle]"))){ var pg = b.getAttribute("data-t10-ftoggle"); T.fopen[pg] = !T.fopen[pg]; var host = $("t10Bar" + pg); if (host) host.classList.toggle("t10-fopen", !!T.fopen[pg]); b.setAttribute("aria-expanded", T.fopen[pg] ? "true" : "false"); return; }
+    if ((b = t.closest("[data-t10-due-retry]"))){ loadDue(); return; }
+    if (!t.closest(".t10-menu")) closeMenus();
+  });
+  document.addEventListener("keydown", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var m = t.closest(".t10-menu");
+    if (ev.key === "Escape" && (m || T.menuOpen)){
+      var id = m ? m.id.replace(/M$/, "") : T.menuOpen; closeMenus(); var b = id && $(id); if (b) try { b.focus(); } catch(_){} ev.preventDefault(); ev.stopPropagation(); return;
+    }
+    if (m && (ev.key === "ArrowDown" || ev.key === "ArrowUp")){
+      ev.preventDefault(); var all = [].slice.call(m.querySelectorAll(".t10-mi")), i = all.indexOf(t);
+      var nx = all[(i + (ev.key === "ArrowDown" ? 1 : all.length - 1) + all.length) % all.length]; if (nx) nx.focus(); return;
+    }
+    if (t.matches && t.matches("[data-t10-mbtn]") && ev.key === "ArrowDown"){ ev.preventDefault(); showMenu(t.id, true); }
+  }, true);
+
+  /* ---------------- My numbers (own numbers only, never a ranking) ---------------- */
+  function myLineRender(){
+    var el = $("t10MyLine"); if (!el) return;
+    if (T.my.state === "idle" && window.activePage === "my-tasks") loadMy(); /* one read per data load, only while My Tasks is shown */
+    if (T.my.state === "ok"){
+      var txt = TD.myLine(T.my.data);
+      if (!txt){ el.hidden = true; return; }
+      el.hidden = false; el.innerHTML = e(txt).replace(/^(Test period:|This month:)/, '<b>$1</b>');
+      el.title = T.my.data && T.my.data.holder ? "Your own numbers only. " + (T.my.data.test_period ? "Until go-live this is a test period." : "") : "";
+    } else if (T.my.state === "error"){ el.hidden = false; el.innerHTML = 'Couldn\u2019t load your numbers. <button type="button" class="link-btn" data-t10-my-retry>Try again</button>'; }
+    else { el.hidden = true; }
+  }
+  function loadMy(){
+    var c = client(); if (!c || !A().loaded) return;
+    var tok = T.my.tok = (T.my.tok || 0) + 1, r = monthRange(curMonth());
+    T.my.state = "loading";
+    TD.loadMyStats(c, r.from, new Date(Date.now() + 3600e3)).then(function(x){
+      if (tok !== T.my.tok) return;
+      if (x && x.ok && x.data && typeof x.data === "object" && !Array.isArray(x.data)){ T.my.state = "ok"; T.my.data = x.data; }
+      else if (x && x.ok){ T.my.state = "none"; }
+      else { T.my.state = "error"; }
+      myLineRender();
+    });
+  }
+  document.addEventListener("click", function(ev){ var b = ev.target && ev.target.closest ? ev.target.closest("[data-t10-my-retry]") : null; if (b){ T.my.state = "idle"; loadMy(); } });
+
+  /* ---------------- the popup Journey (replaces the History fold) ---------------- */
+  function stepCount(j){ var s = (j.steps || []).filter(function(x){ return x.kind !== "open_now"; }); var hand = s.filter(function(x){ return /^(passed_on|moved|escalated)$/.test(x.kind); }).length, auto = s.filter(function(x){ return x.kind === "escalated"; }).length;
+    return s.length + " step" + (s.length === 1 ? "" : "s") + (hand ? " \u00b7 " + hand + " handover" + (hand === 1 ? "" : "s") + (auto ? " (" + auto + " automatic)" : "") : ""); }
+  function jBody(j){
+    var days = TD.journeyDays(j);
+    if (!days.length) return '<p class="t10-jmsg">Nothing recorded for this task yet.</p>';
+    return days.map(function(d){
+      return '<div class="t10-jday">' + e(d.day) + '</div><ol class="t10-steps">' + d.steps.map(function(v){
+        var whoTxt = v.who && v.title.indexOf(v.who) < 0 && !/^(given_to|comment|open_now)$/.test(v.kind) ? " \u00b7 " + v.who : "";
+        return '<li class="t10-step ' + e(v.tone) + '" data-kind="' + e(v.kind) + '"><span class="t10-ic">' + sicon(v.icon) + '</span><span class="t10-clk">' + e(v.clock) + '</span><span class="t10-stxt"><span class="t10-st">' + e(v.title) + '</span>'
+          + (v.detail || whoTxt ? '<br><span class="t10-sd">' + e((v.detail || "") + (v.detail ? "" : whoTxt.replace(/^ \u00b7 /, "By "))) + '</span>' : "") + '</span></li>';
+      }).join("") + '</ol>';
+    }).join("");
+  }
+  var GROUP = { admin: "Admin task", physio: "Physio task", owner: "Stuart\u2019s own task", technical: "Technical alert" };
+  function ruleText(r){
+    if (!r || !r.label) return "";
+    var act = r.action === "copy" ? "copy to Stuart" : (r.action === "remind" ? "reminder only" : "no escalation");
+    return (GROUP[r.holder_group] || "Task") + " not done in " + r.label + " \u2192 " + act;
+  }
+  function jSide(j){
+    var tw = TD.timeWith(j), h = "";
+    if (tw.length){
+      h += '<h3 class="t-h">Time with each person</h3><span class="t-label">clinic hours</span><div class="t10-split" aria-hidden="true">' + tw.map(function(x, i){ return '<i class="t10-c' + (i % 6) + '" style="flex:' + Math.max(x.minutes, 1) + '"></i>'; }).join("") + '</div>'
+        + '<ul class="t10-tw">' + tw.map(function(x, i){ return '<li><span class="sw t10-c' + (i % 6) + '"></span><span class="nm">' + e(x.name) + '</span><span class="v">' + e(x.text || "0 m") + '</span></li>'; }).join("") + '</ul>';
+    }
+    var g = [], due = j.holder_due_at || j.due_at;
+    if (due) g.push(["Reply due", TD.whenText(due), j.rule && j.rule.label ? j.rule.label + " (clinic hours)" : ""]);
+    if (j.status === "completed"){
+      var late = TD.fmtMinutes(j.minutes_late_clinic);
+      g.push(["Done", dayClock(j.done_at), "", j.done_kind === "person" && j.on_time === false && late ? late + " late" : ""]);
+      g.push(["Done by", j.done_kind === "person" ? (j.done_by || "") : (j.done_kind === "linked" ? "Closed with its linked task" : "Not recorded"), j.took_clinic_minutes != null ? "took " + TD.fmtMinutes(j.took_clinic_minutes) + " (clinic hours)" : ""]);
+    } else if (j.status === "cancelled") g.push(["Status", "Cancelled", ""]);
+    else if (TD.fmtMinutes(j.minutes_late_clinic) && j.minutes_late_clinic > 0) g.push(["Now", "Open", "", TD.fmtMinutes(j.minutes_late_clinic) + " late"]);
+    if (j.paused_minutes > 0) g.push(["Waiting", TD.fmtMinutes(j.paused_minutes) + " on the patient", "not counted"]);
+    var rt = ruleText(j.rule); if (rt) g.push(["Escalation rule", rt, ""]);
+    g.push(["Counts for", TD.countsFor(j) || "Nobody yet", ""]);
+    h += '<h3 class="t-h">At a glance</h3><dl class="t10-glance">' + g.map(function(x){ return '<dt>' + e(x[0]) + '</dt><dd>' + e(x[1]) + (x[3] ? (x[1] ? " \u00b7 " : "") + '<span class="late">' + e(x[3]) + '</span>' : "") + (x[2] ? '<span class="sub">' + e(x[2]) + '</span>' : "") + '</dd>'; }).join("") + '</dl>';
+    return h;
+  }
+  function jOpen(id, j){ if (T.jnyToggled[id] != null) return T.jnyToggled[id]; return !!j && TD.journeyOpenByDefault(j); }
+  window.t10JourneyHTML = function(D){
+    var id = String(D.id), j = T.jny[id];
+    return '<section class="ds-section"><details class="ds-fold t10-jny" data-db-fold="journey" id="t10JnyFold" data-task="' + e(id) + '"' + (jOpen(id, j) ? " open" : "") + '><summary>' + ICO.caret + 'Journey <span class="count" id="t10JnyCount">' + (j ? e(stepCount(j)) : "") + '</span><span class="peek" id="t10JnyPeek">' + (j ? e(TD.journeyPreview(j)) : "Loading\u2026") + '</span></summary>'
+      + '<div class="ds-fold-body" id="t10JnyBody">' + (j ? jBody(j) : '<p class="t10-jmsg">Loading the journey\u2026</p>') + '</div></details></section>';
+  };
+  window.t10SideHTML = function(D){ var j = T.jny[String(D.id)]; return '<div class="t10-side" id="t10Side"' + (j ? "" : " hidden") + '>' + (j ? jSide(j) : "") + '</div>'; };
+  function fillJourney(id){
+    var j = T.jny[id], f = $("t10JnyFold"); if (!f || f.getAttribute("data-task") !== id) return;
+    $("t10JnyCount").textContent = stepCount(j); $("t10JnyPeek").textContent = TD.journeyPreview(j);
+    $("t10JnyBody").innerHTML = jBody(j);
+    var s = $("t10Side"); if (s){ s.innerHTML = jSide(j); s.hidden = false; }
+    if (jOpen(id, j) && !f.open){ T.jnySet = true; f.open = true; }
+  }
+  function loadJourney(id){
+    id = String(id);
+    var tok = T.jnyTok = (T.jnyTok || 0) + 1;
+    TD.loadJourney(client(), id).then(function(r){
+      if (tok !== T.jnyTok) return;
+      var f = $("t10JnyFold"); if (!f || f.getAttribute("data-task") !== id) return;
+      if (r && r.ok && r.data && typeof r.data === "object" && Array.isArray(r.data.steps)){ T.jny[id] = r.data; fillJourney(id); return; }
+      if (T.jny[id]) return; /* an earlier answer for this task stays on screen */
+      var why = r && /^(NOT_ALLOWED|OWNER_ONLY|NOT_VISIBLE)$/.test(r.code) ? "This login cannot see this task\u2019s journey." : "Couldn\u2019t load the journey.";
+      $("t10JnyPeek").textContent = why;
+      $("t10JnyBody").innerHTML = '<p class="t10-jmsg warn">' + e(why) + (/cannot see/.test(why) ? "" : ' <button type="button" class="link-btn" data-t10-jny-retry="' + e(id) + '">Try again</button>') + '</p>';
+    });
+  }
+  window.t10AfterOpen = function(id){ try { loadJourney(id); } catch(_){} };
+  document.addEventListener("toggle", function(ev){
+    var f = ev.target; if (!f || f.id !== "t10JnyFold") return;
+    if (T.jnySet){ T.jnySet = false; return; }
+    T.jnyToggled[f.getAttribute("data-task")] = f.open;
+  }, true);
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-t10-jny-retry]") : null; if (!b) return;
+    var body = $("t10JnyBody"); if (body) body.innerHTML = '<p class="t10-jmsg">Loading the journey\u2026</p>';
+    loadJourney(b.getAttribute("data-t10-jny-retry"));
+  });
+
+  /* ---------------- Team Tasks: Tasks · Who did what (Stuart's login only) ---------------- */
+  function whoTabs(){
+    var tabs = $("t10Tabs"), sec = $("page-team-tasks"); if (!tabs || !sec) return;
+    var allowed = isStuart() && !T.whoDenied;
+    tabs.hidden = !allowed;
+    if (!allowed && T.who.on) setWho(false);
+  }
+  function setWho(on){
+    var sec = $("page-team-tasks"), w = $("t10Who"); if (!sec || !w) return;
+    T.who.on = !!on && isStuart() && !T.whoDenied;
+    sec.classList.toggle("t10-who-on", T.who.on); w.hidden = !T.who.on;
+    var a = $("t10TabTasks"), b = $("t10TabWho");
+    if (a) { a.setAttribute("aria-selected", T.who.on ? "false" : "true"); a.tabIndex = T.who.on ? -1 : 0; }
+    if (b) { b.setAttribute("aria-selected", T.who.on ? "true" : "false"); b.tabIndex = T.who.on ? 0 : -1; }
+    var sub = $("teamTaskSubtitle");
+    if (sub){ if (!T.subTasks) T.subTasks = sub.textContent; sub.textContent = T.who.on ? "Who received, finished and passed on which task, and how fast" : T.subTasks; }
+    if (T.who.on){ if (!T.who.month) T.who.month = curMonth(); if (T.who.state === "idle" || T.who.loadedFor !== T.who.month) loadWho(); else renderWho(false); }
+  }
+  window.t10ShowWho = function(month){
+    if (!isStuart() || T.whoDenied) return false;
+    if (month && /^\d{4}-\d{2}$/.test(month) && month !== T.who.month){ T.who.month = month; T.who.state = "idle"; }
+    if (window.activePage !== "team-tasks" && typeof showPage === "function") showPage("team-tasks");
+    setWho(true); return true;
+  };
+  function loadWho(){
+    var c = client(), w = $("t10Who"); if (!w) return;
+    var tok = T.who.tok = (T.who.tok || 0) + 1, k = T.who.month || curMonth(), r = monthRange(k);
+    T.who.state = "loading"; T.who.loadedFor = k; renderWho(false);
+    var t0 = Date.now();
+    Promise.all([TD.loadStaffStats(c, r.from, r.to), TD.loadHandovers(c, r.from, r.to, 50)]).then(function(x){
+      if (tok !== T.who.tok) return;
+      T.who.ms = Date.now() - t0;
+      var st = x[0], h = x[1];
+      if (st && !st.ok && /^(OWNER_ONLY|NOT_ALLOWED)$/.test(st.code)){ T.whoDenied = true; T.who.state = "idle"; whoTabs(); setWho(false); return; }
+      if (!st || !st.ok || !st.data || typeof st.data !== "object" || Array.isArray(st.data) || !Array.isArray(st.data.people)){ T.who.state = "error"; T.who.err = st && st.message; renderWho(false); return; }
+      T.who.stats = st.data; T.who.hand = h && h.ok && h.data && Array.isArray(h.data.flows) ? h.data : null; T.who.handErr = !T.who.hand;
+      T.who.state = "ok"; renderWho(true);
+    });
+  }
+  window.t10ReloadWho = function(){ T.who.state = "idle"; if (T.who.on) loadWho(); };
+  function kpiChart(k){
+    if (k.key === "came_in" && k.series && k.series.length){ var mx = Math.max.apply(null, k.series.concat([1])); return '<div class="t10-bars" aria-hidden="true">' + k.series.map(function(v, i){ return '<i style="--i:' + i + ';height:' + Math.max(4, Math.round(v / mx * 100)) + '%"></i>'; }).join("") + '</div>'; }
+    if (k.key === "on_time" && k.series){ var pts = k.series.map(function(v, i){ return v == null ? null : [i, v]; }).filter(Boolean); if (pts.length < 2) return "";
+      var n = k.series.length - 1 || 1, d = pts.map(function(p, i){ return (i ? "L" : "M") + (p[0] / n * 100).toFixed(1) + " " + (38 - p[1] / 100 * 34).toFixed(1); }).join(" ");
+      return '<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path class="line" d="' + d + '" style="--len:160"/></svg>'; }
+    return "";
+  }
+  function weeksText(st){ var w = TD.weekly(st); return w.length ? w.map(function(x){ return x.came_in; }).join(" \u00b7 ") + " by week" : ""; }
+  function otBar(b, pct, i){ return '<span class="t10-otbar"><span class="tr"><i class="g" style="--i:' + i + ';width:' + b.onTime + '%"></i><i class="r" style="--i:' + i + ';width:' + b.late + '%"></i></span><span class="pc">' + (pct == null ? "\u2013" : pct + "%") + '</span></span>'; }
+  var ROLE_L = { owner: "Owner", admin: "Shared queue", physio: "Physio" };
+  function renderWho(animate){
+    var w = $("t10Who"); if (!w) return;
+    var k = T.who.month || curMonth();
+    var head = '<div class="t10-whead"><select class="select" id="t10WhoMonth" aria-label="Month">' + prevMonths(6).map(function(m){ return '<option value="' + m + '"' + (m === k ? " selected" : "") + '>' + e(monthLabel(m)) + '</option>'; }).join("") + '</select>'
+      + '<select class="select" id="t10WhoRole" aria-label="Who to show">' + [["all", "Everyone"], ["physio", "Physios"], ["admin", "Admin team"], ["owner", "Owner"]].map(function(o){ return '<option value="' + o[0] + '"' + (T.who.role === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>';
+    var st = T.who.stats;
+    if (T.who.state === "loading" && !st){ w.innerHTML = head + '</div><div class="t10-kpis">' + [0, 1, 2, 3].map(function(){ return '<div class="t10-kpi"><div class="t10-skel"><div class="skel"></div><div class="skel" style="width:60%"></div></div></div>'; }).join("") + '</div>'; return; }
+    if (T.who.state === "error"){ w.innerHTML = head + '</div><div class="t10-card"><p class="t10-err">Couldn\u2019t load who did what. <button type="button" class="link-btn" data-t10-who-retry>Try again</button></p></div>'; return; }
+    if (!st) { w.innerHTML = head + '</div>'; return; }
+    var note = TD.periodNote(st);
+    head += '<span class="t10-pnote' + (st.test_period ? " test" : "") + '">' + e(note) + '</span></div>';
+    var K = TD.kpis(st);
+    var kp = '<div class="t10-kpis">' + K.slice(0, 4).map(function(x, i){
+      var sub = x.key === "came_in" ? weeksText(st) : (x.sub || "");
+      var count = x.key === "came_in" || x.key === "late_now" ? ' data-t10-count="' + (x.value || 0) + '"' : (x.key === "on_time" && x.value != null ? ' data-t10-count="' + x.value + '" data-t10-suffix="%"' : "");
+      return '<div class="t10-kpi' + (x.tone === "red" ? " red" : "") + '" style="--i:' + i + '"><span class="k-l">' + e(x.label) + '</span><span class="k-v"' + count + '>' + e(x.text) + '</span><span class="k-s" title="' + e(sub) + '">' + e(sub) + '</span><div class="k-c">' + kpiChart(x) + '</div></div>';
+    }).join("") + '</div>';
+    var nc = K[4] || { value: 0 };
+    kp += '<p class="t10-quiet">' + (nc.value ? e(nc.value + " closed automatically or in a batch \u2013 not counted for anyone. ") : "") + 'Real completions only: a signed-in person marked it done.</p>';
+    var rows = TD.peopleRows(st).filter(function(p){ return T.who.role === "all" || p.group === T.who.role; });
+    var tb = '<div class="t10-card"><div class="t10-ch"><h3 class="t-h">Per person</h3><span class="t-label">click a person for their tasks</span></div>'
+      + '<table class="t10-pt"><colgroup><col class="c-nm"><col class="c-n c-hide-l c-hide-p"><col class="c-n c-hide-p"><col class="c-ot"><col class="c-ty c-hide-p"><col class="c-n"><col class="c-n c-hide-p"><col class="c-n c-hide-l c-hide-p"><col class="c-ct c-hide-p"></colgroup>'
+      + '<thead><tr><th scope="col">Person</th><th scope="col" class="c-hide-l c-hide-p">Received</th><th scope="col" class="c-hide-p">Done</th><th scope="col" class="ot">Done on time</th><th scope="col" class="c-hide-p">Typical time</th><th scope="col">Open</th><th scope="col" class="c-hide-p">Late now</th><th scope="col" class="c-hide-l c-hide-p">Passed on</th><th scope="col" class="c-hide-p">Came to them</th></tr></thead><tbody>';
+    if (!rows.length) tb += '<tr><td colspan="9" class="empty">Nobody in this group has tasks this month.</td></tr>';
+    rows.forEach(function(p, i){
+      var nm = '<td class="nm">' + e(p.group === "admin" ? "Admin team" : p.name) + '<span class="t-label">' + e(ROLE_L[p.group] || "") + '</span></td>';
+      if (p.empty){ tb += '<tr class="p" tabindex="0" data-t10-person="' + e(p.staffId) + '" aria-label="' + e(p.name + " – no tasks this month") + '">' + nm + '<td colspan="8" class="empty">' + e(p.emptyText) + '</td></tr>'; return; }
+      tb += '<tr class="p" tabindex="0" data-t10-person="' + e(p.staffId) + '" aria-label="' + e("Open " + p.name + ": " + p.done + " done, " + p.open + " open") + '">' + nm
+        + '<td class="c-hide-l c-hide-p">' + p.received + '</td><td class="c-hide-p">' + p.done + '</td><td class="ot">' + otBar(p.bar, p.onTimePct, i) + '</td><td class="c-hide-p">' + e(p.typical) + '</td><td>' + p.open + '</td>'
+        + '<td class="c-hide-p' + (p.lateNow ? " late" : "") + '">' + p.lateNow + '</td><td class="c-hide-l c-hide-p">' + p.passedOn + '</td><td class="c-hide-p">' + (p.cameTo || 0) + (p.escalatedAway ? ' <span class="esc" title="escalated away from them">\u00b7 ' + p.escalatedAway + ' esc.</span>' : "") + '</td></tr>';
+      if (p.group === "admin") p.logins.forEach(function(l){
+        tb += '<tr class="sub"><td class="nm">' + e(l.name) + '</td><td class="c-hide-l c-hide-p">\u2013</td><td class="c-hide-p">' + l.done + '</td><td class="ot">' + otBar({ onTime: l.done ? Math.round(100 * l.onTime / l.done) : 0, late: l.done ? 100 - Math.round(100 * l.onTime / l.done) : 0 }, l.onTimePct, i) + '</td><td class="c-hide-p">\u2013</td><td>\u2013</td><td class="c-hide-p">\u2013</td><td class="c-hide-l c-hide-p">\u2013</td><td class="c-hide-p">\u2013</td></tr>';
+      });
+    });
+    tb += '</tbody></table></div>';
+    var H = T.who.hand, hv = '<div class="t10-hgrid"><div class="t10-card"><div class="t10-ch"><h3 class="t-h">Handovers</h3><span class="t-label">' + e(monthLabel(k)) + '</span></div>';
+    if (T.who.handErr) hv += '<p class="t10-err">Couldn\u2019t load the handovers. <button type="button" class="link-btn" data-t10-who-retry>Try again</button></p></div><div></div>';
+    else {
+      var fl = TD.handoverFlows(H);
+      hv += fl.length ? '<ul class="t10-flows">' + fl.map(function(f){ if (f.kind === "reminded"){ f = Object.assign({}, f, { text: f.text.replace(/ \u2192 reminder$/, " \u2013 reminded"), kindText: "not done in time \u00b7 reminder only" }); } return '<li><span class="ft">' + e(f.text) + '<small class="' + (f.kind === "escalated" || f.kind === "reminded" ? "k-auto" : "") + '">' + e(f.kindText) + '</small></span><span class="n">' + f.count + '</span></li>'; }).join("") + '</ul>' : '<p class="t10-empty">No task was passed on or escalated this month.</p>';
+      hv += '</div><div class="t10-card"><div class="t10-ch"><h3 class="t-h">Latest handovers</h3><span class="t-label">who, when and why</span></div>';
+      var la = TD.latestHandovers(H);
+      hv += la.length ? '<ul class="t10-latest">' + la.slice(0, 12).map(function(x){ return '<li><button type="button" data-t10-task="' + e(x.taskId) + '" title="' + e(x.why) + '"><span class="w">' + e(TD.ukClock(x.at)) + '<br>' + e(TD.ukDay(x.at)) + '</span><span class="id">#' + e(x.taskId) + '</span><span class="ft">' + e(x.from + " \u2192 " + x.to) + '</span><span class="why">' + e(x.why || "No reason given") + '</span><span class="nx">' + e(x.next) + '</span></button></li>'; }).join("") + '</ul>' : '<p class="t10-empty">Nothing yet.</p>';
+      hv += '</div>';
+    }
+    hv += '</div>';
+    var about = '<details class="ds-fold t10-about"><summary>' + ICO.caret + 'About these numbers<span class="peek">Done by = the login that marked it done \u00b7 on time = before the reply deadline</span></summary><div class="ds-fold-body"><ul>'
+      + ['Came in: clinic tasks that came in this month. Technical alerts and test patients are left out. An escalation copy is not counted again \u2013 it shows as \u201ccame to them\u201d and \u201cescalated away\u201d.',
+         'Done: a real completion \u2013 a signed-in person marked it done. Batch, system and linked closes are not counted for anyone.',
+         'On time: done before the reply deadline, counted in clinic hours (opening hours; closed days left out). Time waiting on the patient is not counted.',
+         'Typical time: the middle value (median) from came in to done, in clinic hours.',
+         'Received, open, late now and escalated away belong to whoever holds the task. Done and on time go to the login that marked it done \u2013 a physio task Admin marks done counts for Admin.',
+         'A task passed on with a reason is not held against anyone. Nobody is ranked.',
+         'Done by is recorded from 24 December 2026; earlier tasks say \u201cNot recorded\u201d. Until go-live this is a test period.'].map(function(s){ return '<li>' + e(s) + '</li>'; }).join("") + '</ul></div></details>';
+    w.innerHTML = head + kp + tb + hv + about;
+    if (animate && !reduced()){ w.classList.remove("t10-anim"); void w.offsetWidth; w.classList.add("t10-anim"); countUp(w); } else w.classList.remove("t10-anim");
+  }
+  function countUp(root){
+    [].forEach.call(root.querySelectorAll("[data-t10-count]"), function(el){
+      var to = +el.getAttribute("data-t10-count"), suf = el.getAttribute("data-t10-suffix") || "", t0 = null;
+      if (!isFinite(to) || to <= 0) return;
+      function step(ts){ if (!t0) t0 = ts; var p = Math.min(1, (ts - t0) / 700); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))) + suf; if (p < 1 && document.contains(el)) requestAnimationFrame(step); else el.textContent = to + suf; }
+      if (typeof requestAnimationFrame === "function"){ el.textContent = "0" + suf; requestAnimationFrame(step); }
+    });
+  }
+  document.addEventListener("change", function(ev){
+    var t = ev.target; if (!t) return;
+    if (t.id === "t10WhoMonth"){ T.who.month = t.value; loadWho(); }
+    else if (t.id === "t10WhoRole"){ T.who.role = t.value; renderWho(false); }
+  });
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var b;
+    if ((b = t.closest("[data-t10-tab]"))){ setWho(b.getAttribute("data-t10-tab") === "who"); return; }
+    if ((b = t.closest("[data-t10-who-retry]"))){ loadWho(); return; }
+    if ((b = t.closest("[data-t10-who-month]"))){ ev.preventDefault(); window.t10ShowWho(b.getAttribute("data-t10-who-month")); return; }
+    if ((b = t.closest("#t10Who [data-t10-task], #t10PSheet [data-t10-task]"))){ ev.preventDefault(); openTaskId(b.getAttribute("data-t10-task"), b); return; }
+    if ((b = t.closest("#t10Who tr[data-t10-person]"))){ openPerson(b.getAttribute("data-t10-person"), b); return; }
+    if ((b = t.closest("[data-t10-ptab]"))){ personTab(b.getAttribute("data-t10-ptab")); return; }
+    if ((b = t.closest("[data-t10-plist]"))){ var sid = b.getAttribute("data-t10-plist"); if (DB.closeSheet) DB.closeSheet(true); setWho(false); setF("team", "assignedTo", "staff:" + sid); try { teamTaskFilter = "open"; } catch(_){} rerender(); return; }
+  });
+  document.addEventListener("keydown", function(ev){
+    var t = ev.target; if (!t || !t.matches) return;
+    if ((ev.key === "Enter" || ev.key === " ") && t.matches("#t10Who tr[data-t10-person]")){ ev.preventDefault(); openPerson(t.getAttribute("data-t10-person"), t); }
+    if ((ev.key === "ArrowRight" || ev.key === "ArrowLeft") && t.matches("[data-t10-tab]")){ ev.preventDefault(); var to = t.getAttribute("data-t10-tab") === "who" ? "tasks" : "who"; setWho(to === "who"); var nb = $(to === "who" ? "t10TabWho" : "t10TabTasks"); if (nb) nb.focus(); }
+  });
+  function openTaskId(id, opener){
+    if (typeof window.designBOpenTask === "function" && window.designBOpenTask(id, { prefer: "team", opener: opener })) return;
+    toast("Task #" + id + " is not in your lists any more.", true);
+  }
+
+  /* ---------------- person popup (DESIGN-B sheet: Esc, focus trap, focus back) ---------------- */
+  function itemMap(){ var m = {}; ["TT_TASKS", "TT_TASKS_DONE", "TT_TASKS_CANCELLED", "MY_TASKS", "MY_TASKS_DONE", "ADMIN_ACTIONS", "COMPLETED_TASKS"].forEach(function(n){ (window[n] || []).forEach(function(a){ if (a && a.id != null && !m[a.id]) m[a.id] = a; }); }); return m; }
+  function monday(iso){ var d = new Date(iso); if (isNaN(d)) return null; var day = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - day); return d.toISOString().slice(0, 10); }
+  function openPerson(staffId, opener){
+    var st = T.who.stats; if (!st || !DB.openSheet) return;
+    var P = TD.peopleRows(st).filter(function(p){ return String(p.staffId) === String(staffId); })[0]; if (!P) return;
+    var raw = (st.people || []).filter(function(p){ return String(p.staff_id) === String(staffId); })[0] || {};
+    var L = st.lists || {}, items = itemMap(), H = T.who.hand, nm = P.group === "admin" ? "Admin team" : P.name;
+    var logins = {}; (raw.logins || []).forEach(function(l){ logins[l.user_id] = 1; });
+    var done = (L.done || []).filter(function(x){ return String(x.staff_id) === String(staffId) || logins[x.user_id]; });
+    var open = (L.open || []).filter(function(x){ return String(x.staff_id) === String(staffId); });
+    var la = TD.latestHandovers(H);
+    var passed = la.filter(function(x){ return x.from === nm && (x.kind === "passed" || x.kind === "moved"); });
+    var came = la.filter(function(x){ return x.to === nm; });
+    function row(id, sub, date, tag){ var a = items[id]; var title = a ? titleOf(a) : "Task #" + id; var pat = a ? (a.patient || "") : "";
+      return '<li><button type="button" data-t10-task="' + e(id) + '"><span class="t">' + e(title) + '<span class="s">' + e([pat, sub].filter(Boolean).join(" \u00b7 ")) + '</span></span><span class="d">' + e(date) + '</span><span class="tg">' + tag + '</span></button></li>'; }
+    var lists = {
+      done: done.map(function(x){ return row(x.task_id, "", TD.ukDay(x.done_at), x.on_time === false ? '<span class="tag red">Late</span>' : (x.on_time === true ? '<span class="tag green">On time</span>' : "")); }),
+      late: open.filter(function(x){ return x.late_now; }).map(function(x){ return row(x.task_id, "open", "", '<span class="tag red">Late now</span>'); }).concat(done.filter(function(x){ return x.on_time === false; }).map(function(x){ return row(x.task_id, "done late", TD.ukDay(x.done_at), '<span class="tag red">Late</span>'); })),
+      open: open.map(function(x){ return row(x.task_id, "", "", x.late_now ? '<span class="tag red">Late now</span>' : '<span class="t-label">open</span>'); }),
+      passed: passed.map(function(x){ return row(x.taskId, "to " + x.to + (x.why ? " \u2013 \u201c" + x.why + "\u201d" : ""), TD.ukDay(x.at), '<span class="t-label">' + e(x.next) + '</span>'); }),
+      came: came.map(function(x){ return row(x.taskId, "from " + x.from + (x.kind === "escalated" ? " (automatic)" : ""), TD.ukDay(x.at), '<span class="t-label">' + e(x.next) + '</span>'); })
+    };
+    T.plists = lists;
+    var wk = {}; done.forEach(function(x){ var k = monday(x.done_at); if (!k) return; (wk[k] = wk[k] || { g: 0, r: 0 })[x.on_time === false ? "r" : "g"]++; });
+    var wks = Object.keys(wk).sort(), wmax = Math.max.apply(null, wks.map(function(k){ return wk[k].g + wk[k].r; }).concat([1]));
+    var chart = wks.length ? '<div class="t10-wk" aria-label="Done per week">' + wks.map(function(k, i){ var x = wk[k], tot = x.g + x.r;
+      return '<div class="col"><div class="st" style="height:' + Math.round(tot / wmax * 64) + 'px" title="' + e(x.g + " on time, " + x.r + " late") + '"><i class="g" style="--i:' + i + ';flex:' + x.g + '"></i>' + (x.r ? '<i class="r" style="--i:' + i + ';flex:' + x.r + '"></i>' : "") + '</div><span class="lb">' + e(TD.ukDay(k + "T12:00:00Z").replace(/^\w+ /, "")) + '</span></div>'; }).join("") + '</div><div class="t10-legend"><span><i style="background:var(--t10-good)"></i>On time</span><span><i style="background:var(--t10-bad)"></i>Late</span></div>'
+      : '<p class="t10-empty" style="padding-left:0">Nothing marked done this month.</p>';
+    var who2 = P.group === "admin" ? "Admin" : first(P.name);
+    var sh = DB.openSheet({ id: "t10PersonBackdrop", titleId: "t10PTitle", opener: opener, kind: "person", cls: "t10-psheet" });
+    DB.open = { type: "person", id: staffId };
+    var tabs = [["done", "Done", lists.done.length], ["late", "Late", lists.late.length], ["open", "Open", lists.open.length], ["passed", "Passed on", lists.passed.length], ["came", "Came to them", lists.came.length]];
+    sh.sheet.id = "t10PSheet";
+    sh.sheet.innerHTML = '<div class="ds-sheet-head"><div class="ds-sheet-tags"><span class="tag">' + e(ROLE_L[P.group] || "Staff") + '</span><span class="t-label">' + e(monthLabel(T.who.month || curMonth())) + '</span></div>'
+      + '<h2 class="ds-sheet-title" id="t10PTitle">' + e(nm) + '</h2><div class="ds-sheet-meta">' + e(P.received + " received \u00b7 " + (P.cameTo || 0) + " came from others" + (P.escalatedAway ? " \u00b7 " + P.escalatedAway + " escalated away" : "") + " \u00b7 " + P.passedOn + " passed on") + '</div>'
+      + '<button type="button" class="ds-close" data-db-close aria-label="Close" title="Close (Esc)">' + ICO.x + '</button></div>'
+      + '<div class="ds-sheet-body" tabindex="-1"><div class="t10-pnums"><div><div class="l">Done</div><div class="v">' + P.done + '</div></div><div><div class="l">Done on time</div><div class="v">' + (P.onTimePct == null ? "\u2013" : P.onTimePct + "%") + '</div></div>'
+      + '<div><div class="l">Typical time to done</div><div class="v">' + e(P.typical) + '</div></div><div><div class="l">Late now</div><div class="v' + (P.lateNow ? " red" : "") + '">' + P.lateNow + '</div></div></div>'
+      + '<section class="ds-section"><h3 class="t-h">Done per week</h3>' + chart + '</section>'
+      + '<section class="ds-section"><div class="t10-ptabs" role="tablist">' + tabs.map(function(t, i){ return '<button type="button" role="tab" data-t10-ptab="' + t[0] + '" aria-selected="' + (i ? "false" : "true") + '">' + e(t[1]) + ' ' + t[2] + '</button>'; }).join("") + '</div><ul class="t10-plist" id="t10PList" role="tabpanel"></ul></section></div>'
+      + '<div class="ds-actionbar"><span class="t-label" style="margin-right:auto">Only you see this. ' + e(who2) + ' sees only their own numbers on My Tasks.</span><button type="button" class="btn db-quiet" data-t10-plist="' + e(staffId) + '">Open ' + e(P.group === "admin" ? "Admin\u2019s" : first(P.name) + "\u2019s") + ' tasks in the list</button><button type="button" class="btn primary" data-db-close>Close</button></div>';
+    personTab("done");
+    if (!reduced()) sh.sheet.classList.add("t10-anim");
+    try { sh.sheet.focus(); } catch(_){}
+    if (DB.sheetScrollShadow) try { DB.sheetScrollShadow(sh); } catch(_){}
+  }
+  function personTab(k){
+    var ul = $("t10PList"); if (!ul || !T.plists) return;
+    [].forEach.call(document.querySelectorAll("[data-t10-ptab]"), function(b){ b.setAttribute("aria-selected", b.getAttribute("data-t10-ptab") === k ? "true" : "false"); });
+    var L = T.plists[k] || [];
+    ul.innerHTML = L.length ? L.slice(0, 30).join("") + (L.length > 30 ? '<li class="t10-empty">' + (L.length - 30) + ' more \u2013 open the list to see all.</li>' : "") : '<li class="t10-empty" style="padding-left:0">Nothing here this month.</li>';
+  }
+  window.t10OpenPerson = openPerson;
+
+  /* ---------------- Progress: the per-person task block becomes a link (Stuart) ---------------- */
+  window.t10ProgressTasks = function(m){
+    if (!isStuart() || T.whoDenied) return false;
+    var el = $("t3Tasks"); if (!el) return false;
+    el.innerHTML = '<p class="t3-note" data-t10-progress>Who received, finished and passed on each task \u2013 per person, with the handovers \u2013 is on Team Tasks.</p>'
+      + '<button type="button" class="link-btn" data-t10-who-month="' + e(m && m.month || "") + '">See who did what \u2192</button>';
+    return true;
+  };
+  /* FX-186 "See also" links that pointed at the old tables open the tab */
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-fx186-anchor="t10Who"]') : null; if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (!window.t10ShowWho()) { if (typeof showPage === "function") showPage("team-tasks"); }
+  }, true);
+
+  /* ---------------- bell: 'escalated' task events for me (nothing until the switch is on) ---------------- */
+  function escScan(){
+    var c = client(), a = A(); if (!c || !a.loaded || !a.userId) return;
+    var cx = ctx(), me = cx && cx.me ? cx.me : {}, sid = me.staffId, myName = ((staff().filter(function(s){ return s.id === sid; })[0] || {}).display_name) || "";
+    if (!staff().length){ ensureStaff(); return; } /* escScan runs again once the staff list is in */
+    if (!sid && !isStuart()) return;
+    var since = new Date(Date.now() - 14 * 86400000).toISOString(), KEY = "fm_tasks10_esc_" + a.userId;
+    var q; try { q = c.from("task_events").select("id,task_id,occurred_at,details").eq("event_type", "escalated").gte("occurred_at", since).order("occurred_at", { ascending: false }).limit(50); } catch(_){ return; }
+    Promise.resolve(q).then(function(r){
+      if (!r || r.error || !Array.isArray(r.data) || !r.data.length) return;
+      var api = window.designBNotifApi, L = api ? api.list() : null; if (!L) return;
+      var seen = {}; try { seen = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(_){ seen = {}; }
+      var fresh = r.data.filter(function(x){
+        var d = x.details || {}; if (!d || seen["esc:" + x.id]) return false;
+        var rem = Array.isArray(d.remind) ? d.remind : [];
+        return (sid && (d.to_staff === sid || d.holder_staff === sid)) || (myName && rem.indexOf(myName) >= 0) || (isStuart() && rem.some(function(n){ return /^stuart goldfinch/i.test(String(n)); }));
+      });
+      if (!fresh.length) return;
+      fresh.slice().reverse().forEach(function(x){
+        var d = x.details || {}, id = "esc:" + x.id, toMe = sid && d.to_staff === sid;
+        var lab = toMe ? "Escalated to you: task #" + x.task_id + (d.copy_task_id ? " (your copy #" + d.copy_task_id + ")" : "")
+          : (d.action === "copy" ? "Escalated: task #" + x.task_id + " went to " + (d.to_name || "Stuart") : "Reminder: task #" + x.task_id + " is past its time");
+        seen[id] = x.occurred_at || "1";
+        if (L.some(function(y){ return String(y.id) === id; })) return;
+        L.unshift({ id: id, type: "escalated", typeLabel: lab, patient: "", title: d.reason || "", when: x.occurred_at || "", whenLabel: (TD.whenText(x.occurred_at) || "") + (d.holder_name ? " \u00b7 " + holderName(d.holder_name) + " hadn\u2019t finished it" + (d.rule_label ? " in " + d.rule_label : "") : ""), read: false, escTask: toMe && d.copy_task_id ? d.copy_task_id : x.task_id, origin: "" });
+        try { api.bump(1); } catch(_){}
+      });
+      if (L.length > 20) L.length = 20;
+      try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch(_){}
+      try { api.render(); api.save(); } catch(_){}
+    }, function(){});
+  }
+  window.t10EscScan = escScan;
+  (function(){
+    var o = window.designBMentionScan;
+    window.designBMentionScan = function(){ var r; if (typeof o === "function") r = o.apply(this, arguments); try { escScan(); } catch(_){} return r; };
+    /* notifOpenTask (live-data script) hands "esc:" rows here */
+    window.t10OpenEsc = function(taskId){
+      var api = window.designBNotifApi, x = null; ((api && api.list()) || []).forEach(function(y){ if (String(y.id) === String(taskId)) x = y; });
+      if (!(x && typeof window.designBOpenTask === "function" && window.designBOpenTask(x.escTask, {}))) toast("This task is not in your lists any more.", true);
+    };
+  })();
+
+  /* ---------------- refresh: after every data load (5-min timer, Refresh, first load) ---------------- */
+  (function(){
+    var o = window.designBAfterApply;
+    window.designBAfterApply = function(){
+      T.raw = null;
+      var r = typeof o === "function" ? o.apply(this, arguments) : undefined;
+      try { applyCols(); loadDue(); if (T.my.state !== "loading") T.my.state = "idle"; if (window.activePage === "my-tasks") myLineRender(); if (T.who.on && T.who.state !== "loading") loadWho(); } catch(_){}
+      return r;
+    };
+  })();
+  /* ---------------- 24 Dec 2026 REVIEW-9 fix (REVIEW-6 N1): who may close a task in the popup / hover Done ----------------
+     the TASKS-1 rule: the owner every task; an admin every task except Stuart's own, refunds and complaints; anyone else only their
+     own (their staff record, or the task named to them). The server keeps the final say ("Not saved – …"). */
+  function heldByStuart(raw){
+    var md = (raw && raw.metadata) || {}, st = staff().filter(function(s){ return s.id === (raw && raw.assigned_to); })[0];
+    return (st && st.clinic_role === "owner") || md.assigned_role === "owner" || /^stuart goldfinch/i.test(String(md.assigned_label || ""));
+  }
+  function closeRule(raw, a){
+    var ac = A(); if (!ac.loaded || ac.isOwner) return "";
+    var t = String((raw && raw.task_type) || (a && a.type) || "");
+    if (ac.role === "admin"){
+      if (t === "refund" || t === "complaint") return "only Stuart can close " + (t === "refund" ? "a refund" : "a complaint");
+      if (heldByStuart(raw)) return "only Stuart can close his own tasks";
+      return "";
+    }
+    if (t === "refund" || t === "complaint") return "only Stuart can close " + (t === "refund" ? "a refund" : "a complaint");
+    /* someone else's = it names another holder (staff record or label); a task of their patient with no holder stays theirs to close */
+    var md = (raw && raw.metadata) || (a && a.metadata) || {}, sid = myStaffId(), lab = String(md.assigned_label || "");
+    var mine = [ac.practitionerName, ac.displayName, (staff().filter(function(x){ return x.id === sid; })[0] || {}).display_name].filter(Boolean).map(function(n){ return String(n).replace(/\s+-\s+\w+\s*$/, "").toLowerCase(); });
+    var other = raw && raw.assigned_to && sid ? raw.assigned_to !== sid : !!(lab && mine.length && mine.indexOf(lab.toLowerCase()) < 0);
+    return other ? "only the person it is with can close it" : "";
+  }
+  window.r9CanClose = function(raw, a){ try { return !closeRule(raw, a); } catch(_){ return true; } };
+  window.r9CloseWho = function(raw, a){ try { return closeRule(raw, a); } catch(_){ return ""; } };
+
+  /* opening a task page: My numbers load on My Tasks, the tabs follow the login on Team Tasks */
+  (function(){
+    var o = window.showPage;
+    if (typeof o === "function") window.showPage = function(pg){
+      var r = o.apply(this, arguments);
+      try { closeMenus(); if (pg === "my-tasks") myLineRender(); if (pg === "team-tasks") whoTabs(); } catch(_){}
+      return r;
+    };
+  })();
+  try { applyCols(); } catch(_){}
 })();
 </script>
 
