@@ -22555,7 +22555,7 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     TD.loadDueTimes(c, ids).then(function(r){
       if (tok !== T.due.tok) return;
       if (r && r.ok){ var before = sig(T.due.byId), nb = Object.assign({}, keep, r.byId || {}); T.due.byId = nb; T.due.state = "ok"; T.due.err = ""; if (sig(T.due.byId) !== before) rerender(); else notes(); }
-      else { T.due.state = "error"; T.due.err = (r && r.message) || ""; notes(); }
+      else { T.due.state = "error"; T.due.err = (r && r.message) || ""; notes(); try { if (window.AUDITA && typeof window.AUDITA.renderAdmin === "function" && window.activePage === "admin-today") window.AUDITA.renderAdmin(); } catch(_){} } /* 24 Dec 2026 REVIEW-11b fix (S6): the Admin Today box says "couldn't load" too */
     });
   }
   window.t10ReloadDue = loadDue;
@@ -22580,6 +22580,7 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
   /* 24 Dec 2026 REVIEW-11 fix (M1): the "On time?" rule of the Completed column, for other boxes (Admin Today's "Done this week · N% on time"):
      null until the due rows have loaded; per task "on" (a person marked it done in time), "late" (a person, after the reply
      deadline) or "nr" (closed automatically / with its linked task / not recorded - never counted either way) */
+  window.t10DueState = function(){ return T.due.state; }; /* 24 Dec 2026 REVIEW-11b fix (S6) */
   window.t10OnTime = function(list){
     if (!(T.due.state === "ok" || Object.keys(T.due.byId || {}).length)) return null;
     var out = { on: 0, late: 0, nr: 0, ids: { on: [], late: [], nr: [] } };
@@ -23810,15 +23811,22 @@ body.aa-nodate #dateBar{display:none}
       var el = box.querySelector("[data-aa-val]"), cl = box.querySelector("[data-aa-cmp]"), delay = first ? 150 + i * 70 : 0;
       var fmt = c.fmt || num, val = c.value, from = st.shown[c.k];
       if (c.text != null || val == null){
+        el.__aaGen = (el.__aaGen || 0) + 1; el.__aaSig = null; /* 24 Dec 2026 REVIEW-11b fix (M1b): a running count-up stops writing */
         el.className = "t3-k-val t3-na"; el.textContent = c.text != null ? c.text : "Not available yet"; el.setAttribute("data-aa-final", el.textContent); st.shown[c.k] = null;
       } else {
         el.className = "t3-k-val aa-num";
         var a0 = first || from == null ? 0 : from, changed = !first && from != null && from !== val;
         var subTxt = c.sub != null ? (c.subFmt ? c.subFmt(c.sub) : num(c.sub)) : null;
-        var draw = function(p){ var v = a0 + (val - a0) * p; el.innerHTML = e(fmt(p < 1 ? Math.round(v) : val)) + (subTxt != null ? '<small>\u00b7 ' + e(subTxt) + '</small>' : ""); };
         el.setAttribute("data-aa-final", fmt(val) + (subTxt != null ? " \u00b7 " + subTxt : ""));
-        countTo(draw, anim && (first || changed) ? (first ? 900 : 700) : 0, delay);
-        if (changed && anim){ box.classList.remove("aa-flash"); void box.offsetWidth; box.classList.add("aa-flash"); }
+        /* 24 Dec 2026 REVIEW-11b fix (M1b): the newest draw wins - a count-up from an older draw (e.g. "4 · – on time" before the due rows came) never
+           writes over a newer one; the same value + sub-text again leaves the running count-up alone (first-load animation kept) */
+        var sigv = String(val) + "|" + String(subTxt);
+        if (first || el.__aaSig !== sigv){
+          var gen = el.__aaGen = (el.__aaGen || 0) + 1; el.__aaSig = sigv;
+          var draw = function(p){ if (el.__aaGen !== gen) return; var v = a0 + (val - a0) * p; el.innerHTML = e(fmt(p < 1 ? Math.round(v) : val)) + (subTxt != null ? '<small>\u00b7 ' + e(subTxt) + '</small>' : ""); };
+          countTo(draw, anim && (first || changed) ? (first ? 900 : 700) : 0, delay);
+          if (changed && anim){ box.classList.remove("aa-flash"); void box.offsetWidth; box.classList.add("aa-flash"); }
+        }
         st.shown[c.k] = val;
       }
       var line = c.line || "&nbsp;";
@@ -24765,10 +24773,11 @@ body.aa-nodate #dateBar{display:none}
         var seen = {}, wkS = weekBounds(t), set = CT.filter(function(x){ try { return adminQueueMatch(x.savedOutcome, x.type, x.metadata) && x.doneISO >= wkS[0] && x.doneISO <= wkS[1]; } catch(_){ return false; } })
           .concat((s.inR || []).filter(function(a){ return a.done; })).filter(function(a){ var k = String(a.id); if (seen[k]) return false; seen[k] = 1; return true; });
         var R = typeof window.t10OnTime === "function" ? window.t10OnTime(set) : null, judged = R ? R.on + R.late : 0;
+        var dueErr = !R && typeof window.t10DueState === "function" && window.t10DueState() === "error"; /* 24 Dec 2026 REVIEW-11b fix (S6): a failed read is not "loading" */
         AA.admDone = { ids: set.map(function(a){ return String(a.id); }), r: R };
         return { k: "done", name: "Done this week", value: s.completed, sub: R && judged ? pct(R.on, judged) : "\u2013", subFmt: function(v){ return (v === "\u2013" ? v : v + "%") + " on time"; },
-          title: R ? (num(R.on) + " on time \u00b7 " + num(R.late) + " late (a person marked it done)" + (R.nr ? " \u00b7 " + num(R.nr) + " closed automatically or not recorded \u2013 not counted" : "") + " \u00b7 Monday to Sunday") : "On time shows once the due times have loaded",
-          line: R ? e(num(R.on) + " on time \u00b7 " + num(R.late) + " late" + (R.nr ? " \u00b7 " + num(R.nr) + " not counted" : "")) : e("On time: loading\u2026"), spark: doneDay, partial: true, go: kp("completed-week") };
+          title: R ? (num(R.on) + " on time \u00b7 " + num(R.late) + " late (a person marked it done)" + (R.nr ? " \u00b7 " + num(R.nr) + " closed automatically or not recorded \u2013 not counted" : "") + " \u00b7 Monday to Sunday") : (dueErr ? "Couldn\u2019t load the due times, so on time can\u2019t be shown \u2013 use Try again in the note above the list" : "On time shows once the due times have loaded"),
+          line: R ? e(num(R.on) + " on time \u00b7 " + num(R.late) + " late" + (R.nr ? " \u00b7 " + num(R.nr) + " not counted" : "")) : e(dueErr ? "On time: couldn\u2019t load" : "On time: loading\u2026"), spark: doneDay, partial: true, go: kp("completed-week") };
       })(),
       { k: "carried", name: "Carried over", value: s.carried, title: "Opened yesterday, still open", line: e("from yesterday, still open"), spark: [], go: kp("carried") }
     ], "adm");
