@@ -1538,6 +1538,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div id="perfList"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i><i></i></div></div>
         </div>
         <p class="foot-note" style="text-align:left" id="perfFoot">Hover a column name to see what it counts. Attended / New / Cancels / No-shows / Rebook rate / Complaints follow the month you pick; Tasks overdue and Unprocessed are as of now. Appointment records start on 13 Dec 2026, so earlier months hold only a few test records. The date bar at the top does not change this page.</p><!-- 23 Dec 2026 FX-180: was "complaints / refunds per physio and rebook rate: no data yet" (both are calculated) -->
+        <div class="fx186-moved" id="fx186PerfMoved" data-fx186-mgr hidden><!-- 24 Dec 2026 FX-186 --><span id="mxStaffPerf-moved"></span><b>Tasks by person</b> and <b>Tasks passed on</b> are now on Team Tasks, next to the other task numbers. <button type="button" class="link-btn" data-fx186-goto="team-tasks" data-fx186-anchor="mxStaffPerf">Open them on Team Tasks &rarr;</button></div>
       </section>
 
       <!-- ======== CANCELLATIONS & DNA ======== -->
@@ -1757,6 +1758,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <div id="aiBookedDetail" hidden></div>
         <h3 class="fx179-group" data-fx179-mgr>Behind the scenes</h3>
         <p class="fx179-what" style="margin:-4px 0 12px" data-fx179-mgr>Automations, the latest conversations, texts sent and jobs that failed &ndash; for checking the system is working.</p>
+        <details class="fx179-fold fx186-fold" id="fx186Delivery" data-fx186-mgr hidden><!-- 24 Dec 2026 FX-186: delivery events in integration_events (not shown anywhere before) --><summary><span class="fx179-fold-t">Did messages arrive?</span><span class="fx179-fold-d">Appointment confirmations, deposit and follow-up messages to patients, and staff alerts &ndash; sent, arrived, not arrived &middot; last 30 days. Opens on click.</span><span class="fx179-fold-n" id="fx186DeliveryN"></span></summary><div class="fx186-body" id="fx186DeliveryBody"></div></details>
       </section>
 
       <!-- ======== UNPROCESSED ======== -->
@@ -1813,6 +1815,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
           <div class="fx179-sec-head"><div><h3>Do Not Call requests</h3><p class="fx179-what">Every request to stop contacting a patient, newest first: when it came in, who it is about and whether staff confirmed it.</p></div><span class="fx179-period">All time</span></div>
           <div id="dncReqList"><div class="fx179-skel fx180-ph" aria-label="Loading"><i></i><i></i></div></div>
         </div>
+        <details class="fx179-fold fx186-fold" id="fx186DncHist"><!-- 24 Dec 2026 FX-186: hold_clearances (not shown anywhere before) --><summary><span class="fx179-fold-t">Taken off the list &ndash; history</span><span class="fx179-fold-d">Every time a Do Not Call flag was lifted: when, by whom (staff or the patient texting START) and whether the GHL tag and PracticeHub note were updated. Opens on click.</span><span class="fx179-fold-n" id="fx186DncHistN"></span></summary><div class="fx186-body" id="fx186DncHistBody"></div></details>
       </section>
 
       <!-- ======== PROGRESS ======== -->
@@ -1984,6 +1987,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         </div>
         <p class="fx179-what" style="margin:-6px 0 14px"><!-- 24 Dec 2026 FX-181 -->Every open, done and cancelled task outside your own queue. Narrow it by who it belongs to, by type (technical alerts such as API outages are most of the open list) or by searching a patient.</p>
         <div class="toolbar fx179-filters"><div class="pills" id="teamTaskPills"></div><span class="spacer"></span><select class="select" id="teamTaskTypeFilter" aria-label="Filter by task type"><option value="all">All types</option></select><select class="select" id="teamTaskPhysioFilter" aria-label="Filter by physio or team"><option value="all">All</option></select><input type="search" class="select fx181-q" data-fx181-q="team" placeholder="Search a patient or task&hellip;" aria-label="Search team tasks" autocomplete="off" spellcheck="false" /></div>
+        <details class="fx179-fold fx186-fold" id="fx186Rules"><!-- 24 Dec 2026 FX-186: task_sla_rules (who should get each task type) next to who has the open tasks --><summary><span class="fx179-fold-t">Who gets which task</span><span class="fx179-fold-d">For every task type: whose job it is by the rules, how fast it must be answered, and who holds the open ones now. Opens on click.</span><span class="fx179-fold-n" id="fx186RulesN"></span></summary><div class="fx186-body" id="fx186RulesBody"></div></details>
         <div class="panel" id="teamTaskOpenPanel" style="margin-bottom:22px">
           <div class="panel-head"><h3 id="teamTaskOpenHead">Open tasks</h3><span class="cell-sub" id="teamTaskOpenSub">Urgent rows sit at the top of this list</span></div>
           <div class="action-head"><span>Assign to</span><span>Status</span><span>Patient</span><span>Action</span><span>Why</span><span>Opened</span><span>Outcome</span></div>
@@ -10105,7 +10109,7 @@ function fetchAll(){
        pages at 1,000. Failure-safe: a failed read leaves an empty list
        and the detail shows "No history recorded". */
     gated(["admin-today","my-tasks","patients"], function(){ return listAll("task_events","id,task_id,event_type,occurred_at,from_status,to_status,details,actor_user_id","occurred_at",false).then(function(d){ lists.taskEvents = d; }).catch(function(){ lists.taskEvents = []; }); }, function(d){ lists.taskEvents = d; }),
-    gated(["appointments","overview","owner-overview","discharged","payments","dnc"] /* 24 Dec 2026 FX-181: + dnc */, function(){ return fetchViewRows("vw_journey_metrics_plus","*",null).then(function(d){ lists.journey = d; }); }, function(d){ lists.journey = null; }),
+    gated(["appointments","overview","owner-overview","discharged","payments","dnc"] /* 24 Dec 2026 FX-181: + dnc */, function(){ return Promise.all([fetchViewRows("vw_journey_metrics_plus","*",null), fetchViewRows("dashboard_journey_metrics","metric_key,all_time_count,current_30d_count,previous_30d_count,last_event_at",null).catch(function(){ return null; })]).then(function(p){ lists.journey = (typeof window.fx186FixJourney === "function") ? window.fx186FixJourney(p[0], p[1]) : p[0]; }); /* 24 Dec 2026 FX-186: deposit counts from the base view (vw_journey_metrics_plus counts each deposit twice); a refused base read keeps the old numbers */ }, function(d){ lists.journey = null; }),
     /* Payments drill-down rows (29 Nov 2026) — the raw integration_events
        behind the three Payments cards. payment_status rows are filtered
        by metric_key in renderPayments (25 of 186 carry another/no key);
@@ -10232,6 +10236,7 @@ function applyDeposits(rows){
   if (paid != null) setText("apDepPaid", fmtNum(paid));
   if (notPaid != null) setText("apDepNotPaid", fmtNum(notPaid));
   if (released != null) setText("apDepReleased", fmtNum(released));
+  if (typeof window.fx186ApplyDeposits === "function") { try { window.fx186ApplyDeposits("ap"); } catch(_) {} } /* 24 Dec 2026 FX-186: same numbers as Payments */
 }
 
 /* ---------- My Work pages ----------
@@ -12040,6 +12045,7 @@ function updateLiveTotals(counts, lists){
   setText("ovPayPaid", ovPaid == null ? "—" : fmtNum(ovPaid));
   setText("ovPayPend", ovPend == null ? "—" : fmtNum(ovPend));
   setText("ovPaySlots", ovRel == null ? "—" : fmtNum(ovRel));
+  if (typeof window.fx186ApplyDeposits === "function") { try { window.fx186ApplyDeposits("ov"); } catch(_) {} } /* 24 Dec 2026 FX-186: same numbers as Payments */
   var lm = latestMonthRow(lists.monthly);
   if (lm){
     var lp = dparts(lm.report_month);
@@ -13778,13 +13784,14 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   /* page -> list of sections. mgr:true = owner/admin only (the database also enforces this). */
   var CFG = {
     "owner-overview": [
-      { id:"mxTaskMetrics", title:"Task totals", sub:"all tasks", kind:"kpi", cols:["open_tasks","overdue_tasks","unassigned_tasks","urgent_open_tasks","completed_tasks","avg_completion_seconds"], compute: computeTaskTotals },
+      { id:"mxTaskMetrics", title:"Task totals", sub:"all tasks", kind:"kpi", cols:["open_tasks","overdue_tasks","tech_open","unassigned_tasks","urgent_open_tasks","completed_tasks","avg_completion_seconds"], compute: computeTaskTotals }, /* 24 Dec 2026 FX-186: + technical alerts */
       { id:"mxNotDone", title:"Past escalation time", sub:"not completed after the escalation deadline", view:"dashboard_not_completed", cols:["summary","task_type","assigned_person","priority","created_at","hours_past_escalation"], limit:50 },
       { id:"mxProf", title:"Professional enquiries", sub:"owner only", view:"dashboard_professional_inquiries", cols:["received_at","inquiry_details","about_patient","channel","status","assigned_to","completed_at"], limit:50, mgr:true },
       { id:"mxAlerts", title:"Open alerts", sub:"operational alerts", view:"dashboard_alert_feed", cols:["occurred_at","severity","title","summary","status","linked_task_title"], order:"occurred_at", limit:30, mgr:true }
     ],
-    "performance": [
-      { id:"mxStaffPerf", title:"Tasks by person", sub:"given, done, open, overdue, on time", view:"dashboard_task_board", select:"assigned_to_name,assigned_clinic_role,status,is_overdue,sla_due_at,completed_at", limit:5000, transform:staffPerf, cols:["person","role","given","done","open","overdue","done_on_time","done_late","on_time_rate"], mgr:true },
+    "performance": [ /* 24 Dec 2026 FX-186: "Tasks by person" + "Tasks passed on" moved to Team Tasks (all task numbers on one page); Physio Performance links there */ ],
+    "fx186-moved": [
+      { id:"mxStaffPerf", title:"Tasks by person", sub:"given, done, open, overdue, on time · clinic tasks only (technical alerts are not counted)", view:"dashboard_task_board", select:"assigned_to_name,assigned_clinic_role,status,is_overdue,sla_due_at,completed_at", limit:5000, transform:staffPerf, cols:["person","role","given","done","open","overdue","done_on_time","done_late","on_time_rate"], mgr:true },
       { id:"mxHandovers", title:"Tasks passed on", sub:"who passed which task to whom, and why", view:"task_events", select:"task_id,occurred_at,details", filter:["event_type","reassigned"], order:"occurred_at", limit:100, transform:function(rows){ return rows.map(function(r){ var d = r.details || {}; return { occurred_at:r.occurred_at, task_id:r.task_id, from:d.from_name || "Unassigned", to:d.to_name || "", by:d.by_name || "System", reason:d.reason || "" }; }); }, cols:["occurred_at","task_id","from","to","by","reason"] }
     ],
     "team-tasks": [
@@ -13829,11 +13836,13 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
      every metrics panel that still showed raw database names ("Ai outcome tag", "Touchpoints", "Owner label", "Cost minor
      units" …). Only labels / notes are added - the queries, columns and owner-only rules are unchanged. A panel's own
      labels (FX-164 / FX-179) win. Follow-up types without a display name (LOST_CHAT, DISCHARGE_RETRY) get a readable one. */
+  /* 24 Dec 2026 FX-186: the two task panels that sat on Physio Performance now follow Deadlines on Team Tasks (same ids, queries and owner-only rule) */
+  CFG["team-tasks"] = (CFG["team-tasks"] || []).concat(CFG["fx186-moved"] || []); delete CFG["fx186-moved"];
   var FX180_SEQ = { LOST_CHAT: "Lost website chat follow-up", DISCHARGE_RETRY: "Discharge call retry", B: "Advance cancellation recovery", C: "Late cancellation recovery", D: "Cost concern" };
   function fx180SeqName(r, col){ if (r && !r[col] && r.sequence_key) { var o = Object.assign({}, r); o[col] = FX180_SEQ[r.sequence_key] || String(r.sequence_key).replace(/_/g, " ").toLowerCase().replace(/^./, function(c){ return c.toUpperCase(); }); return o; } return r; }
   var FX180_MX = {
-    mxTaskMetrics: { labels: { open_tasks:"Open tasks", overdue_tasks:"Past escalation time", unassigned_tasks:"Not assigned to anyone", urgent_open_tasks:"Urgent and open", completed_tasks:"Completed", avg_completion_seconds:"Average time to finish" },
-      hints: { open_tasks:"Tasks with status open, in progress or snoozed", overdue_tasks:"Open tasks older than their task type's escalation time (task_sla_rules)", unassigned_tasks:"Open tasks with no person assigned", urgent_open_tasks:"Open tasks marked urgent", completed_tasks:"Tasks marked done, all time", avg_completion_seconds:"Average time from a task being created to being marked done" } },
+    mxTaskMetrics: { labels: { open_tasks:"Open tasks", overdue_tasks:"Past escalation time", tech_open:"Technical alerts open", unassigned_tasks:"Not assigned to anyone", urgent_open_tasks:"Urgent and open", completed_tasks:"Completed", avg_completion_seconds:"Average time to finish" },
+      hints: { open_tasks:"Tasks with status open, in progress or snoozed – includes the technical alerts", overdue_tasks:"Clinic tasks still open after their escalation deadline – the same rows as the Past escalation time list below (technical alerts not counted)", tech_open:"Open technical alerts (API outages, failed sends) for Omni Voice – not clinic work", /* 24 Dec 2026 FX-186 */ unassigned_tasks:"Open tasks with no person assigned", urgent_open_tasks:"Open tasks marked urgent", completed_tasks:"Tasks marked done, all time", avg_completion_seconds:"Average time from a task being created to being marked done" } },
     mxNotDone: { labels: { summary:"Task", task_type:"Type", assigned_person:"Assigned to", priority:"Priority", created_at:"Created", hours_past_escalation:"Hours past escalation" }, emptyNote: "Nothing is past its escalation time – a task appears here when it is still open after its escalation deadline." },
     mxProf: { labels: { received_at:"Received", inquiry_details:"What they asked", about_patient:"About patient", channel:"Channel", status:"Status", assigned_to:"Assigned to", completed_at:"Completed" }, emptyNote: "No professional enquiries yet – they appear when a GP, insurer or other professional contacts the clinic." },
     mxAlerts: { labels: { occurred_at:"When", severity:"Severity", title:"Alert", summary:"Details", status:"Status", linked_task_title:"Linked task" }, emptyNote: "No open alerts – operational alerts (failed sends, outages) appear here when the system raises one." },
@@ -13851,11 +13860,11 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       hints: { suppressed:"Stopped early – usually because the patient rebooked, replied or asked not to be contacted" }, transform: function(rows){ return rows.map(function(r){ return fx180SeqName(r, "display_name"); }); }, emptyNote: "No follow-ups yet – they start after a cancellation or no-show." },
     mxTouch: { labels: { first_name:"First name", last_name:"Last name", sequence_name:"Follow-up", status:"Status", current_stage:"Current step", touchpoints_sent:"Messages / calls sent", touchpoints:"Planned", reply_reason:"Patient's reply", updated_at:"Last update" },
       transform: function(rows){ return rows.map(function(r){ return fx180SeqName(r, "sequence_name"); }); }, emptyNote: "No follow-ups yet – they start after a cancellation or no-show." },
-    mxDepPending: { labels: { first_name:"First name", last_name:"Last name", deposits_pending:"Deposits pending", deposits_paid:"Deposits paid", latest_deposit_status:"Latest deposit", last_journey_at:"Last activity" }, emptyNote: "No patient has a deposit pending right now." },
-    mxAutomation: { labels: { display_name:"Automation", channel:"Channel", enabled:"Switched on?", runs_30d:"Runs (30 days)", blocked_30d:"Blocked", failed_30d:"Failed", avg_speed_to_lead_seconds:"Average time to first contact", last_run_at:"Last run", configuration_status:"Set-up status" }, emptyNote: "No automations recorded yet." },
+    mxDepPending: { sub: "AI-system contacts only, counted from the patient journey – the boxes above count every invoice", /* 24 Dec 2026 FX-186 */ labels: { first_name:"First name", last_name:"Last name", deposits_pending:"Deposits pending", deposits_paid:"Deposits paid", latest_deposit_status:"Latest deposit", last_journey_at:"Last activity" }, emptyNote: "No patient has a deposit pending right now." },
+    mxAutomation: { sub: "Runs are counted from automation_runs, which no workflow writes yet – 0 runs does not mean nothing ran (see Did messages arrive?)", /* 24 Dec 2026 FX-186 */ labels: { display_name:"Automation", channel:"Channel", enabled:"Switched on?", runs_30d:"Runs (30 days)", blocked_30d:"Blocked", failed_30d:"Failed", avg_speed_to_lead_seconds:"Average time to first contact", last_run_at:"Last run", configuration_status:"Set-up status" }, emptyNote: "No automations recorded yet." },
     mxFeed: { labels: { started_at:"When", patient_name:"Patient", channel:"Channel", provider:"Provider", intent:"Reason", outcome:"Outcome", ai_outcome_tag:"AI result", duration_seconds:"Length", cost_minor_units:"Cost", summary:"Summary" },
       hints: { cost_minor_units:"Cost in US dollars as billed by the provider – blank when the provider does not send a cost" }, emptyNote: "No AI conversations yet." },
-    mxMessages: { labels: { sent_at:"Sent", channel:"Channel", direction:"Direction", status:"Status", template_key:"Message type", body_redacted:"Text (shortened)" }, emptyNote: "No texts recorded yet – automatic texts (missed-call, out-of-hours, Meta follow-up) appear here once sent." },
+    mxMessages: { sub: "SMS the AI assistant sent or received – confirmations, reminders, deposit e-mails and staff alerts are in Did messages arrive?", /* 24 Dec 2026 FX-186 */ labels: { sent_at:"Sent", channel:"Channel", direction:"Direction", status:"Status", template_key:"Message type", body_redacted:"Text (shortened)" }, emptyNote: "No texts recorded yet – automatic texts (missed-call, out-of-hours, Meta follow-up) appear here once sent." },
     mxDead: { labels: { created_at:"When", source_workflow:"Workflow", operation:"Step", classification:"Kind", status:"Status", attempts:"Tries", error_code:"Error" },
       hints: { classification:"permanent = will not succeed by retrying; retryable = may work on a retry" }, emptyNote: "Nothing needs attention – failed automation jobs appear here until they are resolved." }
   };
@@ -13903,12 +13912,14 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
      task with no due date. */
   function computeTaskTotals(sb){
     return Promise.all([
-      mxPageAll(sb, "tasks", "id,task_type,status,priority,created_at,completed_at,assigned_to", "id"),
-      sb.from("task_sla_rules").select("task_type,escalation_minutes").then(function(r){ if (r.error) throw r.error; return r.data || []; })
+      mxPageAll(sb, "tasks", "id,task_type,status,priority,created_at,completed_at,assigned_to,department", "id"),
+      sb.from("task_sla_rules").select("task_type,escalation_minutes").then(function(r){ if (r.error) throw r.error; return r.data || []; }),
+      /* 24 Dec 2026 FX-186: the "Past escalation time" list's own row count, so the box and the list below agree (live 24 Dec: box 528 incl. 272 technical alerts, list 238) */
+      sb.from("dashboard_not_completed").select("task_id", { count: "exact", head: true }).then(function(r){ return (r && !r.error && typeof r.count === "number") ? r.count : null; }, function(){ return null; })
     ]).then(function(parts){
       var tasks = parts[0], rules = {};
       parts[1].forEach(function(x){ rules[String(x.task_type)] = Number(x.escalation_minutes) || 0; });
-      var now = Date.now(), open = 0, overdue = 0, unassigned = 0, urgent = 0, done = 0, compMs = 0, compN = 0;
+      var now = Date.now(), open = 0, overdue = 0, unassigned = 0, urgent = 0, done = 0, compMs = 0, compN = 0, tech = 0;
       tasks.forEach(function(t){
         var st = String(t.status || "");
         if (st === "completed") {
@@ -13920,10 +13931,12 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
         open++;
         if (!t.assigned_to) unassigned++;
         if (String(t.priority || "") === "urgent") urgent++;
+        if (String(t.department || "") === "technical") { tech++; return; } /* 24 Dec 2026 FX-186 */
         var esc = rules[String(t.task_type)] || 0;
         if (esc > 0 && t.created_at && (now - new Date(t.created_at).getTime()) > esc * 60000) overdue++;
       });
-      return [{ open_tasks: open, overdue_tasks: overdue, unassigned_tasks: unassigned, urgent_open_tasks: urgent, completed_tasks: done, avg_completion_seconds: compN ? Math.round(compMs / compN / 1000) : null }];
+      if (parts[2] != null) overdue = parts[2]; /* 24 Dec 2026 FX-186: same rows as the list below */
+      return [{ open_tasks: open, overdue_tasks: overdue, tech_open: tech, unassigned_tasks: unassigned, urgent_open_tasks: urgent, completed_tasks: done, avg_completion_seconds: compN ? Math.round(compMs / compN / 1000) : null }];
     });
   }
   /* Patient journey counts — base counts come from journey_events (the
@@ -14014,7 +14027,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
           rows = res.data || [];
           if (c.transform) rows = c.transform(rows);
           body = c.kind === "kpi" ? kpis(rows[0], c.cols, c.labels) : (!rows.length && c.emptyNote ? '<div class="mx-note">' + e(c.emptyNote) + '</div>' : table(rows, c.cols, c.labels)); /* 23 Dec 2026 FX-179: labels on KPI panels + "appears when" empty notes */
-          if (!c.transform && !c.all && rows.length >= (c.limit || 200)) body += '<div class="mx-note mx-more">Showing the latest ' + rows.length + '.</div>';
+          if (!c.transform && !c.all && rows.length >= (c.limit || 200)) body += '<div class="mx-note mx-more">Showing the latest ' + rows.length + (typeof res.count === "number" && res.count > rows.length ? ' of ' + Number(res.count).toLocaleString("en-GB") : '') + '.</div>'; /* 24 Dec 2026 FX-186: + total */
         }
         /* 23 Dec 2026 CL-147: optional name search over the loaded rows (c.search = the column to match) */
         if (c.search && !res.error && rows.length) {
@@ -14037,7 +14050,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
         Promise.resolve().then(function(){ return c.compute(sb); }).then(function(rows){ render({ data: rows || [] }); }).catch(function(){ render({ error: true }); });
         return;
       }
-      var q = sb.from(c.view).select(c.select || "*");
+      var q = (!c.transform && !c.all) ? sb.from(c.view).select(c.select || "*", { count: "exact" }) : sb.from(c.view).select(c.select || "*"); /* 24 Dec 2026 FX-186: total for "Showing the latest N of M" */
       if (c.filter) q = q.eq(c.filter[0], c.filter[1]);
       if (c.gt) q = q.gt(c.gt[0], c.gt[1]);
       if (c.inList) q = q.in(c.inList[0], c.inList[1]);
@@ -15509,6 +15522,259 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
 </script>
 <!-- ===== 23 Dec 2026 FX-180: all-pages pass - shared click / hover / focus effects, skeletons while loading, date bar
      state per page, KPI hover definitions, Overview / Unprocessed helpers. Display only: no new Supabase reads. ===== -->
+
+<!-- ===== 24 Dec 2026 FX-186: data placement ===== -->
+<!-- Owner request 24 Dec: does Supabase hold data the dashboard does not show, and is the same topic scattered over pages?
+     This block (read-only, no Supabase writes): (1) deposit numbers - Overview strip and Appointments boxes use the Payments
+     page's counts (one per invoice) and the journey view's double count is corrected from its base view; (2) "Did messages
+     arrive?" (AI Agents, owner/admin, loads on open) from the delivery events in integration_events; (3) "Who gets which
+     task" (Team Tasks, loads on open) from task_sla_rules + the open tasks; (4) "Taken off the list - history" (Do Not Call,
+     loads on open) from hold_clearances; (5) "See also" links between pages that share a topic (only to pages the login
+     can open). Map + reasons: fm-physio-testing packs/FX186-data-placement/DATA_MAP.md. -->
+<style>
+.fx186-see{margin:-4px 0 14px;font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.fx186-see .fx186-see-l{font-weight:700;color:var(--muted)}
+.fx186-see .link-btn,.fx186-moved .link-btn{font-size:12.5px}
+.fx186-moved{margin:12px 0 0;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.fx186-body{padding:4px 18px 16px}
+.fx186-t{width:100%;border-collapse:collapse;font-size:13px}
+.fx186-t th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.fx186-t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.fx186-t td.num,.fx186-t th.num{text-align:right;font-variant-numeric:tabular-nums}
+.fx186-t tr.fx186-bad td{background:color-mix(in srgb,var(--danger, #c0392b) 7%,transparent)}
+.fx186-t tr:last-child td{border-bottom:0}
+.fx186-wrap{overflow-x:auto}
+.fx186-note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.fx186-flash{outline:2px solid var(--accent, #2f6fed);outline-offset:4px;border-radius:12px;transition:outline-color 1.2s ease}
+@media (max-width:760px){.fx186-body{padding:4px 10px 12px}.fx186-t{font-size:12.5px}}
+</style>
+<script>
+(function(){
+  "use strict";
+  function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function client(){ return window.__fmSb || null; }
+  function acc(){ return window.ACCESS || {}; }
+  function isMgr(){ var a = acc(); return !!a.isOwner || a.role === "owner" || a.role === "admin"; }
+  function can(pg){ try { return typeof canAccessPage === "function" ? !!canAccessPage(pg) : false; } catch(_) { return false; } }
+  function n(v){ return (Number(v) || 0).toLocaleString("en-GB"); }
+  function when(ts){ if (!ts) return "—"; var d = new Date(ts); if (isNaN(d)) return "—"; return d.toLocaleString("en-GB", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", timeZone:"Europe/London" }); }
+  var SKEL = '<div class="fx179-skel" aria-label="Loading"><i></i><i></i><i></i></div>';
+
+  /* ---------- 1. Deposits: one definition everywhere ----------
+     vw_journey_metrics_plus counts deposit_paid / deposit_pending / slot_released twice (live 24 Dec: 97 / 126 / 12; its base
+     view dashboard_journey_metrics and journey_events say 44 / 63 / 6, the invoices behind them). The three counts are taken
+     from the base view when the login can read it; once the view is fixed (FX186_1_CHANGE.sql) the two agree and this is a no-op. */
+  var DEP_KEYS = ["deposit_paid", "deposit_pending", "slot_released"];
+  window.fx186FixJourney = function(plus, base){
+    if (!Array.isArray(plus) || !Array.isArray(base) || !base.length) return plus;
+    var b = {}; base.forEach(function(r){ if (r && r.metric_key) b[String(r.metric_key)] = r; });
+    return plus.map(function(r){
+      if (!r || DEP_KEYS.indexOf(String(r.metric_key)) < 0) return r;
+      var x = b[String(r.metric_key)];
+      if (!x || x.all_time_count == null || !(Number(x.all_time_count) < Number(r.all_time_count))) return r;
+      return Object.assign({}, r, { all_time_count: Number(x.all_time_count), current_30d_count: Number(x.current_30d_count) || 0, previous_30d_count: Number(x.previous_30d_count) || 0, last_event_at: x.last_event_at != null ? x.last_event_at : r.last_event_at, fx186_view_count: r.all_time_count });
+    });
+  };
+  function jRow(k){ var f = null; ((typeof JOURNEY_ROWS !== "undefined" && JOURNEY_ROWS) || []).forEach(function(x){ if (x && String(x.metric_key) === k) f = x; }); return f; }
+  /* The Payments page counts (one row per invoice / released slot) when this login has them; else the corrected journey counts
+     (there "not paid" cannot be told apart from "requested", so the box says Deposit requests). */
+  window.fx186DepositCounts = function(){
+    var rows = (typeof PAY_EVENTS !== "undefined" && Array.isArray(PAY_EVENTS)) && (typeof PAY_SLOTS !== "undefined" && Array.isArray(PAY_SLOTS)) && (PAY_EVENTS.length + PAY_SLOTS.length > 0) && typeof payDepositRows === "function" && typeof paySlotRows === "function";
+    if (rows) return { src: "rows", paid: payDepositRows("paid").length, requests: payDepositRows("pending").length, notPaid: payDepositRows("unpaid").length, released: paySlotRows().length };
+    var p = jRow("deposit_paid"), q = jRow("deposit_pending"), s = jRow("slot_released");
+    if (!p && !q && !s) return null;
+    function v(r){ return r ? (Number(r.all_time_count) || 0) : null; }
+    return { src: "journey", paid: v(p), requests: v(q), notPaid: null, released: v(s) };
+  };
+  window.fx186ApplyDeposits = function(where){
+    var c = window.fx186DepositCounts(); if (!c) return;
+    function set(id, val, label, sub, title){
+      var el = document.getElementById(id); if (!el) return;
+      if (val != null) el.textContent = n(val);
+      var box = el.closest ? el.closest(".kpi") : null; if (!box) return;
+      var l = box.querySelector(".k-label"), s2 = box.querySelector(".k-sub");
+      if (label && l) l.textContent = label;
+      if (sub != null && s2) s2.textContent = sub;
+      if (title) box.title = title;
+      box.setAttribute("data-fx186", c.src);
+    }
+    var same = c.src === "rows" ? " Same count as the Payments page." : "";
+    var upLabel = c.notPaid != null ? "Not paid yet" : "Deposit requests";
+    var upVal = c.notPaid != null ? c.notPaid : c.requests;
+    var upTitle = c.notPaid != null ? "Deposit requests whose invoice has no paid event yet – each invoice counted once." + same : "Deposit requests sent (paid or not) – each request counted once.";
+    if (where === "ov"){
+      set("ovPayPaid", c.paid, "Deposits paid", "All time · each invoice once", "Invoices GHL reports as paid – each invoice counted once." + same);
+      set("ovPayPend", upVal, upLabel, c.notPaid != null ? "All time · of " + n(c.requests) + " requests" : "All time · paid or not", upTitle);
+      set("ovPaySlots", c.released, "Slots released", "All time", "Held slots released because the deposit was not paid in time." + same);
+    } else if (where === "ap"){
+      set("apDepPaid", c.paid, "Paid", "all time · each invoice once", "Invoices GHL reports as paid – each invoice counted once." + same);
+      set("apDepNotPaid", upVal, c.notPaid != null ? "Not paid" : "Requests sent", c.notPaid != null ? "all time · of " + n(c.requests) + " requests" : "all time · paid or not", upTitle);
+      set("apDepReleased", c.released, "Slot released", "all time", "Held slots released because the deposit was not paid in time." + same);
+    }
+  };
+
+  /* ---------- 2. Folds that load when opened ---------- */
+  function fold(id, loader){
+    var d = document.getElementById(id); if (!d) return;
+    var at = 0;
+    d.addEventListener("toggle", function(){ if (!d.open) return; if (at && Date.now() - at < 120000) return; at = Date.now(); try { loader(); } catch(_) {} });
+  }
+  function pageAll(build, max){
+    var out = [], from = 0, sb = client();
+    if (!sb) return Promise.reject(new Error("no client"));
+    function next(){ return build(sb).range(from, from + 999).then(function(r){ if (r.error) throw r.error; var d = r.data || []; out = out.concat(d); if (d.length === 1000 && out.length < (max || 10000)) { from += 1000; return next(); } return out; }); }
+    return next();
+  }
+
+  /* 2a. Did messages arrive? (integration_events delivery records, last 30 days) */
+  var DLV = ["patient_confirmation_delivery", "patient_notification_delivery", "staff_notification_delivery", "staff_dispatch_undelivered"];
+  function dlvKind(r){
+    var t = String(r.event_type || ""), s = String(r.src || "");
+    if (t === "patient_confirmation_delivery") return "Appointment confirmation · to patient";
+    if (t === "patient_notification_delivery") return /deposit/.test(s) ? "Deposit request / reminder · to patient" : (/lost-chat/.test(s) ? "Lost-chat follow-up · to patient" : (/recovery/.test(s) ? "Cancellation follow-up · to patient" : "Other message · to patient"));
+    if (t === "staff_notification_delivery") return "Task alert · to staff";
+    return "Task alert given up after 12 h of retries · to staff";
+  }
+  function dlvChan(r){ var c = String(r.ch || "").toLowerCase(); return c === "sms" ? "SMS" : c === "whatsapp" ? "WhatsApp" : c === "email" ? "E-mail" : (c || "—"); }
+  function dlvOut(r){ if (r.event_type === "staff_dispatch_undelivered") return "no"; if (String(r.dl) === "true") return "yes"; if (String(r.ns) === "configuration_required") return "setup"; return "no"; }
+  window.fx186DeliverySummary = function(rows){
+    var g = {}, order = [];
+    (rows || []).forEach(function(r){
+      var k = dlvKind(r) + "|" + dlvChan(r);
+      var x = g[k]; if (!x) { x = g[k] = { kind: dlvKind(r), channel: dlvChan(r), sent: 0, yes: 0, no: 0, setup: 0, last: null }; order.push(k); }
+      x.sent++; x[dlvOut(r)]++;
+      if (r.occurred_at && (!x.last || String(r.occurred_at) > String(x.last))) x.last = r.occurred_at;
+    });
+    return order.map(function(k){ return g[k]; }).sort(function(a, b){ return a.kind < b.kind ? -1 : (a.kind > b.kind ? 1 : b.sent - a.sent); });
+  };
+  function loadDelivery(){
+    var body = document.getElementById("fx186DeliveryBody"), cnt = document.getElementById("fx186DeliveryN"); if (!body) return;
+    body.innerHTML = SKEL;
+    var since = new Date(Date.now() - 30 * 864e5).toISOString();
+    pageAll(function(sb){ return sb.from("integration_events").select("id,event_type,occurred_at,src:source_system,ch:metadata->>channel,dl:metadata->>delivered,ns:metadata->>notification_status").in("event_type", DLV).gte("occurred_at", since).order("id", { ascending: true }); }, 20000).then(function(rows){
+      var sum = window.fx186DeliverySummary(rows);
+      if (cnt) cnt.textContent = rows.length ? n(rows.length) + " in 30 days" : "";
+      if (!sum.length) { body.innerHTML = '<div class="fx186-note">No delivery records in the last 30 days – a row appears each time a confirmation, reminder, deposit message or staff alert is sent.</div>'; return; }
+      var bad = sum.filter(function(x){ return x.sent >= 5 && x.yes === 0; });
+      body.innerHTML = '<div class="fx186-wrap"><table class="fx186-t"><thead><tr><th>Message</th><th>Channel</th><th class="num" title="Delivery records in the last 30 days">Sent</th><th class="num" title="The provider confirmed delivery">Arrived</th><th class="num" title="Sending failed or was not confirmed">Did not arrive</th><th class="num" title="Not sent: the channel is not set up yet (e.g. staff WhatsApp)">Not sent – set-up needed</th><th>Last one</th></tr></thead><tbody>'
+        + sum.map(function(x){ return '<tr' + (x.sent >= 5 && x.yes === 0 ? ' class="fx186-bad"' : '') + '><td>' + e(x.kind) + '</td><td>' + e(x.channel) + '</td><td class="num">' + n(x.sent) + '</td><td class="num">' + n(x.yes) + (x.sent ? ' <span class="cell-sub">(' + Math.round(100 * x.yes / x.sent) + '%)</span>' : '') + '</td><td class="num">' + n(x.no) + '</td><td class="num">' + n(x.setup) + '</td><td>' + e(when(x.last)) + '</td></tr>'; }).join("")
+        + '</tbody></table></div>'
+        + (bad.length ? '<p class="fx186-note"><b>Needs a look:</b> ' + bad.map(function(x){ return e(x.kind + " by " + x.channel) + " – none of " + n(x.sent) + " arrived"; }).join("; ") + '.</p>' : '')
+        + '<p class="fx186-note">Counts every delivery record the automations wrote (test sends included). Arrived = the SMS / WhatsApp / e-mail provider confirmed it. The AI assistant\u2019s own texts are in <b>Texts sent</b> below.</p>';
+    }).catch(function(){ if (cnt) cnt.textContent = ""; body.innerHTML = '<div class="fx186-note">Not available for your login (the delivery records in integration_events could not be read).</div>'; });
+  }
+
+  /* 2b. Who gets which task (task_sla_rules + open tasks) */
+  function mins(m){ m = Number(m) || 0; if (!m) return "—"; if (m < 60) return m + " min"; var h = m / 60; return (h % 1 ? h.toFixed(1) : String(h)) + " h"; }
+  window.fx186RulesRows = function(rules, open){
+    var by = {};
+    (open || []).forEach(function(a){
+      if (!a) return; var k = String(a.type || "other");
+      var x = by[k] || (by[k] = { n: 0, who: {} }); x.n++;
+      var w = "—"; try { w = (typeof ownerPendingGroup === "function" ? (ownerPendingGroup(a) || {}).name : "") || "Not assigned"; } catch(_) {}
+      x.who[w] = (x.who[w] || 0) + 1;
+    });
+    var seen = {};
+    var out = (rules || []).map(function(r){ var k = String(r.task_type || ""); seen[k] = 1; var o = by[k] || { n: 0, who: {} };
+      return { type: k, name: r.display_name || (typeof adminTypeLabel === "function" ? adminTypeLabel(k) : k), owner: r.owner_label || "—", reply: r.response_minutes, esc: r.escalation_minutes, open: o.n, who: o.who, pending: String(r.configuration_status || "") === "pending_client" }; });
+    Object.keys(by).forEach(function(k){ if (!seen[k]) out.push({ type: k, name: (typeof adminTypeLabel === "function" ? adminTypeLabel(k) : k), owner: "No rule", reply: null, esc: null, open: by[k].n, who: by[k].who, pending: false }); });
+    out.forEach(function(x){ x.name = String(x.name || x.type || "—"); x.name = x.name.charAt(0).toUpperCase() + x.name.slice(1); });
+    return out.sort(function(a, b){ return b.open - a.open || String(a.name).localeCompare(String(b.name)); });
+  };
+  function loadRules(){
+    var body = document.getElementById("fx186RulesBody"), cnt = document.getElementById("fx186RulesN"), sb = client(); if (!body) return;
+    body.innerHTML = SKEL;
+    if (!sb) { body.innerHTML = '<div class="fx186-note">Not available right now.</div>'; return; }
+    sb.from("task_sla_rules").select("task_type,display_name,owner_label,response_minutes,escalation_minutes,configuration_status").then(function(r){
+      if (r.error) throw r.error;
+      var open = (typeof ADMIN_ACTIONS !== "undefined" && ADMIN_ACTIONS ? ADMIN_ACTIONS : []).filter(function(a){ return a && !a.done; });
+      var rows = window.fx186RulesRows(r.data || [], open);
+      var pend = rows.filter(function(x){ return x.pending; }).length;
+      if (cnt) cnt.textContent = n(rows.length) + " task types";
+      body.innerHTML = '<div class="fx186-wrap"><table class="fx186-t"><thead><tr><th>Task type</th><th title="Who the clinic\u2019s task rules say should handle it">Whose job (rules)</th><th class="num" title="Reply deadline from the rules">Answer within</th><th class="num" title="When an open task escalates">Escalates after</th><th class="num">Open now</th><th title="Who the open tasks of this type sit with right now">Open ones are with</th></tr></thead><tbody>'
+        + rows.map(function(x){ var w = Object.keys(x.who).sort(function(p, q){ return x.who[q] - x.who[p]; }).map(function(k){ return e(k) + " " + x.who[k]; }).join(" · ");
+            return '<tr><td>' + e(x.name) + '</td><td>' + e(x.owner) + '</td><td class="num">' + e(mins(x.reply)) + '</td><td class="num">' + e(mins(x.esc)) + '</td><td class="num">' + n(x.open) + '</td><td>' + (w || '<span class="cell-sub">—</span>') + '</td></tr>'; }).join("")
+        + '</tbody></table></div><p class="fx186-note">Who holds a task can differ from the rule: a task named to a person stays with that person, and red-flag clinical concerns go straight to the owner by a database rule.' + (pend ? ' ' + n(pend) + ' of ' + n(rows.length) + ' rules are still marked &ldquo;waiting for the clinic to confirm&rdquo;.' : '') + ' Open counts are for the tasks this login can see.</p>';
+    }).catch(function(){ if (cnt) cnt.textContent = ""; body.innerHTML = '<div class="fx186-note">Not available for your login (the task rules could not be read).</div>'; });
+  }
+
+  /* 2c. Do Not Call - taken off the list (hold_clearances, hold_type dnc) */
+  function patLink(cid){
+    var p = (typeof PATIENTS !== "undefined" && PATIENTS && cid != null) ? PATIENTS[String(cid)] : null;
+    if (p && p.name) return '<button type="button" class="link-btn" data-fx186-patient="' + e(cid) + '">' + e(p.name) + '</button>';
+    return '<span class="cell-sub">Contact #' + e(cid == null ? "—" : cid) + '</span>';
+  }
+  function stepLabel(v){ v = String(v || ""); return v === "done" ? "Updated" : v === "skipped" ? "Nothing to change" : v === "failed" ? "Failed" : (v || "—"); }
+  function loadDncHist(){
+    var body = document.getElementById("fx186DncHistBody"), cnt = document.getElementById("fx186DncHistN"), sb = client(); if (!body) return;
+    body.innerHTML = SKEL;
+    if (!sb) { body.innerHTML = '<div class="fx186-note">Not available right now.</div>'; return; }
+    sb.from("hold_clearances").select("id,contact_id,hold_type,cleared_by,cleared_at,status,ghl_status,ph_status").eq("hold_type", "dnc").order("cleared_at", { ascending: false }).limit(200).then(function(r){
+      if (r.error) throw r.error;
+      var rows = r.data || [];
+      if (cnt) cnt.textContent = rows.length ? n(rows.length) + " times" : "";
+      if (!rows.length) { body.innerHTML = '<div class="fx186-note">Nobody has been taken off the Do Not Call list yet.</div>'; return; }
+      var byPatient = rows.filter(function(x){ return /patient|start/i.test(String(x.cleared_by || "")); }).length;
+      body.innerHTML = '<div class="fx186-wrap"><table class="fx186-t"><thead><tr><th>When</th><th>Patient</th><th>Lifted by</th><th title="Removing the Do Not Call tag in GHL">GHL tag</th><th title="Note written in PracticeHub">PracticeHub note</th></tr></thead><tbody>'
+        + rows.map(function(x){ return '<tr><td>' + e(when(x.cleared_at)) + '</td><td>' + patLink(x.contact_id) + '</td><td>' + e(x.cleared_by || "—") + '</td><td>' + e(stepLabel(x.ghl_status)) + '</td><td>' + e(stepLabel(x.ph_status)) + '</td></tr>'; }).join("")
+        + '</tbody></table></div><p class="fx186-note">' + n(rows.length) + ' time' + (rows.length === 1 ? '' : 's') + ' a Do Not Call flag was lifted' + (byPatient ? ', ' + n(byPatient) + ' of them because the patient texted START' : '') + '. This is why the page can show Do Not Call set several times while nobody is on the list now.</p>';
+    }).catch(function(){ if (cnt) cnt.textContent = ""; body.innerHTML = '<div class="fx186-note">Not available for your login yet – staff logins cannot read the history table (hold_clearances) yet. The owner\u2019s SQL FX186_2_CHANGE.sql (prepared) lets owner / admin logins read it.</div>'; });
+  }
+
+  /* ---------- 3. See also: one topic, several pages ---------- */
+  /* [text, target page, anchor element id or null, owner/admin only] */
+  var SEE = {
+    "owner-overview": [["Tasks by person and who gets which task", "team-tasks", "mxStaffPerf", true], ["The invoices behind the deposit numbers", "payments", null, false], ["Late-cancellation fees per appointment", "cancellations", null, false]],
+    "team-tasks": [["Task totals and tasks past escalation", "owner-overview", "mxTaskMetrics", true], ["Who gets which task (rules)", "team-tasks", "fx186Rules", false]],
+    "performance": [["Tasks by person / passed on", "team-tasks", "mxStaffPerf", true], ["Package sales and packages per patient", "progress", "progRevenuePanel", true], ["Cancellations and rebooking per patient", "cancellations", null, false]],
+    "progress": [["Each physio\u2019s month, packages sold and revenue", "performance", null, false], ["Deposits behind the revenue box", "payments", null, false]],
+    "cancellations": [["Follow-ups paused per patient", "patients", "mxHolds", false], ["Discharge follow-ups", "discharged", null, false], ["Which automations are switched on", "ai", "mxAutomation", true]],
+    "discharged": [["Cancellation follow-ups by type", "cancellations", "mxRecovery", true], ["Which automations are switched on", "ai", "mxAutomation", true]],
+    "payments": [["Deposit strip on Overview (same numbers)", "overview", "ovPayStrip", false], ["Late-cancellation fees", "cancellations", null, false], ["Package revenue", "progress", "progRevenuePanel", true]],
+    "dnc": [["Follow-ups paused (complaint, red flag, Do Not Call…)", "patients", "mxHolds", false]],
+    "complaints": [["Complaints and refunds needing your decision", "owner-overview", "ooDecisionList", true]],
+    "ai": [["AI conversations by channel and their cost (Enquiries · AI usage & costs)", "enquiries", null, true], ["Recovery follow-ups by type", "cancellations", "mxRecovery", true], ["Did messages arrive?", "ai", "fx186Delivery", true]]
+  };
+  function seeHTML(pg){
+    var items = (SEE[pg] || []).filter(function(x){ return (x[1] === pg || can(x[1])) && (!x[3] || isMgr()); });
+    if (!items.length) return "";
+    return '<span class="fx186-see-l">See also:</span>' + items.map(function(x){ return '<button type="button" class="link-btn" data-fx186-goto="' + e(x[1]) + '"' + (x[2] ? ' data-fx186-anchor="' + e(x[2]) + '"' : '') + '>' + e(x[0]) + (x[1] === pg ? ' &darr;' : ' &rarr;') + '</button>'; }).join("");
+  }
+  function placeSee(){
+    Object.keys(SEE).forEach(function(pg){
+      var sec = document.getElementById("page-" + pg); if (!sec) return;
+      var p = sec.querySelector(":scope > .fx186-see");
+      if (!p) {
+        p = document.createElement("p"); p.className = "fx186-see"; p.setAttribute("data-fx186-see", pg);
+        var head = sec.querySelector(":scope > .page-head"); var after = head;
+        var nx = head ? head.nextElementSibling : null;
+        if (nx && nx.classList && nx.classList.contains("fx179-what")) after = nx; /* below the page's one-line intro */
+        if (after && after.parentNode === sec) sec.insertBefore(p, after.nextSibling); else sec.insertBefore(p, sec.firstChild);
+      }
+      var h = seeHTML(pg); p.innerHTML = h; p.hidden = !h;
+    });
+    var mv = document.getElementById("fx186PerfMoved"); if (mv) mv.hidden = !isMgr() || !can("team-tasks");
+    var dv = document.getElementById("fx186Delivery"); if (dv) dv.hidden = !isMgr();
+  }
+  window.fx186PlaceSee = placeSee;
+  function flash(el){ try { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("fx186-flash"); setTimeout(function(){ el.classList.remove("fx186-flash"); }, 1600); } catch(_) {} }
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-fx186-goto],[data-fx186-patient]") : null; if (!b) return;
+    if (b.hasAttribute("data-fx186-patient")) { if (typeof openPatient === "function") openPatient(b.getAttribute("data-fx186-patient")); return; }
+    var pg = b.getAttribute("data-fx186-goto"), an = b.getAttribute("data-fx186-anchor");
+    if (pg && pg !== window.activePage && typeof showPage === "function") { showPage(pg); try { if (typeof resetStatusFilters === "function") resetStatusFilters(); if (typeof rerenderPageFilters === "function") rerenderPageFilters(pg); } catch(_) {} }
+    if (!an) return;
+    var tries = 0; (function look(){ var el = document.getElementById(an); if (el && el.offsetParent !== null) { if (el.tagName === "DETAILS" && !el.open) el.open = true; flash(el); return; } if (++tries < 24) setTimeout(look, 250); })();
+  });
+  var orig = window.showPage;
+  if (typeof orig === "function") window.showPage = function(){ var r = orig.apply(this, arguments); try { placeSee(); } catch(_) {} return r; };
+  fold("fx186Delivery", loadDelivery);
+  fold("fx186Rules", loadRules);
+  fold("fx186DncHist", loadDncHist);
+  placeSee();
+  var t = 0, iv = setInterval(function(){ t++; var a = acc(); if (a.loaded || t > 120) { clearInterval(iv); try { placeSee(); } catch(_) {} } }, 1000);
+})();
+</script>
 <style id="fx180-css">
 /* click / hover feedback (consistent with the site's teal accents; no layout shift - transforms only) */
 .btn,.pill,.kpi-link,.ns-item,.link-btn,.chip,.nav-item,.row-item,.list-row.clickable,.select,.agent-card{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .18s ease,transform .12s ease}
