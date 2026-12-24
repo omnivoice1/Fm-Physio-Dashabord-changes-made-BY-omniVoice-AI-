@@ -1307,7 +1307,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <h3 class="fx179-group fx181-ooh">Needs attention now</h3>
         <p class="fx179-what fx181-oow">Work that is late or waiting &ndash; open tasks, appointments not processed, referrals and deposits nobody has dealt with.</p>
         <div class="kpis kpis-3">
-          <button class="kpi kpi-link" data-goto="team-tasks" title="Open tasks whose due time has passed (any day before today, or past their reply deadline)"><div class="k-label">Overdue tasks</div><div class="k-value num alert" id="ooOverdue">—</div><div class="k-sub">Past their due time · click for Team Tasks</div></button>
+          <button class="kpi kpi-link" data-goto="team-tasks" data-fx184b-overdue="1" title="Clinic tasks past their reply time – technical alerts are counted separately"><div class="k-label">Overdue tasks</div><div class="k-value num alert" id="ooOverdue">—</div><div class="k-sub" id="ooOverdueSub">Clinic tasks past their reply time · click for Team Tasks</div></button><!-- 24 Dec 2026 FX-184b: clinic tasks only -->
           <button class="kpi kpi-link" data-goto="team-tasks"><div class="k-label">Actions due today</div><div class="k-value num" id="ooDueToday">—</div><div class="k-sub">Admin actions due today</div></button>
           <button class="kpi kpi-link" data-goto="team-tasks"><div class="k-label">Waiting on physios</div><div class="k-value num" id="ooWaiting">—</div><div class="k-sub" id="ooWaitingSub">Open tasks linked to a physio</div></button>
           <button class="kpi kpi-link" data-goto="unprocessed"><div class="k-label">Unprocessed appointments</div><div class="k-value num" id="ooUnproc">—</div><div class="k-sub">Appointments pending</div></button>
@@ -1988,6 +1988,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         <p class="fx179-what" style="margin:-6px 0 14px"><!-- 24 Dec 2026 FX-181 -->Every open, done and cancelled task outside your own queue. Narrow it by who it belongs to, by type (technical alerts such as API outages are most of the open list) or by searching a patient.</p>
         <div class="toolbar fx179-filters"><div class="pills" id="teamTaskPills"></div><span class="spacer"></span><select class="select" id="teamTaskTypeFilter" aria-label="Filter by task type"><option value="all">All types</option></select><select class="select" id="teamTaskPhysioFilter" aria-label="Filter by physio or team"><option value="all">All</option></select><input type="search" class="select fx181-q" data-fx181-q="team" placeholder="Search a patient or task&hellip;" aria-label="Search team tasks" autocomplete="off" spellcheck="false" /></div>
         <details class="fx179-fold fx186-fold" id="fx186Rules"><!-- 24 Dec 2026 FX-186: task_sla_rules (who should get each task type) next to who has the open tasks --><summary><span class="fx179-fold-t">Who gets which task</span><span class="fx179-fold-d">For every task type: whose job it is by the rules, how fast it must be answered, and who holds the open ones now. Opens on click.</span><span class="fx179-fold-n" id="fx186RulesN"></span></summary><div class="fx186-body" id="fx186RulesBody"></div></details>
+        <div class="fx179-note" id="fx184bTeamOverdueNote" hidden><!-- 24 Dec 2026 FX-184b -->Showing <b>overdue clinic tasks</b> only (from the Owner Overview box &ndash; technical alerts are counted separately). <button type="button" class="btn small" id="fx184bTeamOverdueAll">Show all tasks</button></div>
         <div class="panel" id="teamTaskOpenPanel" style="margin-bottom:22px">
           <div class="panel-head"><h3 id="teamTaskOpenHead">Open tasks</h3><span class="cell-sub" id="teamTaskOpenSub">Urgent rows sit at the top of this list</span></div>
           <div class="action-head"><span>Assign to</span><span>Status</span><span>Patient</span><span>Action</span><span>Why</span><span>Opened</span><span>Outcome</span></div>
@@ -4495,6 +4496,11 @@ function taskOverdue(a){
   if(a && a.slaOverdue != null) return !!a.slaOverdue;
   return !!(a && a.dueISO && a.dueISO < TODAY_ISO);
 }
+/* 24 Dec 2026 FX-184b (owner): technical alerts are not clinic work. SAME rule as FX-186's "Technical alerts open" box
+   (computeTaskTotals: department = 'technical'), so the clinic "Overdue tasks" box + the technical alerts add up. */
+function taskIsTechnical(a){ return String((a && a.department) || "") === "technical"; }
+function taskOverdueClinic(a){ return !!a && !a.done && taskOverdue(a) && !taskIsTechnical(a); }
+var FX184B_TEAM_OVERDUE = false; /* Team Tasks opened from the Owner Overview "Overdue tasks" box: overdue clinic tasks only */
 function urgentSignals(t){
   var s = [];
   if(t.priority==="urgent") s.push("Priority: urgent");
@@ -8393,6 +8399,18 @@ rangeToEl.addEventListener("change", rangeInputChanged);
    or displays a key, and never calls a provider directly — chat and settings
    both go through the ai-assistant server function. */
 var AI_FN_URL = "https://qyvkseltcebgkojmmuno.supabase.co/functions/v1/ai-assistant";
+/* 24 Dec 2026 FX-184b: the admin-users, ai-costs, ai-assistant and auth-helper server functions only allow the LIVE dashboard
+   addresses (CORS). On the test copy (omnivoice1.github.io) the browser blocks the answer and fetch() fails with
+   "Failed to fetch". Those failures now say what is going on instead. To make them work on the test site, a developer
+   adds https://omnivoice1.github.io to ALLOWED_ORIGINS in those 4 functions and redeploys (PORT_TO_LIVE.md). */
+var FX184B_TEST_HOST = "omnivoice1.github.io";
+var FX184B_USERS_MSG = "User management works on the live dashboard only (this test address isn't allowed by the server yet).";
+var FX184B_AI_MSG = "This works on the live dashboard only (this test address isn't allowed by the server yet).";
+var FX184B_RESET_MSG = "Password reset by e-mail works on the live dashboard only (this test address isn't allowed by the server yet).";
+function fx184bOnTestSite(){ try { return String(window.location.hostname || "").toLowerCase() === FX184B_TEST_HOST; } catch(_){ return false; } }
+function fx184bNetError(e){ return !!e && (e.name === "TypeError" || /failed to fetch|networkerror|load failed|network request failed/i.test(String(e.message || e))); }
+function fx184bBlocked(e, msg){ if (fx184bOnTestSite() && fx184bNetError(e)){ var x = new Error(msg); x.fx184bTestSite = true; return x; } return e; }
+function fx184bErrText(e, dflt){ return (e && e.fx184bTestSite) ? e.message : dflt; }
 var ASSIST_PROVIDERS = {
   openai:     { name: "OpenAI",        model: "gpt-4o-mini" },
   anthropic:  { name: "Anthropic",     model: "claude-sonnet-4-5" },
@@ -8432,7 +8450,7 @@ function aiAuthFetch(url, payload){
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token, "apikey": AI_SB_KEY },
       body: JSON.stringify(payload)
-    }).then(function(r){
+    }).catch(function(e){ throw fx184bBlocked(e, FX184B_AI_MSG); }).then(function(r){ /* 24 Dec 2026 FX-184b */
       return r.json().catch(function(){ return {}; }).then(function(data){ return { ok: r.ok, data: data || {} }; });
     });
   });
@@ -8732,7 +8750,7 @@ function scopeOverviewNumbers(){
     var qCanc = CANCELLED_TASKS.filter(function(a){ return adminQueueMatch(a.savedOutcome, a.type, a.metadata); });
     setText("kpiOpenTasks", fmtNum(q.length));
     setText("kpiTasksSub", "Of " + fmtNum(q.length + qDone.length + qCanc.length) + " total tasks");
-    setText("nsOverdue", fmtNum(q.filter(function(a){ return taskOverdue(a); }).length));
+    setText("nsOverdue", fmtNum(q.filter(function(a){ return taskOverdue(a) && !taskIsTechnical(a); }).length)); /* 24 Dec 2026 FX-184b: clinic tasks only */
     setText("ovDueToday", fmtNum(q.filter(function(a){ return !a.done && a.dueISO === TODAY_ISO; }).length));
     return;
   }
@@ -8740,7 +8758,7 @@ function scopeOverviewNumbers(){
   setText("kpiPatients", fmtNum(MY_PATIENTS.length));
   setText("kpiOpenTasks", fmtNum(MY_TASKS.length));
   setText("kpiTasksSub", "Of " + fmtNum(MY_TASKS.length + MY_TASKS_DONE.length + MY_TASKS_CANCELLED.length) + " total tasks");
-  setText("nsOverdue", fmtNum(MY_TASKS.filter(function(a){ return taskOverdue(a); }).length));
+  setText("nsOverdue", fmtNum(MY_TASKS.filter(function(a){ return taskOverdue(a) && !taskIsTechnical(a); }).length)); /* 24 Dec 2026 FX-184b */
   setText("ovDueToday", fmtNum(MY_TASKS.filter(function(a){ return !a.done && a.dueISO === TODAY_ISO; }).length));
   /* Today / upcoming appointments — dateISO is the appointment's London
      date on the MY_APPTS item; cancelled + missed are not upcoming
@@ -8750,6 +8768,12 @@ function scopeOverviewNumbers(){
 }
 function renderAiCosts(){
   var st = AI_COSTS.status, d = AI_COSTS.data;
+  if (AI_COSTS.testSite){ /* 24 Dec 2026 FX-184b: test address not allowed by the ai-costs function */
+    ["aiInCost","aiOutDisCost","aiOutMetaCost","aiChatCost","aiTotalCost","aiTotalMinutes"].forEach(function(id){ var x = document.getElementById(id); if (x) x.textContent = "Live dashboard only"; });
+    ["aiInCostLab","aiOutDisCostLab","aiOutMetaCostLab","aiChatCostLab","aiCostSub","aiMinutesSub"].forEach(function(id){ var x = document.getElementById(id); if (x) x.textContent = FX184B_AI_MSG; });
+    ["ovAiInCalls","ovAiInMins","ovAiInCost","ovAiOutCalls","ovAiOutMins","ovAiOutCost","ovAiChatCalls","ovAiChatMins","ovAiChatCost"].forEach(function(id){ var x = document.getElementById(id); if (x) x.textContent = "\u2014"; });
+    return;
+  }
   var bothUnconf = !!(st && !st.retell_configured && !st.vapi_configured);
   /* Per-agent cells — an agent whose provider key is missing shows an
      honest "Add keys in Supabase", never a fake zero. Inbound Chat minutes
@@ -8851,7 +8875,7 @@ function fetchAiCostStatus(){
       AI_COSTS.status = res.data || {};
       renderAiCosts();
     })
-    .catch(function(){ AI_COSTS.status = {}; renderAiCosts(); });
+    .catch(function(e){ AI_COSTS.status = {}; AI_COSTS.testSite = !!(e && e.fx184bTestSite); renderAiCosts(); }); /* 24 Dec 2026 FX-184b */
 }
 function fetchAiCosts(force){
   /* Owner-only data: the AI page is owner-only and the Overview card
@@ -8878,7 +8902,7 @@ function fetchAiCosts(force){
         }
         AI_COSTS.fetching = false; renderAiCosts();
       })
-      .catch(function(){ AI_COSTS.fetching = false; AI_COSTS.data = null; AI_COSTS.loadError = true; renderAiCosts(); });
+      .catch(function(e){ AI_COSTS.fetching = false; AI_COSTS.data = null; AI_COSTS.loadError = true; if (e && e.fx184bTestSite) AI_COSTS.testSite = true; renderAiCosts(); }); /* 24 Dec 2026 FX-184b */
   };
   if(!AI_COSTS.status){ fetchAiCostStatus().then(go); }
   else go();
@@ -8914,7 +8938,7 @@ function assistAsk(text){
       else if(data.message){ pending.textContent = data.message; }
       else { pending.textContent = "The assistant didn't return an answer — please try again."; }
     })
-    .catch(function(){ pending.textContent = "Couldn't reach the assistant service — please try again."; })
+    .catch(function(e){ pending.textContent = fx184bErrText(e, "Couldn't reach the assistant service — please try again."); }) /* 24 Dec 2026 FX-184b */
     .then(function(){
       assistBusy = false;
       assistLog.scrollTop = assistLog.scrollHeight;
@@ -8995,7 +9019,7 @@ function assistApplyStatus(data){
 function assistFetchStatus(){
   return aiFnPost({ action: "status" })
     .then(function(res){ assistApplyStatus(res.data); })
-    .catch(function(){ assistApplyStatus({}); });
+    .catch(function(e){ assistApplyStatus({}); if (e && e.fx184bTestSite){ var nt = document.getElementById("assistSaveNote"); if (nt) nt.textContent = e.message; } }); /* 24 Dec 2026 FX-184b */
 }
 assistFetchStatus();
 
@@ -9021,7 +9045,7 @@ document.getElementById("assistSave").addEventListener("click", function(){
         note.textContent = data.error || data.message || "Could not save the key — please try again.";
       }
     })
-    .catch(function(){ note.textContent = "Couldn't reach the server — please try again."; })
+    .catch(function(e){ note.textContent = fx184bErrText(e, "Couldn't reach the server — please try again."); }) /* 24 Dec 2026 FX-184b */
     .then(function(){ btn.disabled = false; });
 });
 
@@ -9064,8 +9088,8 @@ assistDeleteBtn.addEventListener("click", function(){
         assistDeleteBtn.disabled = false;
       }
     })
-    .catch(function(){
-      note.textContent = "Couldn't reach the server — please try again.";
+    .catch(function(e){
+      note.textContent = fx184bErrText(e, "Couldn't reach the server — please try again."); /* 24 Dec 2026 FX-184b */
       assistDeleteBtn.disabled = false;
     });
 });
@@ -10837,6 +10861,7 @@ function bindTeamTaskDetail(container){
 /* 24 Dec 2026 FX-181: Team Tasks type filter + search. Live 24 Dec: 272 of the 528 open tasks are api_outage
    technical alerts, so the clinic's own work was buried. The type list (with open counts) comes from the tasks loaded. */
 function fx181TeamExtra(a){
+  if (FX184B_TEAM_OVERDUE && !taskOverdueClinic(a)) return false; /* 24 Dec 2026 FX-184b: opened from the Owner Overview "Overdue tasks" box */
   if (FX181_TEAM_TYPE !== "all" && String((a && a.type) || "__none") !== FX181_TEAM_TYPE) return false;
   return !FX181_Q.team || fx181TaskHas("team", a);
 }
@@ -10853,6 +10878,7 @@ function fx181FillTeamTypes(){
 }
 function renderTeamTasks(){
   var rows = document.getElementById("teamTaskRows"); if (!rows) return;
+  var fx184bN = document.getElementById("fx184bTeamOverdueNote"); if (fx184bN) fx184bN.hidden = !FX184B_TEAM_OVERDUE; /* 24 Dec 2026 FX-184b */
   fillTeamTaskPhysioFilter();
   /* Counts are faceted from the physio-filtered set, so the tabs and
      the lists always agree. */
@@ -12120,7 +12146,9 @@ function updateLiveTotals(counts, lists){
   setText("ovLost", fmtNum(lost));
   if (typeof fx164NoDetailsAllDates === "function") setText("ovLostSub", "New enquiries lost \u00b7 all dates \u00b7 not counting " + fmtNum(fx164NoDetailsAllDates()) + " who left no details"); /* 23 Dec 2026 FX-164b */
   setText("unprocTotal", fmtNum(counts.apptsPending) + " pending in total");
-  var overdue = ADMIN_ACTIONS.filter(function(a){ return !a.done && taskOverdue(a); }).length;
+  var overdue = ADMIN_ACTIONS.filter(function(a){ return taskOverdueClinic(a); }).length; /* 24 Dec 2026 FX-184b: clinic tasks only */
+  var overdueTech = ADMIN_ACTIONS.filter(function(a){ return !a.done && taskOverdue(a) && taskIsTechnical(a); }).length;
+  setText("ooOverdueSub", "Clinic tasks past their reply time \u00b7 " + fmtNum(overdueTech) + " technical alert" + (overdueTech === 1 ? "" : "s") + " counted separately \u00b7 click for Team Tasks");
   var dueToday = ADMIN_ACTIONS.filter(function(a){ return !a.done && a.dueISO === TODAY_ISO; }).length;
   setText("nsOverdue", fmtNum(overdue));
   setText("ooOverdue", fmtNum(overdue));
@@ -12714,7 +12742,7 @@ function adminFn(payload){
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token, "apikey": SB_KEY },
       body: JSON.stringify(payload)
-    }).then(function(r){
+    }).catch(function(e){ throw (typeof fx184bBlocked === "function" ? fx184bBlocked(e, FX184B_USERS_MSG) : e); }).then(function(r){ /* 24 Dec 2026 FX-184b */
       return r.json().catch(function(){ return {}; }).then(function(data){
         if (!r.ok || (data && data.error)) throw new Error((data && (data.error || data.message)) || ("Request failed (" + r.status + ")"));
         return data || {};
@@ -13328,7 +13356,8 @@ function loadUsersList(){
     }).catch(function(){ done(); });
   }).catch(function(e){
     if (err) err.textContent = (e && e.message) || "Could not load users — try again.";
-    if (wrap) wrap.innerHTML = '<div class="fx179-empty"><b>Could not load users.</b><br>Check your connection, then press <b>Refresh</b>. If it keeps failing, sign out and in again.</div>'; /* 23 Dec 2026 FX-179 */
+    if (wrap) wrap.innerHTML = (e && e.fx184bTestSite) ? '<div class="fx179-empty fx184b-testsite" id="fx184bUsersTestSite"><b>' + esc(e.message) + '</b><br>Use the live dashboard to invite, edit or remove users.</div>' /* 24 Dec 2026 FX-184b */
+      : '<div class="fx179-empty"><b>Could not load users.</b><br>Check your connection, then press <b>Refresh</b>. If it keeps failing, sign out and in again.</div>'; /* 23 Dec 2026 FX-179 */
   });
 }
 /* Global bridge so the date pills (first script, applyDateFilter) can
@@ -13585,9 +13614,9 @@ if (forgotForm) forgotForm.addEventListener("submit", function(e){
       if (res.error){ err.textContent = res.error.message || "Could not send the reset email."; return; }
       ok.textContent = "A reset link has been sent to " + email + ". Follow the link in that inbox to set a new password.";
     }).catch(function(){ btn.disabled = false; btn.textContent = "Send reset link to this email"; err.textContent = "Couldn’t send the reset email — check your connection and try again."; });
-  }).catch(function(){
+  }).catch(function(ex){
     btn.disabled = false; btn.textContent = "Send reset link to this email";
-    err.textContent = "Couldn’t check that email — check your connection and try again.";
+    err.textContent = (typeof fx184bOnTestSite === "function" && fx184bOnTestSite() && fx184bNetError(ex)) ? FX184B_RESET_MSG : "Couldn’t check that email — check your connection and try again."; /* 24 Dec 2026 FX-184b */
   });
 });
 
@@ -14136,6 +14165,13 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 .fx184-busy::after{content:"";display:inline-block;width:10px;height:10px;margin-left:6px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:fx184spin .7s linear infinite;vertical-align:-1px}
 @keyframes fx184spin{to{transform:rotate(360deg)}}
 .fx184-setup{font-size:12.5px;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:6px 10px;margin-top:8px}
+/* 24 Dec 2026 FX-184b: fee amount box + "Only … can decide" */
+.fx184-amt{width:96px;min-height:28px;padding:3px 8px;font-size:12.5px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.fx184-amt:focus{outline:2px solid var(--accent, #2563eb);outline-offset:1px}
+.fx184-amt.fx184-bad{border-color:var(--red);box-shadow:0 0 0 2px rgba(220,38,38,.15)}
+.fm-dec label.fx184-amt-l{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;margin-top:8px}
+.fx184-who{font-size:12px;color:var(--muted)}
+.fx184-pat-total{font-size:13px;margin:0 0 8px}
 .fx184-panel .fx184-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
 .fx184-panel .fx184-kpis .kpi{min-height:0}
 .fx184-plist .list-row{grid-template-columns:1.2fr 1.4fr 1.4fr}
@@ -14146,8 +14182,20 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   "use strict";
   function e(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
   function A(){ return window.ACCESS || {}; }
-  function canLate(){ var a = A(); return !!(a.isOwner || a.role === "owner" || a.role === "admin"); }
-  function canRefund(){ var a = A(); return !!(a.isOwner || a.role === "owner"); }
+  /* 24 Dec 2026 FX-184b (owner decisions): late-cancellation fee = role admin ONLY (not owner); refund = Stuart's login ONLY.
+     fn_review_decision v2 ('fx184b_rights') has the final say; until it has answered, the same rule is applied here. */
+  function isStuart(){ var a = A(); return a.role === "owner" && /^\s*stuart goldfinch/i.test(String(a.displayName || "")); }
+  function canLate(){ var R = window.FX184 && window.FX184.rights; if (R) return !!R.can_decide_fee; return A().role === "admin"; }
+  function canRefund(){ var R = window.FX184 && window.FX184.rights; if (R) return !!R.can_decide_refund; return isStuart(); }
+  var WHO_LATE = "Only an admin can decide", WHO_REF = "Only Stuart can decide";
+  var AMT_MSG = "Type the fee amount in \u00a3 (more than 0, at most \u00a31,000, e.g. 30.00), then press Valid.";
+  function money(x){ var v = Number(x); return isFinite(v) ? "\u00a3" + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""; }
+  function feeOf(md){ var v = md && md.fee_amount_gbp; return (v == null || v === "" || !isFinite(Number(v))) ? null : Number(v); }
+  /* the amount the admin types: "30", "30.5", "30.00", "\u00a330" -> 30 / 30.5; 0, negative, 3 decimals, over 1000, letters -> null */
+  function parseFee(s){ s = String(s == null ? "" : s).replace(/^\s*\u00a3\s*/, "").trim(); if (!/^\d{1,4}(\.\d{1,2})?$/.test(s)) return null; var v = Math.round(Number(s) * 100) / 100; return (v > 0 && v <= 1000) ? v : null; }
+  function blocked(){ return F.setup === "missing" || F.setup === "v1"; }
+  var SETUP_MSG = "Needs one setup step: the owner runs the FX-184b SQL in Supabase (fee amount + who decides). Until then nothing can be saved here.";
+  window.fx184bParseFee = parseFee; window.fx184bMoney = money;
   function n(x){ return Number(x || 0).toLocaleString("en-GB"); }
   function plural(k, w){ return n(k) + " " + w + (k === 1 ? "" : "s"); }
   var F = window.FX184 = { late: [], lateByAppt: {}, lateAppts: [], refunds: [], lateLoaded: false, refLoaded: false,
@@ -14159,7 +14207,8 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   var LATE = { pending:["amber","Fee review pending","Late cancellation \u2013 fee pending"], approved:["green","Fee approved","Late cancellation \u2013 fee approved"],
                waived:["grey","Fee waived","Late cancellation \u2013 fee waived (not valid)"], none:["grey","No fee review yet","Late cancellation \u2013 no fee review task yet"] };
   var REF = { pending:["amber","Decision pending","Refund \u2013 decision pending"], approved:["green","Refund approved","Refund \u2013 approved"], rejected:["red","Refund rejected","Refund \u2013 rejected"] };
-  function chip(map, st, long){ var m = map[st] || map.pending; return '<span class="tag ' + m[0] + ' fx184-chip" data-fx184-state="' + st + '">' + e(long ? m[2] : m[1]) + '</span>'; }
+  function chip(map, st, long, amt){ var m = map[st] || map.pending; var a = (st === "approved" && amt != null) ? (long ? " (" + money(amt) + ")" : " \u00b7 " + money(amt)) : ""; /* 24 Dec 2026 FX-184b: approved fee shows its \u00a3 amount */
+    return '<span class="tag ' + m[0] + ' fx184-chip" data-fx184-state="' + st + '"' + (a ? ' data-fx184-amount="' + e(Number(amt).toFixed(2)) + '"' : '') + '>' + e((long ? m[2] : m[1]) + a) + '</span>'; }
   window.fx184LateState = lateState; window.fx184RefState = refState;
 
   /* ---------- data: called from applyLiveData with the live lists ---------- */
@@ -14188,22 +14237,27 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   window.fx184TaskForAppt = function(id){ return F.lateByAppt[String(id)] || null; };
   /* Late counts: one per late cancellation (its review task), plus review tasks whose appointment is not in the list */
   function lateCounts(rows){
-    var c = { total: 0, pending: 0, approved: 0, waived: 0, none: 0 }, seen = {};
-    (rows || F.lateAppts).forEach(function(a){ var id = a.apptId != null ? a.apptId : a.id; if (id == null) return; seen[String(id)] = 1; c.total++; c[stateForAppt(id)]++; });
-    if (!rows) F.late.forEach(function(t){ var k = t.metadata && t.metadata.appointment_id != null ? String(t.metadata.appointment_id) : "t" + t.id; if (seen[k] || (F.lateByAppt[k] && F.lateByAppt[k] !== t)) return; seen[k] = 1; c.total++; c[lateState(t.metadata)]++; });
+    var c = { total: 0, pending: 0, approved: 0, waived: 0, none: 0, amount: 0, noAmount: 0 }, seen = {};
+    function bump(st, t){ c[st]++; if (st !== "approved") return; var v = feeOf(t && t.metadata); if (v == null) c.noAmount++; else c.amount = Math.round((c.amount + v) * 100) / 100; } /* 24 Dec 2026 FX-184b: \u00a3 total of approved fees */
+    (rows || F.lateAppts).forEach(function(a){ var id = a.apptId != null ? a.apptId : a.id; if (id == null) return; seen[String(id)] = 1; c.total++; bump(stateForAppt(id), F.lateByAppt[String(id)]); });
+    if (!rows) F.late.forEach(function(t){ var k = t.metadata && t.metadata.appointment_id != null ? String(t.metadata.appointment_id) : "t" + t.id; if (seen[k] || (F.lateByAppt[k] && F.lateByAppt[k] !== t)) return; seen[k] = 1; c.total++; bump(lateState(t.metadata), t); });
     return c;
   }
   function refCounts(list){ var c = { total: 0, pending: 0, approved: 0, rejected: 0 }; (list || F.refunds).forEach(function(t){ c.total++; c[refState(t.metadata)]++; }); return c; }
   window.fx184LateCounts = lateCounts; window.fx184RefCounts = refCounts;
-  function lateSummary(c){ var s = plural(c.approved, "fee") + " approved \u00b7 " + n(c.waived) + " waived \u00b7 " + n(c.pending) + " pending"; if (c.none) s += " \u00b7 " + n(c.none) + " without a review task yet"; return s; }
+  function noAmt(c){ return c.noAmount ? ", " + n(c.noAmount) + " without an amount" : ""; }
+  function lateRest(c){ var s = n(c.waived) + " waived \u00b7 " + n(c.pending) + " pending"; if (c.none) s += " \u00b7 " + n(c.none) + " without a review task yet"; return s; }
+  function amtPart(c){ return (c.approved && c.noAmount === c.approved) ? "no \u00a3 amount recorded" : money(c.amount) + noAmt(c); } /* decisions saved before FX-184b have no amount */
+  function lateSummary(c){ return plural(c.approved, "fee") + " approved" + (c.approved ? " (" + amtPart(c) + ")" : "") + " \u00b7 " + lateRest(c); } /* 24 Dec 2026 FX-184b */
+  window.fx184bLateSummary = lateSummary;
   function refSummary(c){ return n(c.pending) + " to decide \u00b7 " + n(c.approved) + " approved \u00b7 " + n(c.rejected) + " rejected"; }
 
   function setKpi(id, val, sub){ var el = document.getElementById(id); if (!el) return; el.textContent = val; el.classList.remove("nodata"); el.classList.add("num"); var s = el.parentNode && el.parentNode.querySelector(".k-sub"); if (s && sub != null) s.textContent = sub; }
   function renderCounts(){
     if (F.lateLoaded){
       var c = lateCounts();
-      setKpi("ooLateFees", n(c.approved), c.total ? (lateSummary(c).replace(/^\S+ fees? approved \u00b7 /, "") + " \u00b7 of " + plural(c.total, "late cancellation")) : "No late cancellations recorded");
-      var lb = document.getElementById("ooLateFees"); if (lb && lb.parentNode) lb.parentNode.title = "Late cancellations whose fee the admin or owner marked Valid (fee applies). Pending = not decided yet; waived = marked Not valid. Click to see them on Cancellations.";
+      setKpi("ooLateFees", n(c.approved), c.total ? ((c.approved && c.noAmount === c.approved ? "no \u00a3 amount recorded" : money(c.amount) + " approved" + noAmt(c)) + " \u00b7 " + lateRest(c) + " \u00b7 of " + plural(c.total, "late cancellation")) : "No late cancellations recorded"); /* 24 Dec 2026 FX-184b: + \u00a3 total */
+      var lb = document.getElementById("ooLateFees"); if (lb && lb.parentNode) lb.parentNode.title = "Late cancellations whose fee the admin marked Valid (fee applies), and the total of the \u00a3 amounts typed in. Pending = not decided yet; waived = marked Not valid. Click to see them on Cancellations.";
       var ns = document.getElementById("nsLateFees"); if (ns) ns.textContent = n(c.pending + c.none);
     }
     if (F.refLoaded){
@@ -14217,10 +14271,12 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   window.fx184CxFeeOk = function(r){ if (F.lateFilter === "all") return true; if (!r || !r.late) return false; return stateForAppt(r.apptId) === F.lateFilter; };
   window.fx184CxLateSub = function(base){ if (!F.lateLoaded) return ""; var c = lateCounts((base || []).filter(function(r){ return r.late; })); return c.total ? lateSummary(c) : "No late cancellations in this range"; };
   function buttonsLate(t, small){
-    if (!t || !canLate()) return "";
-    var st = lateState(t.metadata), dis = F.setup === "missing" ? " disabled" : "";
+    if (!t) return "";
+    if (!canLate()) return '<span class="fx184-who">' + WHO_LATE + '</span>'; /* 24 Dec 2026 FX-184b */
+    var st = lateState(t.metadata), dis = blocked() ? " disabled" : "", cur = feeOf(t.metadata);
     var tip = ' title="Records the decision and marks the task done. Open the task to add a note."';
-    return '<button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="fee_valid" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1"' + tip + dis + '>Valid</button>'
+    return '<input class="fx184-amt" type="text" inputmode="decimal" maxlength="9" aria-label="Fee amount in pounds" placeholder="\u00a3 e.g. 30.00" title="The late-cancellation fee in pounds \u2013 needed for Valid" value="' + (cur != null ? cur.toFixed(2) : '') + '"' + dis + '>' /* 24 Dec 2026 FX-184b: amount required for Valid */
+      + '<button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="fee_valid" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Type the fee in \u00a3 first. Records the decision and marks the task done. Open the task to add a note."' + dis + '>Valid</button>'
       + '<button type="button" class="ref-btn notvalid' + (st === "waived" ? " on" : "") + '" data-fx184-decide="fee_not_valid" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1"' + tip + dis + '>Not valid</button>';
   }
   window.fx184CxLateHTML = function(r){
@@ -14228,14 +14284,14 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     if (!F.lateLoaded) return "";
     var st = t ? lateState(t.metadata) : "none";
     var by = t && st !== "pending" && t.metadata.decision_by ? '<span class="cell-sub">by ' + e(t.metadata.decision_by) + '</span>' : "";
-    return '<div class="fx184-fee" data-fx184-row="' + e(t ? t.id : "") + '">' + chip(LATE, st, false) + by + buttonsLate(t) + (F.setup === "missing" && t && canLate() ? '<span class="fx184-msg">Needs one setup step (Supabase) before decisions can be saved</span>' : '<span class="fx184-msg" role="status"></span>') + '</div>';
+    return '<div class="fx184-fee" data-fx184-row="' + e(t ? t.id : "") + '">' + chip(LATE, st, false, t && feeOf(t.metadata)) + by + buttonsLate(t) + (blocked() && t && canLate() ? '<span class="fx184-msg">Needs one setup step (Supabase, FX-184b) before decisions can be saved</span>' : '<span class="fx184-msg" role="status"></span>') + '</div>';
   };
   /* short chip for the Appointments list cell + the appointment detail row */
-  window.fx184ApptChip = function(apptId){ if (!F.lateLoaded) return ""; return " " + chip(LATE, stateForAppt(apptId), false); };
+  window.fx184ApptChip = function(apptId){ if (!F.lateLoaded) return ""; var t = F.lateByAppt[String(apptId)]; return " " + chip(LATE, stateForAppt(apptId), false, t && feeOf(t.metadata)); };
   window.fx184ApptRow = function(apptId){
     if (!F.lateLoaded) return "";
     var t = F.lateByAppt[String(apptId)], st = t ? lateState(t.metadata) : "none", md = (t && t.metadata) || {};
-    var v = chip(LATE, st, true) + (st !== "pending" && st !== "none" && md.decision_by ? ' <span class="cell-sub">by ' + e(md.decision_by) + (md.decision_note ? ' \u00b7 \u201c' + e(md.decision_note) + '\u201d' : '') + '</span>' : "") + (t ? ' <span class="cell-sub">\u00b7 task #' + e(t.id) + '</span>' : "");
+    var v = chip(LATE, st, true, feeOf(md)) + (st !== "pending" && st !== "none" && md.decision_by ? ' <span class="cell-sub">by ' + e(md.decision_by) + (md.decision_note ? ' \u00b7 \u201c' + e(md.decision_note) + '\u201d' : '') + '</span>' : "") + (t ? ' <span class="cell-sub">\u00b7 task #' + e(t.id) + '</span>' : "");
     return typeof kvRow === "function" ? kvRow("Late cancellation fee", v) : "";
   };
 
@@ -14243,9 +14299,9 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   window.fx184RefOk = function(t){ return F.refFilter === "all" || refState(t && t.metadata) === F.refFilter; };
   window.fx184RefRowHTML = function(t){
     if (!t || t.kind !== "refund") return "";
-    var st = refState(t.metadata), dis = F.setup === "missing" ? " disabled" : "";
+    var st = refState(t.metadata), dis = blocked() ? " disabled" : "";
     var b = canRefund() ? '<button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="refund_approved" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done. The money is refunded in GHL / PracticeHub."' + dis + '>Approve</button>'
-      + '<button type="button" class="ref-btn reject' + (st === "rejected" ? " on" : "") + '" data-fx184-decide="refund_rejected" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done."' + dis + '>Reject</button>' : "";
+      + '<button type="button" class="ref-btn reject' + (st === "rejected" ? " on" : "") + '" data-fx184-decide="refund_rejected" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done."' + dis + '>Reject</button>' : '<span class="fx184-who">' + WHO_REF + '</span>'; /* 24 Dec 2026 FX-184b */
     return '<div class="fx184-fee" style="justify-content:flex-end" data-fx184-row="' + e(t.id) + '">' + chip(REF, st, false) + b + '<span class="fx184-msg" role="status" style="text-align:right"></span></div>';
   };
   window.fx184CrRefSub = function(list){ return refSummary(refCounts(list)); };
@@ -14274,20 +14330,22 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       if (md.cancelled_at) facts += '<div><b>Cancelled (recorded in PracticeHub):</b> ' + e(fmtW(md.cancelled_at)) + (isFinite(nm) && md.notice_minutes != null ? ' \u00b7 ' + (nm < 0 ? e(dur(nm)) + ' after the start time' : e(dur(nm)) + ' before the start') : '') + '</div>';
       if (md.fx184_backfill) facts += '<div class="cell-sub">Backfill: this late cancellation happened before fee reviews started (24 Dec 2026).</div>';
     }
+    var amt = late ? feeOf(md) : null;
     var now = st === "pending" ? '<div class="fm-dec-now" style="color:var(--muted)">No decision yet' + (late ? ' \u2013 contact the patient, then decide.' : '.') + '</div>'
-      : '<div class="fm-dec-now"><b>' + e((late ? LATE : REF)[st][2]) + '</b>' + (md.decision_by ? ' \u00b7 ' + e(md.decision_by) : '') + (md.decision_at ? ' \u00b7 ' + e(fmtW(md.decision_at)) : '') + (md.decision_note ? ' \u00b7 \u201c' + e(md.decision_note) + '\u201d' : '') + '</div>';
+      : '<div class="fm-dec-now"><b>' + e((late ? LATE : REF)[st][2]) + '</b>' + (late && st === "approved" && amt != null ? ' \u00b7 <b>' + e(money(amt)) + '</b>' : '') + (md.decision_by ? ' \u00b7 ' + e(md.decision_by) : '') + (md.decision_at ? ' \u00b7 ' + e(fmtW(md.decision_at)) : '') + (md.decision_note ? ' \u00b7 \u201c' + e(md.decision_note) + '\u201d' : '') + '</div>';
     var open = !(t.done === true || /^(done|cancelled|completed)$/i.test(String(t.st || t.status || "")));
     var opts = late ? [["fee_valid","Valid \u2013 fee applies","primary"],["fee_not_valid","Not valid \u2013 waive the fee",""]] : [["refund_approved","Approve refund","primary"],["refund_rejected","Reject refund",""]];
-    var dis = F.setup === "missing" ? " disabled" : "";
+    var dis = blocked() ? " disabled" : "";
     var btns = can
-      ? '<input class="fm-dec-note" type="text" maxlength="300" placeholder="Note (optional) \u2013 e.g. what the patient said">'
+      ? (late ? '<label class="fx184-amt-l">Fee amount (\u00a3) \u2013 needed for Valid <input class="fx184-amt" type="text" inputmode="decimal" maxlength="9" aria-label="Fee amount in pounds" placeholder="e.g. 30.00" value="' + (amt != null ? amt.toFixed(2) : '') + '"' + dis + '></label>' : '') /* 24 Dec 2026 FX-184b */
+        + '<input class="fm-dec-note" type="text" maxlength="300" placeholder="Note (optional) \u2013 e.g. what the patient said">'
         + (open ? '<label class="fx184-done"><input type="checkbox" class="fx184-done-cb" checked> Also mark this task done</label>' : '')
         + '<div class="fm-dec-row">' + opts.map(function(o){ return '<button class="btn small ' + o[2] + '" type="button" data-fx184-decide="' + o[0] + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>' + e(o[1]) + '</button>'; }).join("")
         + (st !== "pending" ? '<button class="btn small" type="button" data-fx184-decide="' + (late ? "fee_pending" : "refund_pending") + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>Back to pending</button>' : '') + '</div>'
-        + (F.setup === "missing" ? '<div class="fx184-setup">Needs one setup step: the owner runs the FX-184 SQL in Supabase. Until then nothing can be saved here.</div>' : '')
-      : '<div class="fm-dec-now" style="color:var(--muted)">' + (late ? 'Only the owner or an admin can decide a late-cancellation fee.' : 'Only Stuart (owner) can approve or reject a refund.') + '</div>';
-    var hint = late ? 'Valid records that the fee applies \u2013 charge it in PracticeHub as usual. Not valid waives it. Nothing is sent to the patient.' : 'Records Stuart\u2019s decision only. The refund itself is still made in GHL / PracticeHub.';
-    return '<div class="fm-dec fx184-dec" data-fx184-box="' + e(t.id) + '"><h4>' + (late ? 'Late cancellation fee' : 'Refund decision') + ' ' + chip(late ? LATE : REF, st, false) + '</h4>' + (facts ? '<div class="fx184-facts">' + facts + '</div>' : '') + now
+        + (blocked() ? '<div class="fx184-setup">' + SETUP_MSG + '</div>' : '')
+      : '<div class="fm-dec-now" style="color:var(--muted)">' + (late ? WHO_LATE + ' the late-cancellation fee.' : WHO_REF + ' a refund (approve or reject).') + '</div>'; /* 24 Dec 2026 FX-184b */
+    var hint = late ? 'Type the fee in \u00a3, then Valid records that the fee applies \u2013 charge it in PracticeHub as usual. Not valid waives it. Nothing is sent to the patient.' : 'Records Stuart\u2019s decision only. The refund itself is still made in GHL / PracticeHub.';
+    return '<div class="fm-dec fx184-dec" data-fx184-box="' + e(t.id) + '"><h4>' + (late ? 'Late cancellation fee' : 'Refund decision') + ' ' + chip(late ? LATE : REF, st, false, amt) + '</h4>' + (facts ? '<div class="fx184-facts">' + facts + '</div>' : '') + now
       + '<div style="font-size:12px;color:var(--muted)">' + e(hint) + '</div>' + btns + '<div class="fm-dec-msg" role="status"></div></div>';
   };
 
@@ -14295,17 +14353,21 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   function setupMissing(err){ var c = String((err && err.code) || ""), m = String((err && err.message) || ""); return c === "PGRST202" || c === "42883" || /could not find the function|function .*does not exist/i.test(m); }
   function friendly(err, late){
     var m = String((err && err.message) || "");
-    if (/FX184_ROLE_NOT_ALLOWED/.test(m)) return late ? "Only the owner or an admin can decide a late-cancellation fee." : "Only Stuart (owner) can decide a refund.";
+    if (/FX184B_FEE_AMOUNT_(REQUIRED|INVALID)/.test(m)) return AMT_MSG; /* 24 Dec 2026 FX-184b */
+    if (/FX184B_REFUND_DECIDER_NOT_SET/.test(m)) return "Stuart\u2019s login was not found, so refunds can\u2019t be decided yet. Nothing was saved.";
+    if (/FX184B_AMOUNT_NOT_ALLOWED/.test(m)) return "An amount is only saved with Valid. Nothing was saved.";
+    if (/FX184_ROLE_NOT_ALLOWED/.test(m)) return late ? "Only an admin can decide a late-cancellation fee." : "Only Stuart can decide a refund.";
     if (/FX184_NO_ACCESS|FX184_NOT_SIGNED_IN/.test(m)) return "Your login is not allowed to decide this. Sign in again.";
     if (/FX184_TASK_NOT_FOUND/.test(m)) return "This task no longer exists. Refresh the page.";
-    return "Not saved \u2013 try again" + (m ? " (" + m.replace(/^FX184_[A-Z_]+:\s*/, "").slice(0, 120) + ")" : "") + ".";
+    return "Not saved \u2013 try again" + (m ? " (" + m.replace(/^FX184B?_[A-Z_]+:\s*/, "").slice(0, 120) + ")" : "") + ".";
   }
-  function patchLocal(id, res, decision, completed){
+  function patchLocal(id, res, decision, completed, amount){
     var late = /^fee_/.test(decision), field = late ? "fee_decision" : "refund_decision", undo = /_pending$/.test(decision);
     function upd(md){
       md = Object.assign({}, md || {});
-      if (undo){ delete md[field]; delete md.decision_by; delete md.decision_at; delete md.decision_note; md.review_status = "pending"; }
-      else { md[field] = decision; md.review_status = (res && res.review_status) || ""; md.decision_by = (res && res.decision_by) || ((A().displayName) || "You"); md.decision_at = (res && res.decision_at) || new Date().toISOString(); }
+      if (undo){ delete md[field]; delete md.decision_by; delete md.decision_at; delete md.decision_note; delete md.fee_amount_gbp; md.review_status = "pending"; }
+      else { md[field] = decision; md.review_status = (res && res.review_status) || ""; md.decision_by = (res && res.decision_by) || ((A().displayName) || "You"); md.decision_at = (res && res.decision_at) || new Date().toISOString();
+        if (decision === "fee_valid") md.fee_amount_gbp = (res && res.fee_amount_gbp != null) ? Number(res.fee_amount_gbp) : amount; else if (late) delete md.fee_amount_gbp; } /* 24 Dec 2026 FX-184b */
       return md;
     }
     var lists = [F.late, F.refunds];
@@ -14318,14 +14380,16 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     ["renderCancellations","renderComplaints","renderPayments"].forEach(function(f){ try { if (typeof window[f] === "function") window[f](); } catch(_) {} });
     try { if (window.currentPatientId != null && window.activePage === "patient") fx184PatientPanel(window.currentPatientId); } catch(_) {}
   }
-  window.fx184Decide = function(taskId, decision, note, complete){
+  window.fx184Decide = function(taskId, decision, note, complete, amount){
     var sb = window.__fmSb; if (!sb) return Promise.resolve({ ok:false, msg:"Not connected. Refresh and try again." });
-    return Promise.resolve(sb.rpc("fn_review_decision", { p_task_id: Number(taskId), p_decision: decision, p_note: note || null, p_complete: !!complete })).then(function(r){
+    var args = { p_task_id: Number(taskId), p_decision: decision, p_note: note || null, p_complete: !!complete };
+    if (decision === "fee_valid"){ amount = parseFee(amount); if (amount == null) return Promise.resolve({ ok:false, amount:true, msg: AMT_MSG }); args.p_fee_amount = amount; } /* 24 Dec 2026 FX-184b: Valid needs the \u00a3 amount */
+    return Promise.resolve(sb.rpc("fn_review_decision", args)).then(function(r){
       r = r || {};
-      if (r.error){ if (setupMissing(r.error)){ F.setup = "missing"; return { ok:false, setup:true, msg:"Needs one setup step: the owner runs the FX-184 SQL in Supabase. Nothing was saved." }; } return { ok:false, msg: friendly(r.error, /^fee_/.test(decision)) }; }
+      if (r.error){ if (setupMissing(r.error)){ F.setup = /p_fee_amount/.test(String(r.error.message || "")) ? "v1" : "missing"; return { ok:false, setup:true, msg: SETUP_MSG.replace("Until then nothing can be saved here.", "Nothing was saved.") }; } return { ok:false, amount: /FX184B_FEE_AMOUNT/.test(String(r.error.message || "")), msg: friendly(r.error, /^fee_/.test(decision)) }; }
       F.setup = "ok";
       var res = Array.isArray(r.data) ? r.data[0] : r.data;
-      patchLocal(taskId, res, decision, !!complete && !/_pending$/.test(decision));
+      patchLocal(taskId, res, decision, !!complete && !/_pending$/.test(decision), amount);
       return { ok:true, res: res };
     }, function(err){ return { ok:false, msg: friendly(err, /^fee_/.test(decision)) }; });
   };
@@ -14333,16 +14397,25 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   document.addEventListener("click", function(ev){
     var b = ev.target && ev.target.closest ? ev.target.closest("[data-fx184-decide]") : null; if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
-    if (b.disabled || b.classList.contains("on")) return;
+    if (b.disabled) return;
     var box = b.closest(".fm-dec") || b.closest(".fx184-fee"), msg = box && box.querySelector(".fm-dec-msg, .fx184-msg");
     var note = box && box.querySelector(".fm-dec-note"), cb = box && box.querySelector(".fx184-done-cb");
     var dec = b.getAttribute("data-fx184-decide"), detail = b.hasAttribute("data-fx184-detail");
+    /* 24 Dec 2026 FX-184b: Valid needs the \u00a3 amount (checked here, before anything is sent); pressing Valid again with a NEW amount changes it */
+    var amtEl = box && box.querySelector(".fx184-amt"), amount = null;
+    if (dec === "fee_valid"){
+      amount = parseFee(amtEl ? amtEl.value : "");
+      if (amount == null){ if (msg){ msg.className = msg.className.replace(/\s*\b(ok|err)\b/g, "") + " err"; msg.textContent = AMT_MSG; } if (amtEl){ amtEl.classList.add("fx184-bad"); try { amtEl.focus(); } catch(_) {} } return; }
+      if (amtEl) amtEl.classList.remove("fx184-bad");
+      var curT = null; [F.late].forEach(function(L){ L.forEach(function(x){ if (String(x.id) === b.getAttribute("data-fx184-task")) curT = x; }); });
+      if (curT && lateState(curT.metadata) === "approved" && feeOf(curT.metadata) === amount){ if (msg){ msg.className = msg.className.replace(/\s*\b(ok|err)\b/g, "") + " ok"; msg.textContent = "Already saved: Valid (" + money(amount) + ")."; } return; }
+    } else if (b.classList.contains("on")) return;
     var complete = detail ? !!(cb && cb.checked) : b.getAttribute("data-fx184-complete") === "1";
     var all = box ? box.querySelectorAll("[data-fx184-decide]") : [b];
     Array.prototype.forEach.call(all, function(x){ x.disabled = true; });
     b.classList.add("fx184-busy");
     if (msg){ msg.className = msg.className.replace(/\s*\b(ok|err)\b/g, ""); msg.textContent = "Saving\u2026"; }
-    window.fx184Decide(b.getAttribute("data-fx184-task"), dec, note ? note.value : "", complete).then(function(out){
+    window.fx184Decide(b.getAttribute("data-fx184-task"), dec, note ? note.value : "", complete, amount).then(function(out){
       b.classList.remove("fx184-busy");
       if (!out.ok){
         Array.prototype.forEach.call(all, function(x){ x.disabled = !!out.setup; });
@@ -14350,7 +14423,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
         if (out.setup) rerender();
         return;
       }
-      if (msg){ msg.innerHTML = "<b>Saved:</b> " + e(LBL[dec] || dec) + (complete && !/_pending$/.test(dec) ? " \u00b7 task marked done" : ""); msg.className += " ok"; }
+      if (msg){ msg.innerHTML = "<b>Saved:</b> " + e(LBL[dec] || dec) + (dec === "fee_valid" && amount != null ? " (" + e(money(amount)) + ")" : "") + (complete && !/_pending$/.test(dec) ? " \u00b7 task marked done" : ""); msg.className += " ok"; }
       if (detail){
         var host = b.closest(".fm-dec"), t = null;
         [F.late, F.refunds].forEach(function(L){ L.forEach(function(x){ if (String(x.id) === b.getAttribute("data-fx184-task")) t = x; }); });
@@ -14362,6 +14435,14 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       try { if (typeof window.fmRefreshLive === "function") setTimeout(window.fmRefreshLive, 1500); } catch(_) {}
     });
   }, true);
+  /* 24 Dec 2026 FX-184b: typing the amount inside a clickable row must not open the row; Enter in the box presses Valid */
+  ["click", "mousedown", "keydown", "keyup"].forEach(function(evn){
+    document.addEventListener(evn, function(ev){
+      var a = ev.target && ev.target.closest ? ev.target.closest(".fx184-amt") : null; if (!a) return;
+      ev.stopPropagation();
+      if (evn === "keydown" && ev.key === "Enter"){ ev.preventDefault(); var bx = a.closest(".fm-dec") || a.closest(".fx184-fee"); var v = bx && bx.querySelector('[data-fx184-decide="fee_valid"]'); if (v) v.click(); }
+    }, true);
+  });
   /* Owner Overview "Late cancellation fees" box + Overview "Late fees to check" → Cancellations, late cancellations only */
   document.addEventListener("click", function(ev){
     var g = ev.target && ev.target.closest ? ev.target.closest("[data-fx184-golate]") : null; if (!g) return;
@@ -14392,7 +14473,9 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     if (!rows.length) return;
     rows.sort(function(x, y){ return String(y.start || "") < String(x.start || "") ? -1 : 1; });
     var p = document.createElement("div"); p.className = "panel fx184-panel"; p.id = "fx184PatPanel";
-    p.innerHTML = '<h3>Late cancellations \u00b7 fee</h3><p class="fx179-what" style="margin:0 0 8px">Each late cancellation and whether its fee was approved, waived or is still pending. The admin contacts the patient, then decides.</p>'
+    var pc = lateCounts(rows.map(function(r){ return { apptId: r.apptId }; })); /* 24 Dec 2026 FX-184b: \u00a3 total for this patient */
+    p.innerHTML = '<h3>Late cancellations \u00b7 fee</h3><p class="fx179-what" style="margin:0 0 8px">Each late cancellation and whether its fee was approved (with the \u00a3 amount), waived or is still pending. The admin contacts the patient, then decides.</p>'
+      + '<div class="fx184-pat-total" id="fx184PatTotal">Approved fees: <b>' + e(amtPart(pc)) + '</b>' + ' \u00b7 ' + e(lateRest(pc)) + '</div>'
       + '<div class="list-card fx184-plist fx179-flat"><div class="list-head" style="grid-template-columns:1.2fr 1.4fr 1.4fr"><span>Appointment</span><span>Cancelled</span><span>Fee</span></div>'
       + rows.map(function(r){ return '<div class="list-row"><div class="cell-main">' + e(fmtW(r.start) || "Time not recorded") + '</div><div class="cell-sub">' + e(fmtW(r.cancel) || "\u2014") + '</div><div>' + window.fx184CxLateHTML({ apptId: r.apptId }) + '</div></div>'; }).join("") + '</div>';
     var first = wrap.querySelector(".panel");
@@ -14415,9 +14498,9 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
         if (window.PAY_DETAIL) return r;
         var c = lateCounts(), rf = F.refLoaded ? refCounts() : null;
         var p = document.createElement("div"); p.className = "panel fx184-panel fx179-sec"; p.id = "fx184PayPanel";
-        p.innerHTML = '<div class="fx179-sec-head"><div><h3>Late cancellation fees &amp; refunds</h3><p class="fx179-what">What this shows: the decisions recorded on the dashboard. The fee is charged and refunds are paid in PracticeHub / GHL, so the money is not in these boxes.</p></div><span class="fx179-period">All time</span></div>'
+        p.innerHTML = '<div class="fx179-sec-head"><div><h3>Late cancellation fees &amp; refunds</h3><p class="fx179-what">What this shows: the decisions recorded on the dashboard, with the \u00a3 fee the admin typed when approving. The fee is charged and refunds are paid in PracticeHub / GHL &ndash; this is what should be charged, not what was paid.</p></div><span class="fx179-period">All time</span></div>'
           + '<div class="fx184-kpis">'
-          + '<button type="button" class="kpi kpi-link" data-goto="cancellations" data-fx184-golate="1"><div class="k-label">Late fees approved</div><div class="k-value num" id="fx184PayApproved">' + n(c.approved) + '</div><div class="k-sub">to charge in PracticeHub</div></button>'
+          + '<button type="button" class="kpi kpi-link" data-goto="cancellations" data-fx184-golate="1"><div class="k-label">Late fees approved</div><div class="k-value num" id="fx184PayApproved">' + n(c.approved) + '</div><div class="k-sub" id="fx184PayApprovedSub">' + e(amtPart(c)) + ' to charge in PracticeHub</div></button>'
           + '<button type="button" class="kpi kpi-link" data-goto="cancellations" data-fx184-golate="pending"><div class="k-label">Late fees to decide</div><div class="k-value num" id="fx184PayPending">' + n(c.pending + c.none) + '</div><div class="k-sub">' + n(c.waived) + ' waived \u00b7 of ' + plural(c.total, "late cancellation") + '</div></button>'
           + (rf ? '<button type="button" class="kpi kpi-link" data-goto="complaints"><div class="k-label">Refunds approved</div><div class="k-value num" id="fx184PayRefunds">' + n(rf.approved) + '</div><div class="k-sub">' + n(rf.pending) + ' to decide \u00b7 ' + n(rf.rejected) + ' rejected</div></button>' : '')
           + '</div>';
@@ -14428,12 +14511,18 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   }
 
   /* ---------- "needs one setup step": one harmless check (task 0 does not exist, so nothing can be written) ---------- */
+  /* 24 Dec 2026 FX-184b: one read-only call ('fx184b_rights' writes nothing) tells (a) whether the v2 function is there and
+     (b) what THIS login may decide. v1 still in place (FX-184b SQL not run) -> "v1": buttons greyed with the setup note. */
   function probe(){
-    var sb = window.__fmSb; if (!sb || !(canLate() || canRefund()) || F.setup !== "unknown") return;
+    var sb = window.__fmSb; if (!sb || F.setup !== "unknown") return;
     F.setup = "checking";
-    Promise.resolve(sb.rpc("fn_review_decision", { p_task_id: 0, p_decision: "fx184_setup_check" })).then(function(r){
-      F.setup = r && r.error && setupMissing(r.error) ? "missing" : "ok";
-      if (F.setup === "missing") rerender();
+    Promise.resolve(sb.rpc("fn_review_decision", { p_task_id: 0, p_decision: "fx184b_rights" })).then(function(r){
+      var d = r && !r.error ? (Array.isArray(r.data) ? r.data[0] : r.data) : null;
+      if (d && Number(d.version) >= 2){ F.setup = "ok"; F.rights = { can_decide_fee: !!d.can_decide_fee, can_decide_refund: !!d.can_decide_refund, refund_decider_found: !!d.refund_decider_found }; }
+      else if (r && r.error && setupMissing(r.error)) F.setup = "missing";
+      else if (r && r.error && /FX184_/.test(String(r.error.message || ""))) F.setup = "v1";
+      else F.setup = "unknown";
+      rerender();
     }, function(){ F.setup = "unknown"; });
   }
   var tries = 0, tm = setInterval(function(){ tries++; if (window.__fmSb && A().loaded){ clearInterval(tm); probe(); renderCounts(); } else if (tries > 120) clearInterval(tm); }, 1000);
@@ -16073,6 +16162,17 @@ html.fx180-busy #liveRefresh::before{content:"";width:12px;height:12px;border-ra
     if (t.id === "cxRebookFilter"){ FX181_CX_REBOOK = t.value; R.cx(); }
     else if (t.id === "crKindFilter"){ FX181_CR_KIND = t.value; R.cr(); }
   });
+})();
+</script>
+<script>
+/* 24 Dec 2026 FX-184b: Owner Overview "Overdue tasks" box -> Team Tasks showing overdue CLINIC tasks only */
+(function(){
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    if (t.closest("[data-fx184b-overdue]")){ FX184B_TEAM_OVERDUE = true; try { teamOpenShowN = 60; } catch(_) {} return; }
+    if (t.closest("#fx184bTeamOverdueAll")){ FX184B_TEAM_OVERDUE = false; if (typeof renderTeamTasks === "function") renderTeamTasks(); return; }
+    if (t.closest('.nav-item[data-page="team-tasks"]')) FX184B_TEAM_OVERDUE = false;
+  }, true);
 })();
 </script>
 </body>
