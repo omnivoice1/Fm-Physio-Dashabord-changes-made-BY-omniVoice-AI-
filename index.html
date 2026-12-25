@@ -25676,6 +25676,393 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   };
 });
 </script>
+<!-- ===== 25 Dec 2026 RECOVERY-VIEW: recovery follow-ups on Cancellations & DNA (packs/RECOVERY-VIEW) ===== -->
+<style id="recovery-view-css">
+/* 25 Dec 2026 RECOVERY-VIEW: Cancellations & DNA - six boxes (3 x 2), the Recovery column and the popup history. DESIGN-A tokens only. */
+.ab-kpis.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:860px){
+  .ab-kpis.n6{grid-template-columns:1fr 1fr}
+  .ab-kpis.n6 .t3-k-name{white-space:normal;line-height:var(--lh-label);min-height:calc(var(--lh-label) * 2)}
+}
+.rv-cell{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-1)}
+.rv-cell .rv-s{color:var(--text-3)}
+.rv-cell.rv-none,.rv-cell.rv-na{color:var(--text-3)}
+.rv-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--line-strong,#C9C3B8)}
+.rv-dot.rv-run{background:var(--teal,var(--t3-main))}
+.rv-dot.rv-act{background:var(--amber)}
+.rv-dot.rv-good{background:var(--t3-good,var(--teal))}
+.rv-dot.rv-bad{background:var(--red)}
+.tag.rv-run{background:var(--teal-soft,var(--surface-2));color:var(--teal-deep,var(--text-1))}
+.ab-row .rv-ph{display:none}
+@media (max-width:860px){ .ab-row .rv-ph{display:inline} }
+.rv-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 var(--sp-3)}
+.rv-status .tag{height:24px;line-height:24px;padding:0 10px;border-radius:6px;font-size:var(--fs-label);font-weight:500;border:0}
+.rv-status-sub{color:var(--text-2);font-size:var(--fs-label);line-height:var(--lh-label)}
+.rv-hist .t6-day{margin-top:var(--sp-3)}
+.rv-hist .t6-day:first-of-type{margin-top:0}
+.rv-hist .rv-h4{margin:var(--sp-5) 0 var(--sp-2);font:var(--fw-semi) var(--fs-body)/var(--lh-body) var(--font-ui);color:var(--text-1)}
+.rv-hist .rv-future .t6-ic{background:transparent;border:1px dashed var(--line-strong,var(--hair));color:var(--text-3)}
+.rv-hist .rv-future .t6-what{color:var(--text-2)}
+.rv-hist .t6-say{color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)}
+</style>
+<script id="recovery-view-model">
+/* 25 Dec 2026 RECOVERY-VIEW: the recovery follow-ups behind the Cancellations & DNA page (boxes, Recovery column + filter,
+   popup history). Pure logic, no DOM: index.html embeds this file as <script id="recovery-view-model">, the tests require() it.
+   Plain ES5 so it can be pasted into index.html.
+
+   Inputs (all already read by the page, or by the small failure-safe reads in the page script):
+     rows        one per cancellation / no-show (CX_ROWS + the raw appointment): id, contactId, phApptId, type, late, physio,
+                 startsAt, cancelDate, rebooked (true/false/null), nextStart / nextCreated (the first later appointment that
+                 is still on), test (test patient: dropped, shows "Not in recovery")
+     instances   sequence_instances (no phone / e-mail: only the safe metadata keys, read as aliases)
+     events      sequence_events (stage_executed + message_planned / task_planned flags)
+     deliveries  the recovery delivery records (integration_events: sequence id + stage + delivered / failed) - optional
+     holds       active holds per patient (vw_contact_active_holds: hold_type + source, e.g. dnc / sms_stop) - optional
+     contacts    { id: { dnc } } - optional
+     interactions inbound calls / chats per patient (interactions: contact_id, direction, channel, created_at) - optional
+
+   Sequences shown on this page (WF-SEQ-001 Recovery Decision Engine, read 25 Dec 2026 from the n8n backup):
+     A missed appointment (DNA), B cancellation (in good time), C late cancellation, and the branches the engine starts when
+     the patient replies with a reason: D cost, E feeling better, F unwell, G treatment concern, H package or service.
+     Left out: I (membership cancellation - not an appointment), LOST_CHAT (website chats), DISCHARGE_RETRY (discharged
+     patients), UAT-* (tests). The engine's own stage plan is below; NOTE the engine runs a "day" as 1 minute while recovery
+     is in test mode (DAY = 60000, "86400000 at go-live"), so the planned dates here follow the engine's own next-step time
+     for the next step and add whole days after it. */
+(function (root, factory) {
+  var m = factory();
+  if (typeof module === "object" && module.exports) module.exports = m;
+  else root.RecoveryView = m;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  var DAY = 864e5;
+  function st(stage, day, kind, what, also) { return { stage: stage, day: day, kind: kind, what: what, also: also || "" }; }
+  var ASK = "Text: thanks for letting us know \u2013 asks the reason";
+  var PLANS = {
+    A: { name: "Missed-appointment follow-up", steps: [
+      st("same_day", 0, "text", "Text: sorry we missed you \u2013 rebook link, asks the reason", "Staff check of the missed appointment and any deposit"),
+      st("day_3", 3, "text", "Text: second check-in with the rebook link"),
+      st("day_7", 7, "call", "Staff call to the patient"),
+      st("day_14", 14, "text", "Text: last message \u2013 welcome back whenever you are ready")] },
+    B: { name: "Cancellation follow-up", steps: [
+      st("same_day", 0, "text", ASK),
+      st("day_2", 2, "text", "Text: asks about rebooking, with the rebook link"),
+      st("day_5", 5, "call", "Staff call: offer two times"),
+      st("day_10", 10, "text", "Text: last check-in"),
+      st("day_28", 28, "end", "Follow-up closes (marked as not come back)")] },
+    C: { name: "Late-cancellation follow-up", steps: [
+      st("same_day", 0, "text", ASK, "Staff check of the late-cancellation fee"),
+      st("day_3", 3, "text", "Text: asks about rebooking, with the rebook link"),
+      st("day_5", 5, "call", "Staff call: offer two times"),
+      st("day_10", 10, "text", "Text: last check-in"),
+      st("day_28", 28, "end", "Follow-up closes (marked as not come back)")] },
+    D: { name: "Cost follow-up", steps: [
+      st("same_day", 0, "text", "Text: the clinic will call about flexible options", "Staff call about cost within 24 hours"),
+      st("day_14", 14, "text", "Text: check-in about flexible options"),
+      st("day_60", 60, "text", "Text: we are here whenever you want to pick things up again")] },
+    E: { name: "Feeling-better follow-up", steps: [
+      st("day_1", 1, "text", "Text: suggests one reassessment session"),
+      st("day_7", 7, "text", "Text: how are you getting on?"),
+      st("day_30", 30, "text", "Text: one-month check-in"),
+      st("day_90", 90, "text", "Text: three-month check-up")] },
+    F: { name: "Unwell follow-up", steps: [
+      st("same_day", 0, "text", "Text: get well soon (no booking link)"),
+      st("day_3", 3, "text", "Text: how are you feeling?"),
+      st("day_7", 7, "text", "Text: rebook whenever you are ready"),
+      st("day_14", 14, "call", "Staff call to the patient")] },
+    G: { name: "Treatment-concern follow-up", steps: [
+      st("same_day", 0, "text", "Text: offers a free 15-minute call with the physio"),
+      st("day_2", 2, "text", "Text: reminder about the free call"),
+      st("day_4", 4, "call", "Staff call about the concern")] },
+    H: { name: "Package or service follow-up", steps: [
+      st("same_day", 0, "text", "Text: the manager will call within 24 hours", "Manager call")] }
+  };
+  var KEYS = { A: 1, B: 1, C: 1, D: 1, E: 1, F: 1, G: 1, H: 1 };
+  var REASON = { "1": "unwell", "2": "work or schedule", "3": "feeling better", "4": "cost", "5": "something about the treatment", "6": "the package or the service", "7": "other" };
+  var OPEN = { active: 1, waiting: 1, paused: 1 }, RUN = { active: 1, waiting: 1 };
+  /* the status keys of the Recovery column / filter (one per row) */
+  var STATUS = [
+    ["running", "Messages still to come"], ["staff", "Waiting for staff check"], ["replied", "Replied \u2013 sequence stopped"],
+    ["rebooked", "Rebooked"], ["optout", "Opted out (STOP)"], ["dnc", "Do not contact"], ["finished", "Finished"],
+    ["stopped", "Stopped for another reason"], ["none", "Not in recovery"]];
+  /* REVIEW-18 S2: the second box name in ONE place (owner 25 Dec: "Rebooked after recovery") */
+  var AFTER_LABEL = "Rebooked after recovery";
+  var FILTERS = [["all", "Any recovery status"], ["in", "In recovery now"], ["after", AFTER_LABEL]].concat(STATUS);
+
+  function str(v) { return v == null ? "" : String(v); }
+  function ms(v) { var t = Date.parse(str(v)); return isFinite(t) ? t : NaN; }
+  function iso(t) { return isFinite(t) ? new Date(t).toISOString() : ""; }
+  function cmpAt(a, b) { var x = ms(a.at), y = ms(b.at); if (!isFinite(x) && !isFinite(y)) return 0; if (!isFinite(x)) return 1; if (!isFinite(y)) return -1; return x - y; }
+  function isTrue(v) { return v === true || v === "true"; }
+  function isFalse(v) { return v === false || v === "false"; }
+  function plural(n, w, ws) { return n + " " + (n === 1 ? w : (ws || w + "s")); }
+
+  /* a stop / pause code -> plain words + its group (never the code itself) */
+  function why(code) {
+    var c = str(code).trim(), l = c.toLowerCase();
+    if (!c) return { cat: "other", text: "" };
+    if (l === "patient_wrote_in_needs_staff_review") return { cat: "staff", text: "The patient wrote in \u2013 waiting for a staff check" };
+    if (l === "patient_message_delivery_needs_staff_review") return { cat: "staff", text: "A message did not arrive \u2013 waiting for a staff check" };
+    if (l === "reason_reply_attribution_needs_review") return { cat: "staff", text: "The patient gave a reason \u2013 staff to check which booking it is about" };
+    if (l === "reply_human_required") return { cat: "reply", text: "The patient replied \u2013 staff to answer" };
+    if (l === "reason_reply_routed") return { cat: "reply", text: "The patient gave a reason \u2013 moved to the matching follow-up" };
+    if (l === "patient_replied") return { cat: "reply", text: "The patient replied" };
+    if (l === "live_stop_future_appointment") return { cat: "rebook", text: "The patient had a later booking" };
+    if (/(^|_)(rebooked|rebooked_attended|patient_already_rebooked|active_appointment)$/.test(l)) return { cat: "rebook", text: "The patient booked again" };
+    if (/(^|_)dnc$/.test(l)) return { cat: "dnc", text: "On the do-not-contact list" };
+    if (/human_takeover$/.test(l)) return { cat: "hold", text: "A member of staff took over" };
+    if (/deceased$/.test(l)) return { cat: "hold", text: "Stopped by staff (patient record closed)" };
+    if (/wrong_person$/.test(l)) return { cat: "hold", text: "Wrong person on the record" };
+    if (/complaint$/.test(l)) return { cat: "hold", text: "On hold: open complaint" };
+    if (/clinical(_escalation)?$/.test(l)) return { cat: "hold", text: "On hold: clinical concern" };
+    if (/refund$/.test(l)) return { cat: "hold", text: "On hold: refund request" };
+    if (/^live_stop_suppression/.test(l)) return { cat: "hold", text: "On hold" };
+    if (l === "live_stop_held_appointment_unresolved") return { cat: "hold", text: "Waiting for the appointment record to update" };
+    if (l === "verified_unpaid_slot_release") return { cat: "release", text: "Not started: the slot was released because the deposit was not paid" };
+    return { cat: "other", text: "" };
+  }
+  function chanName(c) {
+    var s = str(c).toLowerCase();
+    if (/whatsapp/.test(s)) return "WhatsApp"; if (/sms|text/.test(s)) return "text"; if (/instagram|\big\b/.test(s)) return "Instagram";
+    if (/facebook|\bfb\b/.test(s)) return "Facebook"; if (/e-?mail/.test(s)) return "e-mail"; if (/voice|phone|call/.test(s)) return "phone call";
+    if (/web|chat|vapi/.test(s)) return "website chat"; return s ? "message" : "message";
+  }
+  function planOf(key) { return PLANS[str(key).toUpperCase()] || null; }
+  function actionable(plan) { return plan.steps.filter(function (s) { return s.kind !== "end"; }); }
+  function describe(plan) {
+    var t = 0, c = 0, last = 0; plan.steps.forEach(function (s) { if (s.kind === "text") t++; if (s.kind === "call") c++; if (s.also) c += /call/i.test(s.also) ? 1 : 0; last = Math.max(last, s.day); });
+    var parts = []; if (t) parts.push(plural(t, "text")); if (c) parts.push(plural(c, "staff call"));
+    return parts.join(" and ") + (last ? " over " + last + " days" : "");
+  }
+
+  /* one instance: what happened to each planned step */
+  function stepsOf(inst, evs, dlv, now) {
+    var plan = planOf(inst.sequence_key); if (!plan) return null;
+    var done = {}; evs.forEach(function (e) { if (e && e.stage && !done[e.stage]) done[e.stage] = e; });
+    var status = str(inst.status), open = !!OPEN[status], running = !!RUN[status];
+    var heldStage = str(inst.ls_stage || inst.fx_stage), heldAt = inst.ls_at || inst.fx_paused || inst.ended_at || inst.updated_at || "";
+    var lastDone = -1; plan.steps.forEach(function (s, i) { if (done[s.stage]) lastDone = i; });
+    var nextIdx = -1;
+    if (open) {
+      var ns = str(inst.ns); nextIdx = ns ? plan.steps.map(function (s) { return s.stage; }).indexOf(ns) : -1;
+      if (nextIdx < 0) for (var k = lastDone + 1; k < plan.steps.length; k++) { if (!done[plan.steps[k].stage]) { nextIdx = k; break; } }
+    }
+    var nextAt = ms(inst.next_action_at), start = ms(inst.started_at || inst.created_at);
+    /* REVIEW-18 S3: while recovery is in test mode the engine runs a "day" as 1 minute. When the engine's next step is far sooner
+       than the plan's day offset, only the next step's own time is shown; later steps say their timing is not final. */
+    var fast = open && nextIdx >= 0 && isFinite(nextAt) && isFinite(start) && plan.steps[nextIdx].day > 0 && (nextAt - start) < plan.steps[nextIdx].day * DAY / 10;
+    function planned(i) {
+      var s = plan.steps[i];
+      if (isFinite(nextAt) && nextIdx >= 0) return nextAt + (s.day - plan.steps[nextIdx].day) * DAY;
+      return isFinite(start) ? start + s.day * DAY : NaN;
+    }
+    var out = [], sent = 0, failed = 0, firstSent = NaN;
+    plan.steps.forEach(function (s, i) {
+      var e = done[s.stage], r = { step: s, index: i, state: "", at: "", note: "" };
+      if (e) {
+        r.state = "done"; r.at = e.occurred_at || "";
+        if (s.kind === "text") {
+          var d = dlv[str(inst.id) + "|" + s.stage];
+          if (isFalse(e.mp)) r.note = "No text needed \u2013 the reason was already known";
+          else if (isFalse(inst.rel)) r.note = "Not sent \u2013 sending was switched off for this follow-up";
+          else if (d && (isTrue(d.dl) || str(d.ns) === "delivered")) { r.note = "Sent \u00b7 arrived"; r.sent = true; }
+          else if (d && (str(d.ns) === "failed" || isFalse(d.dl) && str(d.ns) !== "accepted_pending_delivery")) { r.note = "Tried \u00b7 did not arrive"; r.failed = true; }
+          else { r.note = "Sent"; r.sent = true; }
+          if (r.sent) { sent++; var t = ms(r.at); if (isFinite(t) && (!isFinite(firstSent) || t < firstSent)) firstSent = t; }
+          if (r.failed) failed++;
+        } else if (s.kind === "call") r.note = "Call task created for staff";
+        else r.note = "Follow-up closed";
+        if (s.also && s.kind !== "call") r.note += " \u00b7 task for staff: " + s.also.charAt(0).toLowerCase() + s.also.slice(1);
+      } else if (heldStage && heldStage === s.stage && !running) {
+        r.state = "held"; r.at = heldAt;
+        var w = inst.fx_stage && heldStage === str(inst.fx_stage) ? why("patient_wrote_in_needs_staff_review") : why(inst.ls_reason ? "live_stop_" + inst.ls_reason : inst.suppression_reason);
+        r.note = "Held \u2013 " + (w.text ? w.text.charAt(0).toLowerCase() + w.text.slice(1) : "the follow-up was stopped");
+      } else if (open && i >= nextIdx && nextIdx >= 0) {
+        var p = planned(i); r.at = iso(p);
+        r.state = status === "paused" ? "paused" : (i === nextIdx ? "next" : "later");
+        r.note = status === "paused" ? "On hold until staff restart the follow-up" : (i === nextIdx ? (isFinite(p) && p <= now ? "Due now" : "Due") : "Around");
+        if (fast && i > nextIdx) { r.at = ""; r.note = "Timing not final (test mode)"; r.testMode = true; }
+      } else if (!open) r.state = "notreached";
+      else r.state = "skipped";
+      out.push(r);
+    });
+    var acts = actionable(plan), doneActs = acts.filter(function (s) { return !!done[s.stage]; }).length;
+    return { fast: fast, plan: plan, steps: out, nextIdx: nextIdx, doneActs: doneActs, totalActs: acts.length, sent: sent, failed: failed, firstSent: firstSent, status: status, open: open, running: running };
+  }
+
+  function linkKey(inst) {
+    var p = str(inst.ph).trim(); if (/^\d+$/.test(p)) return "ph:" + p;
+    var m = /^ph-appointment:(\d+)/.exec(str(inst.correlation_id)); if (m) return "ph:" + m[1];
+    return "";
+  }
+
+  /* the whole page: one recovery record per row + the page facts */
+  function build(o) {
+    o = o || {};
+    var now = isFinite(o.now) ? o.now : Date.now();
+    var isTest = typeof o.isTest === "function" ? o.isTest : function () { return false; };
+    var fmt = o.fmt || {};
+    var fW = fmt.when || function (t) { return iso(ms(t)).slice(0, 16).replace("T", " "); };
+    var fD = fmt.day || function (t) { return iso(ms(t)).slice(0, 10); };
+    var out = { byId: {}, available: o.instances != null, detail: o.detail || (o.instances != null ? "full" : "none"), anyReal: false, counts: {} };
+    if (!out.available) { (o.rows || []).forEach(function (r) { out.byId[str(r.id)] = null; }); return out; }
+    var allRec = (o.instances || []).filter(function (i) { return i && KEYS[str(i.sequence_key).toUpperCase()] && i.contact_id != null; });
+    var insts = allRec.filter(function (i) { return !isTest(i.contact_id); });
+    out.anyReal = insts.length > 0;
+    out.onlyTest = !insts.length && allRec.length > 0; /* REVIEW-18 M4: follow-ups exist, all of test patients */
+    var evBy = {}; (o.events || []).forEach(function (e) { if (!e || e.sequence_instance_id == null) return; if (e.event_type && e.event_type !== "stage_executed") return; (evBy[str(e.sequence_instance_id)] = evBy[str(e.sequence_instance_id)] || []).push(e); });
+    Object.keys(evBy).forEach(function (k) { evBy[k].sort(function (a, b) { return ms(a.occurred_at) - ms(b.occurred_at); }); });
+    var dlv = {}; (o.deliveries || []).forEach(function (d) { if (d && d.sid != null && d.stage) { var k = str(d.sid) + "|" + d.stage, old = dlv[k]; if (!old || (isTrue(d.dl) && !isTrue(old.dl))) dlv[k] = d; } });
+    var holdsBy = {}; (o.holds || []).forEach(function (h) { if (h && h.contact_id != null) (holdsBy[str(h.contact_id)] = holdsBy[str(h.contact_id)] || []).push(h); });
+    var contacts = o.contacts || {};
+    var inBy = {}; (o.interactions || []).forEach(function (x) { if (x && x.contact_id != null && x.direction === "inbound") (inBy[str(x.contact_id)] = inBy[str(x.contact_id)] || []).push(x); });
+    var byId = {}; insts.forEach(function (i) { byId[str(i.id)] = i; });
+    /* group instances into chains: the base follow-up of an appointment + the reason branches started from it */
+    function keyOf(i, depth) {
+      var k = linkKey(i); if (k) return k;
+      var b = byId[str(i.base_id)] || byId[str(i.prev_id)]; if (b && (depth || 0) < 5) return keyOf(b, (depth || 0) + 1);
+      return "";
+    }
+    var chains = {}, loose = [];
+    insts.forEach(function (i) { var k = keyOf(i); if (k) (chains[str(i.contact_id) + "|" + k] = chains[str(i.contact_id) + "|" + k] || []).push(i); else loose.push(i); });
+    var rows = (o.rows || []).slice();
+    var rowChain = {};
+    rows.forEach(function (r) { if (r.test || r.contactId == null) return; var k = r.phApptId != null && str(r.phApptId) !== "" ? str(r.contactId) + "|ph:" + str(r.phApptId) : ""; if (k && chains[k]) rowChain[str(r.id)] = chains[k]; });
+    /* an instance with no appointment link: the patient's latest cancellation / no-show on or before its start that has no chain yet */
+    loose.forEach(function (i) {
+      var t = ms(i.started_at || i.created_at), best = null, bestT = -Infinity;
+      rows.forEach(function (r) {
+        if (r.test || str(r.contactId) !== str(i.contact_id) || rowChain[str(r.id)]) return;
+        var rt = ms(r.cancelDate || r.startsAt); if (!isFinite(rt) || (isFinite(t) && rt > t + DAY)) return;
+        if (rt > bestT) { bestT = rt; best = r; }
+      });
+      if (best) rowChain[str(best.id)] = [i];
+    });
+    rows.forEach(function (r) { out.byId[str(r.id)] = one(r, (rowChain[str(r.id)] || []).slice().sort(function (a, b) { return ms(a.started_at || a.created_at) - ms(b.started_at || b.created_at); })); });
+    STATUS.forEach(function (s) { out.counts[s[0]] = 0; });
+    Object.keys(out.byId).forEach(function (k) { var x = out.byId[k]; if (x) out.counts[x.key]++; });
+    return out;
+
+    function one(r, chain) {
+      var rec = { key: "none", label: "Not in recovery", sub: "", tone: "none", chain: chain, test: !!r.test, sent: 0, failed: 0, after: false, replies: [], history: [], future: [], summary: [] };
+      if (r.test) { rec.sub = "Test patient \u2013 left out"; return rec; }
+      var cid = str(r.contactId), c = contacts[cid] || null, holds = holdsBy[cid] || [];
+      var stopHold = null, dncHold = null;
+      holds.forEach(function (h) { var t = str(h.hold_type).toLowerCase(), s = str(h.source).toLowerCase(); if (/dnc|do.?not/.test(t)) { if (/stop/.test(s) && !stopHold) stopHold = h; if (!dncHold) dncHold = h; } });
+      var S = chain.map(function (i) { return stepsOf(i, evBy[str(i.id)] || [], dlv, now); });
+      var cur = chain.length ? chain[chain.length - 1] : null, cs = S.length ? S[S.length - 1] : null;
+      S.forEach(function (x) { if (!x) return; rec.sent += x.sent; rec.failed += x.failed; });
+      var firstSent = S.reduce(function (m, x) { return x && isFinite(x.firstSent) && (!isFinite(m) || x.firstSent < m) ? x.firstSent : m; }, NaN);
+      /* replies: the engine's own records (patient wrote in / gave a reason) + inbound calls and chats in our records */
+      var start = chain.length ? ms(chain[0].started_at || chain[0].created_at) : NaN;
+      var end = cur && !OPEN[str(cur.status)] ? ms(cur.ended_at || cur.updated_at) : now;
+      chain.forEach(function (i) {
+        if (i.fx_at) rec.replies.push({ at: i.fx_at, channel: chanName(i.fx_ch), kind: "wrote" });
+        if (i.reason_at) rec.replies.push({ at: i.reason_at, channel: "text", kind: "reason", reason: REASON[str(i.rc)] || "", branch: str(i.branch).toUpperCase() });
+      });
+      if (isFinite(start)) (inBy[cid] || []).forEach(function (x) {
+        var t = ms(x.started_at || x.created_at); if (!isFinite(t) || t <= start + 60000 || (isFinite(end) && t > end)) return;
+        if (rec.replies.some(function (y) { return Math.abs(ms(y.at) - t) < 120000; })) return;
+        rec.replies.push({ at: iso(t), channel: chanName(x.channel), kind: str(x.channel) === "voice" ? "call" : "chat" });
+      });
+      if (cur && !rec.replies.length && why(cur.suppression_reason).cat === "reply") rec.replies.push({ at: cur.ended_at || cur.updated_at || "", channel: "message", kind: "reply" });
+      rec.replies.sort(cmpAt);
+      var lastReply = rec.replies.length ? rec.replies[rec.replies.length - 1] : null;
+      var w = cur ? why(cur.suppression_reason) : { cat: "", text: "" };
+      /* rebooked after at least one follow-up message was SENT (order of events only - never "because of") */
+      if (chain.length && r.rebooked === true && isFinite(firstSent)) {
+        var nb = ms(r.nextCreated);
+        if (isFinite(nb)) rec.after = nb > firstSent; /* REVIEW-18 M2: no booking-made date -> never "after" */
+      }
+      rec.nextLabel = r.nextStart ? fW(r.nextStart) : "";
+      rec.bookedKnown = isFinite(ms(r.nextCreated));
+      /* the one status of the row */
+      var rbTail = r.rebooked === true ? "rebooked" + (r.nextStart ? " " + fD(r.nextStart) : "") : ""; /* REVIEW-18 S4 */
+      if (stopHold) { set("optout", "Opted out (STOP)", [stopHold.since ? "texted STOP " + fD(stopHold.since) : "texted STOP", rbTail].filter(Boolean).join(" \u00b7 "), "bad"); }
+      else if ((c && c.dnc) || dncHold || w.cat === "dnc") { set("dnc", "Do not contact", [dncHold && dncHold.since ? "since " + fD(dncHold.since) : "", rbTail].filter(Boolean).join(" \u00b7 "), "bad"); }
+      else if (!chain.length) { /* stays "Not in recovery" */ }
+      else if (r.rebooked === true) {
+        /* REVIEW-18 M1: the order of events decides the words (rec.after), not the message count */
+        set("rebooked", "Rebooked" + (r.nextStart ? " " + fD(r.nextStart) : ""), rec.after ? "after " + plural(rec.sent, "message") : (!rec.sent ? "before any message" : (rec.bookedKnown ? "booked before the follow-up" : "booking date not recorded")), "good");
+      } else if (cs && cs.running) {
+        var nx = cs.nextIdx >= 0 ? cs.steps[cs.nextIdx] : null;
+        var nTxt = nx ? (nx.step.kind === "call" ? "staff call" : (nx.step.kind === "end" ? "closes" : "text")) + (nx.at ? " " + fD(nx.at) : "") : "";
+        if (nx && nx.note === "Due now") nTxt = (nx.step.kind === "call" ? "staff call" : (nx.step.kind === "end" ? "closes" : "text")) + " due now";
+        if (!cs.doneActs) set("running", "Not started yet", nTxt ? "first: " + nTxt : "", "run"); /* REVIEW-18 S5 */
+        else set("running", cs.doneActs + " of " + cs.totalActs + " done", nTxt ? "next: " + nTxt : "", "run");
+      } else if (cs && cs.status === "paused") {
+        set("staff", "Waiting for staff check", w.text ? w.text.replace(/ \u2013 waiting for a staff check$/, "") : "follow-up paused", "act");
+      } else if (cs && cs.status === "completed") {
+        set("finished", lastReply ? "Finished \u2013 replied" : "Finished \u2013 no reply", (cur.ended_at ? fD(cur.ended_at) : "") + (rec.sent ? (cur.ended_at ? " \u00b7 " : "") + plural(rec.sent, "message") + " sent" : ""), "plain");
+      } else if (cur) {
+        if (w.cat === "reply" || (lastReply && (w.cat === "other" || w.cat === "staff"))) set("replied", "Replied \u2013 sequence stopped", lastReply && lastReply.at ? fD(lastReply.at) : "", "plain");
+        else if (w.cat === "rebook") set("stopped", "Stopped \u2013 later booking", "that booking did not go ahead", "plain");
+        else if (w.cat === "release") set("stopped", "Not started", "slot released \u2013 deposit not paid", "plain");
+        else if (w.cat === "hold") set("stopped", "Stopped \u2013 on hold", w.text.replace(/^On hold: /, ""), "plain");
+        else set("stopped", str(cur.status) === "cancelled" ? "Stopped by staff" : "Stopped", cur.ended_at ? fD(cur.ended_at) : "", "plain");
+      }
+      if (chain.length || rec.key === "optout" || rec.key === "dnc") history(r, rec, chain, S, stopHold || dncHold, c);
+      return rec;
+      function set(k, l, s, t) { rec.key = k; rec.label = l; rec.sub = s || ""; rec.tone = t; }
+    }
+
+    function history(r, rec, chain, S, hold, c) {
+      var H = [], F = [];
+      var orig = r.type === "missed" ? "Did not attend" : (r.late ? "Cancelled late" : "Cancelled");
+      H.push({ at: r.type === "missed" ? (r.startsAt || "") : (r.cancelDate || r.startsAt || ""), icon: "stop", cls: "stop", what: orig, say: "Appointment " + (r.startsAt ? fW(r.startsAt) : "") + (r.physio && r.physio !== "\u2014" ? " with " + r.physio : "") });
+      chain.forEach(function (i, n) {
+        var x = S[n]; if (!x) return;
+        H.push({ at: i.started_at || i.created_at || "", icon: "check", cls: "", what: (n ? "Moved to the " + x.plan.name.toLowerCase() : x.plan.name + " started"), say: describe(x.plan) });
+        var gone = [];
+        x.steps.forEach(function (s) {
+          if (s.state === "done") H.push({ at: s.at, icon: s.step.kind === "call" ? "phone" : (s.step.kind === "end" ? "end" : "text"), cls: s.failed ? "stop" : (s.step.kind === "end" ? "end" : ""), what: s.step.what, say: s.note });
+          else if (s.state === "held") H.push({ at: s.at, icon: "hand", cls: "handoff", what: s.step.what, say: s.note });
+          else if (s.state === "next" || s.state === "later" || s.state === "paused") F.push({ at: s.at, icon: s.step.kind === "call" ? "phone" : (s.step.kind === "end" ? "end" : "text"), cls: "", what: s.step.what, say: s.note === "Due now" || s.testMode ? s.note : (s.state === "paused" ? s.note : (s.note === "Due" ? "Due " : "Around ") + (s.at ? fD(s.at) : "")) });
+          else if (s.state === "notreached") gone.push(s.step.kind === "call" ? "staff call" : (s.step.kind === "end" ? "closing step" : "text " + (s.index + 1)));
+        });
+        if (i.reason_at) H.push({ at: i.reason_at, icon: "chat", cls: "reply", what: "Patient replied with a reason" + (REASON[str(i.rc)] ? ": " + REASON[str(i.rc)] : ""), say: planOf(i.branch) && str(i.branch).toUpperCase() !== str(i.sequence_key).toUpperCase() ? "Moves to the " + planOf(i.branch).name.toLowerCase() : "" });
+        if (i.fx_at) H.push({ at: i.fx_at, icon: "chat", cls: "reply", what: "Patient wrote in (" + chanName(i.fx_ch) + ")", say: "The follow-up paused \u2013 waiting for a staff check" });
+        var w = why(i.suppression_reason), endAt = i.ended_at || i.updated_at || "";
+        if (str(i.status) === "completed") H.push({ at: endAt, icon: "end", cls: "end", what: "Follow-up finished", say: rec.replies.length ? "" : "No reply received" });
+        else if (str(i.status) === "paused" && !i.fx_at) H.push({ at: i.fx_paused || i.updated_at || "", icon: "hand", cls: "handoff", what: "Follow-up paused", say: w.text || "Waiting for a staff check" });
+        else if (!OPEN[str(i.status)] && str(i.suppression_reason) !== "reason_reply_routed") H.push({ at: endAt, icon: "stop", cls: "stop", what: str(i.status) === "cancelled" ? "Follow-up stopped by staff" : "Follow-up stopped", say: w.text || "" });
+        if (gone.length) H.push({ at: endAt, icon: "stop", cls: "", what: "Not sent", say: gone.join(" \u00b7 ") + " \u2013 the follow-up had stopped", late: true });
+      });
+      rec.replies.forEach(function (y) { if (y.kind === "call" || y.kind === "chat" || y.kind === "reply") H.push({ at: y.at, icon: y.kind === "call" ? "phone" : "chat", cls: "reply", what: y.kind === "call" ? "Patient called the clinic" : (y.kind === "reply" ? "Patient replied" : "Patient sent a message (" + y.channel + ")"), say: "" }); });
+      if (r.rebooked === true && rec.bookedKnown) H.push({ at: r.nextCreated, icon: "check", cls: "call ok", what: "Booked again", say: "New appointment " + (r.nextStart ? fW(r.nextStart) : "") + (rec.after ? " \u00b7 after a follow-up message" : (rec.sent ? "" : " \u00b7 before any follow-up message")) });
+      if (hold) H.push({ at: hold.since || "", icon: "stop", cls: "stop", what: /stop/i.test(str(hold.source)) ? "Opted out by texting STOP" : "Put on the do-not-contact list", say: "No more automatic messages" });
+      else if (c && c.dnc) H.push({ at: "", icon: "stop", cls: "stop", what: "On the do-not-contact list", say: "No more automatic messages" });
+      /* stable order: by time; same time keeps the order above (origin, start, steps, replies, end) */
+      H.forEach(function (h, k) { h._k = k; });
+      H.sort(function (a, b) { return cmpAt(a, b) || (a.late ? 1 : 0) - (b.late ? 1 : 0) || a._k - b._k; });
+      F.sort(cmpAt);
+      var x = S.length ? S[S.length - 1] : null, nx = x && x.nextIdx >= 0 ? x.steps[x.nextIdx] : null;
+      /* REVIEW-18 M3: nothing is "still to come" for a patient who opted out / is on the do-not-contact list; a rebooked patient's
+         open follow-up stops at its next step */
+      rec.endNote = "";
+      if (rec.key === "optout" || rec.key === "dnc") { rec.endNote = "No more messages will be sent"; F = []; nx = null; }
+      else if (rec.key === "rebooked" && x && x.open) { rec.endNote = "The follow-up stops at its next step \u2013 the patient has a later booking"; F = []; nx = null; }
+      rec.history = H; rec.future = F;
+      rec.summary = [
+        ["Follow-up", chain.map(function (i) { var p = planOf(i.sequence_key); return p ? p.name : ""; }).filter(Boolean).join(" \u2192 ")],
+        ["Progress", x ? (x.open ? (x.doneActs ? x.doneActs + " of " + x.totalActs + " done" : "Not started yet") : (x.doneActs >= x.totalActs ? "All " + x.totalActs + " steps done" : x.doneActs + " of " + x.totalActs + " steps done")) : ""],
+        ["Next step", rec.endNote ? rec.endNote : (nx && x.running ? nx.step.what + (nx.at ? " \u00b7 " + (nx.note === "Due now" ? "due now" : fD(nx.at)) : "") : "")],
+        ["Messages sent", chain.length ? String(rec.sent) + (rec.failed ? " \u00b7 " + plural(rec.failed, "did not arrive", "did not arrive") : "") : ""],
+        ["Replies", chain.length ? (rec.replies.length ? rec.replies.length + " \u00b7 last " + (rec.replies[rec.replies.length - 1].at ? fD(rec.replies[rec.replies.length - 1].at) : "") : "None") : ""],
+        ["Booked again", r.rebooked === true ? (r.nextStart ? fW(r.nextStart) : "Yes") + (rec.bookedKnown ? " (booked " + fD(r.nextCreated) + ")" : " (booking date not recorded)") : (r.rebooked === false ? "Not yet" : "")]
+      ].filter(function (p) { return p[1]; });
+    }
+  }
+  /* does a row's recovery record pass the Recovery filter? */
+  function match(rec, f) {
+    if (!f || f === "all") return true;
+    var k = rec ? rec.key : "none";
+    if (f === "in") return k === "running" || k === "staff";
+    if (f === "after") return !!(rec && rec.after);
+    return k === f;
+  }
+  return { AFTER_LABEL: AFTER_LABEL, PLANS: PLANS, KEYS: KEYS, STATUS: STATUS, FILTERS: FILTERS, REASON: REASON, why: why, build: build, match: match, stepsOf: stepsOf, describe: describe, DAY: DAY };
+});
+</script>
 <script id="audit-b-js">
 /* ===================== 24 Dec 2026 AUDIT-B (UPGRADE_AUDIT_B TOP-15, except #5 Physio Performance) =====================
    Read-only display layer over the data the page already loaded (CX_ROWS, CR_TASKS, DX_ROWS, PAY_EVENTS, ENQUIRIES, MY_APPTS,
@@ -26030,7 +26417,108 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   AB.dShort = dShort; AB.ago = ago; AB.relDay = relDay; AB.isoAdd = isoAdd; AB.dayDiff = dayDiff; AB.daily = daily; AB.plural = plural; AB.pct = pct; AB.arr = arr; AB.NOT_LINKED = NOT_LINKED; AB.spark = spark; AB.countTo = countTo; AB.animFor = animFor; AB.startAnim = startAnim;
 
   /* ===================== CANCELLATIONS & DNA (TOP-15 #4, mock-up M1) ===================== */
-  var CXC = "16px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) 140px";
+  var CXC = "16px minmax(0,1fr) 146px minmax(0,.75fr) minmax(0,1fr) minmax(0,1.6fr) 120px"; /* 25 Dec 2026 RECOVERY-VIEW: + Recovery column (was 6 columns) */
+  /* ---------- 25 Dec 2026 RECOVERY-VIEW: recovery follow-ups on this page (model: window.RecoveryView, packs/RECOVERY-VIEW/src/rv_model.js) ----------
+     Data: small failure-safe reads of the follow-up records (only the fields the page needs, never the phone / e-mail kept in
+     the follow-up record), the recovery delivery records, the patient's active holds (STOP / do not contact). Each read can
+     fail on its own; with no follow-up read the page falls back to the follow-up list it already loads (fewer details), and
+     with neither the recovery parts say "Not available". Test patients are left out (the shared DESIGN-B rule). */
+  var RV_INST = "id,contact_id,sequence_key,status,current_stage,next_action_at,started_at,ended_at,suppression_reason,correlation_id,created_at,updated_at,"
+    + "ph:metadata->>practicehub_appointment_id,base_id:metadata->>base_sequence_id,prev_id:metadata->>previous_sequence_id,ns:metadata->>next_stage,rc:metadata->>reason_code,"
+    + "branch:metadata->>reason_branch,reason_at:metadata->>reason_received_at,rel:metadata->>production_message_release,ls_reason:metadata->live_stop->>reason,"
+    + "ls_at:metadata->live_stop->>at,ls_stage:metadata->live_stop->>stage_held,fx_at:metadata->fx166->first->>at,fx_ch:metadata->fx166->first->>channel,"
+    + "fx_paused:metadata->fx166->>paused_at,fx_stage:metadata->fx166->>stage_held";
+  var RVD = { src: null, st: "idle", v: 0, inst: null, ev: null, dlv: null, holds: null, booked: null };
+  function rvRead(build){ return Promise.resolve().then(function(){ var sb = window.__fmSb; if (!sb) throw new Error("no client"); return build(sb); }).then(function(r){ if (!r || r.error) throw (r && r.error) || new Error("read failed"); return r.data || []; }); }
+  function rvData(){
+    var src = window.CX_ROWS;
+    if (RVD.src === src && RVD.st !== "idle") return RVD;
+    /* read only while Cancellations & DNA is open (the FX-186 rule: no delivery read before it is needed) */
+    if (window.activePage !== "cancellations"){ if (RVD.src !== src){ RVD.src = src; RVD.st = "idle"; RVD.inst = RVD.ev = RVD.dlv = RVD.holds = RVD.booked = null; } return RVD; }
+    RVD.src = src; RVD.st = "loading"; RVD.inst = RVD.ev = RVD.dlv = RVD.holds = RVD.booked = null;
+    if (!window.__fmSb || !can("cancellations")){ RVD.st = "done"; return RVD; }
+    var mine = src, safe = function(p){ return p.then(function(d){ return d; }, function(){ return null; }); };
+    Promise.all([
+      safe(rvRead(function(sb){ return sb.from("sequence_instances").select(RV_INST).order("id", { ascending: true }).range(0, 4999); })),
+      safe(rvRead(function(sb){ return sb.from("sequence_events").select("id,sequence_instance_id,event_type,stage,occurred_at,mp:details->>message_planned,tp:details->>task_planned").order("id", { ascending: true }).range(0, 9999); })),
+      safe(rvRead(function(sb){ return sb.from("integration_events").select("id,occurred_at,sid:metadata->>sequence_id,stage:metadata->>stage,dl:metadata->>delivered,ns:metadata->>notification_status").eq("event_type", "patient_notification_delivery").eq("source_system", "n8n-recovery-delivery").order("id", { ascending: true }).range(0, 9999); })),
+      safe(rvRead(function(sb){ return sb.from("vw_contact_active_holds").select("contact_id,hold_type,source,since").range(0, 4999); })),
+      /* REVIEW-18 M2: when each appointment was really booked (APPTF1 view, PracticeHub booking time); never appointments.created_at */
+      safe(rvRead(function(sb){ return sb.from("vw_appt_booked_on").select("appointment_id,booked_on").range(0, 19999); }))
+    ]).then(function(res){
+      if (RVD.src !== mine) return;
+      RVD.inst = res[0]; RVD.ev = res[0] ? res[1] : null; RVD.dlv = res[2]; RVD.holds = res[3]; RVD.booked = null; if (res[4]){ RVD.booked = {}; res[4].forEach(function(b){ if (b && b.appointment_id != null && b.booked_on) RVD.booked[String(b.appointment_id)] = b.booked_on; }); } RVD.st = "done"; RVD.v++;
+      try { if (window.activePage === "cancellations" && AB.render.cx) AB.render.cx(); } catch(_){}
+    });
+    return RVD;
+  }
+  var RVM = { key: "", m: null };
+  function rvNow(){ var t = today(); return t === lday(new Date().toISOString()) ? Date.now() : Date.parse(t + "T12:00:00Z"); }
+  function rvModel(){
+    var RV = window.RecoveryView; if (!RV || !Array.isArray(window.CX_ROWS)) return null;
+    var D = rvData(), lists = L(), key = [RVD.v, RVD.st, window.CX_ROWS.length, today()].join("|");
+    if (RVM.m && RVM.src === window.CX_ROWS && RVM.key === key) return RVM.m;
+    var TI = window.DesignBTestIdentity;
+    var con = {}; arr(lists.contacts).forEach(function(c){ if (c && c.id != null) con[String(c.id)] = c; });
+    function isTest(cid){ var c = con[String(cid)]; try { return !!(TI && TI.isTestContact(cid, c ? c.practicehub_patient_id : null, c ? ((c.first_name || "") + " " + (c.last_name || "")).trim() : null)); } catch(_){ return false; } }
+    /* the first later appointment that is still on (the CX_ROWS "Rebooked" rule), with when it was booked */
+    var pool = {}; arr(lists.appts).forEach(function(a){ if (!a || !a.starts_at) return; var k = a.contact_id != null ? "c" + a.contact_id : (a.practicehub_patient_id ? "p" + a.practicehub_patient_id : ""); if (k) (pool[k] = pool[k] || []).push(a); });
+    var rows = window.CX_ROWS.map(function(r){
+      var a = cxRaw(r) || {}, k = a.contact_id != null ? "c" + a.contact_id : (a.practicehub_patient_id ? "p" + a.practicehub_patient_id : "");
+      var nx = null; arr(pool[k]).forEach(function(x){ if (x.id !== a.id && a.starts_at && x.starts_at > a.starts_at && x.status !== "cancelled" && x.status !== "missed" && (!nx || x.starts_at < nx.starts_at)) nx = x; });
+      var test = false; try { test = !!(TI && TI.isTestContact(a.contact_id, a.practicehub_patient_id, cxName(r) || null)); } catch(_){}
+      return { id: r.apptId, contactId: a.contact_id != null ? a.contact_id : null, phApptId: a.practicehub_appointment_id, type: r.type, late: !!r.late, physio: r.physio,
+        startsAt: a.starts_at || "", cancelDate: a.cancel_date || "", rebooked: r.rebooked, nextStart: nx ? nx.starts_at : "",
+        nextCreated: nx && RVD.booked ? (RVD.booked[String(nx.id)] || "") : "" /* REVIEW-18 M2: booked_on, or "" = booking date not recorded */, test: test };
+    });
+    var inst = RVD.inst, ev = RVD.ev, detail = "full";
+    if (!inst){ inst = Array.isArray(lists.sequences) ? lists.sequences : null; ev = arr(lists.seqEvents); detail = inst ? "basic" : "none"; }
+    var m = RV.build({ rows: rows, instances: inst, events: ev, deliveries: RVD.dlv, holds: RVD.holds, contacts: con, interactions: lists.interactions, detail: detail, now: rvNow(), isTest: isTest,
+      fmt: { when: function(t){ return wLabel(t); }, day: function(t){ return dLabel(lday(t)); } } });
+    RVM = { key: key, src: window.CX_ROWS, m: m };
+    return m;
+  }
+  function rvOf(m, r){ return m && m.byId ? m.byId[String(r.apptId)] || null : null; }
+  function rvCell(rec, m){
+    if (!m || !m.available) return '<span class="rv-cell rv-na">Not available</span>';
+    if (!rec || rec.key === "none") return '<span class="rv-cell rv-none"' + (rec && rec.test ? ' title="Test patient \u2013 left out"' : "") + '>Not in recovery</span>';
+    var full = rec.label + (rec.sub ? " \u00b7 " + rec.sub : "");
+    return '<span class="rv-cell" title="' + e(full) + '" data-rv-key="' + e(rec.key) + '"><i class="rv-dot rv-' + e(rec.tone) + '" aria-hidden="true"></i><span class="rv-l">' + e(rec.label) + '</span>' + (rec.sub ? '<span class="rv-s"> \u00b7 ' + e(rec.sub) + '</span>' : "") + '</span>';
+  }
+  function rvTag(rec){
+    if (!rec || rec.key === "none") return tag("Not in recovery", "ab-plain");
+    return tag(rec.label, rec.tone === "good" ? "ab-good" : (rec.tone === "act" ? "ab-act" : (rec.tone === "bad" ? "ab-danger" : (rec.tone === "run" ? "rv-run" : "ab-plain"))));
+  }
+  function rvList(items, future){
+    if (!items.length) return "";
+    var days = [], by = {};
+    items.forEach(function(s){ var k = s.at ? lday(s.at) : "zz"; if (!by[k]){ by[k] = []; days.push(k); } by[k].push(s); });
+    return days.map(function(k){
+      return '<div class="t6-day rv-day' + (future ? " rv-future" : "") + '"><div class="t6-day-h">' + (k === "zz" ? (future ? "Later steps" : "Time not recorded") : e(dLabel(k))) + '</div><ol class="t6-jr">'
+        + by[k].map(function(s){ var p = s.at && !future && !/^\d{4}-\d{2}-\d{2}$/.test(String(s.at)) ? lparts(s.at) : null; /* a date-only cancel date has no clock time */ return '<li data-rv-item><span class="t6-ic ' + e(s.cls || "") + '" aria-hidden="true">' + (I[s.icon] || I.check) + '</span><div class="t6-st"><div class="t6-what">' + e(s.what) + '</div>'
+          + (s.say ? '<div class="t6-say">' + e(s.say) + '</div>' : "") + '</div><span class="t6-clock">' + (p ? p.hm : "") + '</span></li>'; }).join("") + '</ol></div>';
+    }).join("");
+  }
+  function rvPopup(r){
+    var m = rvModel(), rec = rvOf(m, r);
+    if (!m || !m.available) return { side: '<p class="ab-muted" style="margin:0">Follow-up records are not available for your login right now.</p>', hist: "" };
+    var side = '<div class="rv-status">' + rvTag(rec) + (rec && rec.sub ? '<span class="rv-status-sub">' + e(rec.sub) + '</span>' : "") + '</div>';
+    if (rec && rec.test) side += '<p class="ab-muted" style="margin:var(--sp-2) 0 0">Test patient \u2013 their follow-ups are left out of this page.</p>';
+    else if (!rec || !rec.chain.length){
+      side += '<p class="ab-muted" style="margin:var(--sp-2) 0 0">' + (rec && (rec.key === "optout" || rec.key === "dnc") ? "No automatic follow-up is sent to this patient." : (m.anyReal ? "No automatic follow-up for this appointment." : (m.onlyTest ? "Only test follow-ups so far \u2013 left out here." : "No patient has had an automatic follow-up yet."))) + '</p>';
+    }
+    if (rec && rec.summary && rec.summary.length) side += kv(rec.summary);
+    var hist = "";
+    if (rec && rec.history && rec.history.length){
+      hist = '<section class="ds-section rv-hist" data-rv-history><h3 class="t-h">Recovery history</h3>' + rvList(rec.history, false)
+        + (rec.endNote ? '<h4 class="rv-h4">Still to come</h4><p class="ab-muted" data-rv-endnote style="margin:0">' + e(rec.endNote) + '</p>' : (rec.future.length ? '<h4 class="rv-h4">Still to come</h4>' + rvList(rec.future, true) : "")) /* REVIEW-18 M3 */
+        + (m.detail === "basic" ? '<p class="ab-note">Only the steps are shown \u2013 the detailed follow-up record could not be read.</p>' : "") + '</section>';
+    }
+    return { side: side, hist: hist };
+  }
+  window.RV_FILTER = window.RV_FILTER || "all";
+  AB.rvModel = rvModel; AB.rvData = rvData;
+
   function cxName(r){ if (r.pid == null) return r.phName || ""; return patientName(r.pid) || ""; }
   function cxRaw(r){ var f = null; arr(L().cxCancelled).concat(arr(L().cxMissed)).forEach(function(a){ if (a && String(a.id) === String(r.apptId)) f = a; }); return f; }
   function lateTask(r){ var F = window.FX184; return F && F.lateLoaded && r && r.apptId != null ? (F.lateByAppt || {})[String(r.apptId)] || null : null; }
@@ -26055,7 +26543,11 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       '<ul><li><b>Not rebooked yet</b> = cancellations and no-shows whose patient has no later appointment that is still on, at \u00a375 a visit (the assessment price; follow-ups are \u00a355) \u2013 the money staff can still win back.</li>'
       + '<li><b>Rebooked</b> = the same patient has a later appointment that is not cancelled or missed. If a patient rebooks, their recovery follow-up stops.</li>'
       + '<li><b>Notice given</b> = the PracticeHub cancel date compared with the visit time. Some cancellations are recorded after the visit time; they are shown as such.</li>'
-      + '<li>No-show reasons are not recorded yet, so the page cannot explain them.</li></ul>' });
+      + '<li>No-show reasons are not recorded yet, so the page cannot explain them.</li>'
+      /* 25 Dec 2026 RECOVERY-VIEW */
+      + '<li><b>In recovery</b> = cancellations and no-shows whose automatic follow-up is still running, or paused while staff check a reply. <b>Recovery</b> column: the step it is on and the next message, or how it ended. Click a row for every message, reply and the new booking.</li>'
+      + '<li><b>' + ((window.RecoveryView && window.RecoveryView.AFTER_LABEL) || "Rebooked after recovery") + '</b> = the patient booked again after at least one follow-up message was sent. It shows the order of events only \u2013 it does not mean the message made them book.</li>'
+      + '<li>Test patients are left out.</li></ul>' });
     old("cxLists");
     var v = view(sec, "abCx");
     var rows = window.CX_ROWS.filter(function(r){ return inR(r.dateISO); });
@@ -26064,6 +26556,15 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     var bC = base.filter(function(r){ return r.type === "cancelled"; }), bD = base.filter(function(r){ return r.type === "missed"; });
     var bL = base.filter(function(r){ return r.late; }), bR = base.filter(function(r){ return r.rebooked === true; }), bN = base.filter(function(r){ return r.rebooked === false; });
     var toDecide = bL.filter(function(r){ var s = lateSt(r); return s === "pending" || s === "none"; }).length;
+    /* 25 Dec 2026 RECOVERY-VIEW: recovery status per row (one model for boxes, column, filter and popup) */
+    var rvm = rvModel(), rvOk = !!(rvm && rvm.available), rf = window.RV_FILTER || "all", RVX = window.RecoveryView;
+    if (!rvOk) rf = "all";
+    var bIn = base.filter(function(r){ var x = rvOf(rvm, r); return !!x && (x.key === "running" || x.key === "staff"); });
+    var bStaff = bIn.filter(function(r){ return rvOf(rvm, r).key === "staff"; }).length;
+    var bGot = base.filter(function(r){ var x = rvOf(rvm, r); return !!x && x.sent > 0; }), bAfter = base.filter(function(r){ var x = rvOf(rvm, r); return !!x && x.after; });
+    var soon = ""; bIn.forEach(function(r){ var x = rvOf(rvm, r); var f = x.future && x.future[0]; if (x.key === "running" && f && f.at && (!soon || f.at < soon)) soon = f.at; });
+    var inLine = !rvOk ? "Follow-up records could not be read" : (!rvm.anyReal ? (rvm.onlyTest ? "Only test follow-ups so far – left out here" : "No patient has had a follow-up yet") : (bIn.length ? (bStaff ? plural(bStaff, "patient") + " waiting for a staff check" : (soon ? "next message " + dLabel(lday(soon)) : "running now")) : "Nobody right now"));
+    var afLine = !rvOk ? "Follow-up records could not be read" : (!rvm.anyReal && rvm.onlyTest ? "Only test follow-ups so far – left out here" : bGot.length ? num(bAfter.length) + " of " + num(bGot.length) + " who got a follow-up message" : "No follow-up messages sent yet");
     var all = window.CX_ROWS, d7 = isoAdd(today(), -6), d28 = isoAdd(today(), -27), p28 = isoAdd(today(), -55);
     var missedAll = all.filter(function(r){ return r.type === "missed"; });
     var earliest = all.reduce(function(m, r){ return r.dateISO && (!m || r.dateISO < m) ? r.dateISO : m; }, "");
@@ -26078,8 +26579,11 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       { k: "c", name: "Cancelled", value: bC.length, line: lateLine, spark: weekly(all.filter(function(r){ return r.type === "cancelled"; }), function(r){ return r.dateISO; }), partial: true, attr: ' data-ab-cx-k="c"', on: on === "c", title: "Appointments cancelled in the date range (by the cancel date). Click to list them." },
       { k: "d", name: "No-shows", value: bD.length, line: dnaLine, spark: weekly(missedAll, function(r){ return r.dateISO; }), partial: true, attr: ' data-ab-cx-k="d"', on: on === "d", title: "Appointments the patient did not attend (DNA). Click to list them." },
       { k: "r", name: "Rebooked", value: base.length ? pct(bR.length, base.length) : null, fmt: function(x){ return Math.round(x) + "%"; }, line: base.length ? num(bR.length) + " of " + num(base.length) + " have a later visit" : "Nothing to count yet", bar: base.length ? pct(bR.length, base.length) : 0, attr: ' data-ab-cx-k="r"', on: on === "r", title: "The same patient has a later appointment that is not cancelled or missed. Click to list them." },
-      { k: "n", name: "Not rebooked yet", value: bN.length * 75, fmt: gbp, line: plural(bN.length, "patient") + " \u00b7 at \u00a375 a visit", bar: base.length ? pct(bN.length, base.length) : 0, barCls: "amber", attr: ' data-ab-cx-k="n"', on: on === "n", title: "Cancellations and no-shows with no later appointment \u00d7 \u00a375 \u2013 the money that can still be won back. Click to list them." }
-    ]);
+      { k: "n", name: "Not rebooked yet", value: bN.length * 75, fmt: gbp, line: plural(bN.length, "patient") + " \u00b7 at \u00a375 a visit", bar: base.length ? pct(bN.length, base.length) : 0, barCls: "amber", attr: ' data-ab-cx-k="n"', on: on === "n", title: "Cancellations and no-shows with no later appointment \u00d7 \u00a375 \u2013 the money that can still be won back. Click to list them." },
+      /* 25 Dec 2026 RECOVERY-VIEW: two recovery boxes -> six boxes in a 3 x 2 grid (n6) */
+      { k: "i", name: "In recovery", value: rvOk ? bIn.length : null, empty: "Not available", line: e(inLine), bar: rvOk && base.length ? pct(bIn.length, base.length) : 0, attr: ' data-ab-cx-k="i"', on: rf === "in", title: "Cancellations and no-shows whose automatic follow-up is still running, or paused while staff check a reply. Test patients are left out. Click to list them." },
+      { k: "a", name: (RVX && RVX.AFTER_LABEL) || "Rebooked after recovery" /* REVIEW-18 S2: owner 25 Dec, one constant in rv_model.js */, value: rvOk ? bAfter.length : null, empty: "Not available", line: e(afLine), bar: rvOk && bGot.length ? pct(bAfter.length, bGot.length) : 0, attr: ' data-ab-cx-k="a"', on: rf === "after", title: "The patient booked again after at least one follow-up message was sent. This shows the order of events only \u2013 it does not prove the message made them book. Click to list them." }
+    ], "n6");
     /* the list (same filters as the old page) */
     var list = rows.filter(function(r){
       if (tf === "late"){ if (!r.late) return false; } else if (tf !== "all" && r.type !== tf) return false;
@@ -26087,7 +26591,9 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       if (rb === "yes" && r.rebooked !== true) return false;
       if (rb === "no" && r.rebooked !== false) return false;
       if (typeof window.fx184CxFeeOk === "function" && !window.fx184CxFeeOk(r)) return false;
-      return has("cx", [cxName(r), r.physio, r.reason, r.when]);
+      if (rf !== "all" && RVX && !RVX.match(rvOf(rvm, r), rf)) return false; /* 25 Dec 2026 RECOVERY-VIEW */
+      var rx = rvOf(rvm, r);
+      return has("cx", [cxName(r), r.physio, r.reason, r.when, rx ? rx.label : ""]);
     }).sort(function(a, b){ return a.dateISO < b.dateISO ? 1 : (a.dateISO > b.dateISO ? -1 : 0); });
     /* Why it did not go ahead: one card */
     var canc = list.filter(function(r){ return r.type === "cancelled"; }), miss = list.filter(function(r){ return r.type === "missed"; });
@@ -26109,10 +26615,12 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     var cc = { all: rows.length, cancelled: 0, late: 0, missed: 0 }; rows.forEach(function(r){ if (cc[r.type] != null) cc[r.type]++; if (r.late) cc.late++; });
     var physios = []; rows.forEach(function(r){ if (r.physio && r.physio !== "\u2014" && physios.indexOf(r.physio) < 0) physios.push(r.physio); }); physios.sort();
     var fee = window.FX184 ? window.FX184.lateFilter || "all" : "all";
-    var nf = (pf !== "all") + (rb !== "all") + (fee !== "all");
+    var nf = (pf !== "all") + (rb !== "all") + (fee !== "all") + (rf !== "all"); /* 25 Dec 2026 RECOVERY-VIEW: + Recovery */
+    var rvSel = rvOk && RVX ? '<label for="abCxRec">Recovery</label><select class="select" id="abCxRec" data-ab-cx-f="rec">' + RVX.FILTERS.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === rf ? " selected" : "") + '>' + e(o[1]) + (o[0] !== "all" && o[0] !== "in" && o[0] !== "after" && rvm.counts[o[0]] != null ? " (" + num(base.filter(function(r){ return RVX.match(rvOf(rvm, r), o[0]); }).length) + ")" : "") + '</option>'; }).join("") + '</select>' : "";
     var filters = '<div class="ab-wrap ab-filters"><button type="button" class="ab-qbtn" data-ab-filters aria-haspopup="true" aria-expanded="false">Filters' + (nf ? " \u00b7 " + nf : "") + ' ' + I.down + '</button><div class="ab-menu" hidden>'
       + '<label for="abCxPhysio">Physio</label><select class="select" id="abCxPhysio" data-ab-cx-f="physio"><option value="all">All physios</option>' + physios.map(function(p){ return '<option' + (p === pf ? " selected" : "") + '>' + e(p) + '</option>'; }).join("") + '</select>'
       + '<label for="abCxReb">Rebooked</label><select class="select" id="abCxReb" data-ab-cx-f="reb"><option value="all">Rebooked or not</option><option value="yes"' + (rb === "yes" ? " selected" : "") + '>Rebooked</option><option value="no"' + (rb === "no" ? " selected" : "") + '>Not rebooked</option></select>'
+      + rvSel /* 25 Dec 2026 RECOVERY-VIEW */
       + (window.FX184 ? '<label for="abCxFee">Late fee</label><select class="select" id="abCxFee" data-ab-cx-f="fee"><option value="all">Late fee: any</option><option value="pending"' + (fee === "pending" ? " selected" : "") + '>Fee to decide</option><option value="approved"' + (fee === "approved" ? " selected" : "") + '>Fee approved</option><option value="waived"' + (fee === "waived" ? " selected" : "") + '>Fee waived</option><option value="none"' + (fee === "none" ? " selected" : "") + '>No fee review yet</option></select>' : "")
       + '</div></div>';
     var n = AB.n.cx || 60, shown = list.slice(0, n);
@@ -26123,14 +26631,15 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       return row(CXC, "cx:" + (r.apptId != null ? r.apptId : "i" + i), "Open: " + (nm || NOT_LINKED) + ", " + r.when,
         '<span class="ab-sdot ' + dot + '" title="' + (r.type === "missed" ? "Missed (DNA)" : (r.late ? "Late cancellation" : "Cancelled")) + '"></span>'
         + '<span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + '</span>'
-        + '<span class="ab-p3 ab-num">' + e(r.when) + '<span class="ab-hide-phone"></span></span>'
+        + '<span class="ab-p3 ab-num">' + e(r.when) + '<span class="ab-hide-phone"></span>' + (rvOk && rvOf(rvm, r) && rvOf(rvm, r).key !== "none" ? '<span class="rv-ph"> \u00b7 ' + e(rvOf(rvm, r).label) + '</span>' : "") + '</span>' /* 25 Dec 2026 RECOVERY-VIEW */
         + '<span>' + e(r.physio) + '</span>'
         + '<span title="' + e(reason) + '">' + e(reason) + '</span>'
+        + '<span data-rv-col>' + rvCell(rvOf(rvm, r), rvm) + '</span>'
         + '<span class="ab-p2 ab-r ab-tagc">' + rbk + '</span>');
     });
     var bar = '<div class="ab-bar-row">' + tabsHTML("cx", [{ k: "all", l: "All", n: cc.all }, { k: "cancelled", l: "Cancelled", n: cc.cancelled }, { k: "late", l: "Late", n: cc.late }, { k: "missed", l: "DNA", n: cc.missed }], tf)
       + '<div class="ab-tools">' + filters + searchHTML("cx", "Search a patient or reason\u2026") + '</div></div>';
-    var listH = '<div class="ab-list" data-ab-list="cx">' + (shown.length ? rowsHTML(CXC, ["", "Patient", "Was booked", "Physio", "Reason", { t: "Rebooked", r: 1 }], rowsH) : '<p class="ab-empty">' + (rows.length ? "Nothing matches these filters." : "No cancellations or no-shows in this date range.") + '</p>')
+    var listH = '<div class="ab-list" data-ab-list="cx">' + (shown.length ? rowsHTML(CXC, ["", "Patient", "Was booked", "Physio", "Reason", "Recovery", { t: "Rebooked", r: 1 }], rowsH) /* 25 Dec 2026 RECOVERY-VIEW: + Recovery */ : '<p class="ab-empty">' + (rows.length ? "Nothing matches these filters." : "No cancellations or no-shows in this date range.") + '</p>')
       + moreHTML("cx", shown.length, list.length) + '</div>';
     var rest = v.querySelector(".ab-rest"); if (!rest){ rest = document.createElement("div"); rest.className = "ab-rest"; v.appendChild(rest); }
     var keepF = document.activeElement && rest.contains(document.activeElement) && document.activeElement.id;
@@ -26145,6 +26654,8 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   document.addEventListener("click", function(ev){
     var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-cx-k]") : null; if (!b) return;
     var k = b.getAttribute("data-ab-cx-k"), tf = window.cxTypeFilter, rb = window.FX181_CX_REBOOK;
+    if (k === "i" || k === "a"){ var w3 = k === "i" ? "in" : "after"; window.RV_FILTER = window.RV_FILTER === w3 ? "all" : w3; window.FX181_CX_REBOOK = "all"; window.cxTypeFilter = "all"; cxSetType("all"); return; } /* 25 Dec 2026 RECOVERY-VIEW */
+    window.RV_FILTER = "all"; /* 25 Dec 2026 RECOVERY-VIEW: one box = one filter */
     if (k === "c" || k === "d"){ var want = k === "c" ? "cancelled" : "missed"; window.FX181_CX_REBOOK = "all"; cxSetType(tf === want ? "all" : want); }
     else { var w2 = k === "r" ? "yes" : "no"; window.FX181_CX_REBOOK = rb === w2 ? "all" : w2; window.cxTypeFilter = "all"; cxSetType("all"); }
   });
@@ -26153,13 +26664,14 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     var f = t.getAttribute("data-ab-cx-f");
     if (f === "physio"){ var s = $("cxPhysioFilter"); if (s){ if (![].some.call(s.options, function(o){ return o.value === t.value; })){ var o = document.createElement("option"); o.value = o.textContent = t.value; s.appendChild(o); } s.value = t.value; s.dispatchEvent(new Event("change", { bubbles: true })); } else { window.cxPhysioFilter = t.value; cxSetType(window.cxTypeFilter); } }
     else if (f === "reb"){ window.FX181_CX_REBOOK = t.value; cxSetType(window.cxTypeFilter); }
+    else if (f === "rec"){ window.RV_FILTER = t.value; cxSetType(window.cxTypeFilter); } /* 25 Dec 2026 RECOVERY-VIEW */
     else if (f === "fee"){ var s2 = $("fx184CxFee"); if (s2){ s2.value = t.value; s2.dispatchEvent(new Event("change", { bubbles: true })); } }
   });
   /* Download (CSV, no names): date, type, physio, reason group, rebooked */
   document.addEventListener("click", function(ev){
     var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-cx-dl]") : null; if (!b) return;
-    var rows = (AB.cxList || []).map(function(r){ return [r.dateISO, r.type === "missed" ? "No-show" : (r.late ? "Late cancellation" : "Cancelled"), r.physio, typeof cxGroup === "function" ? cxGroup(r.reason) : "", r.rebooked === true ? "Rebooked" : (r.rebooked === false ? "Not rebooked" : "Not recorded")]; });
-    var csv = [["Date", "Type", "Physio", "Reason group", "Rebooked"]].concat(rows).map(function(x){ return x.map(function(c){ c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\n");
+    var rows = (AB.cxList || []).map(function(r){ return [r.dateISO, r.type === "missed" ? "No-show" : (r.late ? "Late cancellation" : "Cancelled"), r.physio, typeof cxGroup === "function" ? cxGroup(r.reason) : "", r.rebooked === true ? "Rebooked" : (r.rebooked === false ? "Not rebooked" : "Not recorded"), (function(){ var m = rvModel(), x = rvOf(m, r); return !m || !m.available ? "Not available" : (x ? x.label + (x.sub ? " - " + x.sub : "") : "Not in recovery"); })()]; }); /* 25 Dec 2026 RECOVERY-VIEW: + Recovery */
+    var csv = [["Date", "Type", "Physio", "Reason group", "Rebooked", "Recovery"]].concat(rows).map(function(x){ return x.map(function(c){ c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\n");
     try { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "cancellations-" + today() + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 0); } catch(_){}
   });
   function cxPopup(r, opener){
@@ -26174,6 +26686,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       feeH = tag(LBL[ls] || "Fee to decide", ls === "approved" ? "ab-good" : (ls === "pending" || ls === "none" ? "ab-act" : "ab-plain")) + (ls === "approved" && md.fee_amount_gbp != null ? " " + e(gbp(md.fee_amount_gbp)) : "")
         + (lt && (role() === "admin" || role() === "owner") ? ' <button type="button" class="link-btn" data-ab-task="' + e(lt.id) + '">Open the fee review</button>' : "");
     }
+    var rvp = rvPopup(r); /* 25 Dec 2026 RECOVERY-VIEW */
     var seq = r.seqState === "ok" ? journey((r.seqEvents || []).slice().reverse().map(function(x){ return { at: x.ts, icon: "text", what: (typeof humanize === "function" ? humanize(x.stage) : x.stage), say: x.action ? (typeof humanize === "function" ? humanize(x.action) : x.action) : "" }; }), r.dateISO)
       : '<p class="ab-muted" style="margin:0">' + (r.seqState === "none" ? "No recovery follow-up for this patient." : "No follow-up on record \u2013 the patient is not linked.") + '</p>';
     var html = sheetHead(nm || NOT_LINKED, tags, meta)
@@ -26183,8 +26696,9 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
           ["Notice given", n ? n.l : ""], ["Cancel date", raw.cancel_date ? (String(raw.cancel_date).length > 10 ? wLabel(raw.cancel_date) : dLabel(raw.cancel_date)) : ""],
           ["Next visit", r.rebooked === true ? (r.next || "Booked") : (r.rebooked === false ? "None booked" : "")],
           ["Late-cancellation fee", feeH, 1]]) + '</section>'
-      + '</div><aside class="ab-side" aria-label="Recovery follow-up"><h3 class="t-h">Recovery follow-up</h3>' + (r.seq && r.seqState === "ok" ? '<p class="ab-muted" style="margin:0 0 var(--sp-3)">' + e(String(r.seq).replace(/\b[a-z]+_\d+\b/g, function(x){ return typeof humanize === "function" ? humanize(x) : x; })) + '</p>' : "") + seq + '</aside></div></div>'
-      + '<div class="ds-actionbar"><span class="ab-actmsg">' + (r.seqState === "ok" ? "Only the step and the time of each follow-up are recorded, not the message text." : "") + '</span>'
+      + rvp.hist /* 25 Dec 2026 RECOVERY-VIEW: the full recovery history (was: the follow-up steps in the side panel) */
+      + '</div><aside class="ab-side" aria-label="Recovery follow-up"><h3 class="t-h">Recovery follow-up</h3>' + rvp.side + '</aside></div></div>'
+      + '<div class="ds-actionbar"><span class="ab-actmsg">' + (rvp.hist ? "Only the step and the time of each message are recorded, not the message text." : "") + '</span>'
       + (r.pid != null && canFile(r.pid) ? '<button type="button" class="btn" data-ab-patient="' + e(r.pid) + '">Open patient file</button>' : "")
       + '<button type="button" class="btn primary" data-ab-close>Close</button></div>';
     sheet({ size: "l", html: html, opener: opener, kind: "cx" });
