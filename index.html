@@ -9914,6 +9914,9 @@ document.addEventListener("click", function(e){
    the delegated click listener above, so no change listener is needed
    here any more. */
 
+/* 25 Dec 2026 REVIEW-17 fix (S5): the pages whose screen shows refund tasks - Complaints, Owner overview, and Payments only for an owner login (its Refunds box is owner-only) */
+function fmRefundPages(){ var a = (typeof ACCESS !== "undefined" && ACCESS) || {}; return ["complaints", "owner-overview"].concat(a.role === "owner" || a.isOwner === true ? ["payments"] : []); }
+window.fmRefundPages = fmRefundPages;
 function fetchAll(){
   var counts = {};
   var jobs = [];
@@ -10078,7 +10081,7 @@ function fetchAll(){
        missed appointments by status, each fetched on its own so the page
        lists always match their headline counts. */
     gated(["complaints"], function(){ return listAll("tasks",TASK_COLS,"created_at",false,[["task_type","complaint"]]).then(function(d){ lists.crComplaint = d; }); }, function(d){ lists.crComplaint = d; }),
-    gated(["complaints","owner-overview","payments"] /* 24 Dec 2026 FX-184: + Owner Overview / Payments (refund decisions) */, function(){ return listAll("tasks",TASK_COLS,"created_at",false,[["task_type","refund"]]).then(function(d){ lists.crRefund = d; }); }, function(d){ lists.crRefund = d; }),
+    gated(fmRefundPages() /* 24 Dec 2026 FX-184: + Owner Overview / Payments (refund decisions); 25 Dec 2026 REVIEW-17 fix (S5): Payments only for an owner */, function(){ return listAll("tasks",TASK_COLS,"created_at",false,[["task_type","refund"]]).then(function(d){ lists.crRefund = d; }); }, function(d){ lists.crRefund = d; }),
     /* 24 Dec 2026 FX-184: late-cancellation fee review tasks (n8n WF-LATEFEE-001, one per late cancellation) - their Valid / Not valid
        decision is counted on Owner Overview, Cancellations, Payments, the appointment and the patient file. Refused / missing -> null. */
     gated(["owner-overview","overview","cancellations","appointments","patients","payments","admin-today","team-tasks"], function(){ return listAll("tasks",TASK_COLS,"created_at",false,[["task_type","late_cancellation_review"]]).then(function(d){ lists.lateReviews = d; }).catch(function(){ lists.lateReviews = null; }); }, function(d){ lists.lateReviews = null; }),
@@ -10113,8 +10116,8 @@ function fetchAll(){
        the 29 Nov schema snapshot — only the view is proven readable),
        the lists stay empty and the detail shows an honest empty state
        instead of breaking the whole load. */
-    gated(["payments"], function(){ return listAll("integration_events","id,event_type,occurred_at,metadata","occurred_at",false,[["event_type","payment_status"]]).then(function(d){ lists.payEvents = d; }).catch(function(){ lists.payEvents = []; }); }, function(d){ lists.payEvents = d; }),
-    gated(["payments"], function(){ return listAll("integration_events","id,event_type,occurred_at,metadata","occurred_at",false,[["event_type","unpaid_deposit_slot_release"]]).then(function(d){ lists.paySlots = d; }).catch(function(){ lists.paySlots = []; }); }, function(d){ lists.paySlots = d; }),
+    gated(["payments"], function(){ return listAll("integration_events","id,event_type,occurred_at,metadata","occurred_at",false,[["event_type","payment_status"]]).then(function(d){ lists.payEvents = d; }).catch(function(){ lists.payEvents = null; /* 25 Dec 2026 REVIEW-17 fix (S2): a failed read is not "no requests" */ }); }, function(d){ lists.payEvents = d; }),
+    gated(["payments"], function(){ return listAll("integration_events","id,event_type,occurred_at,metadata","occurred_at",false,[["event_type","unpaid_deposit_slot_release"]]).then(function(d){ lists.paySlots = d; }).catch(function(){ lists.paySlots = null; /* 25 Dec 2026 REVIEW-17 fix (S2) */ }); }, function(d){ lists.paySlots = d; }),
     /* Package sales (29 Nov 2026) — the agency views
        dashboard_package_sales_summary (per physio per month: sold +
        total value) and vw_package_pipeline_health (feed freshness).
@@ -26470,7 +26473,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     if (!force && PS.failSeq != null && PS.failSeq === (window.__pageOpenSeq || 0)) return;
     var my = ++PS.seq; PS.busy = true;
     var J = [
-      paySettle(payReadAll(function(){ return sb.from("vw_progress_pay_day").select("day,method_name,counts_as_payment,payments,amount_gbp,test_payments"); }), "vw_progress_pay_day"),
+      paySettle(payReadAll(function(){ return sb.from("vw_progress_pay_day").select("day,method_name,counts_as_payment,payments,amount_gbp,test_payments").order("day").order("method_name"); /* 25 Dec 2026 REVIEW-17 fix (S6) */ }), "vw_progress_pay_day"),
       paySettle(payReadAll(function(){ return sb.from("dashboard_package_sales").select("sale_date,price,patient_name"); }, 5), "dashboard_package_sales"),
       paySettle(payReadAll(function(){ return sb.from("vw_progress_test_identities").select("kind,value"); }, 2), "vw_progress_test_identities"),
       paySettle(sb.from("integration_events").select("id,event_type,occurred_at,complete:metadata->complete,invoices:metadata->invoices").eq("event_type", "ghl_deposit_invoice_snapshot").order("occurred_at", { ascending: false }).limit(1)
@@ -26509,11 +26512,14 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   /* ---- the data the boxes, the table and the popups share (one place, so the box and its list always agree) ---- */
   function payModel(){
     var b = payBounds(), R = payRule(), PD = window.ProgressData, td = today(), M = { b: b };
-    if (PS.payState === "ok"){ M.pay = PDX.payTotals(PS.pay, b); M.dep = PDX.depositPart(M.pay); M.words = PDX.methodsInWords(M.pay); M.adj = PDX.adjustments(M.pay); }
-    if (PS.pkgState === "ok") M.pkg = PDX.packageTotals(PS.pkg, b, function(r){ return PD && R ? PD.isTest(r, R) : false; });
-    if (PS.feeState === "ok") M.fee = PDX.feeTotals(PS.fee, b);
+    /* 25 Dec 2026 REVIEW-17 fix (S7): a read that answered with no rows at all (any date) is "Not available" - the clinic has payments, packages and fee invoices on record */
+    M.payNA = PS.payState === "ok" && !(PS.pay && PS.pay.length); M.pkgNA = PS.pkgState === "ok" && !(PS.pkg && PS.pkg.length); M.feeNA = PS.feeState === "ok" && !(PS.fee && PS.fee.length);
+    if (PS.payState === "ok" && !M.payNA){ M.pay = PDX.payTotals(PS.pay, b); M.dep = PDX.depositPart(M.pay); M.words = PDX.methodsInWords(M.pay); M.adj = PDX.adjustments(M.pay); }
+    if (PS.pkgState === "ok" && !M.pkgNA) M.pkg = PDX.packageTotals(PS.pkg, b, function(r){ return PD && R ? PD.isTest(r, R) : false; });
+    if (PS.feeState === "ok" && !M.feeNA) M.fee = PDX.feeTotals(PS.fee, b);
     M.depLoaded = typeof PAY_EVENTS !== "undefined" && PAY_EVENTS != null;
     var rel = {}, slots = [];
+    M.slotsLoaded = typeof PAY_SLOTS !== "undefined" && PAY_SLOTS != null; /* 25 Dec 2026 REVIEW-17 fix (S2) */
     try { slots = paySlotRows() || []; } catch(_){ slots = []; }
     slots.forEach(function(r){ var k = PDX.invKey(payMetaOf(r).invoice_id); if (k) rel[k] = 1; });
     var unpaid = []; try { unpaid = M.depLoaded ? (payDepositRows("unpaid") || []) : []; } catch(_){ unpaid = []; }
@@ -26525,10 +26531,10 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     if (F && F.refLoaded){ M.refunds = arr(F.refunds).filter(function(t){ return !isTestRow(t) && inR(lday(t.created_at)); });
       /* "to decide" = the ONE rule (REVIEW-14 M1, FX-184 refCounts): no decision and the task not completed / cancelled (in progress, waiting on the patient = open) */
       try { M.refDecide = typeof window.fx184RefCounts === "function" ? window.fx184RefCounts(M.refunds).pending : null; } catch(_){ M.refDecide = null; } }
-    if (F && F.lateLoaded){ var ap = 0, sum = 0, pend = 0;
+    if (F && F.lateLoaded){ var ap = 0, sum = 0, pend = 0, noAmt = 0;
       arr(F.late).forEach(function(t){ if (isTestRow(t)) return; var s = typeof window.fx184LateState === "function" ? window.fx184LateState(t.metadata) : "pending", md = t.metadata || {};
-        if (s === "approved"){ if (inR(lday(md.decision_at || t.completed_at || t.created_at))){ ap++; sum += Number(md.fee_amount_gbp) || 0; } } else if (s === "pending" && t.status === "open") pend++; });
-      M.late = { approved: ap, sum: Math.round(sum * 100) / 100, pending: pend }; }
+        if (s === "approved"){ if (inR(lday(md.decision_at || t.completed_at || t.created_at))){ ap++; var fv = md.fee_amount_gbp; if (fv == null || fv === "" || !isFinite(Number(fv))) noAmt++; else sum += Number(fv); } } else if (s === "pending" && t.status === "open") pend++; });
+      M.late = { approved: ap, sum: Math.round(sum * 100) / 100, pending: pend, noAmount: noAmt }; } /* 25 Dec 2026 REVIEW-17 fix (S3): + approved fees with no £ typed */
     return M;
   }
   AB.payModel = payModel;
@@ -26569,13 +26575,14 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
         spark: PDX.payWeekly(PS.pay, today()), partial: true, attr: ' data-pay-open="methods"', title: "Every payment recorded in the booking system in these dates, test patients left out. The same number and rule as Progress. Click for the split by payment method." };
       depB = { k: "dep", name: "of which deposits (paid by deposit link)", value: M.dep.v, fmt: gbp, line: e(plural(M.dep.n, "payment")) + " \u00b7 already in the total",
         spark: PDX.payWeekly(PS.pay, today(), PDX.DEPOSIT_METHOD), partial: true, title: "The booking system\u2019s own deposit-link payment line. It is part of Payments taken \u2013 never added to it. It also holds other payment links the clinic sends." };
-    } else { inB = stateBox("in", "Payments taken", PS.payState); depB = stateBox("dep", "of which deposits (paid by deposit link)", PS.payState === "failed" ? "loading" : PS.payState); }
+    } else if (M.payNA){ inB = stateBox("in", "Payments taken", "na", { empty: "Not available", line: "no payment rows were readable for this login" }); depB = stateBox("dep", "of which deposits (paid by deposit link)", "na", { empty: "Not available" }); } /* 25 Dec 2026 REVIEW-17 fix (S7) */
+    else { inB = stateBox("in", "Payments taken", PS.payState); depB = stateBox("dep", "of which deposits (paid by deposit link)", PS.payState === "failed" ? "loading" : PS.payState); }
     /* until the first load answers, quiet placeholders (the count-up then runs once, with the real numbers) */
     var ready = PS.payState !== "loading";
     if (ready) kpis(v.querySelector("[data-pay-in]"), "payments-in", [inB, depB], "pay-n2"); else paySkel(v.querySelector("[data-pay-in]"), 2, "pay-n2");
     var pk = v.querySelector("[data-pay-pkg]");
-    if (pk){ var pkH = M.pkg ? (M.pkg.n ? 'Packages sold in these dates: <b>' + e(num(M.pkg.n)) + '</b> \u00b7 ' + e(gbp(M.pkg.v)) + ' at list price. That is the price on the packages, not money received, so it is not part of any total on this page.' : "No packages sold in these dates.")
-        : (PS.pkgState === "failed" ? "Packages sold: couldn\u2019t load." : "");
+    if (pk){ var pkH = M.pkg ? (M.pkg.n ? 'Packages sold in these dates: <b>' + e(num(M.pkg.n)) + '</b> \u00b7 ' + e(gbp(M.pkg.v)) + ' at list price. That is the price on the packages, not money received, so it is not part of any total on this page. Money paid for packages is already in Payments taken.' /* 25 Dec 2026 REVIEW-17 fix (S4) */ : "No packages sold in these dates.")
+        : (M.pkgNA ? "Packages sold: not available." /* 25 Dec 2026 REVIEW-17 fix (S7) */ : (PS.pkgState === "failed" ? "Packages sold: couldn\u2019t load." : ""));
       if (pk.innerHTML !== pkH) pk.innerHTML = pkH; pk.hidden = !pkH; }
     /* ---- money out & owed ---- */
     var out = [];
@@ -26584,11 +26591,15 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       out.push({ k: "owed", name: "Deposit requests unpaid", value: q.v, fmt: gbp, line: q.n ? e(plural(q.n, "request")) + (q.overdue * 2 > q.n ? " \u00b7 " + e(num(q.overdue)) + " overdue \u00b7 most are old and may need cancelling" : " \u00b7 " + e(num(q.due)) + " due \u00b7 " + e(num(q.overdue)) + " overdue") : "None open",
         bar: q.n ? pct(q.overdue, q.n) : 0, barCls: "amber", attr: q.n ? ' data-pay-open="unpaid"' : "", title: "Deposit requests not paid yet \u2013 real patients only, each invoice once. " + num(q.due) + " due, " + num(q.overdue) + " overdue (past the due date). Requests the messaging system no longer lists as open are left out." });
     } else out.push(stateBox("owed", "Deposit requests unpaid", FX180_LOADED_OK() ? "failed" : "loading"));
+    if (!M.slotsLoaded) out.push(stateBox("rel", "Slots released", FX180_LOADED_OK() ? "failed" : "loading")); else /* 25 Dec 2026 REVIEW-17 fix (S2) */
     out.push({ k: "rel", name: "Slots released", value: M.slots.length, line: "deposit not paid in time", spark: weekly(M.slotsAll, payDay), partial: true, attr: M.slots.length ? ' data-pay-open="released"' : "", title: "Held slots released because the deposit was not paid in time (test patients left out)." });
     if (M.fee) out.push({ k: "fee", name: "Fees charged", value: M.fee.v, fmt: gbp, line: e(num(M.fee.noShow.n)) + " no-show \u00b7 " + e(num(M.fee.late.n)) + " late cancel \u00b7 payment not tracked", spark: PDX.feeWeekly(PS.fee, today()), partial: true, attr: M.fee.n ? ' data-pay-open="fees"' : "", title: "No-show and late-cancellation fees the booking system invoiced in these dates. Billed, not received: whether the patient paid is not tracked (if paid, it is already in Payments taken)." });
+    else if (M.feeNA) out.push(stateBox("fee", "Fees charged", "na", { empty: "Not available", line: "no fee rows were readable for this login" })); /* 25 Dec 2026 REVIEW-17 fix (S7) */
     else if (PS.feeState === "setup"){ if (owner) out.push(stateBox("fee", "Fees charged", "setup", { line: "the fees view is not set up yet" })); }
     else out.push(stateBox("fee", "Fees charged", PS.feeState === "failed" ? "failed" : "loading"));
-    out.push(M.late ? { k: "late", name: "Late fees decided", value: M.late.sum, fmt: gbp, line: e(plural(M.late.approved, "approved", "approved")) + " \u00b7 " + e(num(M.late.pending)) + " to decide", attr: can("cancellations") ? ' data-pay-open="late"' : "", title: "Late-cancellation fees an admin approved (with the \u00a3 typed) in these dates, and the ones still to decide. A decision, not money received. Opens Cancellations." } : stateBox("late", "Late fees decided", "loading"));
+    /* 25 Dec 2026 REVIEW-17 fix (S3): FX-184b's wording when no £ was typed - never £0 for approved fees */
+    var lateAll = M.late && M.late.approved && M.late.noAmount === M.late.approved;
+    out.push(M.late ? { k: "late", name: "Late fees decided", value: lateAll ? null : M.late.sum, empty: lateAll ? "No \u00a3 amount recorded" : undefined, fmt: gbp, line: e(plural(M.late.approved, "approved", "approved")) + (M.late.noAmount && !lateAll ? " \u00b7 " + e(num(M.late.noAmount)) + " without an amount" : "") + " \u00b7 " + e(num(M.late.pending)) + " to decide", attr: can("cancellations") ? ' data-pay-open="late"' : "", title: "Late-cancellation fees an admin approved (with the \u00a3 typed) in these dates, and the ones still to decide. A decision, not money received. Opens Cancellations." } : stateBox("late", "Late fees decided", "loading"));
     var oc = out.length === 5 ? "pay-n5" : (out.length === 3 ? "n3" : "");
     if (ready) kpis(v.querySelector("[data-pay-outk]"), "payments-out", out, oc); else paySkel(v.querySelector("[data-pay-outk]"), out.length, oc);
     /* ---- waiting for payment ---- */
@@ -26684,7 +26695,10 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   AB.handlers.payr = function(id){ if (id && id.charAt(0) !== "x" && canFile(id)){ closeSheet(true); openPatientFile(id); } };
   document.addEventListener("click", function(ev){
     var t = ev.target; if (!t || !t.closest) return;
-    if (t.closest("[data-pay-retry]")){ ev.preventDefault(); if (t.closest("#abBackdrop")){ PS.feeListState = ""; PS.feeListAt = 0; payList("fees", null); return; } payLoad(true); return; }
+    if (t.closest("[data-pay-retry]")){ ev.preventDefault(); if (t.closest("#abBackdrop")){ PS.feeListState = ""; PS.feeListAt = 0; payList("fees", null); return; } payLoad(true);
+      /* 25 Dec 2026 REVIEW-17 fix (S2): the deposit requests / slots come from the dashboard's live lists - read those again too */
+      if ((typeof PAY_EVENTS !== "undefined" && PAY_EVENTS == null) || (typeof PAY_SLOTS !== "undefined" && PAY_SLOTS == null)){ try { if (typeof window.fmRefreshLive === "function") window.fmRefreshLive(); } catch(_){} }
+      return; }
     var b = t.closest("[data-pay-open]"); if (!b) return;
     var k = b.getAttribute("data-pay-open");
     if (k === "late"){ try { window.cxTypeFilter = "late"; if (window.FX184) window.FX184.lateFilter = "all"; } catch(_){} if (typeof showPage === "function") showPage("cancellations"); try { if (typeof window.renderCancellations === "function") window.renderCancellations(); } catch(_){} return; }
