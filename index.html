@@ -2033,7 +2033,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       <!-- ======== MY TASKS ======== -->
       <section class="page" id="page-my-tasks">
         <div class="page-head">
-          <div><h2>My Tasks</h2><p id="myTaskSubtitle">Click a task to see the full story</p></div>
+          <div><h2>My Tasks</h2><!-- 25 Dec 2026 DECLUTTER: no sub-line under the heading (renderMyTasks writes it only when it exists) --></div>
           <button class="btn ovBackBtn" id="ovBackMyTasksBtn" data-back-page="my-tasks" type="button" hidden>← Back to Overview</button>
         </div>
         <div class="panel" id="myTaskUnmapped" hidden>
@@ -2066,15 +2066,15 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
       <!-- ======== TEAM TASKS (owner only) ======== -->
       <section class="page" id="page-team-tasks">
         <div class="page-head">
-          <div><h2>Team Tasks</h2><p id="teamTaskSubtitle">Everyone else's tasks — the clinic queue outside Stuart's own tasks · click a task to see the full story</p></div>
+          <div><h2>Team Tasks</h2><!-- 25 Dec 2026 DECLUTTER: no sub-line under the heading (TASKS-10 writes it only when it exists) --></div>
           <button class="btn ovBackBtn" id="ovBackTeamTasksBtn" data-back-page="team-tasks" type="button" hidden>← Back to Overview</button>
         </div>
         <div class="t10-tabs" id="t10Tabs" role="tablist" aria-label="Team Tasks views" hidden><!-- 24 Dec 2026 TASKS-10 --><button type="button" class="t10-tab" role="tab" id="t10TabTasks" data-t10-tab="tasks" aria-selected="true" aria-controls="teamTaskOpenPanel">Tasks</button><button type="button" class="t10-tab" role="tab" id="t10TabWho" data-t10-tab="who" aria-selected="false" aria-controls="t10Who" tabindex="-1">Who did what <span class="t-label">owner only</span></button></div>
         <section id="t10Who" role="tabpanel" aria-labelledby="t10TabWho" hidden></section>
-        <p class="fx179-what" style="margin:-6px 0 14px"><!-- 24 Dec 2026 FX-181 -->Every open, done and cancelled task outside your own queue. Narrow it by who it belongs to, by type (technical alerts such as API outages are most of the open list) or by searching a patient.</p>
+        <!-- 25 Dec 2026 DECLUTTER: the explainer paragraph under the tabs is gone -->
         <div class="toolbar fx179-filters"><div class="pills" id="teamTaskPills"></div><span class="spacer"></span><select class="select" id="teamTaskTypeFilter" aria-label="Filter by task type" hidden><option value="all">All types</option></select><select class="select" id="teamTaskPhysioFilter" aria-label="Filter by physio or team" hidden><option value="all">All</option></select><span class="t10-fbar" id="t10Barteam"></span><span class="t10-sgroup"><input type="search" class="select fx181-q" data-fx181-q="team" placeholder="Search a patient or task&hellip;" aria-label="Search team tasks" autocomplete="off" spellcheck="false" /><span id="t10ColteamHost"></span></span></div> <!-- 24 Dec 2026 TASKS-10 -->
         <div class="t10-chips" id="t10Chipsteam" aria-label="Filters that are set" hidden></div><p class="t10-note" id="t10Noteteam" role="status" hidden></p>
-        <details class="fx179-fold fx186-fold" id="fx186Rules"><!-- 24 Dec 2026 FX-186: task_sla_rules (who should get each task type) next to who has the open tasks --><summary><span class="fx179-fold-t">Who gets which task</span><span class="fx179-fold-d">For every task type: whose job it is by the rules, how fast it must be answered, and who holds the open ones now. Opens on click.</span><span class="fx179-fold-n" id="fx186RulesN"></span></summary><div class="fx186-body" id="fx186RulesBody"></div></details>
+        <details class="fx179-fold fx186-fold" id="fx186Rules" hidden><!-- 25 Dec 2026 DECLUTTER: not above the table any more - it opens from "Who gets which task" at the bottom of Who did what --><!-- 24 Dec 2026 FX-186: task_sla_rules (who should get each task type) next to who has the open tasks --><summary><span class="fx179-fold-t">Who gets which task</span><span class="fx179-fold-d">For every task type: whose job it is by the rules, how fast it must be answered, and who holds the open ones now. Opens on click.</span><span class="fx179-fold-n" id="fx186RulesN"></span></summary><div class="fx186-body" id="fx186RulesBody"></div></details>
         <div class="fx179-note" id="fx184bTeamOverdueNote" hidden><!-- 24 Dec 2026 FX-184b -->Showing <b>overdue clinic tasks</b> only (from the Owner Overview box &ndash; technical alerts are counted separately). <button type="button" class="btn small" id="fx184bTeamOverdueAll">Show all tasks</button></div>
         <div class="panel" id="teamTaskOpenPanel" style="margin-bottom:22px">
           <div class="panel-head"><h3 id="teamTaskOpenHead">Open tasks</h3><span class="cell-sub" id="teamTaskOpenSub">Urgent rows sit at the top of this list</span></div>
@@ -18791,7 +18791,7 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
   /* [text, target page, anchor element id or null, owner/admin only] */
   var SEE = {
     "owner-overview": [["Who did what – tasks per person (owner only)", "team-tasks", "t10Who", true], ["The invoices behind the deposit numbers", "payments", null, false], ["Late-cancellation fees per appointment", "cancellations", null, false]],
-    "team-tasks": [["Task totals and tasks past escalation", "owner-overview", "mxTaskMetrics", true], ["Who gets which task (rules)", "team-tasks", "fx186Rules", false]],
+    /* 25 Dec 2026 DECLUTTER: Team tasks has no See also row (owner request) - the rules open from Who did what */
     /* 24 Dec 2026 PHYSIO-PERF: Physio performance has its See also in the header's ⋯ menu (Clinic progress · Who did what) - no row here */
     /* 24 Dec 2026 TASKS-3 v3: Progress has its See also in the header's ⋯ menu (owner point 3: one header line) - no row here */
     "cancellations": [["Follow-ups paused per patient", "patients", "mxHolds", false], ["Discharge follow-ups", "discharged", null, false], ["Which automations are switched on", "ai", "mxAutomation", true]],
@@ -22365,6 +22365,7 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
 .t10-err{padding:var(--sp-4);color:var(--red);margin:0}
 .t10-err .link-btn{min-height:0;padding:0;margin-left:4px}
 .t10-about{margin:0 0 var(--sp-5)}
+.t10-rules-link{margin:var(--sp-2) 0 var(--sp-3);font-size:var(--fs-label)} .t10-rules-link .link-btn{font-size:var(--fs-label);color:var(--text-3)} /* 25 Dec 2026 DECLUTTER */
 .t10-about ul{margin:0;padding-left:18px;color:var(--text-2)}
 .t10-about li + li{margin-top:var(--sp-1)}
 .t10-skel{display:grid;gap:var(--sp-3)}
@@ -23110,7 +23111,11 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
          'Received, open, late now and escalated away belong to whoever holds the task. Done and on time go to the login that marked it done \u2013 a physio task Admin marks done counts for Admin.',
          'A task passed on with a reason is not held against anyone. Nobody is ranked.',
          'Done by is recorded from 24 December 2026; earlier tasks say \u201cNot recorded\u201d. Until go-live this is a test period.'].map(function(s){ return '<li>' + e(s) + '</li>'; }).join("") + '</ul></div></details>';
+    var rulesEl = T.rulesEl || $("fx186Rules"); /* 25 Dec 2026 DECLUTTER: keep the rules panel across the re-render */
     w.innerHTML = head + kp + tb + hv + about;
+    if (rulesEl){ T.rulesEl = rulesEl; var rlk = document.createElement("p"); rlk.className = "t10-rules-link";
+      rlk.innerHTML = '<button type="button" class="link-btn" data-t10-rules aria-controls="fx186Rules" aria-expanded="' + (!rulesEl.hidden) + '">Who gets which task \u2192</button>';
+      w.appendChild(rlk); w.appendChild(rulesEl); } /* 25 Dec 2026 DECLUTTER: the routing rules (owner request: off the Tasks tab) */
     if (animate && !reduced()){ w.classList.remove("t10-anim"); void w.offsetWidth; w.classList.add("t10-anim"); countUp(w); } else w.classList.remove("t10-anim");
   }
   function countUp(root){
@@ -23201,6 +23206,13 @@ body.t10-det .t10-drow > .t10-dtook,body.t10-det .t10-done-head > .t10-dtook{ord
     ul.innerHTML = L.length ? L.slice(0, 30).join("") + (L.length > 30 ? '<li class="t10-empty">' + (L.length - 30) + ' more \u2013 open the list to see all.</li>' : "") : '<li class="t10-empty" style="padding-left:0">Nothing here this month.</li>';
   }
   window.t10OpenPerson = openPerson;
+  /* 25 Dec 2026 DECLUTTER: "Who gets which task ->" shows / hides the routing-rules panel under Who did what (it loads on first open, as before) */
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-t10-rules]") : null; if (!b) return;
+    var rl = T.rulesEl || $("fx186Rules"); if (!rl) return;
+    var show = rl.hidden; rl.hidden = !show; b.setAttribute("aria-expanded", show ? "true" : "false");
+    if (show){ if (!rl.open) rl.open = true; try { rl.scrollIntoView({ behavior: "smooth", block: "start" }); } catch(_){} }
+  });
 
   /* ---------------- Progress: the per-person task block becomes a link (Stuart) ---------------- */
   window.t10ProgressTasks = function(m){
