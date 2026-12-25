@@ -29037,16 +29037,16 @@ body.pp-on #dateBar{display:none}
   /* "(12 Jan)", "(12 Jan, 19 Jan)"; more than 5 -> first 5 + "+N more" */
   function dates(list) { if (!list || !list.length) return ""; var x = list.slice(0, 5).map(dLabel).join(", "); if (list.length > 5) x += " +" + (list.length - 5) + " more"; return "(" + esc(x) + ")"; }
   function na() { return '<span class="pdep-na-v">Not available yet</span>'; }
-  function boxHTML(state, r, okEv, okAp) {
+  function boxHTML(state, r, okEv, okAp, okL) { if (okL === undefined) okL = true; /* 25 Dec 2026 PATIENT-DEPOSITS merge (REVIEW-16 S4): okL = the invoice list + slot releases were read */
     var h = '<div class="pdep-h"><h3>Deposits</h3><span class="pdep-sub">' + (state === "loading" ? "Loading\u2026" : "Up to date when this file opens") + '</span></div>';
     if (state === "test") return h + '<p class="pdep-msg">Test patient \u2013 left out of the deposit numbers.</p>';
     if (state === "na") return h + '<p class="pdep-msg">Not available yet.</p>';
     if (state === "loading") return h + '<div class="pdep-figs" aria-hidden="true">' + fig("\u2013", "Deposits paid") + fig("\u2013", "Deposits not paid") + fig("\u2013", UP_LABEL, ' class="pdep-wide"') + '</div>';
     var paid = okEv ? r.paid.n + ' <small>\u00b7 ' + esc(money(r.paid.v)) + '</small>' : na();
-    var un = okEv ? r.unpaid.n + ' <small>\u00b7 ' + esc(money(r.unpaid.v)) + '</small>' : na();
-    var up = okEv && okAp ? 'today ' + r.heldToday + ' \u00b7 later ' + r.heldLater + ' <small>' + dates(r.laterDates) + '</small>' : na();
+    var un = okEv && okL ? r.unpaid.n + ' <small>\u00b7 ' + esc(money(r.unpaid.v)) + '</small>' : na();
+    var up = okEv && okAp && okL ? 'today ' + r.heldToday + ' \u00b7 later ' + r.heldLater + ' <small>' + dates(r.laterDates) + '</small>' : na();
     var notes = [];
-    if (okEv && r.unpaid.part) notes.push(r.unpaid.part + " part paid \u2013 the \u00a3 shown is what is still due");
+    if (okEv && okL && r.unpaid.part) notes.push(r.unpaid.part + " part paid \u2013 the \u00a3 shown is what is still due");
     return h + '<div class="pdep-figs">' + fig(paid, "Deposits paid", ' data-pdep="paid"') + fig(un, "Deposits not paid", ' data-pdep="unpaid"')
       + fig(up, UP_LABEL, ' class="pdep-wide" data-pdep="upcoming" title="' + esc(UP_NOTE) + '"') + '</div>'
       + (notes.length ? '<p class="pdep-note">' + esc(notes.join(". ")) + '.</p>' : "");
@@ -29071,7 +29071,7 @@ body.pp-on #dateBar{display:none}
       cur.removeAttribute("aria-busy");
       if (!d.ev.ok && !d.ap.ok) { cur.innerHTML = boxHTML("na"); cur.setAttribute("data-pdep-state", "na"); return { state: "na" }; }
       var r = compute({ events: d.ev.data, snapshot: d.snap, releases: d.rel, appts: d.ap.data, who: who, today: todayUK() });
-      cur.innerHTML = boxHTML("ok", r, d.ev.ok, d.ap.ok); cur.setAttribute("data-pdep-state", d.ev.ok && d.ap.ok ? "ok" : "partial");
+      var okL = d.snap != null && d.rel != null; /* 25 Dec 2026 PATIENT-DEPOSITS merge (S4): a failed snapshot / release read = null */ cur.innerHTML = boxHTML("ok", r, d.ev.ok, d.ap.ok, okL); cur.setAttribute("data-pdep-state", d.ev.ok && d.ap.ok && okL ? "ok" : "partial");
       return { state: "ok", result: r };
     }).catch(function () {
       var cur = document.getElementById("pdepBox");
