@@ -24756,6 +24756,7 @@ body.aa-nodate #dateBar{display:none}
     out.forEach(function(r){
       var p = r.cid ? P[r.cid] : null;
       r.ai = !!(p && (p.interactions || 0) > 0);
+      r.file = !!p; /* 25 Dec 2026 FIX-AI-CONTACTS (A): a contacts row = a patient file in the AI system */
       r.tasks = p ? (p.openTasks || 0) : 0; r.dnc = !!(p && p.dnc); r.rf = !!(p && p.redFlag);
       if (p && p.name) r.name = p.name;
       r.test = !!(T && (function(){ try { return T.isTestContact(r.cid, r.ph, r.name); } catch(_){ return false; } })());
@@ -24781,21 +24782,23 @@ body.aa-nodate #dateBar{display:none}
       if (q && String(r.name || "").toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
-    rows.sort(function(x, y){ if (x.ai !== y.ai) return x.ai ? -1 : 1; return String(x.name).localeCompare(String(y.name), "en-GB", { sensitivity: "base" }); });
+    var rk = function(r){ return r.ai ? 0 : (r.file ? 1 : 2); }; /* 25 Dec 2026 FIX-AI-CONTACTS (A) */
+    rows.sort(function(x, y){ if (rk(x) !== rk(y)) return rk(x) - rk(y); return String(x.name).localeCompare(String(y.name), "en-GB", { sensitivity: "base" }); });
     var nb = $("aaPlCount"); if (nb) nb.textContent = PL.loading ? "Loading\u2026" : (num(rows.length) + " patient" + (rows.length === 1 ? "" : "s"));
     if (!rows.length){ host.innerHTML = '<div class="aa-empty">' + (PL.loading ? "Loading patients\u2026" : (q ? "No patient matches \u201c" + e(PL.q) + "\u201d." : "No patients in this group.")) + '</div>'; return; }
-    var shown = rows.slice(0, PL.shown), aiN = rows.filter(function(r){ return r.ai; }).length;
+    var shown = rows.slice(0, PL.shown), aiN = rows.filter(function(r){ return r.ai; }).length, fileN = rows.filter(function(r){ return !r.ai && r.file; }).length; /* 25 Dec 2026 FIX-AI-CONTACTS (A) */
     var strip = function(r){ var h = "", i; for (i = 0; i < Math.min(r.att, 6); i++) h += "<i></i>"; if (r.att > 6) h += "+" + (r.att - 6) + " "; for (i = 0; i < Math.min(r.dna, 3); i++) h += '<i class="x"></i>'; for (i = 0; i < Math.min(r.can, 3); i++) h += '<i class="c"></i>'; if (r.up) h += '<i class="b"></i>'; return h ? '<span class="aa-strip" title="' + e(r.att + " attended \u00b7 " + r.dna + " no-show \u00b7 " + r.can + " cancelled \u00b7 " + r.up + " booked") + '">' + h + '</span>' : '<span class="aa-muted">No visits yet</span>'; };
     var lastLab = function(v){ var p = ukParts(v); return p ? dayLabel(p.iso) : String(v || ""); };
     var row = function(r){
-      var flags = (r.ai ? ' <span class="tag aa-aitag" title="Contacted by the AI receptionist">AI contact</span>' : "") + (r.rf ? ' <span class="tag red">Red flag</span>' : "") + (r.dnc ? ' <span class="tag dnc">Do not call</span>' : "");
+      var flags = (r.ai ? ' <span class="tag aa-aitag" title="Contacted by the AI receptionist">AI contact</span>' : (r.file ? ' <span class="tag grey aa-filetag" title="Has a patient file in the AI system (tasks, follow-ups) \u2013 no AI call or chat linked to it yet">Patient file</span>' : "")) + (r.rf ? ' <span class="tag red">Red flag</span>' : "") + (r.dnc ? ' <span class="tag dnc">Do not call</span>' : "");
       return '<button type="button" class="aa-row aa-prow" data-aa-pat="' + e(r.cid || "") + '" data-aa-ph="' + e(r.ph || "") + '"><span class="n"><b>' + e(r.name) + '</b>' + flags + '</span><span>' + e(r.physio || "\u2014") + '</span><span>' + strip(r) + '</span><span>' + e(r.last ? lastLab(r.last) : "\u2014") + '</span><span class="aa-pnext">' + e(r.next ? "Next " + when(r.next) : (r.att ? "Nothing booked" : "")) + '</span><span class="aa-muted">' + (r.tasks ? num(r.tasks) + " open task" + (r.tasks === 1 ? "" : "s") : "") + '</span></button>';
     };
     var html = '<div class="aa-phead" aria-hidden="true"><span>Patient</span><span>Main physio</span><span>Visits</span><span>Last visit</span><span>Next appointment</span><span></span></div>';
-    if (aiN && PL.tab === "all"){
-      html += '<div class="aa-sec-h">Contacted by the AI <span class="aa-muted">' + num(aiN) + '</span></div>' + shown.filter(function(r){ return r.ai; }).map(row).join("");
-      var rest = shown.filter(function(r){ return !r.ai; });
-      if (rest.length) html += '<div class="aa-sec-h">All other patients <span class="aa-muted">' + num(rows.length - aiN) + '</span></div>' + rest.map(row).join("");
+    if ((aiN || fileN) && PL.tab === "all"){ /* 25 Dec 2026 FIX-AI-CONTACTS (A): + "With a patient file" */
+      var aiS = shown.filter(function(r){ return r.ai; }), fileS = shown.filter(function(r){ return !r.ai && r.file; }), rest = shown.filter(function(r){ return !r.ai && !r.file; });
+      if (aiS.length) html += '<div class="aa-sec-h">Contacted by the AI <span class="aa-muted">' + num(aiN) + '</span></div>' + aiS.map(row).join("");
+      if (fileS.length) html += '<div class="aa-sec-h" data-aa-sec="file">With a patient file <span class="aa-muted">' + num(fileN) + ' \u00b7 in the AI system (tasks, follow-ups) \u2013 click for the full file</span></div>' + fileS.map(row).join("");
+      if (rest.length) html += '<div class="aa-sec-h">All other patients <span class="aa-muted">' + num(rows.length - aiN - fileN) + '</span></div>' + rest.map(row).join("");
     } else html += shown.map(row).join("");
     if (rows.length > PL.shown) html += '<div class="aa-more"><button type="button" class="aa-link" data-aa-plmore="1">Show ' + num(Math.min(60, rows.length - PL.shown)) + ' more</button><span class="aa-muted">' + num(PL.shown) + ' of ' + num(rows.length) + ' shown</span></div>';
     host.innerHTML = html;
@@ -24803,7 +24806,7 @@ body.aa-nodate #dateBar{display:none}
   function plBuild(){
     var sec = $("page-patients"); if (!sec || $("aaPl")) return;
     sec.classList.add("aa-on");
-    head("patients", { about: ["Every PracticeHub patient with an appointment on record, plus every AI contact. Patients the AI receptionist actually talked to are marked \u201cAI contact\u201d and listed first.", "Visits: filled = attended \u00b7 red = no-show \u00b7 ring = cancelled \u00b7 outlined = booked. Test patients are left out."], links: [["enquiries", "Enquiries"], ["appointments", "Appointments"]] });
+    head("patients", { about: ["Every PracticeHub patient with an appointment on record, plus every AI contact. Patients the AI receptionist actually talked to are marked \u201cAI contact\u201d and listed first, then patients with a patient file in the AI system (click one for the full file). Click anyone else for their journey from the booking system.", "Visits: filled = attended \u00b7 red = no-show \u00b7 ring = cancelled \u00b7 outlined = booked. Test patients are left out."], links: [["enquiries", "Enquiries"], ["appointments", "Appointments"]] });
     var c = document.createElement("div"); c.className = "list-card aa-plist"; c.id = "aaPl";
     c.innerHTML = '<div class="aa-tabs pills" id="aaPlTabs" role="tablist">' + [["all", "All"], ["ai", "Contacted by AI"], ["notreb", "Not rebooked"], ["first", "First visit coming"], ["tasks", "With open tasks"]].map(function(t){ return '<button type="button" class="pill" role="tab" data-aa-pt="' + t[0] + '">' + e(t[1]) + '<span class="aa-n"></span></button>'; }).join("")
       + '<span class="aa-tools"><span class="aa-muted" id="aaPlCount"></span><select class="aa-sel" id="aaPlPhysio" aria-label="Filter by main physio"></select><input type="search" class="select" id="aaPlSearch" placeholder="Search a patient\u2026" aria-label="Search patients" autocomplete="off" spellcheck="false"></span></div><div class="aa-rows" id="aaPlBody"><div class="skel"></div></div>';
@@ -24817,6 +24820,72 @@ body.aa-nodate #dateBar{display:none}
     $("aaPlPhysio").addEventListener("change", function(){ PL.physio = this.value; PL.shown = 60; plRender(); });
     var tm = null; $("aaPlSearch").addEventListener("input", function(){ var v = this.value; clearTimeout(tm); tm = setTimeout(function(){ PL.q = v; PL.shown = 60; plRender(); }, 120); });
   }
+
+  /* 25 Dec 2026 FIX-AI-CONTACTS (B): "Journey by day" for a patient who is only in the booking system - built from their appointments.
+     "Booked" = vw_appt_booked_on.booked_on (never appointments.created_at). The view is read only when the page did not load it,
+     only for this patient's appointment ids, and only while the popup is open. */
+  var PHJ = { bo: {}, fail: {} };
+  AA.PHJ = PHJ;
+  function phTypeName(a){ var t = a && a.typeName && a.typeName !== "\u2014" ? a.typeName : (a && a.typeLabel); return String(t || "Appointment"); }
+  function phBo(a){
+    var k = String(a.id);
+    var v = typeof apptBookedOnFor === "function" ? apptBookedOnFor(a.id, a.ref) : (a.bookedOn || "");
+    if (v) return { st: "ok", v: v };
+    if (Object.prototype.hasOwnProperty.call(PHJ.bo, k)) return PHJ.bo[k] ? { st: "ok", v: PHJ.bo[k] } : { st: "none" };
+    if (PHJ.fail[k]) return { st: "fail" };
+    if (typeof APPT_BOOKED_ON !== "undefined" && APPT_BOOKED_ON) return { st: "none" }; /* the view was read: no booking date for this one */
+    return { st: "wait" };
+  }
+  function phLoadBookedOn(mine, done){
+    var sb = window.__fmSb, need = mine.filter(function(a){ return a.id != null && phBo(a).st === "wait"; }).map(function(a){ return String(a.id); });
+    if (!need.length) return false;
+    var fail = function(){ need.forEach(function(k){ PHJ.fail[k] = 1; }); done(); };
+    if (!sb || typeof sb.from !== "function"){ fail(); return true; }
+    var q; try { q = sb.from("vw_appt_booked_on").select("appointment_id,practicehub_appointment_id,booked_on").in("appointment_id", need); } catch(_){ fail(); return true; }
+    q.then(function(r){
+      if (!r || r.error) return fail();
+      var want = {}; need.forEach(function(k){ want[k] = 1; PHJ.bo[k] = ""; });
+      (r.data || []).forEach(function(x){ var k = x && x.appointment_id != null ? String(x.appointment_id) : null; if (k && want[k] && x.booked_on && !isNaN(new Date(x.booked_on).getTime())) PHJ.bo[k] = String(x.booked_on); });
+      done();
+    }, fail);
+    return true;
+  }
+  function phJourneyHTML(mine){
+    var steps = {}, n = 0;
+    var add = function(ts, dot, html){ var q = ukParts(ts); if (!q) return; n++; (steps[q.iso] = steps[q.iso] || []).push({ hm: q.hm, ts: new Date(ts).getTime(), n: n, dot: dot, html: html }); };
+    var ms = function(x){ return new Date(x.startsAt).getTime(); };
+    mine.forEach(function(a){
+      var ty = e(phTypeName(a)), wp = a.physio && a.physio !== "\u2014" ? " with " + e(a.physio) : "", bo = phBo(a), out, dot, ex = "";
+      if (bo.st === "ok") add(bo.v, "grey", "Booked " + ty + wp + ' <span class="q">\u00b7 for ' + e(when(a.startsAt)) + "</span>");
+      if ((a.status === "processed" || a.status === "arrived") && isPast(a)){ out = "attended"; dot = "ok"; }
+      else if (a.status === "cancelled"){
+        var late = a.cancelClass === "late", cd = a.cancelAt ? ukParts(a.cancelAt) : null, why = String(a.reason || "").trim();
+        out = late ? "late cancellation" : "cancelled"; dot = late ? "red" : "grey";
+        if (cd) ex += " \u00b7 cancelled on " + e(dayLabel(cd.iso)) + " " + e(cd.hm);
+        if (why) ex += " \u00b7 " + e(why);
+      }
+      else if (a.status === "missed"){ out = "no-show"; dot = "red"; }
+      else if (a.status === "pending"){ if (isPast(a)){ out = "to process"; dot = "amber"; } else { out = "upcoming"; dot = "main"; } }
+      else { out = String(a.status || "").toLowerCase(); dot = "grey"; }
+      if (a.status === "cancelled" || a.status === "missed"){
+        var t0 = ms(a), nx = mine.filter(function(x){ return x !== a && x.status !== "cancelled" && x.status !== "missed" && ms(x) > t0; }).sort(function(x, y){ return ms(x) - ms(y); })[0];
+        ex += nx ? " \u00b7 rebooked for " + e(when(nx.startsAt)) : " \u00b7 not rebooked";
+      }
+      if (bo.st === "none") ex += " \u00b7 booking date not recorded";
+      else if (bo.st === "fail") ex += " \u00b7 booking date not available";
+      else if (bo.st === "wait") ex += " \u00b7 booking date loading\u2026";
+      var chip = a.status === "cancelled" && a.cancelClass === "late" && typeof window.fx184ApptChip === "function" ? (function(){ try { return window.fx184ApptChip(a.id) || ""; } catch(_){ return ""; } })() : "";
+      add(a.startsAt, dot, ty + wp + ' <span class="q">\u00b7 ' + e(out) + ex + "</span>" + chip);
+      var mv = null; try { mv = typeof apptReschedOf === "function" ? apptReschedOf(a) : null; } catch(_){}
+      (mv || []).forEach(function(m){ if (m && m.recorded_at) add(m.recorded_at, "grey", "Moved " + ty + ' <span class="q">\u00b7 from ' + e(when(m.from_start)) + " to " + e(when(m.to_start)) + "</span>"); });
+    });
+    var days = Object.keys(steps).sort().reverse();
+    if (!days.length) return '<h3 class="t-h">Journey by day</h3><p class="aa-muted">No appointments on record.</p>';
+    var first = days[days.length - 1], dn = function(d){ return Math.round((new Date(d + "T12:00:00Z") - new Date(first + "T12:00:00Z")) / 864e5) + 1; };
+    return '<h3 class="t-h">Journey by day <span class="aa-muted">newest first \u00b7 UK time</span></h3>'
+      + days.map(function(d){ var arr = steps[d].sort(function(x, y){ return (y.ts - x.ts) || (y.n - x.n); }); return '<div class="aa-jday"><b>' + e(dayLabel(d)) + "<small>Day " + dn(d) + "</small></b><div>" + arr.map(function(x){ return '<div class="aa-jstep"><span class="t">' + e(x.hm) + '</span><i class="aa-dot ' + e(x.dot) + '"></i><span>' + x.html + "</span></div>"; }).join("") + "</div></div>"; }).join("");
+  }
+  AA.phJourneyHTML = phJourneyHTML;
   function phPopup(ph){
     if (!ph) return;
     var r = plModel().filter(function(x){ return x.ph === String(ph); })[0];
@@ -24825,8 +24894,10 @@ body.aa-nodate #dateBar{display:none}
     var sh = sheet("m", nm, e(["PracticeHub patient", r && r.physio ? "Main physio " + r.physio : "", r && r.next ? "Next " + when(r.next) : ""].filter(Boolean).join(" \u00b7 ")), "");
     sh.body.innerHTML = (r ? '<div class="aa-figs" style="margin:0 0 var(--sp-4)"><div><b>' + num(r.att) + '</b><span>Attended</span></div><div><b>' + num(r.dna) + '</b><span>No-shows</span></div><div><b>' + num(r.can) + '</b><span>Cancelled</span></div><div><b>' + num(r.up) + '</b><span>Booked ahead</span></div></div>' : "")
       + '<p class="aa-muted" style="margin:0 0 var(--sp-3)">Not contacted by the AI receptionist \u2013 no AI calls, chats or patient file yet.</p>'
+      + '<div class="ds-section aa-journey" id="aaPhJourney" data-ph="' + e(String(ph)) + '">' + phJourneyHTML(mine) + '</div>' /* 25 Dec 2026 FIX-AI-CONTACTS (B) */
       + (mine.length ? '<div class="ds-section"><h3 class="t-h">Appointments <span class="aa-muted">' + num(mine.length) + '</span></h3><div class="aa-rows">' + mine.slice(0, 12).map(function(a){ var s = apptState(a); return '<button type="button" class="aa-row" data-aa-appt="' + e(a.id) + '" style="grid-template-columns:150px 14px minmax(0,1fr) auto"><span class="t">' + e(when(a.startsAt)) + '</span><i class="aa-dot ' + s[1] + '"></i><span class="m">' + e(shortType(a)) + ' <span class="q">\u00b7 ' + e(a.physio) + '</span></span><span class="aa-st ' + s[1] + '">' + e(s[0]) + '</span></button>'; }).join("") + '</div></div>' : "");
     try { if (window.PatientDeposits) window.PatientDeposits.mountForPracticeHub(sh.body, ph, r && r.cid, nm); } catch(_){} /* 25 Dec 2026 PATIENT-DEPOSITS */
+    phLoadBookedOn(mine, function(){ var h = $("aaPhJourney"); if (h && h.getAttribute("data-ph") === String(ph) && document.body.contains(h)) h.innerHTML = phJourneyHTML(mine); }); /* 25 Dec 2026 FIX-AI-CONTACTS (B): only while this popup is open */
   }
   AA.openPracticeHubPatient = phPopup;
 
