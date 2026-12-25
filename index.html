@@ -24714,6 +24714,7 @@ body.aa-nodate #dateBar{display:none}
     sh.body.innerHTML = (r ? '<div class="aa-figs" style="margin:0 0 var(--sp-4)"><div><b>' + num(r.att) + '</b><span>Attended</span></div><div><b>' + num(r.dna) + '</b><span>No-shows</span></div><div><b>' + num(r.can) + '</b><span>Cancelled</span></div><div><b>' + num(r.up) + '</b><span>Booked ahead</span></div></div>' : "")
       + '<p class="aa-muted" style="margin:0 0 var(--sp-3)">Not contacted by the AI receptionist \u2013 no AI calls, chats or patient file yet.</p>'
       + (mine.length ? '<div class="ds-section"><h3 class="t-h">Appointments <span class="aa-muted">' + num(mine.length) + '</span></h3><div class="aa-rows">' + mine.slice(0, 12).map(function(a){ var s = apptState(a); return '<button type="button" class="aa-row" data-aa-appt="' + e(a.id) + '" style="grid-template-columns:150px 14px minmax(0,1fr) auto"><span class="t">' + e(when(a.startsAt)) + '</span><i class="aa-dot ' + s[1] + '"></i><span class="m">' + e(shortType(a)) + ' <span class="q">\u00b7 ' + e(a.physio) + '</span></span><span class="aa-st ' + s[1] + '">' + e(s[0]) + '</span></button>'; }).join("") + '</div></div>' : "");
+    try { if (window.PatientDeposits) window.PatientDeposits.mountForPracticeHub(sh.body, ph, r && r.cid, nm); } catch(_){} /* 25 Dec 2026 PATIENT-DEPOSITS */
   }
   AA.openPracticeHubPatient = phPopup;
 
@@ -27750,6 +27751,283 @@ body.pp-on #dateBar{display:none}
 })();
 </script>
 <!-- ===== end PHYSIO-PERF ===== -->
+<!-- ===== 25 Dec 2026 PATIENT-DEPOSITS: Deposits box on the patient file (fm-physio-testing packs/PATIENT-DEPOSITS) ===== -->
+<style id="patient-deposits-css">
+/* 25 Dec 2026 PATIENT-DEPOSITS: the "Deposits" box on the patient file (DESIGN-A tokens, light + dark through the tokens) */
+.pdep{margin:0 0 var(--sp-4);padding:var(--sp-3);border:1px solid var(--hair);border-radius:var(--r-card);background:var(--surface);color:var(--text-1)}
+#profileWrap > .pdep{margin:0 0 14px}
+.pdep-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2);margin:0 0 var(--sp-2)}
+.pdep-h h3{margin:0;font:var(--fw-semi) var(--fs-body)/var(--lh-body) var(--font-ui);color:var(--text-1)}
+.pdep-sub{font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+.pdep-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin:0}
+.pdep-figs > div{min-width:0}
+.pdep-figs b{display:block;font:var(--fw-semi) var(--fs-heading)/var(--lh-heading) var(--font-ui);font-variant-numeric:tabular-nums;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdep-figs b small{font:var(--fw-medium) var(--fs-body)/1 var(--font-ui);color:var(--text-2)}
+.pdep-figs span{display:block;font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+.pdep-figs .pdep-na-v{display:inline;font:var(--fw-medium) var(--fs-label)/var(--lh-heading) var(--font-ui);color:var(--text-3)}
+.pdep-note,.pdep-msg{margin:var(--sp-2) 0 0;font:var(--fw-regular) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+.pdep-msg{margin:0;font-size:var(--fs-body);line-height:var(--lh-body);color:var(--text-2)}
+@media (max-width:600px){
+  .pdep{padding:var(--sp-2) var(--sp-3) var(--sp-3)}
+  .pdep-figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2) var(--sp-3)}
+}
+</style>
+<script id="patient-deposits-js">
+/* 25 Dec 2026 PATIENT-DEPOSITS (owner, 25 Dec): the "Deposits" box on the patient file.
+   Deposits paid (count + £), deposits not paid (count + £), slots held today, slots held later - worked out LIVE from the
+   dashboard database every time the file opens. Read-only: nothing is written anywhere.
+   Plain ES5. window.PatientDeposits in the dashboard, module.exports in node (unit tests).
+
+   Rules (kept here so the box cannot drift):
+     - A deposit = an integration_events row with event_type 'payment_status' that is a deposit (metadata.metric_key deposit_paid /
+       deposit_pending, or metadata.invoice_kind booking_deposit). Other invoices are never counted.
+     - It belongs to this patient when metadata.contact_ref = 'ghl-contact:<the patient's contact id in the messaging system>'
+       OR metadata.practicehub_patient_id = the patient's booking-system id (saved by the payment automation since 25 Dec).
+       A deposit that matches neither is on no file (it is never guessed by name).
+     - Each invoice once. Paid = any paid event for the invoice, or the newest complete invoice list says paid.
+       Not paid = still open: not paid, not voided by a slot release, and - when the newest complete invoice list is newer than the
+       invoice's first event - still listed there as open (the same rule as the Payments page: real requests only).
+       Part paid counts as not paid (the £ is what is still due).
+     - Held slot = a booking of this patient (appointments.contact_id or practicehub_patient_id) that starts today or later
+       (UK date, Europe/London), is still booked (not cancelled, missed or attended) and has deposit_status 'pending'
+       (deposit requested, not paid). 'paid', 'released' (slot given up because nobody paid, the booking is cancelled),
+       'not_required' and empty never count. Today = starts on today's UK date; later = from tomorrow on.
+     - Test patients (the ONE shared rule, DesignBTestIdentity) are left out: the box says so and shows no numbers.
+     - Shown to the logins that can open the patient file AND see Payments money (today: owner logins only). */
+(function (root, factory) {
+  var m = factory();
+  if (typeof module === "object" && module.exports) module.exports = m;
+  else root.PatientDeposits = m;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  var MARK = "25 Dec 2026 PATIENT-DEPOSITS";
+  var CLOSED = { paid: 1, void: 1, voided: 1, deleted: 1, cancelled: 1, canceled: 1, draft: 1, refunded: 1 };
+  var NOT_BOOKED = { cancelled: 1, canceled: 1, missed: 1, processed: 1, arrived: 1, dna: 1, no_show: 1 };
+
+  function str(v) { return v == null ? "" : String(v); }
+  function trim(v) { return str(v).replace(/\s+/g, " ").trim(); }
+  function num(v) { var x = Number(v); return isFinite(x) ? x : 0; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function meta(r) { return (r && r.metadata && typeof r.metadata === "object") ? r.metadata : {}; }
+  function invKey(v) { return trim(v).replace(/^ghl-invoice:/i, ""); }
+  function ghlOf(ref) { var m = /^ghl-contact:(.+)$/i.exec(trim(ref)); return m ? m[1].trim() : ""; }
+  function phOf(v) { return trim(v).replace(/^ph-patient:/i, ""); }
+  function ukDay(ts) {
+    if (!ts) return "";
+    var s = str(ts);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    try {
+      var d = new Date(s); if (isNaN(d.getTime())) return s.slice(0, 10);
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+    } catch (_) { return s.slice(0, 10); }
+  }
+  function isDeposit(r) {
+    if (!r || (r.event_type != null && r.event_type !== "payment_status")) return false;
+    var m = meta(r), k = str(m.metric_key);
+    return k === "deposit_paid" || k === "deposit_pending" || str(m.invoice_kind) === "booking_deposit";
+  }
+  function isPaidEvent(r) { var m = meta(r); return str(m.metric_key) === "deposit_paid" || str(m.status).toLowerCase() === "paid"; }
+  /* who = { contactId, ghl, ph } */
+  function belongs(r, who) {
+    var m = meta(r), g = trim(who && who.ghl), p = phOf(who && who.ph);
+    if (g && ghlOf(m.contact_ref) === g) return true;
+    if (p && m.practicehub_patient_id != null && phOf(m.practicehub_patient_id) === p) return true;
+    return false;
+  }
+  function apptBelongs(a, who) {
+    if (!a) return false;
+    var c = trim(who && who.contactId), p = phOf(who && who.ph);
+    if (c && a.contact_id != null && trim(a.contact_id) === c) return true;
+    if (p && a.practicehub_patient_id != null && phOf(a.practicehub_patient_id) === p) return true;
+    return false;
+  }
+  /* the newest complete invoice list -> { at, byRef } (null = none usable: nothing is dropped) */
+  function snapshotIndex(rows) {
+    var best = null;
+    (rows || []).forEach(function (r) { if (!r) return; if (r.event_type != null && r.event_type !== "ghl_deposit_invoice_snapshot") return;
+      if (!best || str(r.occurred_at) > str(best.occurred_at)) best = r; });
+    if (!best) return null;
+    var inv = best.invoices != null ? best.invoices : meta(best).invoices, complete = best.complete != null ? best.complete : meta(best).complete;
+    if (!Array.isArray(inv) || !(complete === true || complete === "true")) return null;
+    var byRef = {}; inv.forEach(function (x) { if (x && x.invoice_ref) byRef[invKey(x.invoice_ref)] = x; });
+    return { at: str(best.occurred_at), byRef: byRef };
+  }
+  function releasedIndex(rows) {
+    var out = {};
+    (rows || []).forEach(function (r) { if (!r) return; if (r.event_type != null && r.event_type !== "unpaid_deposit_slot_release") return;
+      var k = invKey(r.invoice_id != null ? r.invoice_id : meta(r).invoice_id); if (k) out[k] = 1; });
+    return out;
+  }
+
+  /* ctx = { events (payment_status rows), snapshot (rows or null), releases (rows), appts (rows), who, today "YYYY-MM-DD" }
+     -> { paid: {n, v}, unpaid: {n, v, part}, heldToday, heldLater, invoices: [...] } */
+  function compute(ctx) {
+    ctx = ctx || {};
+    var who = ctx.who || {}, today = ctx.today || ukDay(new Date().toISOString());
+    var snap = ctx.snapshotIndex || snapshotIndex(ctx.snapshot), rel = ctx.releasedIndex || releasedIndex(ctx.releases);
+    var byInv = {}, order = [];
+    (ctx.events || []).forEach(function (r) {
+      if (!isDeposit(r) || !belongs(r, who)) return;
+      var k = invKey(meta(r).invoice_ref) || ("event:" + str(r.id));
+      if (!byInv[k]) { byInv[k] = []; order.push(k); }
+      byInv[k].push(r);
+    });
+    var res = { paid: { n: 0, v: 0 }, unpaid: { n: 0, v: 0, part: 0 }, heldToday: 0, heldLater: 0, invoices: [] };
+    order.forEach(function (k) {
+      var ev = byInv[k].slice().sort(function (a, b) { return str(a.occurred_at) < str(b.occurred_at) ? -1 : (str(a.occurred_at) > str(b.occurred_at) ? 1 : 0); });
+      var first = ev[0], last = ev[ev.length - 1], lm = meta(last);
+      var s = snap && k.indexOf("event:") !== 0 ? snap.byRef[k] : null, sst = s ? str(s.status).toLowerCase() : "";
+      var paidEv = null; ev.forEach(function (r) { if (isPaidEvent(r)) paidEv = r; });
+      var state, amount;
+      if (paidEv || sst === "paid") {
+        state = "paid";
+        var pm = paidEv ? meta(paidEv) : null;
+        amount = pm ? (num(pm.amount_paid) || num(pm.total)) : (num(s.amount_paid) || num(s.total));
+      } else if (rel[k]) { state = "released"; amount = 0; }
+      else if (s && CLOSED[sst] && str(snap.at) >= str(last.occurred_at)) { state = "closed"; amount = 0; }
+      else if (snap && !s && k.indexOf("event:") !== 0 && str(snap.at) > str(first.occurred_at)) { state = "not_listed"; amount = 0; }
+      else {
+        state = str(lm.status).toLowerCase() === "partially_paid" || sst === "partially_paid" ? "part_paid" : "unpaid";
+        var due = s && s.amount_due != null && isFinite(Number(s.amount_due)) ? Number(s.amount_due)
+          : (lm.amount_due != null && isFinite(Number(lm.amount_due)) ? Number(lm.amount_due) : Math.max(0, num(lm.total) - num(lm.amount_paid)));
+        amount = due;
+      }
+      if (state === "paid") { res.paid.n++; res.paid.v = r2(res.paid.v + amount); }
+      else if (state === "unpaid" || state === "part_paid") { res.unpaid.n++; res.unpaid.v = r2(res.unpaid.v + amount); if (state === "part_paid") res.unpaid.part++; }
+      res.invoices.push({ invoice: k, state: state, amount: amount });
+    });
+    var seen = {};
+    (ctx.appts || []).forEach(function (a) {
+      if (!apptBelongs(a, who)) return;
+      var id = str(a.id); if (id && seen[id]) return; if (id) seen[id] = 1;
+      if (str(a.deposit_status).toLowerCase() !== "pending") return;
+      if (NOT_BOOKED[str(a.status).toLowerCase()]) return;
+      var d = ukDay(a.starts_at); if (!d || d < today) return;
+      if (d === today) res.heldToday++; else res.heldLater++;
+    });
+    return res;
+  }
+
+  /* ---------------- dashboard part (browser only) ---------------- */
+  function esc(v) { return str(v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function money(v) { var x = num(v); return "\u00a3" + x.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+  function safeId(v) { var s = trim(v); return /^[A-Za-z0-9_.:-]{1,80}$/.test(s) ? s : ""; }
+  function todayUK() { return (typeof TODAY_ISO === "string" && /^\d{4}-\d{2}-\d{2}$/.test(TODAY_ISO)) ? TODAY_ISO : ukDay(new Date().toISOString()); }
+  function canSee(kind) {
+    if (typeof canAccessPage !== "function") return false;
+    try { return !!canAccessPage(kind === "ph" ? "patients" : "patient") && !!canAccessPage("payments"); } catch (_) { return false; }
+  }
+  function isTest(who) {
+    var T = (typeof window !== "undefined" && window.DesignBTestIdentity) || null;
+    if (!T || typeof T.isTestContact !== "function") return false;
+    try { return !!T.isTestContact(who.contactId || null, who.ph || null, who.name || null, null); } catch (_) { return false; }
+  }
+  var CACHE = { at: 0, snap: null, rel: null };
+  function settle(p) {
+    return Promise.resolve(p).then(function (r) { return r && !r.error ? { ok: true, data: r.data || [] } : { ok: false, data: [] }; },
+      function () { return { ok: false, data: [] }; });
+  }
+  function load(who) {
+    var sb = (typeof window !== "undefined") ? window.__fmSb : null;
+    if (!sb || typeof sb.from !== "function") return Promise.resolve({ ev: { ok: false, data: [] }, ap: { ok: false, data: [] }, snap: null, rel: null });
+    var g = safeId(who.ghl), p = safeId(phOf(who.ph)), c = safeId(who.contactId);
+    var evOr = [], apOr = [];
+    if (g) evOr.push('metadata->>contact_ref.eq."ghl-contact:' + g + '"');
+    if (p) { evOr.push('metadata->>practicehub_patient_id.eq."' + p + '"'); apOr.push('practicehub_patient_id.eq."' + p + '"'); }
+    if (c && /^\d+$/.test(c)) apOr.push("contact_id.eq." + c);
+    var ev = evOr.length ? settle(sb.from("integration_events").select("id,event_type,occurred_at,metadata").eq("event_type", "payment_status").or(evOr.join(",")).limit(1000))
+      : Promise.resolve({ ok: true, data: [] });
+    var ap = apOr.length ? settle(sb.from("appointments").select("id,contact_id,practicehub_patient_id,starts_at,status,deposit_status").or(apOr.join(",")).limit(1000))
+      : Promise.resolve({ ok: true, data: [] });
+    var fresh = CACHE.at && Date.now() - CACHE.at < 60000;
+    var sn = fresh ? Promise.resolve(CACHE.snap) : settle(sb.from("integration_events").select("id,event_type,occurred_at,complete:metadata->complete,invoices:metadata->invoices")
+      .eq("event_type", "ghl_deposit_invoice_snapshot").order("occurred_at", { ascending: false }).limit(1)).then(function (r) { return r.ok ? r.data : null; });
+    var rl = fresh ? Promise.resolve(CACHE.rel) : settle(sb.from("integration_events").select("id,event_type,occurred_at,invoice_id:metadata->>invoice_id")
+      .eq("event_type", "unpaid_deposit_slot_release").limit(1000)).then(function (r) { return r.ok ? r.data : null; });
+    return Promise.all([ev, ap, sn, rl]).then(function (x) {
+      if (!fresh && x[2] != null && x[3] != null) { CACHE = { at: Date.now(), snap: x[2], rel: x[3] }; }
+      return { ev: x[0], ap: x[1], snap: x[2], rel: x[3] };
+    });
+  }
+  function fig(v, l, extra) { return '<div' + (extra || "") + '><b>' + v + '</b><span>' + esc(l) + '</span></div>'; }
+  function na() { return '<span class="pdep-na-v">Not available yet</span>'; }
+  function boxHTML(state, r, okEv, okAp) {
+    var h = '<div class="pdep-h"><h3>Deposits</h3><span class="pdep-sub">' + (state === "loading" ? "Loading\u2026" : "Up to date when this file opens") + '</span></div>';
+    if (state === "test") return h + '<p class="pdep-msg">Test patient \u2013 left out of the deposit numbers.</p>';
+    if (state === "na") return h + '<p class="pdep-msg">Not available yet.</p>';
+    if (state === "loading") return h + '<div class="pdep-figs" aria-hidden="true">' + fig("\u2013", "Deposits paid") + fig("\u2013", "Deposits not paid") + fig("\u2013", "Slots held today") + fig("\u2013", "Slots held later") + '</div>';
+    var paid = okEv ? r.paid.n + ' <small>\u00b7 ' + esc(money(r.paid.v)) + '</small>' : na();
+    var un = okEv ? r.unpaid.n + ' <small>\u00b7 ' + esc(money(r.unpaid.v)) + '</small>' : na();
+    var td = okAp ? String(r.heldToday) : na(), lt = okAp ? String(r.heldLater) : na();
+    var notes = [];
+    if (okEv && r.unpaid.part) notes.push(r.unpaid.part + " part paid \u2013 the \u00a3 shown is what is still due");
+    notes.push("A held slot is a booking for today or later whose deposit is not paid yet");
+    return h + '<div class="pdep-figs">' + fig(paid, "Deposits paid", ' data-pdep="paid"') + fig(un, "Deposits not paid", ' data-pdep="unpaid"')
+      + fig(td, "Slots held today", ' data-pdep="today"') + fig(lt, "Slots held later", ' data-pdep="later"') + '</div>'
+      + '<p class="pdep-note">' + esc(notes.join(". ")) + '.</p>';
+  }
+  var SEQ = 0;
+  /* mount(host, who, opt): host = element to put the box in; opt.after = element the box goes right after (inside host) */
+  function mount(host, who, opt) {
+    opt = opt || {};
+    if (typeof document === "undefined" || !host || !who) return Promise.resolve(null);
+    var old = document.getElementById("pdepBox"); if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!canSee(opt.kind)) return Promise.resolve(null);
+    var box = document.createElement("section");
+    box.className = "pdep"; box.id = "pdepBox"; box.setAttribute("aria-label", "Deposits"); box.setAttribute("aria-live", "polite");
+    var key = String(++SEQ); box.setAttribute("data-pdep-key", key);
+    if (opt.after && opt.after.parentNode === host) host.insertBefore(box, opt.after.nextSibling);
+    else host.insertBefore(box, host.firstChild);
+    if (isTest(who)) { box.innerHTML = boxHTML("test"); box.setAttribute("data-pdep-state", "test"); return Promise.resolve({ state: "test" }); }
+    box.innerHTML = boxHTML("loading"); box.setAttribute("aria-busy", "true"); box.setAttribute("data-pdep-state", "loading");
+    var p = load(who).then(function (d) {
+      var cur = document.getElementById("pdepBox");
+      if (!cur || cur.getAttribute("data-pdep-key") !== key) return { state: "stale" };
+      cur.removeAttribute("aria-busy");
+      if (!d.ev.ok && !d.ap.ok) { cur.innerHTML = boxHTML("na"); cur.setAttribute("data-pdep-state", "na"); return { state: "na" }; }
+      var r = compute({ events: d.ev.data, snapshot: d.snap, releases: d.rel, appts: d.ap.data, who: who, today: todayUK() });
+      cur.innerHTML = boxHTML("ok", r, d.ev.ok, d.ap.ok); cur.setAttribute("data-pdep-state", d.ev.ok && d.ap.ok ? "ok" : "partial");
+      return { state: "ok", result: r };
+    }).catch(function () {
+      var cur = document.getElementById("pdepBox");
+      if (cur && cur.getAttribute("data-pdep-key") === key) { cur.removeAttribute("aria-busy"); cur.innerHTML = boxHTML("na"); cur.setAttribute("data-pdep-state", "na"); }
+      return { state: "na" };
+    });
+    if (typeof window !== "undefined") window.__pdepLast = p;
+    return p;
+  }
+  /* the full patient file (openPatient): in the popup right after the figure row, else at the top of the file under its header */
+  function mountForPatient(id) {
+    if (typeof document === "undefined") return null;
+    var P = (typeof window !== "undefined" && window.PATIENTS) || (typeof PATIENTS !== "undefined" ? PATIENTS : {}) || {};
+    var p = P[id] || ((typeof window !== "undefined" && window.EXTRA_PATIENTS) || {})[id];
+    var wrap = document.getElementById("profileWrap");
+    if (!p || !wrap) return null;
+    if (document.getElementById("taskDetailBack")) return null; /* a task detail is open, not the file */
+    var who = { contactId: String(id), ghl: p.ghl || "", ph: p.ph || "", name: p.name || "" };
+    var bd = document.getElementById("aaBackdrop"), body = document.getElementById("aaSBody");
+    if (bd && !bd.hidden && body && wrap.parentNode === body) {
+      var figs = null; for (var n = body.firstChild; n; n = n.nextSibling) { if (n.nodeType === 1 && n.classList && n.classList.contains("aa-figs")) { figs = n; break; } }
+      return mount(body, who, { after: figs, kind: "patient" });
+    }
+    return mount(wrap, who, { after: wrap.querySelector(".profile-head"), kind: "patient" });
+  }
+  /* the booking-system-only patient popup (Patients list, no contact file yet) */
+  function mountForPracticeHub(body, ph, cid, name) {
+    if (!body) return null;
+    var figs = null; for (var n = body.firstChild; n; n = n.nextSibling) { if (n.nodeType === 1 && n.classList && n.classList.contains("aa-figs")) { figs = n; break; } }
+    return mount(body, { contactId: cid ? String(cid) : "", ghl: "", ph: String(ph || ""), name: name || "" }, { after: figs, kind: "ph" });
+  }
+  if (typeof window !== "undefined" && typeof window.openPatient === "function" && !window.openPatient.pdep) {
+    var op = window.openPatient;
+    window.openPatient = function (id) { var r = op.apply(this, arguments); try { mountForPatient(id); } catch (_) {} return r; };
+    window.openPatient.pdep = true;
+  }
+  return { MARK: MARK, compute: compute, snapshotIndex: snapshotIndex, releasedIndex: releasedIndex, isDeposit: isDeposit, belongs: belongs,
+    apptBelongs: apptBelongs, ukDay: ukDay, boxHTML: boxHTML, mount: mount, mountForPatient: mountForPatient, mountForPracticeHub: mountForPracticeHub,
+    _cacheReset: function () { CACHE = { at: 0, snap: null, rel: null }; } };
+});
+</script>
 <!-- ===== 24 Dec 2026 merge: glue between the four builds (packs/MERGE-24DEC/src/patch_merge.py) ===== -->
 <script id="merge-24dec-js">
 /* 24 Dec 2026 merge: window.openPatientPopup(id, {opener}) - AUDIT-B defines a minimal patient popup only when none exists; AUDIT-A
