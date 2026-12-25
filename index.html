@@ -14129,14 +14129,14 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     if (!rows) F.late.forEach(function(t){ var k = t.metadata && t.metadata.appointment_id != null ? String(t.metadata.appointment_id) : "t" + t.id; if (seen[k] || (F.lateByAppt[k] && F.lateByAppt[k] !== t)) return; seen[k] = 1; c.total++; bump(lateState(t.metadata), t); });
     return c;
   }
-  function refCounts(list){ var c = { total: 0, pending: 0, approved: 0, rejected: 0 }; (list || F.refunds).forEach(function(t){ c.total++; c[refState(t.metadata)]++; }); return c; }
+  function refCounts(list){ var c = { total: 0, pending: 0, approved: 0, rejected: 0, closed: 0 }; (list || F.refunds).forEach(function(t){ c.total++; var st = refState(t.metadata), ts = t.rawStatus || t.status; if (st === "pending" && ts && ts !== "open") st = "closed"; c[st]++; }); return c; } /* 25 Dec 2026 COMPLAINTS fix: a closed refund with no decision is not "to decide" */
   window.fx184LateCounts = lateCounts; window.fx184RefCounts = refCounts;
   function noAmt(c){ return c.noAmount ? ", " + n(c.noAmount) + " without an amount" : ""; }
   function lateRest(c){ var s = n(c.waived) + " waived \u00b7 " + n(c.pending) + " pending"; if (c.none) s += " \u00b7 " + n(c.none) + " without a review task yet"; return s; }
   function amtPart(c){ return (c.approved && c.noAmount === c.approved) ? "no \u00a3 amount recorded" : money(c.amount) + noAmt(c); } /* decisions saved before FX-184b have no amount */
   function lateSummary(c){ return plural(c.approved, "fee") + " approved" + (c.approved ? " (" + amtPart(c) + ")" : "") + " \u00b7 " + lateRest(c); } /* 24 Dec 2026 FX-184b */
   window.fx184bLateSummary = lateSummary;
-  function refSummary(c){ return n(c.pending) + " to decide \u00b7 " + n(c.approved) + " approved \u00b7 " + n(c.rejected) + " rejected"; }
+  function refSummary(c){ return n(c.pending) + " to decide \u00b7 " + n(c.approved) + " approved \u00b7 " + n(c.rejected) + " rejected" + (c.closed ? " \u00b7 " + n(c.closed) + " closed with no decision" : ""); } /* 25 Dec 2026 COMPLAINTS fix */
 
   function setKpi(id, val, sub){ var el = document.getElementById(id); if (!el) return; el.textContent = val; el.classList.remove("nodata"); el.classList.add("num"); var s = el.parentNode && el.parentNode.querySelector(".k-sub"); if (s && sub != null) s.textContent = sub; }
   function renderCounts(){
