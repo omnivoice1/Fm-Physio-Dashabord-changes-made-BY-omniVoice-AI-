@@ -2609,8 +2609,8 @@ function filePanels(id, p){
     + kvRow("Do Not Call", p.dnc ? "Yes" : "No")
     + kvRow("Human takeover", p.takeover ? "Yes" : "No")
     + kvRow("Sequence", escHtml(f.seq))
-    + kvRow("GoHighLevel ID", escHtml(p.ghl || "Not recorded"))
-    + '<div style="display:flex;justify-content:space-between;gap:14px;padding:8px 0"><span style="color:var(--text-3);font-size:var(--fs-body);font-weight:600;flex:none">PracticeHub ID</span><span style="font-weight:600;font-size:var(--fs-body);text-align:right">' + escHtml(p.ph || "Not recorded") + '</span></div>'
+    + kvRow("Messaging system ID", escHtml(p.ghl || "Not recorded")) /* 25 Dec 2026 PROVIDER-WORDS */
+    + '<div style="display:flex;justify-content:space-between;gap:14px;padding:8px 0"><span style="color:var(--text-3);font-size:var(--fs-body);font-weight:600;flex:none">Booking system ID</span><span style="font-weight:600;font-size:var(--fs-body);text-align:right">' + escHtml(p.ph || "Not recorded") + '</span></div>'
     + '</div></div>';
 }
 
@@ -3035,13 +3035,15 @@ function commsMedium(c){
   if (ch === "voice" || /^call_/.test(ref) || (c && c.kind === "voice")) return { key: "call", label: "Call" };
   return { key: "chat", label: "Chat" };
 }
-function commsProviderLabel(c){
+/* 25 Dec 2026 PROVIDER-WORDS (REVIEW-20 S1): no provider names outside Enquiries - the row says what it is, not which company carried it */
+function commsProviderLabel(c, m){
   var prov = String((c && c.provider) || "").toLowerCase();
-  if (prov === "retell") return "Retell AI";
-  if (prov === "vapi") return "Vapi";
-  if (prov === "ghl") return "GHL";
   if (prov === "assistant") return "Automation";
-  return (c && c.provider) || "";
+  m = m || (typeof commsMedium === "function" ? commsMedium(c) : { key: "" });
+  if (m.key === "text") return "Messaging system";
+  if (m.key === "call") return String((c && c.dir) || "").toLowerCase() === "outbound" ? "AI call" : "AI phone agent";
+  if (m.key === "chat") return "AI chat";
+  return "";
 }
 function commsDirLabel(c, m){
   var d = String((c && c.dir) || "").toLowerCase();
@@ -3066,7 +3068,7 @@ function pcommsRowHTML(c, hostPrefix){
   var m = commsMedium(c);
   var dir = commsDirLabel(c, m);
   var title = m.label + (dir ? " \u00b7 " + dir : "");
-  var meta = [commsProviderLabel(c)];
+  var meta = [commsProviderLabel(c, m)];
   if (m.key === "call" && c.duration) meta.push(fmtDur(c.duration));
   var tag = c.tagLabel ? ' <span class="tag ' + escHtml(c.tagCls || "blue") + '">' + escHtml(c.tagLabel) + '</span>' : "";
   var hint = m.key === "text" ? "Details" : (m.key === "call" ? "Transcript & recording" : "Transcript");
