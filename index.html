@@ -23377,7 +23377,9 @@ body.aa-nodate #dateBar{display:none}
 /* ---------- 4. ONE KPI box everywhere = the Progress v3 box (same classes, sizes and motion; ≤ 4 per page) ---------- */
 .aa-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);margin:0 0 var(--sp-4)}
 .aa-kpis.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.aa-kpis[hidden],.aa-card[hidden]{display:none !important} /* 25 Dec 2026 OVERVIEW-NP: a hidden box row stays hidden (physio Overview: no clinic boxes) */
 .aa-kpis.n6{grid-template-columns:repeat(3,minmax(0,1fr))} /* 24 Dec 2026 merge: owner fold + the PHYSIO-PERF conversion box */
+#aaOvKpis.n5 .t3-kpi{padding-left:var(--sp-3);padding-right:var(--sp-3)} #aaOvKpis.n5 .t3-k-val{font-size:26px} /* 25 Dec 2026 OVERVIEW-NP: 5 boxes in one row at 1440 */
 .aa-kpis .aa-mo{color:var(--text-3)} /* 24 Dec 2026 merge: the Progress month line in the Cancel + no-show box */
 .aa-kpis .t3-kpi{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4) var(--sp-3) var(--sp-3);display:flex;flex-direction:column;min-height:168px;min-width:0;text-align:left;border:0;color:inherit;font:inherit;cursor:pointer;animation:dsRise .45s var(--aa-ease) both;animation-delay:calc(var(--i,0) * 70ms)}
 .aa-kpis .t3-kpi:hover{box-shadow:0 1px 2px rgba(43,38,30,.05),0 6px 20px rgba(43,38,30,.09)}
@@ -23636,6 +23638,7 @@ body.aa-nodate #dateBar{display:none}
 }
 @media (max-width:860px){
   .aa-kpis,.aa-kpis.n5,.aa-kpis.n6{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)} /* 24 Dec 2026 merge: + n6 */
+  #aaOvKpis.n5 > .t3-kpi:last-child{grid-column:1 / -1} /* 25 Dec 2026 OVERVIEW-NP: phone 2 + 2 + 1 - the 5th box across the row, never an orphan half box */
   .aa-kpis .t3-kpi{min-height:148px;padding:var(--sp-3)}
   .aa-kpis .t3-k-val{font-size:24px;line-height:32px}
   .aa-card{padding:var(--sp-3)}
@@ -24179,8 +24182,18 @@ body.aa-nodate #dateBar{display:none}
         mtxt = MO.label + " (Progress): " + mtxt.slice(MO.label.length + 2);
         cb.line = (cb.line ? cb.line + "<br>" : "") + '<span class="aa-mo" data-merge-month="cnp">' + e(mtxt) + '</span>';
       }
-      if (MO.np != null) defs.push({ k: "newp", name: "New patients", value: MO.np, title: MO.npTitle || "First real visit in PracticeHub this month (phone calls and test patients left out) \u2013 the Progress definition", line: e(MO.npLine || ("First visits \u00b7 " + MO.label)), spark: [], go: function(){ go("progress"); } });
     }
+    /* 25 Dec 2026 OVERVIEW-NP: New patients is the 2nd box (Attended · New patients · New enquiries · Booked from enquiries · Cancel + no-show), shown from the
+       start for the logins that get the Progress month row (owner + admin): "-" with "First visits · this month (Progress)" until the row
+       has loaded, then the month value with its own period + source on the line (as the Cancel + no-show month line) */
+    var npDef = null, npAcc = A();
+    if (MO && MO.np != null){
+      var npl = MO.npLine || ("First visits \u00b7 " + MO.label); if (MO.label && npl.indexOf(MO.label + " (Progress)") < 0) npl = npl.replace(MO.label, MO.label + " (Progress)");
+      npDef = { k: "newp", name: "New patients", value: MO.np, title: MO.npTitle || "First real visit in PracticeHub this month (phone calls and test patients left out) \u2013 the Progress definition", line: e(npl), spark: [], go: function(){ go("progress"); } };
+    } else if (npAcc.isOwner || npAcc.role === "admin"){
+      npDef = { k: "newp", name: "New patients", text: "\u2013", title: "First real visits this month, from the Progress month row (phone calls and test patients left out) \u2013 shows once it has loaded", line: e("First visits \u00b7 this month (Progress)"), spark: [], go: function(){ go("progress"); } };
+    }
+    if (npDef) defs.splice(1, 0, npDef);
     var kh = $("aaOvKpis"); if (kh) kh.classList.toggle("n5", defs.length === 5);
     kpis(kh, defs, "ov");
   }
