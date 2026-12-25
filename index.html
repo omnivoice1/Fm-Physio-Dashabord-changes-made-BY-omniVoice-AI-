@@ -3291,6 +3291,9 @@ function openApptDetail(apptId){
   var rows = "";
   var patCell = a.pid ? '<button class="link-btn" style="padding:0;min-height:0" data-patient-link="' + a.pid + '">' + escHtml(a.patient || "Patient") + '</button>' : escHtml(a.patient || "No contact linked");
   rows += kvRow("Patient", patCell);
+  var caP = a.pid ? (PATIENTS[a.pid] || (window.EXTRA_PATIENTS || {})[a.pid] || (typeof MY_PATIENTS !== "undefined" ? (MY_PATIENTS || []).filter(function(p){ return String(p.id) === String(a.pid); })[0] : null)) : null; /* 25 Dec 2026 CONTACT-ALL */
+  var caL = caP ? [caP.phone, caP.email].filter(function(x){ return x && String(x).trim(); }).join(" \u00b7 ") : "";
+  if (caL) rows += kvRow("Contact", '<span data-contact-all>' + escHtml(caL) + '</span>');
   rows += kvRow("When", escHtml(a.label));
   if (a.endsLabel) rows += kvRow("Ends", escHtml(a.endsLabel));
   /* 23 Dec 2026 FX-172: the same facts as the list - duration, location (when not the default), visit, moved / rebooked, deposit tag */
@@ -6274,7 +6277,7 @@ function fx169E164(v){
   if (d.indexOf("44") === 0 && d.length !== 12) return null;
   return "+" + d;
 }
-function fx169Mask(p){ var d = String(p || "").replace(/\D/g, ""); return d.length >= 3 ? "\u2026" + d.slice(-3) : ""; }
+function fx169Mask(p){ var s0 = String(p || "").trim(), d = s0.replace(/\D/g, ""); if (d.length < 3) return ""; var f = (typeof fx169E164 === "function") ? fx169E164(s0) : ""; return f || s0; } /* 25 Dec 2026 CONTACT-ALL: the full number (was "\u2026" + last 3 digits) */
 var FX169_NAME = "([A-Z][A-Za-z\u2019'\\-]+(?: [A-Z][A-Za-z\u2019'\\-]+){1,2})(?=\\s*(?:[,.;:()]|$)|\\s+[a-z])";
 var FX169_NAME_RX = [
   new RegExp("\\b(?:Caller|Visitor)\\s*:?\\s+" + FX169_NAME),
@@ -6339,7 +6342,7 @@ function fx169Given(t, ix){
 function fx169MatchName(pid){ var p = (typeof enqPatient === "function") ? enqPatient(pid) : null; return (p && p.name) || ("Patient " + pid); }
 /* The list's "What they asked" column shows phone numbers masked too (the opened conversation has the full text). */
 function fx169MaskText(t){
-  return String(t || "").replace(/(\+\s?\d[\d \-]{8,16}\d|\b0\d[\d \-]{8,12}\d)/g, function(m){ return fx169E164(m) ? fx169Mask(m) : m; });
+  return String(t || ""); /* 25 Dec 2026 CONTACT-ALL (owner decision): numbers in full (were masked to the last 3 digits) */
 }
 /* One-line summary for the list row (escaped by the caller). */
 function fx169GivenLines(g){
@@ -7426,7 +7429,7 @@ function openComplaintDetail(taskId){
   fields += kvRowLeft("Received", escHtml(a.receivedLabel || a.createdLabel || "—"));
   fields += kvRowLeft("Physio", escHtml(md.physio_name ? String(md.physio_name) : a.physio));
   var crxP = typeof window.fmCrParse === "function" ? window.fmCrParse(a.fullReason || "", md) : null; /* 25 Dec 2026 COMPLAINTS fix */
-  fields += kvRowLeft("Patient", escHtml(patientName) + (md.contact_phone ? " · " + escHtml(String(md.contact_phone)) : "") + (crxP && crxP.email && (ACCESS.isOwner || ACCESS.role === "owner" || ACCESS.role === "admin") ? " · " + escHtml(crxP.email) : ""));
+  fields += kvRowLeft("Patient", escHtml(patientName) + (md.contact_phone ? " · " + escHtml(String(md.contact_phone)) : "") + (crxP && crxP.email ? " · " + escHtml(crxP.email) : "") /* 25 Dec 2026 CONTACT-ALL */);
   if (a.promisedLabel) fields += kvRowLeft("Promised contact by", escHtml(a.promisedLabel));
   if (md.response_sla) fields += kvRowLeft("Response SLA", escHtml(String(md.response_sla)));
   if (md.approved_response) fields += kvRowLeft("Approved response", escHtml(String(md.approved_response)));
@@ -18014,7 +18017,11 @@ body.t3-on #dateBar{display:none}
   }
   function kvRows(l){
     var fm = fmtMins(l.seconds_to_first_call), yn = function(v){ return v === true ? "Yes" : (v === false ? "No" : null); };
-    var cs = String(l.consent_state || ""), rows = [
+    var cs = String(l.consent_state || ""), lc = null; /* 25 Dec 2026 CONTACT-ALL: the lead's phone + e-mail in full */
+    if (l.contact_id != null){ var LL = window.DESIGNB_LISTS || {}; [].concat(LL.contacts || [], LL.myContacts || []).forEach(function(c){ if (c && String(c.id) === String(l.contact_id)) lc = c; }); }
+    var lPh = l.phone_e164 || l.phone || l.contact_phone || (lc && lc.phone_e164) || "", lEm = l.email || l.contact_email || (lc && lc.email) || "";
+    var rows = [
+      ["Contact", [lPh, lEm].filter(function(x){ return x && String(x).trim(); }).join(" \u00b7 ")],
       ["Interested in", l.enquired_about, l.lead_duration ? "for " + l.lead_duration : null],
       ["Goal", l.lead_goal], ["How soon", l.how_soon], ["Best way to reach", l.contact_preference],
       ["What it stops them doing", l.lead_impact], ["Notes on the form", l.enquiry_notes],
@@ -18442,7 +18449,7 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
       if (f.physio !== "all" && r.physio !== f.physio) return false;
       if (f.type !== "all" && r.type !== f.type) return false;
       if (since && (!r.joined || String(new Date(r.joined).toISOString()).slice(0, 10) < since)) return false;
-      if (q && String(r.patient).toLowerCase().indexOf(q) === -1 && String(r.phone).replace(/\D/g, "").slice(-4).indexOf(q.replace(/\D/g, "") || "\u0000") === -1) return false;
+      if (q && String(r.patient).toLowerCase().indexOf(q) === -1 && String(r.phone).replace(/\D/g, "").indexOf(q.replace(/\D/g, "") || "\u0000") === -1 /* 25 Dec 2026 CONTACT-ALL: any part of the number */) return false;
       return true;
     });
   }
@@ -18497,7 +18504,7 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
   function rowHTML(r){
     var chips = '<span class="tag ' + r.info.cls + '">' + e(r.info.label) + '</span>' + (r.test ? ' <span class="tag grey" title="Test entry (test patient)">Test</span>' : '');
     return '<button type="button" class="wl-row" data-wl-open="' + e(r.id) + '" aria-haspopup="dialog">'
-      + '<div><span class="wl-main">' + e(r.patient) + '</span><span class="wl-sub">' + (r.phone ? "\u2026" + e(String(r.phone).slice(-3)) : "") + (r.channel ? (r.phone ? " \u00b7 " : "") + "via " + e(r.channel) : "") + '</span></div>'
+      + '<div><span class="wl-main">' + e(r.patient) + '</span><span class="wl-sub">' + (r.phone ? e(String(r.phone)) : "") /* 25 Dec 2026 CONTACT-ALL: full number */ + (r.channel ? (r.phone ? " \u00b7 " : "") + "via " + e(r.channel) : "") + '</span></div>'
       + '<div data-label="Wants"><span class="wl-main" style="font-weight:600">' + e(r.physio || "Any physio") + ' \u00b7 ' + e(ukDate(r.wanted, true) || "any day") + '</span><span class="wl-sub">' + e(r.type || "Any appointment type") + (r.dur ? " (" + e(r.dur) + " min)" : "") + '</span><span class="wl-chips">' + (r.win ? '<span class="tag grey">' + e(r.win) + '</span>' : '') + (r.only ? '<span class="tag blue" title="The patient only wants this physio">Only this physio</span>' : '') + '</span></div>'
       + '<div data-label="Added">' + e(ukDate(r.joined)) + '<span class="wl-sub">' + e(ukTime(r.joined)) + '</span></div>'
       + '<div data-label="Status"><span class="wl-chips" style="margin:0">' + chips + '</span>' + (r.reason ? '<span class="wl-sub">' + e(r.reason) + '</span>' : '') + '</div>'
@@ -25608,7 +25615,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
 
   /* rows: keyboard + click open (one delegated listener for every AUDIT-B list) */
   function rowsHTML(cols, head, rows){
-    return '<div class="ab-head" style="--ab-cols:' + cols + '" aria-hidden="true">' + head.map(function(h){ return '<span' + (h.r ? ' class="ab-r"' : "") + (h.cls ? ' class="' + h.cls + '"' : "") + '>' + e(h.t || h) + '</span>'; }).join("") + '</div>' + rows.join("");
+    return '<div class="ab-head" style="--ab-cols:' + cols + '" aria-hidden="true">' + head.map(function(h){ return '<span' + (h.r ? ' class="ab-r"' : "") + (h.cls ? ' class="' + h.cls + '"' : "") + '>' + e(typeof h === "object" ? (h.t || "") : h) + '</span>'; }) /* 25 Dec 2026 CONTACT-ALL: was e(h.t || h) */.join("") + '</div>' + rows.join("");
   }
   function row(cols, key, label, cells, cls){
     return '<div class="ab-row' + (cls ? " " + cls : "") + '" style="--ab-cols:' + cols + '" role="button" tabindex="0" data-ab-key="' + e(key) + '" aria-label="' + e(label) + '">' + cells + '</div>';
@@ -26003,8 +26010,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   });
   /* 25 Dec 2026 COMPLAINTS fix: the task popup of a complaint / refund shows the reason in plain words under "What needs doing"
      (not the raw "Channel: … Patient: … Phone: …" block) and the phone + e-mail in a Contact row at the top of Details. Who sees
-     contact details is unchanged: the phone was already in the popup's Patient row for everyone who can open the task; the
-     e-mail shows where the task text carried it, and to the owner / admin from the task's own record. */
+     contact details: 25 Dec 2026 CONTACT-ALL - every role that can open the task (owner, admin, physio). */
   (function(){
     var TPo = window.DesignBTaskPopup; if (!TPo || typeof TPo.buildTaskPopupData !== "function" || TPo.__crx) return;
     var orig = TPo.buildTaskPopupData; TPo.__crx = true;
@@ -26012,14 +26018,19 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       var D = orig.apply(this, arguments);
       try {
         var t = task || {}, md = t.metadata || {}, raw = String(t.reason || "");
-        if (!D || !/^(complaint|refund|deposit_refund)$/.test(String(t.task_type || ""))) return D;
+        if (!D) return D;
+        var isCr = /^(complaint|refund|deposit_refund)$/.test(String(t.task_type || "")); /* 25 Dec 2026 CONTACT-ALL: the Contact row on every task popup */
         var P = crParse(raw, md);
-        if (P.labelled){
+        if (isCr && P.labelled){
           var r = String(P.reason || "").trim();
           D.need = (P.channel ? P.channel + " \u2013 " : "") + (r || (t.task_type === "complaint" ? "Complaint" : "Refund request")) + (P.action ? (/[.!?]$/.test(r) ? " " : ". ") + "Next step: " + P.action.replace(/[.;\s]+$/, "") + "." : "");
         }
-        var rl = role(), inText = EMAIL_RX.exec(raw), em = inText ? inText[0] : ((rl === "owner" || rl === "admin") ? P.email : "");
-        var phone = (D.patient && D.patient.phone) || P.phone || "";
+        /* 25 Dec 2026 CONTACT-ALL (owner decision): every role sees the full phone + e-mail of the patient a task names */
+        var cc = null; ((ctx && ctx.contacts) || []).forEach(function(c){ if (c && t.contact_id != null && String(c.id) === String(t.contact_id)) cc = c; });
+        var inText = EMAIL_RX.exec(raw), uniq = function(a){ var seen = {}; return a.map(function(x){ return String(x || "").trim(); }).filter(function(x){ var k = x.toLowerCase().replace(/[^a-z0-9@.+]/g, ""); if (!x || seen[k]) return false; seen[k] = 1; return true; }); };
+        var em = uniq([cc && cc.email, md.contact_email, inText ? inText[0] : "", isCr ? P.email : ""]).join(" · "); /* the record's e-mail and the one the patient gave, when they differ */
+        var phone = uniq([D.patient && D.patient.phone, cc && cc.phone_e164, md.contact_phone, isCr ? P.phone : ""]).join(" · ");
+        if (!isCr && !cc && !(D.patient && D.patient.name)) phone = em = "";
         if ((phone || em) && !(D.details || []).some(function(x){ return x.key === "contact"; })){
           var c = { key: "contact", label: "Contact", value: [phone, em].filter(Boolean).join(" \u00b7 "), sub: "", top: true };
           D.details = [c].concat(D.details || []); D.detailsTop = [c].concat(D.detailsTop || []);
@@ -26397,6 +26408,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     var past = a.dateISO < today(), nm = a.pid ? a.patient : "";
     var html = sheetHead(nm || NOT_LINKED, [myaStatus(a, past)], e(a.label) + (a.endsLabel ? " \u2013 " + e(String(a.endsLabel).replace(/^.*\u00b7\s*/, "")) : "") + (a.practitioner && a.practitioner !== "\u2014" ? " \u00b7 " + e(a.practitioner) : ""))
       + '<div class="ds-sheet-body"><section class="ds-section">' + kv([
+        ["Patient contact", a.pid ? contactOf((typeof MY_PATIENTS !== "undefined" ? MY_PATIENTS : []).filter(function(p){ return String(p.id) === String(a.pid); })[0] || (window.PATIENTS || {})[String(a.pid)] || (window.EXTRA_PATIENTS || {})[String(a.pid)]) : ""], /* 25 Dec 2026 CONTACT-ALL */
         ["Type", a.typeName && a.typeName !== "\u2014" ? a.typeName : ""], ["Source", (typeof apptSourceOf === "function" ? apptSourceOf(a).label : (a.platLabel || ""))], /* 25 Dec 2026 APPT-SOURCE */
         ["Deposit", a.deposit ? String(a.deposit).replace(/_/g, " ").replace(/^./, function(c){ return c.toUpperCase(); }) : ""],
         ["Cancellation reason", a.status === "cancelled" || a.status === "missed" ? (a.cancelReason || "No reason given") : ""], ["Cancelled on", a.cancelDate || ""],
@@ -26407,7 +26419,9 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   AB.myaPopup = myaPopup;
 
   /* ===================== MY PATIENTS (TOP-15 #13): row -> patient popup, no per-row buttons, next visit ===================== */
-  var MYP = "minmax(0,1.6fr) 110px minmax(0,1.2fr) 96px 140px";
+  var MYP = "minmax(0,1.2fr) minmax(0,1.5fr) 72px minmax(0,1fr) 56px 110px"; /* 25 Dec 2026 CONTACT-ALL: + Contact */
+  function contactOf(p){ return p ? [p.phone, p.email].filter(function(x){ return x && String(x).trim(); }).join(" \u00b7 ") : ""; }
+  AB.contactOf = contactOf;
   function myPatFacts(p){
     var t = today(), mine = (typeof MY_APPTS !== "undefined" ? MY_APPTS : []).filter(function(a){ return String(a.pid) === String(p.id); });
     var next = mine.filter(function(a){ return a.dateISO >= t && a.status !== "cancelled" && a.status !== "missed"; }).sort(function(a, b){ return a.dateISO < b.dateISO ? -1 : 1; })[0];
@@ -26421,17 +26435,18 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     var un = $("myPatUnmapped"), unm = un && !un.hidden;
     old("myPatBar", "myPatCard", "myPatDetail");
     var v = view(sec, "abMyp"); v.hidden = !!unm; if (unm) return;
-    var list = MY_PATIENTS.filter(function(p){ return has("myp", [p.name]); });
+    var list = MY_PATIENTS.filter(function(p){ return has("myp", [p.name, p.phone, p.email]); }); /* 25 Dec 2026 CONTACT-ALL: + phone / e-mail */
     var tab = AB.tab.myp || "all", facts = {}; list.forEach(function(p){ facts[p.id] = myPatFacts(p); });
     var staleN = list.filter(function(p){ return facts[p.id].stale; }).length;
     if (tab === "stale") list = list.filter(function(p){ return facts[p.id].stale; });
     var n = AB.n.myp || 60, shown = list.slice(0, n);
     var rows = shown.map(function(p){ var f = facts[p.id];
       return row(MYP, "myp:" + p.id, "Open patient: " + p.name, '<span class="ab-p1 ab-main">' + e(p.name) + (p.redFlag ? ' <span class="ab-tagc">' + tag("Red flag", "ab-danger") + '</span>' : "") + (p.dnc ? ' <span class="ab-tagc">' + tag("Do Not Call", "ab-danger") + '</span>' : "") + '</span>'
+        + '<span data-ab-contact title="' + e(contactOf(p)) + '">' + (contactOf(p) ? e(contactOf(p)) : '<span class="ab-muted">\u2013</span>') + '</span>' /* 25 Dec 2026 CONTACT-ALL */
         + '<span class="ab-num">' + e(f.last ? dShort(f.last) : "\u2013") + '</span><span class="ab-p3">' + (f.next ? "Next: " + e(dLabel(f.next.dateISO)) + " \u00b7 " + e(apptTime(f.next)) : '<span class="ab-muted">No visit booked</span>') + '</span>'
         + '<span class="ab-r ab-num">' + num(f.visits) + '</span><span class="ab-p2 ab-r ab-tagc">' + (f.stale ? tag("No next visit", "ab-act") : "") + '</span>', "ab-nodot"); });
     v.innerHTML = '<div class="ab-bar-row">' + tabsHTML("myp", [{ k: "all", l: "All", n: MY_PATIENTS.length }, { k: "stale", l: "No next visit", n: staleN }], tab) + '<div class="ab-tools">' + searchHTML("myp", "Search a patient\u2026") + '</div></div>'
-      + '<div class="ab-list" data-ab-list="myp">' + (shown.length ? rowsHTML(MYP, ["Patient", "Last seen", "Next appointment", { t: "Visits with you", r: 1 }, { t: "", r: 1 }], rows) : '<p class="ab-empty">' + (MY_PATIENTS.length ? "No patient matches." : "No patients yet.") + '</p>') + moreHTML("myp", shown.length, list.length) + '</div>';
+      + '<div class="ab-list" data-ab-list="myp">' + (shown.length ? rowsHTML(MYP, ["Patient", "Contact", "Last seen", "Next appointment", { t: "Visits", r: 1 }, { t: "", r: 1 }], rows) : '<p class="ab-empty">' + (MY_PATIENTS.length ? "No patient matches." : "No patients yet.") + '</p>') + moreHTML("myp", shown.length, list.length) + '</div>';
   }
   AB.render.myp = mypRender;
   AB.handlers.myp = function(id, rowEl){ openPatientFileFrom(id, rowEl); };
@@ -26451,7 +26466,8 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       var C = "minmax(0,1.2fr) minmax(0,1fr) 120px", TC = "minmax(0,1fr) 84px";
       var tags = []; if (mp && mp.redFlag) tags.push(tag("Red flag", "ab-danger")); if ((mp && mp.dnc) || (P && P.dnc)) tags.push(tag("Do Not Call", "ab-danger"));
       var lastIso = LAST_SEEN_ISO(appts, t);
-      var html = sheetHead(nm, tags, (lastIso ? "Last seen " + e(dLabel(lastIso)) : "Not seen yet") + " \u00b7 " + (next ? "next " + e(dLabel(next.dateISO)) : "no visit booked"))
+      var cline = contactOf(mp || P); /* 25 Dec 2026 CONTACT-ALL: full phone + e-mail under the name */
+      var html = sheetHead(nm, tags, (cline ? '<span data-ab-contact>' + e(cline) + '</span> \u00b7 ' : "") + (lastIso ? "Last seen " + e(dLabel(lastIso)) : "Not seen yet") + " \u00b7 " + (next ? "next " + e(dLabel(next.dateISO)) : "no visit booked"))
         + '<div class="ds-sheet-body"><div class="ds-sheet-cols"><div><section class="ds-section"><h3 class="t-h">Appointments <span class="ab-muted" style="font-weight:400">' + num(appts.length) + '</span></h3>'
         + (appts.length ? '<div class="ab-list ab-plist">' + rowsHTML(C, ["When", "Type", { t: "Status", r: 1 }], appts.slice(0, 30).map(function(a){ return row(C, "mya:" + a.id, "Open appointment " + a.label, '<span class="ab-p1 ab-num">' + e(a.label) + '</span><span class="ab-p3">' + e(shortType(a.typeName)) + '</span><span class="ab-p2 ab-r ab-tagc">' + myaStatus(a, a.dateISO < t) + '</span>', "ab-nodot"); })) + '</div>' : '<p class="ab-muted" style="margin:0">No appointments on record.</p>')
         + '</section></div><aside class="ab-side"><h3 class="t-h">Open tasks</h3>' + (tasks.length ? '<div class="ab-list ab-plist">' + tasks.slice(0, 12).map(function(x){ return row(TC, "abt:" + x.id, "Open task " + (x.t || x.why || ""), '<span class="ab-p1 ab-main" title="' + e(x.t || x.why || "") + '">' + e(x.t || x.why || x.action || "Task") + '</span><span class="ab-p2 ab-r ab-muted">' + e(String(x.due || x.createdLabel || "").split(/\s*[\u00b7,]\s*\d{1,2}:\d{2}/)[0].replace(/^[A-Z][a-z]{2} /, "")) + '</span>', "ab-nodot"); }).join("") + '</div>' : '<p class="ab-muted" style="margin:0">No open tasks.</p>') + '</aside></div></div>'
