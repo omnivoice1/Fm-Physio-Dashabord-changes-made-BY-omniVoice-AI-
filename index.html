@@ -4298,7 +4298,7 @@ function renderAppts(more){
     /* 23 Dec 2026 FX-172: Patient | Starts (date · time, duration) | Type | Physio | Visit (+ Booked via, deposit) | Status (+ cancel reason). FX-163 Booked via tag moved to Visit. */
     html += '<div class="list-row fx172-grid'+attrs+'>'
       + '<div class="cell-main">'+nm+'<span class="aa-src-m">'+apptSourceHTML(a)+'</span></div><div class="cell-sub">'+apptStartsHTML(a)+(extra ? '<div class="fx172-tags">'+extra+'</div>' : '')+'</div>'
-      + '<div class="appt-type-cell"><span class="appt-type-tag">'+escHtml(apptTypeLabelOf(a))+'</span>'+apptNoteListHTML(a)+'</div>' /* 23 Dec 2026 FX-171 type name, own column since FX-172. 23 Dec 2026 FX-173: + short PracticeHub note (only when fn_appointment_notes returned it) */
+      + '<div class="appt-type-cell"><span class="appt-type-tag" title="'+escHtml(apptTypeLabelOf(a))+'">'+escHtml(apptTypeLabelOf(a))+'</span>' /* 25 Dec 2026 APPT-FILTERS merge (REVIEW-19 S4): full name on hover */+apptNoteListHTML(a)+'</div>' /* 23 Dec 2026 FX-171 type name, own column since FX-172. 23 Dec 2026 FX-173: + short PracticeHub note (only when fn_appointment_notes returned it) */
       + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div>'+apptVisitCellHTML(a)+'</div><div>'+(statusTag[a.status] || '<span class="tag grey">'+escHtml(humanize(a.status))+'</span>')+apptCancelInfoHTML(a)+'</div><div class="aa-src-cell">'+apptSourceHTML(a)+'</div>'+apptBookedOnCellHTML(a)+'</div>'; /* 25 Dec 2026 APPT-SOURCE: Source (7th, so the earlier cell order stays). 25 Dec 2026 APPT-FILTERS: Booked on = the 8th cell, SHOWN 3rd (CSS order), so every earlier cell keeps its position */
   });
   wrap.innerHTML = html;
