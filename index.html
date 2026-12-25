@@ -765,11 +765,12 @@ body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
 #apptTypeCard .appt-type-foot .spacer{flex:1}
 @media (max-width:560px){#apptTypeCard .appt-type-row{grid-template-columns:minmax(0,1fr) 64px 56px;font-size:var(--fs-body)}}
 /* 23 Dec 2026 FX-172: Appointments list columns (Patient | Starts | Type | Physio | Visit | Status) + small wrapping tags */
-.fx172-grid{grid-template-columns:minmax(0,1.35fr) minmax(56px,.6fr) minmax(0,1.3fr) minmax(0,.85fr) minmax(0,.8fr) minmax(0,.95fr) minmax(0,1.05fr)} /* 25 Dec 2026 APPT-SOURCE: + Source */
+.fx172-grid{grid-template-columns:minmax(0,1.3fr) minmax(56px,.75fr) minmax(0,.85fr) minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.75fr) minmax(0,.9fr) minmax(0,1fr)} /* 25 Dec 2026 APPT-SOURCE: + Source. 25 Dec 2026 APPT-FILTERS: + Booked on */
+#apptList .list-row.fx172-grid > :nth-child(n+3),#page-appointments .list-head.fx172-grid > :nth-child(n+3){order:2} #apptList .list-row.fx172-grid > .aa-bo-cell,#page-appointments .list-head.fx172-grid > .aa-bo-h{order:1} /* 25 Dec 2026 APPT-FILTERS: the Booked on cell / header is the 8th child, shown 3rd */
 .aa-srctag{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:var(--fs-label);line-height:20px;padding:0 8px;border-radius:99px;background:var(--surface-3,#EFEBE4);color:var(--text-2)}
 .aa-srctxt{color:var(--text-3);white-space:nowrap}
 .aa-src-m{display:none}
-@media (min-width:861px) and (max-width:1180px){ #apptList .list-row.fx172-grid,#page-appointments .list-head.fx172-grid{grid-template-columns:minmax(118px,1.3fr) 44px minmax(96px,1.15fr) minmax(56px,.65fr) minmax(56px,.6fr) minmax(82px,.75fr) minmax(96px,1fr);column-gap:6px} } /* laptop: Patient and Type keep their room; a long AI source ends in "…" with the full words on hover */
+@media (min-width:861px) and (max-width:1180px){ #apptList .list-row.fx172-grid,#page-appointments .list-head.fx172-grid{grid-template-columns:minmax(128px,1.3fr) minmax(106px,.8fr) minmax(56px,.5fr) minmax(64px,1fr) minmax(52px,.6fr) minmax(44px,.5fr) minmax(62px,.7fr) minmax(64px,.9fr);column-gap:4px} } /* 25 Dec 2026 APPT-FILTERS: 8 columns - laptop drops the weekday and the booked-on time (full words on hover) */ /* laptop: Patient and Type keep their room; a long AI source ends in "…" with the full words on hover */
 @media (max-width:860px){ #apptList .aa-src-cell,.list-head .aa-src-h{display:none} #apptList .aa-src-m{display:block;margin-top:2px;font-size:var(--fs-label);line-height:20px} #apptList .aa-src-m .aa-srctag{line-height:18px} } /* 25 Dec 2026 APPT-SOURCE: phone = a small line under the patient name */
 #apptList .appt-type-cell{font-size:var(--fs-body);font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 #apptList .fx172-visit{font-size:var(--fs-body);font-weight:600;color:var(--ink)}
@@ -1428,7 +1429,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         </div>
         <div class="list-card">
           <div class="list-head fx172-grid"><!-- 23 Dec 2026 FX-172: Type gets its own column; the old Reason column became Visit (new / visit number + Booked via + deposit), the cancel reason moved under Status -->
-            <span>Patient</span><span>Starts</span><span>Type</span><span>Physio</span><span title="First on record = no earlier attended or booked appointment for this patient in the dashboard (data starts with the PracticeHub sync, 13 Dec 2026 - earlier visits are not counted). Visit #n = n-1 earlier appointments on record; cancelled ones and no-shows are not counted (same PracticeHub patient, else the same contact).">Visit</span><span>Status</span><span class="aa-src-h" title="Where the booking came from: one of the AI agents, or the clinic team in the booking system">Source</span><!-- 25 Dec 2026 APPT-SOURCE -->
+            <span>Patient</span><span>Starts</span><span>Type</span><span>Physio</span><span title="First on record = no earlier attended or booked appointment for this patient in the dashboard (data starts with the PracticeHub sync, 13 Dec 2026 - earlier visits are not counted). Visit #n = n-1 earlier appointments on record; cancelled ones and no-shows are not counted (same PracticeHub patient, else the same contact).">Visit</span><span>Status</span><span class="aa-src-h" title="Where the booking came from: one of the AI agents, or the clinic team in the booking system">Source</span><!-- 25 Dec 2026 APPT-SOURCE --><span class="aa-bo-h" title="When the booking was made in the booking system (UK time)">Booked on</span><!-- 25 Dec 2026 APPT-FILTERS: the 8th header, shown 3rd like its cells -->
           </div>
           <div id="apptList"></div>
           <div class="load-more-row" id="apptMoreRow" style="display:none"><button class="btn" id="apptMoreBtn" type="button">Load more</button></div>
@@ -3202,6 +3203,7 @@ function openMyApptDetail(apptId){
   rows += kvRow("Practitioner", escHtml(a.practitioner));
   rows += kvRow("Type", escHtml(a.typeName));
   rows += kvRow("Booked via", bookPlatDetailHTML(a)); /* 23 Dec 2026 FX-163: was "Source" (the raw source_channel code) */
+  if (a.bookedOn) rows += kvRow("Booked on", escHtml(apptWhenLong(a.bookedOn))); /* 25 Dec 2026 APPT-FILTERS */
   rows += apptNoteDetailRows(a); /* 23 Dec 2026 FX-173: full PracticeHub note + cancel note (owner/admins + treating physio only) */
   if (a.ref) rows += kvRow("Reference", escHtml(a.ref));
   if (a.status === "cancelled"){
@@ -3305,6 +3307,7 @@ function openApptDetail(apptId){
   var fxVisit = apptVisitLabel(a);
   rows += kvRow("Visit", fxVisit ? escHtml(fxVisit) + '<div class="cell-sub" style="margin-top:2px">' + escHtml(apptVisitRule()) + '</div>' : "No patient linked \u2014 earlier visits can\u2019t be counted");
   rows += kvRow("Booked via", bookPlatDetailHTML(a)); /* 23 Dec 2026 FX-163: was "Source" (the raw source_channel code) */
+  if (a.bookedOn) rows += kvRow("Booked on", escHtml(apptWhenLong(a.bookedOn))); /* 25 Dec 2026 APPT-FILTERS */
   rows += apptNoteDetailRows(a); /* 23 Dec 2026 FX-173: full PracticeHub note + cancel note (owner/admins + treating physio only; others: no row) */
   var fxRs = apptReschedOf(a); if (fxRs && fxRs.length) rows += kvRow("Rescheduled", "Moved from " + escHtml(apptUkWhen(fxRs[fxRs.length-1].from_start)));
   var fxRb = APPT_REBOOK[String(a.id)]; if (fxRb) rows += kvRow("Rebooked", "After a " + (fxRb.status === "missed" ? "no-show" : "cancellation") + " \u00b7 " + escHtml(apptUkWhen(fxRb.startsAt)));
@@ -3931,6 +3934,52 @@ function apptUkWhen(ts){
   } catch(e){ return String(ts || ""); }
 }
 function apptUkAdd(iso, days){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0,10); }
+/* 25 Dec 2026 APPT-FILTERS: "Mon 28 Dec · 13:00" (+ the year when the date is more than ~6 months from today), UK time. The weekday / time sit in their own spans so a narrow
+   screen can drop them (laptop: no weekday; Booked on: date only, full words on hover). */
+function apptUkParts(ts){
+  var d = new Date(ts); if (!ts || isNaN(d.getTime())) return null;
+  var o = {};
+  try { new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).forEach(function(p){ o[p.type] = p.value; }); }
+  catch(e){ return null; }
+  /* fixed short names (the browser's own en-GB names differ: "Sept" in some) */
+  o.day = String(+o.day);
+  o.month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+o.month - 1];
+  o.weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(Date.UTC(+o.year, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(o.month), +o.day, 12)).getUTCDay()];
+  var t0 = (typeof TODAY_ISO === "string" && /^\d{4}-\d{2}-\d{2}$/.test(TODAY_ISO)) ? new Date(TODAY_ISO + "T12:00:00Z").getTime() : Date.now();
+  o.y = Math.abs(d.getTime() - t0) > 180 * 864e5 ? " " + o.year : ""; /* the year only when the date is more than ~6 months away */
+  return o;
+}
+function apptWhenText(ts){ var o = apptUkParts(ts); return o ? o.weekday + " " + o.day + " " + o.month + o.y + " \u00b7 " + o.hour + ":" + o.minute : ""; }
+function apptWhenHTML(ts){
+  var o = apptUkParts(ts); if (!o) return '<span class="aa-when aa-none">\u2013</span>';
+  return '<span class="aa-when"><span class="aa-wd">' + escHtml(o.weekday) + ' </span>' + escHtml(o.day + " " + o.month + o.y) + '<span class="aa-tm"> \u00b7 ' + escHtml(o.hour + ":" + o.minute) + '</span></span>';
+}
+function apptWhenLong(ts){
+  var d = new Date(ts); if (!ts || isNaN(d.getTime())) return "";
+  try { return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d) + ", " + apptWhenText(ts).split(" \u00b7 ")[1] + " (UK time)"; }
+  catch(e){ return apptWhenText(ts); }
+}
+/* view rows -> lookup (null when the view is missing or refused). booked_on must be a real time; anything else is left out. */
+function apptBookedOnBuild(rows){
+  if (!Array.isArray(rows)) return null;
+  var m = {};
+  rows.forEach(function(r){
+    if (!r || !r.booked_on || isNaN(new Date(r.booked_on).getTime())) return;
+    if (r.appointment_id != null) m[String(r.appointment_id)] = String(r.booked_on);
+    if (r.practicehub_appointment_id != null && r.practicehub_appointment_id !== "") m["ph:" + String(r.practicehub_appointment_id)] = String(r.booked_on);
+  });
+  return m;
+}
+function apptBookedOnFor(id, ref){
+  if (!APPT_BOOKED_ON) return "";
+  return (id != null && APPT_BOOKED_ON[String(id)]) || (ref != null && ref !== "" && APPT_BOOKED_ON["ph:" + String(ref)]) || "";
+}
+/* the "Booked on" cell (Appointments list): "–" until the view exists; on the phone a small "Booked on ..." line (hidden when not known) */
+function apptBookedOnCellHTML(a){
+  var b = a && a.bookedOn;
+  if (!b) return '<div class="aa-bo-cell aa-bo-none" title="' + (APPT_BOOKED_ON ? "The booking system gave no booking date for this appointment" : "Booking date not available yet") + '"><span class="aa-bo-l">Booked on </span>\u2013</div>';
+  return '<div class="aa-bo-cell" title="' + escHtml("Booked on " + apptWhenLong(b)) + '"><span class="aa-bo-l">Booked on </span>' + apptWhenHTML(b) + '</div>';
+}
 /* Rebooked links, rebuilt whenever APPOINTMENTS is replaced. */
 function apptBuildRebook(){
   if (APPT_REBOOK_SRC === APPOINTMENTS) return;
@@ -4034,6 +4083,7 @@ var BOOK_PLATS = [
 ];
 var APPT_SRC = null;        /* selected "Booked via" box (a BOOK_PLATS key) or null */
 var APPT_PLAT_VIEW = null;  /* appointment id -> vw_appointment_source row; null = view missing / refused */
+var APPT_BOOKED_ON = null;  /* 25 Dec 2026 APPT-FILTERS: appointment id / "ph:<booking-system id>" -> booked-on time (vw_appt_booked_on); null = view missing / refused */
 function bookPlatDef(k){ for (var i = 0; i < BOOK_PLATS.length; i++) if (BOOK_PLATS[i].key === k) return BOOK_PLATS[i]; return null; }
 function bookPlatLabel(k){ var d = bookPlatDef(k); return d ? d.label : "Chat (platform unknown)"; }
 /* 25 Dec 2026 APPT-SOURCE: the Source column / Booked via legend in plain words, from the same key (a.plat). A key the dashboard does not know = "-" */
@@ -4045,6 +4095,9 @@ function apptSourceOf(a){
   if (!l) return { key: "", label: "\u2013", ai: false, title: "Not known where this booking came from" };
   return { key: k, label: l, ai: k !== "practicehub", title: k === "practicehub" ? APPT_SOURCE_TEAM_TITLE : "Booked by the AI \u2013 " + l };
 }
+/* 25 Dec 2026 APPT-FILTERS: the Source dropdown key of a row - a known source, else "__other" (the column's "–") */
+function apptSrcKey(a){ var k = a && a.plat ? String(a.plat) : ""; return APPT_SOURCE_LABEL[k] ? k : "__other"; }
+function apptSrcMatch(a){ return !APPT_SRC || apptSrcKey(a) === APPT_SRC; }
 function apptSourceHTML(a){
   var x = apptSourceOf(a);
   return '<span class="' + (x.ai ? "aa-srctag" : "aa-srctxt") + '" data-src="' + escHtml(x.key) + '" title="' + escHtml(x.title) + '">' + escHtml(x.label) + '</span>';
@@ -4200,7 +4253,7 @@ function renderAppts(more){
   APPOINTMENTS.forEach(function(a){
     if(!apptDateOk(a, APPT_BOX)) return;
     if(!apptInBox(a, APPT_BOX, nowMs)) return;
-    if(APPT_SRC && a.plat !== APPT_SRC) return; /* 23 Dec 2026 FX-163 */
+    if(!apptSrcMatch(a)) return; /* 23 Dec 2026 FX-163. 25 Dec 2026 APPT-FILTERS: + "Other" */
     if(APPT_TYPE && apptTypeKey(a) !== APPT_TYPE) return; /* 23 Dec 2026 FX-171 */
     if(ph!=="all" && a.physio!==ph) return;
     apCounts.all++;
@@ -4214,7 +4267,7 @@ function renderAppts(more){
   var typeBase = APPOINTMENTS.filter(function(a){ /* 23 Dec 2026 FX-171: every filter except the type -> the "By appointment type" rows */
     if(!apptDateOk(a, APPT_BOX)) return false; /* 23 Dec 2026 APPT-BOXES */
     if(!apptInBox(a, APPT_BOX, nowMs)) return false;
-    if(APPT_SRC && a.plat !== APPT_SRC) return false; /* 23 Dec 2026 FX-163 */
+    if(!apptSrcMatch(a)) return false; /* 23 Dec 2026 FX-163. 25 Dec 2026 APPT-FILTERS: + "Other" */
     if(st!=="all" && a.status!==st) return false;
     if(ph!=="all" && a.physio!==ph) return false;
     return true;
@@ -4246,7 +4299,7 @@ function renderAppts(more){
     html += '<div class="list-row fx172-grid'+attrs+'>'
       + '<div class="cell-main">'+nm+'<span class="aa-src-m">'+apptSourceHTML(a)+'</span></div><div class="cell-sub">'+apptStartsHTML(a)+(extra ? '<div class="fx172-tags">'+extra+'</div>' : '')+'</div>'
       + '<div class="appt-type-cell"><span class="appt-type-tag">'+escHtml(apptTypeLabelOf(a))+'</span>'+apptNoteListHTML(a)+'</div>' /* 23 Dec 2026 FX-171 type name, own column since FX-172. 23 Dec 2026 FX-173: + short PracticeHub note (only when fn_appointment_notes returned it) */
-      + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div>'+apptVisitCellHTML(a)+'</div><div>'+(statusTag[a.status] || '<span class="tag grey">'+escHtml(humanize(a.status))+'</span>')+apptCancelInfoHTML(a)+'</div><div class="aa-src-cell">'+apptSourceHTML(a)+'</div></div>'; /* 25 Dec 2026 APPT-SOURCE: Source (7th, so the earlier cell order stays) */
+      + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div>'+apptVisitCellHTML(a)+'</div><div>'+(statusTag[a.status] || '<span class="tag grey">'+escHtml(humanize(a.status))+'</span>')+apptCancelInfoHTML(a)+'</div><div class="aa-src-cell">'+apptSourceHTML(a)+'</div>'+apptBookedOnCellHTML(a)+'</div>'; /* 25 Dec 2026 APPT-SOURCE: Source (7th, so the earlier cell order stays). 25 Dec 2026 APPT-FILTERS: Booked on = the 8th cell, SHOWN 3rd (CSS order), so every earlier cell keeps its position */
   });
   wrap.innerHTML = html;
   document.getElementById("apptEmpty").classList.toggle("hidden-row", shown>0);
@@ -4260,7 +4313,7 @@ function renderAppts(more){
   }
   var ac = document.getElementById("apptCount");
   var rt = (APPT_BOX && APPT_BOX_ALLDATES[APPT_BOX]) ? "box sets its own dates" : rangeText(); /* 23 Dec 2026 APPT-BOXES */
-  if(ac) ac.textContent = (shown ? ("Showing 1\u2013"+visible+" of "+shown+" \u00b7 "+rt) : ("0 shown \u00b7 "+rt)) + (APPT_BOX ? " \u00b7 Box: " + APPT_BOX_LABEL[APPT_BOX] : "") + (APPT_SRC ? " \u00b7 Booked via: " + bookPlatLabel(APPT_SRC) : "") + (APPT_TYPE ? " \u00b7 Type: " + (APPT_TYPE_LABEL[APPT_TYPE] || "") : ""); /* 23 Dec 2026 FX-163: + Booked via. 23 Dec 2026 FX-171: + Type */
+  if(ac) ac.textContent = (shown ? ("Showing 1\u2013"+visible+" of "+shown+" \u00b7 "+rt) : ("0 shown \u00b7 "+rt)) + (APPT_BOX ? " \u00b7 Box: " + APPT_BOX_LABEL[APPT_BOX] : "") + (APPT_SRC ? " \u00b7 Source: " + (APPT_SRC === "__other" ? "Other" : (APPT_SOURCE_LABEL[APPT_SRC] || bookPlatLabel(APPT_SRC))) : "") + (APPT_TYPE ? " \u00b7 Type: " + (APPT_TYPE_LABEL[APPT_TYPE] || "") : ""); /* 23 Dec 2026 FX-163: + Booked via. 23 Dec 2026 FX-171: + Type */
   var em = document.getElementById("apptEmpty");
   if (em) em.textContent = (APPT_BOX === "rescheduled" && !APPT_RESCHED) ? "No reschedules recorded yet \u2014 recording starts once the reschedule log is switched on (23 Dec)." : (APPT_BOX === "rescheduled" ? "No reschedules recorded yet (recording from 23 Dec)." : "No appointments match.");
   bindApptDetailClicks(wrap);
@@ -10039,6 +10092,9 @@ function fetchAll(){
     gated(["appointments"], function(){ return listAll("appointment_reschedules","id,appointment_id,practicehub_appointment_id,from_start,to_start,recorded_at","recorded_at",true).then(function(d){ lists.apptResched = d; }).catch(function(){ lists.apptResched = null; }); }, function(d){ lists.apptResched = null; }),
     /* 23 Dec 2026 FX-163: booking platform per appointment (view public.vw_appointment_source, packs/FX163-booking-platform).
        Missing view / refused read -> null -> the platform comes from source_channel (+ the optional stamp); chat bookings then read "Chat (platform unknown)". */
+    /* 25 Dec 2026 APPT-FILTERS: when each booking was made in the booking system (read-only view public.vw_appt_booked_on, packs/APPT-FILTERS/sql).
+       Missing view / refused read -> null -> the "Booked on" column shows "–". */
+    gated(["appointments","my-appointments"], function(){ return fetchViewRows("vw_appt_booked_on","appointment_id,practicehub_appointment_id,booked_on","appointment_id").then(function(d){ lists.apptBookedOn = d; }).catch(function(){ lists.apptBookedOn = null; }); }, function(d){ lists.apptBookedOn = null; }),
     gated(["appointments","my-appointments","enquiries"], function(){ return fetchViewRows("vw_appointment_source","appointment_id,booking_platform_key,booking_platform,interaction_id,interaction_channel","appointment_id").then(function(d){ lists.apptSource = d; }).catch(function(){ lists.apptSource = null; }); }, function(d){ lists.apptSource = null; }),
     gated(["appointments","unprocessed","cancellations"] /* 23 Dec 2026 FX-180: + cancellations (names on its list) */, function(){ return listAll("ph_patient_names","practicehub_patient_id,full_name",null,true).then(function(d){ lists.phNames = d; }).catch(function(){ lists.phNames = []; }); }, function(d){ lists.phNames = d; }),
     gated(["enquiries","ai","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("interactions","id,contact_id,provider,channel,direction,outcome,summary,created_at,provider_interaction_id,correlation_id,fx160:metadata->>fx160_source,fx169_cname:metadata->>caller_name,fx169_from:metadata->>from_number,fx169_ghl:metadata->>ghl_contact_id","created_at",false) /* 23 Dec 2026 FX-169: + caller_name / from_number / ghl_contact_id from metadata (structured caller details; null when not saved). 23 Dec 2026 FX-159: + correlation_id; + Team Tasks / Complaints (their task detail shows the task's conversation). 23 Dec 2026 FX-163: + fx160 (saved by WF-FX160-001 -> its channel is the conversation's platform) */.then(function(d){ lists.interactions = d; }); }, function(d){ lists.interactions = d; }),
@@ -11032,6 +11088,7 @@ function applyLiveData0(data){
     APPT_PLAT_VIEW = {};
     lists.apptSource.forEach(function(r){ if (r && r.appointment_id != null) APPT_PLAT_VIEW[String(r.appointment_id)] = r; });
   }
+  APPT_BOOKED_ON = apptBookedOnBuild(lists.apptBookedOn); /* 25 Dec 2026 APPT-FILTERS */
   var srcAppts = myPid != null ? (lists.myAppts || []) : (ownerMode ? (lists.appts || []) : []);
   var srcContacts = myPid != null ? (lists.myContacts || []) : (ownerMode ? (lists.contacts || []) : []);
   /* Follow the name (3 Dec 2026): a physio's My Tasks is the list of
@@ -11054,7 +11111,7 @@ function applyLiveData0(data){
         cancelReason: a.cancel_reason || "", cancelDate: a.cancel_date ? fmtWhen(a.cancel_date) : "",
         cancelCat: a.cancel_reason_category || "", cancelClass: a.cancellation_class || "",
         deposit: a.deposit_status || "", charge: a.charge_outcome || "",
-        ref: a.practicehub_appointment_id || "" };
+        ref: a.practicehub_appointment_id || "", bookedOn: apptBookedOnFor(a.id, a.practicehub_appointment_id) }; /* 25 Dec 2026 APPT-FILTERS */
     }).sort(function(x, y){ return (x.dateISO < y.dateISO ? 1 : (x.dateISO > y.dateISO ? -1 : 0)); });
     var apptsByContact = {};
     srcAppts.forEach(function(a){
@@ -11206,7 +11263,7 @@ function applyLiveData0(data){
       cancelReason: a.cancel_reason || "", cancelDate: a.cancel_date ? fmtWhen(a.cancel_date) : "",
       cancelCat: a.cancel_reason_category || "", cancelClass: a.cancellation_class || "",
       deposit: a.deposit_status || "", charge: a.charge_outcome || "",
-      ref: a.practicehub_appointment_id || "",
+      ref: a.practicehub_appointment_id || "", bookedOn: apptBookedOnFor(a.id, a.practicehub_appointment_id), /* 25 Dec 2026 APPT-FILTERS */
       /* Stored cancel_reason carried through raw (empty when none) — the
          Appointments list renders it for cancelled rows only. Free text;
          cancel_reason_category is null on every appointment, so no
@@ -23537,6 +23594,29 @@ body.aa-nodate #dateBar{display:none}
 #page-appointments.aa-on .list-row.fx172-grid .aa-srctag{font-size:var(--fs-label);padding:0 8px;background:var(--surface-3,#EFEBE4);color:var(--text-2)} /* 25 Dec 2026 APPT-SOURCE */
 :root[data-theme="dark"] .aa-srctag{background:rgba(255,255,255,.08);color:var(--text-2)}
 #page-appointments.aa-on .list-row.fx172-grid[data-aa-st="toprocess"] .tag{color:var(--amber)}
+/* 25 Dec 2026 APPT-FILTERS */
+#page-appointments.aa-on #apptBoxClear,#page-appointments.aa-on #apptSrcClear,#page-appointments.aa-on #apptTypeClear{display:none !important}
+#page-appointments.aa-on .toolbar #aaApClear{flex:none;padding:0 var(--sp-1);min-height:var(--ctl-h)}
+#page-appointments.aa-on .toolbar #apptSrcFilter{flex:0 1 auto;min-width:0;max-width:260px}
+#page-appointments.aa-on .toolbar #apptSrcFilter.aa-sel-on{background:var(--q-fill)}
+#page-appointments.aa-on .list-head.fx172-grid,#page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(0,1.2fr) minmax(140px,.85fr) minmax(140px,.85fr) minmax(0,1.2fr) minmax(0,.95fr) minmax(0,.65fr) minmax(0,.75fr) minmax(0,1fr)}
+#page-appointments.aa-on .list-row.fx172-grid .aa-when-cell,#page-appointments.aa-on .list-row.fx172-grid .aa-bo-cell{font-variant-numeric:tabular-nums;color:var(--text-2)}
+#page-appointments.aa-on .list-row.fx172-grid .aa-when-cell .aa-when{color:var(--text-1)}
+.aa-bo-l{display:none}
+.aa-bo-cell{color:var(--text-2);font-size:var(--fs-body)}
+.aa-bo-cell.aa-bo-none{color:var(--text-3)}
+.aa-earlier{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-1) var(--sp-1);margin-top:var(--sp-1);border-top:1px solid var(--hair);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui);color:var(--text-3)}
+@media (min-width:861px) and (max-width:1180px){
+  #page-appointments.aa-on .list-head.fx172-grid,#page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(128px,1.3fr) minmax(106px,.8fr) minmax(56px,.5fr) minmax(64px,1fr) minmax(52px,.6fr) minmax(44px,.5fr) minmax(62px,.7fr) minmax(64px,.9fr);column-gap:4px}
+  #apptList .aa-when .aa-wd,#apptList .aa-bo-cell .aa-tm{display:none}
+}
+@media (max-width:860px){
+  #page-appointments.aa-on #apptList .list-row.fx172-grid{padding-top:var(--sp-2);padding-bottom:var(--sp-2)} /* no day headers any more: a little air between the stacked rows */
+  #apptList .aa-bo-l{display:inline}
+  #apptList .aa-bo-cell{font-size:var(--fs-label);line-height:var(--lh-label);color:var(--text-3)}
+  #apptList .aa-bo-cell.aa-bo-none,.list-head .aa-bo-h{display:none}
+  #page-appointments.aa-on .toolbar #apptSrcFilter{max-width:100%}
+}
 .aa-dayhead{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--row-h);padding:var(--sp-3) var(--sp-1) 0;border-top:1px solid var(--hair);margin-top:var(--sp-2)}
 .aa-dayhead:first-child{border-top:0;margin-top:0;padding-top:var(--sp-1)}
 .aa-dayhead b{font-weight:var(--fw-semi);color:var(--text-1);white-space:nowrap}
@@ -24384,7 +24464,7 @@ body.aa-nodate #dateBar{display:none}
   }
   function setTab(k){
     var pill = function(s){ return document.querySelector('#apptPills .pill[data-appt="' + s + '"]'); };
-    if (k === "all"){ var a = pill("all"); if (a) a.click(); return; }
+    if (k === "all"){ try { APPT_BOX = null; } catch(_){} document.querySelectorAll("#apptPills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-appt") === "all"); }); renderAppts(); return; } /* 25 Dec 2026 APPT-FILTERS: the source and the type stay (Clear filters resets everything) */
     if (k === "cancelled" || k === "missed"){ try { APPT_BOX = null; } catch(_){} var p = pill(k); if (p) p.click(); return; }
     try { setApptBox(k, true); } catch(_){}
   }
@@ -24394,15 +24474,14 @@ body.aa-nodate #dateBar{display:none}
     sec.classList.add("aa-on");
     var ph = $("physioFilter"); if (ph){ ph.classList.add("aa-sel"); ph.classList.remove("select"); }
     head("appointments", { period: true, extra: [ph], aboutFn: function(){
-      var lead = []; appts().forEach(function(a){ if (a.createdAt && a.startsAt){ var d = (new Date(a.startsAt) - new Date(a.createdAt)) / 864e5; if (d >= 0 && d < 400) lead.push(d); } });
+      var lead = []; appts().forEach(function(a){ if (a.bookedOn && a.startsAt){ var d = (new Date(a.startsAt) - new Date(a.bookedOn)) / 864e5; if (d >= 0 && d < 400) lead.push(d); } }); /* 25 Dec 2026 APPT-FILTERS: the booking system's own booking time (was created_at = when our copy was made) */
       lead.sort(function(x, y){ return x - y; });
       var out = ["To process, Upcoming and Rebooked list every date; All, Cancelled and No-show follow the period menu.", "To process = the appointment time has passed and it is still pending in PracticeHub."];
       if (lead.length > 5) out.push("Booked on average " + Math.round(lead[Math.floor(lead.length / 2)]) + " days ahead (median of " + num(lead.length) + " bookings).");
       out.push("Test bookings are left out of the boxes.");
       return out; }, links: [["unprocessed", "To process list (mark processed)"], ["payments", "Deposits (Payments)"], ["progress", "Progress"]] });
     var k = document.createElement("div"); k.className = "aa-kpis"; k.id = "aaApKpis"; k.setAttribute("aria-label", "Appointment boxes");
-    var src = document.createElement("div"); src.className = "aa-srcline"; src.id = "aaApSrc";
-    var anchor = $("apptBoxes"); sec.insertBefore(k, anchor); sec.insertBefore(src, anchor);
+    var anchor = $("apptBoxes"); sec.insertBefore(k, anchor); /* 25 Dec 2026 APPT-FILTERS: no "Booked via" line any more - the Source dropdown below */
     var tb = sec.querySelector(".toolbar");
     var tabs = document.createElement("div"); tabs.className = "pills aa-tabs"; tabs.id = "aaApTabs"; tabs.setAttribute("role", "tablist");
     tabs.innerHTML = TABS.map(function(t){ return '<button type="button" class="pill" role="tab" data-aa-tab="' + t[0] + '">' + e(t[1]) + '<span class="aa-n"></span></button>'; }).join("");
@@ -24411,6 +24490,15 @@ body.aa-nodate #dateBar{display:none}
     var proc = document.createElement("button"); proc.type = "button"; proc.className = "aa-link"; proc.id = "aaApProc"; proc.hidden = true; proc.textContent = "Mark them processed \u2192";
     proc.addEventListener("click", function(){ go("unprocessed"); });
     if (tb) tb.appendChild(proc);
+    /* 25 Dec 2026 APPT-FILTERS: ONE "Clear filters" link next to the tabs + the Source dropdown (same look as All physios) */
+    var clr = document.createElement("button"); clr.type = "button"; clr.className = "aa-link"; clr.id = "aaApClear"; clr.hidden = true; clr.textContent = "Clear filters";
+    clr.title = "Back to All, All sources, All physios and the usual dates";
+    clr.addEventListener("click", apClearAll);
+    if (tb) tb.insertBefore(clr, tabs.nextSibling);
+    var ss = document.createElement("select"); ss.className = "aa-sel"; ss.id = "apptSrcFilter"; ss.setAttribute("aria-label", "Filter by source");
+    ss.innerHTML = '<option value="all">All sources</option>';
+    ss.addEventListener("change", function(){ try { APPT_SRC = ss.value === "all" ? null : ss.value; } catch(_){} renderAppts(); });
+    if (tb) tb.appendChild(ss);
     var card = $("apptTypeCard"), lc = sec.querySelector(".list-card");
     if (card && lc){
       var f = document.createElement("details"); f.className = "ds-fold aa-typefold"; f.id = "aaApTypeFold";
@@ -24418,7 +24506,7 @@ body.aa-nodate #dateBar{display:none}
       f.querySelector(".ds-fold-body").appendChild(card);
       lc.parentNode.insertBefore(f, lc.nextSibling);
     }
-    var lh = sec.querySelector(".list-head.fx172-grid"); if (lh && lh.children[1]) lh.children[1].textContent = "Time";
+    var lh = sec.querySelector(".list-head.fx172-grid"); if (lh && lh.children[1]){ lh.children[1].textContent = "Appointment"; lh.children[1].title = "Date and time of the appointment (UK time)"; } /* 25 Dec 2026 APPT-FILTERS: was Time (the day sat in a group header) */
   }
   function apKpis(){
     var t = today(), ph = $("physioFilter") ? $("physioFilter").value : "all", wk = weekBounds(t), lw = [addDays(wk[0], -7), addDays(wk[1], -7)];
@@ -24439,23 +24527,57 @@ body.aa-nodate #dateBar{display:none}
     ], "ap");
   }
   var SRC_COL = { practicehub: "var(--aa-main)", phone_inbound: "var(--aa-amber)", web: "var(--aa-good)", phone_meta: "#8E7B63", phone_discharge: "var(--aa-soft)", instagram: "#C58E6A", sms: "#9C958A", whatsapp: "#7A9A5B", chat_unknown: "var(--line-strong)" };
+  /* 25 Dec 2026 APPT-FILTERS: the Source dropdown. Order = the owner's list; a source with no rows for the current tab / physio / dates / type is
+     left out (the chosen one always stays). Same words + hover text as the Source column; "Other" = source not known. */
+  var SRC_ORDER = ["phone_inbound", "phone_meta", "phone_discharge", "web", "whatsapp", "instagram", "sms", "chat_unknown", "practicehub", "__other"];
+  function srcName(k){ return k === "__other" ? "Other" : ((typeof APPT_SOURCE_LABEL !== "undefined" && APPT_SOURCE_LABEL[k]) || k); }
+  function srcTitle(k){ return k === "__other" ? "Source not known" : (typeof apptSourceOf === "function" ? apptSourceOf({ plat: k }).title : srcName(k)); }
   function apSrc(){
-    var host = $("aaApSrc"); if (!host) return;
-    var plats = (typeof BOOK_PLATS !== "undefined" && BOOK_PLATS) || [], ph = $("physioFilter") ? $("physioFilter").value : "all", cnt = {}, tot = 0;
-    appts().forEach(function(a){ if (ph !== "all" && a.physio !== ph) return; var ok = true; try { ok = apptDateOk(a, null); } catch(_){} if (!ok) return; var k = a.plat || "__other"; cnt[k] = (cnt[k] || 0) + 1; tot++; }); /* 25 Dec 2026 REVIEW-13 fix (S2): no key = Other, never Team booking */
-    var cur = typeof APPT_SRC !== "undefined" ? APPT_SRC : null;
-    var used = plats.filter(function(p){ return cnt[p.key]; }), zero = plats.filter(function(p){ return !cnt[p.key]; }).length;
-    var lab = function(p){ return (typeof APPT_SOURCE_LABEL !== "undefined" && APPT_SOURCE_LABEL[p.key]) || (p.key === "practicehub" ? "PracticeHub" : (p.box || p.label)); }; /* 25 Dec 2026 APPT-SOURCE: the Source column's words */
-    var oth = cnt.__other || 0, othBar = oth ? '<i data-aa-src-other style="width:' + (oth / Math.max(1, tot) * 100).toFixed(2) + '%;background:#B9B1A6" title="' + e("Other (source not known): " + num(oth)) + '"></i>' : "", othLeg = oth ? '<span data-aa-src-other title="Source not known"><i class="aa-dot" style="background:#B9B1A6"></i>Other ' + num(oth) + '</span>' : ""; /* 25 Dec 2026 REVIEW-13 fix (S2) */
-    host.innerHTML = '<b>Booked via</b><div class="aa-sbar" role="img" aria-label="Booked via">' + used.map(function(p){ return '<i style="width:' + (cnt[p.key] / Math.max(1, tot) * 100).toFixed(2) + '%;background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '" title="' + e(lab(p) + ": " + num(cnt[p.key])) + '"></i>'; }).join("") + othBar + '</div>'
-      + '<span class="aa-legend">' + used.map(function(p){ return '<button type="button" data-aa-src="' + e(p.key) + '" aria-pressed="' + (cur === p.key) + '" title="List only bookings via ' + e(lab(p)) + '"><i class="aa-dot" style="background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '"></i>' + e(lab(p)) + ' ' + num(cnt[p.key]) + '</button>'; }).join("") + othLeg + (zero ? '<span>others 0</span>' : "") + '</span>';
-    host.querySelectorAll("[data-aa-src]").forEach(function(b){ b.addEventListener("click", function(){ try { setApptSrc(b.getAttribute("data-aa-src")); } catch(_){} }); });
+    var sel = $("apptSrcFilter"); if (!sel) return;
+    var st = document.querySelector("#apptPills .pill.active"), stK = st ? st.getAttribute("data-appt") : "all", ph = $("physioFilter") ? $("physioFilter").value : "all", nowMs = Date.now(), cnt = {};
+    var cur = (typeof APPT_SRC !== "undefined" && APPT_SRC) ? APPT_SRC : "all";
+    appts().forEach(function(a){
+      try {
+        if (!apptDateOk(a, APPT_BOX) || !apptInBox(a, APPT_BOX, nowMs)) return;
+        if (APPT_TYPE && apptTypeKey(a) !== APPT_TYPE) return;
+      } catch(_){}
+      if (stK !== "all" && a.status !== stK) return;
+      if (ph !== "all" && a.physio !== ph) return;
+      var k = apptSrcKey(a); cnt[k] = (cnt[k] || 0) + 1;
+    });
+    var opts = [["all", "All sources", "Every source"]].concat(SRC_ORDER.filter(function(k){ return cnt[k] || k === cur; }).map(function(k){ return [k, srcName(k) + " (" + num(cnt[k] || 0) + ")", srcTitle(k)]; }));
+    var html = opts.map(function(o){ return '<option value="' + e(o[0]) + '" title="' + e(o[2]) + '">' + e(o[1]) + '</option>'; }).join("");
+    if (sel.__aaHtml !== html){ sel.innerHTML = html; sel.__aaHtml = html; }
+    sel.value = cur;
+    sel.classList.toggle("aa-sel-on", cur !== "all");
+    sel.title = cur === "all" ? "Show only the bookings from one source" : srcTitle(cur);
   }
+  /* "Clear filters": shown only when a filter is not at its default (tab All, no box, All sources, no type, All physios, the page's
+     default period - This week after sign-in, else All dates) */
+  function apDefaultPeriod(){ return AA.autoWeek ? "week" : "all"; }
+  function apFiltered(){
+    var st = document.querySelector("#apptPills .pill.active"), stK = st ? st.getAttribute("data-appt") : "all", ph = $("physioFilter") ? $("physioFilter").value : "all";
+    var box = null, src = null, typ = null; try { box = APPT_BOX; src = APPT_SRC; typ = APPT_TYPE; } catch(_){}
+    return !!(box || src || typ) || stK !== "all" || ph !== "all" || ((window.DATE_STATE || {}).preset || "all") !== apDefaultPeriod();
+  }
+  function apClearAll(){
+    try { APPT_BOX = null; APPT_SRC = null; APPT_TYPE = null; } catch(_){}
+    document.querySelectorAll("#apptPills .pill").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-appt") === "all"); });
+    var ph = $("physioFilter"); if (ph) ph.value = "all";
+    var dp = apDefaultPeriod();
+    if (((window.DATE_STATE || {}).preset || "all") !== dp) setPeriod(dp, true);
+    renderAppts();
+    var t = document.querySelector('#aaApTabs [data-aa-tab="all"]'); if (t && t.focus) try { t.focus(); } catch(_){}
+  }
+  AA.clearApptFilters = apClearAll;
+  function apClear(){ var c = $("aaApClear"); if (c) c.hidden = !apFiltered(); }
   function apTabs(){
     var host = $("aaApTabs"); if (!host) return;
     var ph = $("physioFilter") ? $("physioFilter").value : "all", n = { all: 0, toprocess: 0, upcoming: 0, cancelled: 0, missed: 0, rebooked: 0 };
     appts().forEach(function(a){
       if (ph !== "all" && a.physio !== ph) return;
+      if (!apptSrcMatch(a)) return; /* 25 Dec 2026 APPT-FILTERS: the counts follow the Source dropdown */
+      try { if (APPT_TYPE && apptTypeKey(a) !== APPT_TYPE) return; } catch(_){} /* ... and the chosen type, like the list */
       var inR = true; try { inR = apptDateOk(a, null); } catch(_){}
       if (inR){ n.all++; if (a.status === "cancelled") n.cancelled++; if (a.status === "missed") n.missed++; }
       if (toProcess(a)) n.toprocess++;
@@ -24480,40 +24602,24 @@ body.aa-nodate #dateBar{display:none}
     SORTED = { src: src, arr: arr, t: t };
     return arr;
   }
+  /* 25 Dec 2026 APPT-FILTERS: no day group headers - the Appointment column carries the date + time, Booked on is its own column (the 8th cell from
+     renderAppts, shown 3rd). Order stays: today, the coming days soonest first, earlier days most recent first; ONE "Earlier" divider before
+     the first past row (only when rows come before it). */
   function apDays(){
     var list = $("apptList"); if (!list) return;
     var by = {}; appts().forEach(function(a){ by[String(a.id)] = a; });
-    var st = document.querySelector("#apptPills .pill.active"), stK = st ? st.getAttribute("data-appt") : "all", ph = $("physioFilter") ? $("physioFilter").value : "all", nowMs = Date.now();
-    var match = function(a){
-      try {
-        if (!apptDateOk(a, APPT_BOX) || !apptInBox(a, APPT_BOX, nowMs)) return false;
-        if (APPT_SRC && a.plat !== APPT_SRC) return false;
-        if (APPT_TYPE && apptTypeKey(a) !== APPT_TYPE) return false;
-      } catch(_){}
-      if (stK !== "all" && a.status !== stK) return false;
-      if (ph !== "all" && a.physio !== ph) return false;
-      return true;
-    };
-    var dayN = {};
-    appts().forEach(function(a){ if (!match(a)) return; var d = a.ukISO || a.dateISO || ""; var r = dayN[d] = dayN[d] || { n: 0, att: 0, can: 0, dna: 0, pend: 0 }; r.n++; if (a.status === "processed" || a.status === "arrived") r.att++; else if (a.status === "cancelled") r.can++; else if (a.status === "missed") r.dna++; else r.pend++; });
-    var last = null, t = today(), earlier = false;
-    [].forEach.call(list.querySelectorAll(".aa-dayhead"), function(h){ h.parentNode.removeChild(h); });
+    var t = today(), earlier = false, seen = false;
+    [].forEach.call(list.querySelectorAll(".aa-dayhead,.aa-earlier"), function(h){ h.parentNode.removeChild(h); });
     [].slice.call(list.children).forEach(function(r){
       var id = r.getAttribute("data-appt-detail"), a = id ? by[String(id)] : null; if (!a) return;
       var d = a.ukISO || a.dateISO || "";
-      if (d !== last){
-        last = d;
-        var c = dayN[d] || { n: 0, att: 0, can: 0, dna: 0, pend: 0 }, tot = Math.max(1, c.n);
-        var h = document.createElement("div"); h.className = "aa-dayhead"; h.setAttribute("role", "heading"); h.setAttribute("aria-level", "4");
-        var bits = [num(c.n) + " appointment" + (c.n === 1 ? "" : "s")]; if (c.att) bits.push(num(c.att) + " attended"); if (c.can) bits.push(num(c.can) + " cancelled"); if (c.dna) bits.push(num(c.dna) + " no-show"); if (c.pend) bits.push(num(c.pend) + (d < t ? " to process" : " booked"));
-        var lead = (d < t && !earlier) ? '<span class="aa-muted" style="margin-right:4px">Earlier \u00b7</span>' : "";
-        if (d < t) earlier = true;
-        h.innerHTML = lead + '<b>' + e(dayLabel(d, true)) + '</b><span class="aa-muted">' + e(bits.join(" \u00b7 ")) + '</span><span class="aa-sbar" aria-hidden="true"><i style="width:' + (c.att / tot * 100).toFixed(1) + '%;background:var(--aa-main)"></i><i style="width:' + (c.can / tot * 100).toFixed(1) + '%;background:#D9A79B"></i><i style="width:' + (c.dna / tot * 100).toFixed(1) + '%;background:var(--aa-amber)"></i></span>';
-        list.insertBefore(h, r);
+      if (d && d < t && !earlier){
+        earlier = true;
+        if (seen){ var h = document.createElement("div"); h.className = "aa-earlier"; h.setAttribute("role", "separator"); h.textContent = "Earlier"; list.insertBefore(h, r); }
       }
-      /* one-line row: time only (the day is in the group header), one status word, "1st visit" in sage */
-      var cells = r.children, p = ukParts(a.startsAt);
-      if (cells[1] && p){ var keep = cells[1].querySelector(".fx172-tags"); cells[1].innerHTML = '<span class="aa-num">' + e(p.hm) + '</span>'; if (keep) cells[1].appendChild(keep); }
+      seen = true;
+      var cells = r.children;
+      if (cells[1]){ var keep = cells[1].querySelector(".fx172-tags"); cells[1].innerHTML = apptWhenHTML(a.startsAt); cells[1].title = apptWhenLong(a.startsAt); cells[1].classList.add("aa-when-cell"); if (keep) cells[1].appendChild(keep); }
       var s = apptState(a), tg = cells[5] ? cells[5].querySelector(".tag") : null;
       if (tg){ tg.textContent = s[0]; tg.className = "tag " + tagCls(s[1]); }
       if (toProcess(a)) r.setAttribute("data-aa-st", "toprocess");
@@ -24523,7 +24629,7 @@ body.aa-nodate #dateBar{display:none}
     var tn = $("aaApTypeN"), tt = $("apptTypeRows"); if (tn && tt) tn.textContent = String(tt.querySelectorAll("[data-appt-type]").length || "");
     var pk = $("aaApTypePeek"), tot2 = $("apptTypeTotal"); if (pk && tot2) pk.textContent = String(tot2.textContent || "").split(" \u00b7 a patient")[0];
   }
-  function apRender(){ if (!$("page-appointments")) return; apBuild(); apKpis(); apSrc(); apTabs(); apDays(); }
+  function apRender(){ if (!$("page-appointments")) return; apBuild(); apKpis(); apSrc(); apTabs(); apDays(); apClear(); } /* 25 Dec 2026 APPT-FILTERS: + Clear filters */
   AA.renderAppointments = apRender;
 
   /* ---------------- 9. appointment detail as a popup (same .ds-sheet as tasks) with a visit strip ---------------- */
@@ -25103,7 +25209,10 @@ body.aa-nodate #dateBar{display:none}
 /* ---------- hide the old blocks a page replaced (kept in the DOM for the earlier hooks) ---------- */
 .ab-page.ab-on > .ab-old,.ab-page.ab-on .ab-old{display:none !important}
 .ab-page.ab-on > .fx186-see{display:none !important}
-.ab-src{margin-left:6px} .ab-src .aa-srctxt{font-size:var(--fs-label)} /* 25 Dec 2026 APPT-SOURCE: My appointments - the source next to the patient */
+.ab-src{margin-left:6px} .ab-src .aa-srctxt{font-size:var(--fs-label)}
+/* 25 Dec 2026 APPT-FILTERS: My appointments - Booked on column; phone: a third small line, only when known */
+.ab-bo-l{display:none} .ab-row .ab-bo{color:var(--text-2)} .ab-row .ab-bo:not(.has){color:var(--text-3)}
+@media (max-width:860px){ .ab-row > .ab-p4.has{display:block;grid-column:1 / span 2;grid-row:3;color:var(--text-3);font-size:var(--fs-label);line-height:var(--lh-label)} .ab-row .ab-bo-l{display:inline} .ab-row > .ab-p2 .aa-wd{display:none} } /* 25 Dec 2026 APPT-SOURCE: My appointments - the source next to the patient */
 .ab-page.ab-on > .page-head > div > p,.ab-page.ab-on > .page-head > p{display:none}
 
 body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it does not apply (Do Not Call) */
@@ -26822,7 +26931,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   document.addEventListener("click", function(ev){ var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-goto]") : null; if (!b) return; AB.tab.mya = "up"; if (typeof showPage === "function") showPage(b.getAttribute("data-ab-goto")); });
 
   /* ===================== MY APPOINTMENTS (TOP-15 #12): Upcoming by day + Type + popup ===================== */
-  var MYA = "64px minmax(0,1.5fr) minmax(0,1fr) 130px";
+  var MYA = "minmax(132px,.9fr) minmax(0,1.4fr) minmax(0,1fr) minmax(128px,.85fr) 120px"; /* 25 Dec 2026 APPT-FILTERS: Appointment (date + time) | Patient | Type | Booked on | Status */
   function myaStatus(a, past){ var s = a.status;
     if (s === "processed") return tag("Attended", "ab-good"); if (s === "cancelled") return tag("Cancelled", "ab-plain"); if (s === "missed") return tag("No-show", "ab-danger");
     return past ? tag("To process", "ab-act") : tag("Booked", "ab-plain"); }
@@ -26842,13 +26951,14 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     };
     var tab = AB.tab.mya || "up", list = sets[tab].filter(inQ), n = AB.n.mya || 60, shown = list.slice(0, n), h = "", lastDay = "";
     shown.forEach(function(a){
-      if (a.dateISO !== lastDay){ lastDay = a.dateISO; var dd = dayDiff(t, a.dateISO); h += '<div class="ab-day">' + (dd === 0 ? "Today" : (dd === 1 ? "Tomorrow" : (dd === -1 ? "Yesterday" : e(dLabel(a.dateISO))))) + (dd >= -1 && dd <= 1 ? '<span>' + e(dLabel(a.dateISO)) + '</span>' : "") + '</div>'; }
-      var nm = a.pid ? a.patient : "";
-      h += row(MYA, "mya:" + a.id, "Open appointment: " + (nm || NOT_LINKED) + ", " + a.label, '<span class="ab-p2 ab-num ab-main">' + e(apptTime(a)) + '</span><span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + (typeof apptSourceHTML === "function" ? ' <span class="ab-src">' + apptSourceHTML(a) + '</span>' : "") + '</span><span class="ab-p3">' + e(shortType(a.typeName)) + (a.status === "cancelled" && a.cancelReason ? " \u00b7 " + e(a.cancelReason) : "") + '</span><span class="ab-r ab-tagc">' + myaStatus(a, a.dateISO < t) + '</span>', "ab-nodot");
+      /* 25 Dec 2026 APPT-FILTERS: no day headers - the date is in the Appointment column */
+      var nm = a.pid ? a.patient : "", st0 = apptStart(a), whenH = (st0 && typeof apptWhenHTML === "function") ? apptWhenHTML(st0) : e(a.label || "");
+      var bo = (a.bookedOn && typeof apptWhenHTML === "function") ? '<span class="ab-p4 ab-bo has" title="' + e("Booked on " + apptWhenLong(a.bookedOn)) + '"><span class="ab-bo-l">Booked on </span>' + apptWhenHTML(a.bookedOn) + '</span>' : '<span class="ab-p4 ab-bo" title="Booking date not available yet">\u2013</span>';
+      h += row(MYA, "mya:" + a.id, "Open appointment: " + (nm || NOT_LINKED) + ", " + a.label, '<span class="ab-p2 ab-num ab-main" title="' + e(st0 && typeof apptWhenLong === "function" ? apptWhenLong(st0) : (a.label || "")) + '">' + whenH + '</span><span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + (typeof apptSourceHTML === "function" ? ' <span class="ab-src">' + apptSourceHTML(a) + '</span>' : "") + '</span><span class="ab-p3">' + e(shortType(a.typeName)) + (a.status === "cancelled" && a.cancelReason ? " \u00b7 " + e(a.cancelReason) : "") + '</span>' + bo + '<span class="ab-r ab-tagc">' + myaStatus(a, a.dateISO < t) + '</span>', "ab-nodot");
     });
     v.innerHTML = '<div class="ab-bar-row">' + tabsHTML("mya", [{ k: "up", l: "Upcoming", n: sets.up.length }, { k: "past", l: "Past", n: sets.past.length }, { k: "cancelled", l: "Cancelled", n: sets.cancelled.length }, { k: "missed", l: "No-show", n: sets.missed.length }], tab)
       + '<div class="ab-tools">' + searchHTML("mya", "Search a patient\u2026") + '</div></div>'
-      + '<div class="ab-list" data-ab-list="mya">' + (shown.length ? '<div class="ab-head" style="--ab-cols:' + MYA + '" aria-hidden="true"><span>Time</span><span>Patient</span><span>Type</span><span class="ab-r">Status</span></div>' + h : '<p class="ab-empty">' + (MY_APPTS.length ? "Nothing here." : "No appointments yet.") + '</p>') + moreHTML("mya", shown.length, list.length) + '</div>';
+      + '<div class="ab-list" data-ab-list="mya">' + (shown.length ? '<div class="ab-head" style="--ab-cols:' + MYA + '" aria-hidden="true"><span>Appointment</span><span>Patient</span><span>Type</span><span>Booked on</span><span class="ab-r">Status</span></div>' + h : '<p class="ab-empty">' + (MY_APPTS.length ? "Nothing here." : "No appointments yet.") + '</p>') + moreHTML("mya", shown.length, list.length) + '</div>';
   }
   AB.render.mya = myaRender;
   AB.handlers.mya = function(id, rowEl){ myaPopup(id, rowEl); };
