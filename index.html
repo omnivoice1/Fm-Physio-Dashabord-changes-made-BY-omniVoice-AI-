@@ -977,6 +977,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
 .needs-strip .ns-item{min-height:44px;border-radius:99px}
 @media (prefers-reduced-motion:reduce){.kpi-link:hover{transform:none}}
 </style>
+<style id="review13-hidden">html [hidden][hidden]{display:none !important} /* 25 Dec 2026 REVIEW-13 fix (nice): the hidden attribute always wins over a CSS display rule (#apptTypeMore was drawn while hidden) */</style>
 </head>
 <body class="locked">
 <div id="saveToast" class="save-toast" role="status" aria-live="polite"></div>
@@ -4035,7 +4036,7 @@ function bookPlatLabel(k){ var d = bookPlatDef(k); return d ? d.label : "Chat (p
 /* 25 Dec 2026 APPT-SOURCE: the Source column / Booked via legend in plain words, from the same key (a.plat). A key the dashboard does not know = "-" */
 var APPT_SOURCE_LABEL = { phone_inbound: "AI phone agent", phone_meta: "AI Meta agent", phone_discharge: "AI discharge agent", web: "Website chat (AI)",
   whatsapp: "WhatsApp (AI)", instagram: "Instagram (AI)", sms: "SMS (AI)", chat_unknown: "AI chat (platform not known)", practicehub: "Team booking" };
-var APPT_SOURCE_TEAM_TITLE = "Booked by the clinic team in the booking system, not by the AI";
+var APPT_SOURCE_TEAM_TITLE = "Booking system \u2013 booked by the clinic team or by the patient online (we can\u2019t tell which)"; /* 25 Dec 2026 REVIEW-13 fix (S1): the booking system cannot tell a staff booking from an online self-booking */
 function apptSourceOf(a){
   var k = a && a.plat ? String(a.plat) : "", l = k ? APPT_SOURCE_LABEL[k] : null;
   if (!l) return { key: "", label: "\u2013", ai: false, title: "Not known where this booking came from" };
@@ -4067,14 +4068,15 @@ function bookPlatOf(a, v){
   if (sc === "ai_inbound_call" || sc === "ai_phone_call") return "phone_inbound";
   if (sc === "ai_meta_call") return "phone_meta";
   if (sc === "ai_discharge_call") return "phone_discharge";
-  return stamp || "chat_unknown";
+  if (sc === "ai_chat") return stamp || "chat_unknown";
+  return ""; /* 25 Dec 2026 REVIEW-13 fix (S2): an unknown / new source value is not an AI chat - empty key = "-" in the column, "Other" in the bar */
 }
 /* Fields added to an APPOINTMENTS / MY_APPTS item. */
 function bookPlatFields(a){
   var v = APPT_PLAT_VIEW ? APPT_PLAT_VIEW[String(a.id)] : undefined;
   var k = bookPlatOf(a, v);
   var iid = (v && v.interaction_id != null) ? v.interaction_id : ((a && a.fx163_int && /^\d+$/.test(String(a.fx163_int))) ? Number(a.fx163_int) : null);
-  return { plat: k, platLabel: bookPlatLabel(k), platIntId: iid };
+  return { plat: k, platLabel: k ? bookPlatLabel(k) : "Not known", platIntId: iid }; /* 25 Dec 2026 REVIEW-13 fix (S2) */
 }
 /* "Booked via" value for the appointment detail. */
 function bookPlatDetailHTML(a){
@@ -24426,12 +24428,13 @@ body.aa-nodate #dateBar{display:none}
   function apSrc(){
     var host = $("aaApSrc"); if (!host) return;
     var plats = (typeof BOOK_PLATS !== "undefined" && BOOK_PLATS) || [], ph = $("physioFilter") ? $("physioFilter").value : "all", cnt = {}, tot = 0;
-    appts().forEach(function(a){ if (ph !== "all" && a.physio !== ph) return; var ok = true; try { ok = apptDateOk(a, null); } catch(_){} if (!ok) return; var k = a.plat || "practicehub"; cnt[k] = (cnt[k] || 0) + 1; tot++; });
+    appts().forEach(function(a){ if (ph !== "all" && a.physio !== ph) return; var ok = true; try { ok = apptDateOk(a, null); } catch(_){} if (!ok) return; var k = a.plat || "__other"; cnt[k] = (cnt[k] || 0) + 1; tot++; }); /* 25 Dec 2026 REVIEW-13 fix (S2): no key = Other, never Team booking */
     var cur = typeof APPT_SRC !== "undefined" ? APPT_SRC : null;
     var used = plats.filter(function(p){ return cnt[p.key]; }), zero = plats.filter(function(p){ return !cnt[p.key]; }).length;
     var lab = function(p){ return (typeof APPT_SOURCE_LABEL !== "undefined" && APPT_SOURCE_LABEL[p.key]) || (p.key === "practicehub" ? "PracticeHub" : (p.box || p.label)); }; /* 25 Dec 2026 APPT-SOURCE: the Source column's words */
-    host.innerHTML = '<b>Booked via</b><div class="aa-sbar" role="img" aria-label="Booked via">' + used.map(function(p){ return '<i style="width:' + (cnt[p.key] / Math.max(1, tot) * 100).toFixed(2) + '%;background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '" title="' + e(lab(p) + ": " + num(cnt[p.key])) + '"></i>'; }).join("") + '</div>'
-      + '<span class="aa-legend">' + used.map(function(p){ return '<button type="button" data-aa-src="' + e(p.key) + '" aria-pressed="' + (cur === p.key) + '" title="List only bookings via ' + e(lab(p)) + '"><i class="aa-dot" style="background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '"></i>' + e(lab(p)) + ' ' + num(cnt[p.key]) + '</button>'; }).join("") + (zero ? '<span>others 0</span>' : "") + '</span>';
+    var oth = cnt.__other || 0, othBar = oth ? '<i data-aa-src-other style="width:' + (oth / Math.max(1, tot) * 100).toFixed(2) + '%;background:#B9B1A6" title="' + e("Other (source not known): " + num(oth)) + '"></i>' : "", othLeg = oth ? '<span data-aa-src-other title="Source not known"><i class="aa-dot" style="background:#B9B1A6"></i>Other ' + num(oth) + '</span>' : ""; /* 25 Dec 2026 REVIEW-13 fix (S2) */
+    host.innerHTML = '<b>Booked via</b><div class="aa-sbar" role="img" aria-label="Booked via">' + used.map(function(p){ return '<i style="width:' + (cnt[p.key] / Math.max(1, tot) * 100).toFixed(2) + '%;background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '" title="' + e(lab(p) + ": " + num(cnt[p.key])) + '"></i>'; }).join("") + othBar + '</div>'
+      + '<span class="aa-legend">' + used.map(function(p){ return '<button type="button" data-aa-src="' + e(p.key) + '" aria-pressed="' + (cur === p.key) + '" title="List only bookings via ' + e(lab(p)) + '"><i class="aa-dot" style="background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '"></i>' + e(lab(p)) + ' ' + num(cnt[p.key]) + '</button>'; }).join("") + othLeg + (zero ? '<span>others 0</span>' : "") + '</span>';
     host.querySelectorAll("[data-aa-src]").forEach(function(b){ b.addEventListener("click", function(){ try { setApptSrc(b.getAttribute("data-aa-src")); } catch(_){} }); });
   }
   function apTabs(){
