@@ -765,7 +765,12 @@ body.locked .dx-drawer,body.locked .dx-scrim{display:none !important}
 #apptTypeCard .appt-type-foot .spacer{flex:1}
 @media (max-width:560px){#apptTypeCard .appt-type-row{grid-template-columns:minmax(0,1fr) 64px 56px;font-size:var(--fs-body)}}
 /* 23 Dec 2026 FX-172: Appointments list columns (Patient | Starts | Type | Physio | Visit | Status) + small wrapping tags */
-.fx172-grid{grid-template-columns:1.25fr .95fr 1.3fr .9fr 1fr 1.25fr}
+.fx172-grid{grid-template-columns:minmax(0,1.35fr) minmax(56px,.6fr) minmax(0,1.3fr) minmax(0,.85fr) minmax(0,.8fr) minmax(0,.95fr) minmax(0,1.05fr)} /* 25 Dec 2026 APPT-SOURCE: + Source */
+.aa-srctag{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:var(--fs-label);line-height:20px;padding:0 8px;border-radius:99px;background:var(--surface-3,#EFEBE4);color:var(--text-2)}
+.aa-srctxt{color:var(--text-3);white-space:nowrap}
+.aa-src-m{display:none}
+@media (min-width:861px) and (max-width:1180px){ #apptList .list-row.fx172-grid,#page-appointments .list-head.fx172-grid{grid-template-columns:minmax(118px,1.3fr) 44px minmax(96px,1.15fr) minmax(56px,.65fr) minmax(56px,.6fr) minmax(82px,.75fr) minmax(96px,1fr);column-gap:6px} } /* laptop: Patient and Type keep their room; a long AI source ends in "…" with the full words on hover */
+@media (max-width:860px){ #apptList .aa-src-cell,.list-head .aa-src-h{display:none} #apptList .aa-src-m{display:block;margin-top:2px;font-size:var(--fs-label);line-height:20px} #apptList .aa-src-m .aa-srctag{line-height:18px} } /* 25 Dec 2026 APPT-SOURCE: phone = a small line under the patient name */
 #apptList .appt-type-cell{font-size:var(--fs-body);font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 #apptList .fx172-visit{font-size:var(--fs-body);font-weight:600;color:var(--ink)}
 #apptList .fx172-visit.new{color:var(--teal-ink, var(--teal))}
@@ -1422,7 +1427,7 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
         </div>
         <div class="list-card">
           <div class="list-head fx172-grid"><!-- 23 Dec 2026 FX-172: Type gets its own column; the old Reason column became Visit (new / visit number + Booked via + deposit), the cancel reason moved under Status -->
-            <span>Patient</span><span>Starts</span><span>Type</span><span>Physio</span><span title="First on record = no earlier attended or booked appointment for this patient in the dashboard (data starts with the PracticeHub sync, 13 Dec 2026 - earlier visits are not counted). Visit #n = n-1 earlier appointments on record; cancelled ones and no-shows are not counted (same PracticeHub patient, else the same contact).">Visit</span><span>Status</span>
+            <span>Patient</span><span>Starts</span><span>Type</span><span>Physio</span><span title="First on record = no earlier attended or booked appointment for this patient in the dashboard (data starts with the PracticeHub sync, 13 Dec 2026 - earlier visits are not counted). Visit #n = n-1 earlier appointments on record; cancelled ones and no-shows are not counted (same PracticeHub patient, else the same contact).">Visit</span><span>Status</span><span class="aa-src-h" title="Where the booking came from: one of the AI agents, or the clinic team in the booking system">Source</span><!-- 25 Dec 2026 APPT-SOURCE -->
           </div>
           <div id="apptList"></div>
           <div class="load-more-row" id="apptMoreRow" style="display:none"><button class="btn" id="apptMoreBtn" type="button">Load more</button></div>
@@ -4027,6 +4032,19 @@ var APPT_SRC = null;        /* selected "Booked via" box (a BOOK_PLATS key) or n
 var APPT_PLAT_VIEW = null;  /* appointment id -> vw_appointment_source row; null = view missing / refused */
 function bookPlatDef(k){ for (var i = 0; i < BOOK_PLATS.length; i++) if (BOOK_PLATS[i].key === k) return BOOK_PLATS[i]; return null; }
 function bookPlatLabel(k){ var d = bookPlatDef(k); return d ? d.label : "Chat (platform unknown)"; }
+/* 25 Dec 2026 APPT-SOURCE: the Source column / Booked via legend in plain words, from the same key (a.plat). A key the dashboard does not know = "-" */
+var APPT_SOURCE_LABEL = { phone_inbound: "AI phone agent", phone_meta: "AI Meta agent", phone_discharge: "AI discharge agent", web: "Website chat (AI)",
+  whatsapp: "WhatsApp (AI)", instagram: "Instagram (AI)", sms: "SMS (AI)", chat_unknown: "AI chat (platform not known)", practicehub: "Team booking" };
+var APPT_SOURCE_TEAM_TITLE = "Booked by the clinic team in the booking system, not by the AI";
+function apptSourceOf(a){
+  var k = a && a.plat ? String(a.plat) : "", l = k ? APPT_SOURCE_LABEL[k] : null;
+  if (!l) return { key: "", label: "\u2013", ai: false, title: "Not known where this booking came from" };
+  return { key: k, label: l, ai: k !== "practicehub", title: k === "practicehub" ? APPT_SOURCE_TEAM_TITLE : "Booked by the AI \u2013 " + l };
+}
+function apptSourceHTML(a){
+  var x = apptSourceOf(a);
+  return '<span class="' + (x.ai ? "aa-srctag" : "aa-srctxt") + '" data-src="' + escHtml(x.key) + '" title="' + escHtml(x.title) + '">' + escHtml(x.label) + '</span>';
+}
 var CHAT_PLAT_LABEL = { web: "Website chat", instagram: "Instagram", sms: "SMS", whatsapp: "WhatsApp", chat_unknown: "Chat (platform unknown)" };
 /* Platform of a saved Vapi conversation (same rule as the view): its channel;
    a "web" row is the website when WF-FX160-001 wrote it (fx160 set) or when it
@@ -4221,9 +4239,9 @@ function renderAppts(more){
     if (rbk) extra += '<span class="tag green">Rebooked after '+(rbk.status === "missed" ? "no-show" : "cancellation")+' · '+escHtml(apptUkWhen(rbk.startsAt))+'</span>';
     /* 23 Dec 2026 FX-172: Patient | Starts (date · time, duration) | Type | Physio | Visit (+ Booked via, deposit) | Status (+ cancel reason). FX-163 Booked via tag moved to Visit. */
     html += '<div class="list-row fx172-grid'+attrs+'>'
-      + '<div class="cell-main">'+nm+'</div><div class="cell-sub">'+apptStartsHTML(a)+(extra ? '<div class="fx172-tags">'+extra+'</div>' : '')+'</div>'
+      + '<div class="cell-main">'+nm+'<span class="aa-src-m">'+apptSourceHTML(a)+'</span></div><div class="cell-sub">'+apptStartsHTML(a)+(extra ? '<div class="fx172-tags">'+extra+'</div>' : '')+'</div>'
       + '<div class="appt-type-cell"><span class="appt-type-tag">'+escHtml(apptTypeLabelOf(a))+'</span>'+apptNoteListHTML(a)+'</div>' /* 23 Dec 2026 FX-171 type name, own column since FX-172. 23 Dec 2026 FX-173: + short PracticeHub note (only when fn_appointment_notes returned it) */
-      + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div>'+apptVisitCellHTML(a)+'</div><div>'+(statusTag[a.status] || '<span class="tag grey">'+escHtml(humanize(a.status))+'</span>')+apptCancelInfoHTML(a)+'</div></div>';
+      + '<div class="cell-sub">'+escHtml(a.physio)+'</div><div>'+apptVisitCellHTML(a)+'</div><div>'+(statusTag[a.status] || '<span class="tag grey">'+escHtml(humanize(a.status))+'</span>')+apptCancelInfoHTML(a)+'</div><div class="aa-src-cell">'+apptSourceHTML(a)+'</div></div>'; /* 25 Dec 2026 APPT-SOURCE: Source (7th, so the earlier cell order stays) */
   });
   wrap.innerHTML = html;
   document.getElementById("apptEmpty").classList.toggle("hidden-row", shown>0);
@@ -23500,6 +23518,8 @@ body.aa-nodate #dateBar{display:none}
 #page-appointments.aa-on .list-row.fx172-grid .fx172-visit.new{display:inline-flex;background:var(--aa-good-bg);border-radius:99px;padding:1px 8px;font-size:var(--fs-label)}
 #page-appointments.aa-on .list-row.fx172-grid .tag{background:none;padding:0;font-size:var(--fs-body);font-weight:var(--fw-regular);color:var(--text-2)}
 #page-appointments.aa-on .list-row.fx172-grid .tag.red{color:var(--red)}
+#page-appointments.aa-on .list-row.fx172-grid .aa-srctag{font-size:var(--fs-label);padding:0 8px;background:var(--surface-3,#EFEBE4);color:var(--text-2)} /* 25 Dec 2026 APPT-SOURCE */
+:root[data-theme="dark"] .aa-srctag{background:rgba(255,255,255,.08);color:var(--text-2)}
 #page-appointments.aa-on .list-row.fx172-grid[data-aa-st="toprocess"] .tag{color:var(--amber)}
 .aa-dayhead{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--row-h);padding:var(--sp-3) var(--sp-1) 0;border-top:1px solid var(--hair);margin-top:var(--sp-2)}
 .aa-dayhead:first-child{border-top:0;margin-top:0;padding-top:var(--sp-1)}
@@ -24409,7 +24429,7 @@ body.aa-nodate #dateBar{display:none}
     appts().forEach(function(a){ if (ph !== "all" && a.physio !== ph) return; var ok = true; try { ok = apptDateOk(a, null); } catch(_){} if (!ok) return; var k = a.plat || "practicehub"; cnt[k] = (cnt[k] || 0) + 1; tot++; });
     var cur = typeof APPT_SRC !== "undefined" ? APPT_SRC : null;
     var used = plats.filter(function(p){ return cnt[p.key]; }), zero = plats.filter(function(p){ return !cnt[p.key]; }).length;
-    var lab = function(p){ return p.key === "practicehub" ? "PracticeHub" : (p.box || p.label); };
+    var lab = function(p){ return (typeof APPT_SOURCE_LABEL !== "undefined" && APPT_SOURCE_LABEL[p.key]) || (p.key === "practicehub" ? "PracticeHub" : (p.box || p.label)); }; /* 25 Dec 2026 APPT-SOURCE: the Source column's words */
     host.innerHTML = '<b>Booked via</b><div class="aa-sbar" role="img" aria-label="Booked via">' + used.map(function(p){ return '<i style="width:' + (cnt[p.key] / Math.max(1, tot) * 100).toFixed(2) + '%;background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '" title="' + e(lab(p) + ": " + num(cnt[p.key])) + '"></i>'; }).join("") + '</div>'
       + '<span class="aa-legend">' + used.map(function(p){ return '<button type="button" data-aa-src="' + e(p.key) + '" aria-pressed="' + (cur === p.key) + '" title="List only bookings via ' + e(lab(p)) + '"><i class="aa-dot" style="background:' + (SRC_COL[p.key] || "var(--aa-soft)") + '"></i>' + e(lab(p)) + ' ' + num(cnt[p.key]) + '</button>'; }).join("") + (zero ? '<span>others 0</span>' : "") + '</span>';
     host.querySelectorAll("[data-aa-src]").forEach(function(b){ b.addEventListener("click", function(){ try { setApptSrc(b.getAttribute("data-aa-src")); } catch(_){} }); });
@@ -25066,6 +25086,7 @@ body.aa-nodate #dateBar{display:none}
 /* ---------- hide the old blocks a page replaced (kept in the DOM for the earlier hooks) ---------- */
 .ab-page.ab-on > .ab-old,.ab-page.ab-on .ab-old{display:none !important}
 .ab-page.ab-on > .fx186-see{display:none !important}
+.ab-src{margin-left:6px} .ab-src .aa-srctxt{font-size:var(--fs-label)} /* 25 Dec 2026 APPT-SOURCE: My appointments - the source next to the patient */
 .ab-page.ab-on > .page-head > div > p,.ab-page.ab-on > .page-head > p{display:none}
 
 body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it does not apply (Do Not Call) */
@@ -26253,7 +26274,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     shown.forEach(function(a){
       if (a.dateISO !== lastDay){ lastDay = a.dateISO; var dd = dayDiff(t, a.dateISO); h += '<div class="ab-day">' + (dd === 0 ? "Today" : (dd === 1 ? "Tomorrow" : (dd === -1 ? "Yesterday" : e(dLabel(a.dateISO))))) + (dd >= -1 && dd <= 1 ? '<span>' + e(dLabel(a.dateISO)) + '</span>' : "") + '</div>'; }
       var nm = a.pid ? a.patient : "";
-      h += row(MYA, "mya:" + a.id, "Open appointment: " + (nm || NOT_LINKED) + ", " + a.label, '<span class="ab-p2 ab-num ab-main">' + e(apptTime(a)) + '</span><span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + '</span><span class="ab-p3">' + e(shortType(a.typeName)) + (a.status === "cancelled" && a.cancelReason ? " \u00b7 " + e(a.cancelReason) : "") + '</span><span class="ab-r ab-tagc">' + myaStatus(a, a.dateISO < t) + '</span>', "ab-nodot");
+      h += row(MYA, "mya:" + a.id, "Open appointment: " + (nm || NOT_LINKED) + ", " + a.label, '<span class="ab-p2 ab-num ab-main">' + e(apptTime(a)) + '</span><span class="ab-p1 ' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + (typeof apptSourceHTML === "function" ? ' <span class="ab-src">' + apptSourceHTML(a) + '</span>' : "") + '</span><span class="ab-p3">' + e(shortType(a.typeName)) + (a.status === "cancelled" && a.cancelReason ? " \u00b7 " + e(a.cancelReason) : "") + '</span><span class="ab-r ab-tagc">' + myaStatus(a, a.dateISO < t) + '</span>', "ab-nodot");
     });
     v.innerHTML = '<div class="ab-bar-row">' + tabsHTML("mya", [{ k: "up", l: "Upcoming", n: sets.up.length }, { k: "past", l: "Past", n: sets.past.length }, { k: "cancelled", l: "Cancelled", n: sets.cancelled.length }, { k: "missed", l: "No-show", n: sets.missed.length }], tab)
       + '<div class="ab-tools">' + searchHTML("mya", "Search a patient\u2026") + '</div></div>'
@@ -26267,7 +26288,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     var past = a.dateISO < today(), nm = a.pid ? a.patient : "";
     var html = sheetHead(nm || NOT_LINKED, [myaStatus(a, past)], e(a.label) + (a.endsLabel ? " \u2013 " + e(String(a.endsLabel).replace(/^.*\u00b7\s*/, "")) : "") + (a.practitioner && a.practitioner !== "\u2014" ? " \u00b7 " + e(a.practitioner) : ""))
       + '<div class="ds-sheet-body"><section class="ds-section">' + kv([
-        ["Type", a.typeName && a.typeName !== "\u2014" ? a.typeName : ""], ["Booked via", (a.platLabel || "")],
+        ["Type", a.typeName && a.typeName !== "\u2014" ? a.typeName : ""], ["Source", (typeof apptSourceOf === "function" ? apptSourceOf(a).label : (a.platLabel || ""))], /* 25 Dec 2026 APPT-SOURCE */
         ["Deposit", a.deposit ? String(a.deposit).replace(/_/g, " ").replace(/^./, function(c){ return c.toUpperCase(); }) : ""],
         ["Cancellation reason", a.status === "cancelled" || a.status === "missed" ? (a.cancelReason || "No reason given") : ""], ["Cancelled on", a.cancelDate || ""],
         ["PracticeHub note", notes && notes.note ? notes.note : ""], ["PracticeHub cancel note", notes && notes.cancel ? notes.cancel : ""]]) + '</section></div>'
