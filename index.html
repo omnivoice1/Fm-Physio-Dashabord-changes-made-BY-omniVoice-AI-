@@ -7405,12 +7405,13 @@ function openComplaintDetail(taskId){
   fields += kvRowLeft("Channel", escHtml(md.channel ? String(md.channel) : "—"));
   fields += kvRowLeft("Received", escHtml(a.receivedLabel || a.createdLabel || "—"));
   fields += kvRowLeft("Physio", escHtml(md.physio_name ? String(md.physio_name) : a.physio));
-  fields += kvRowLeft("Patient", escHtml(patientName) + (md.contact_phone ? " · " + escHtml(String(md.contact_phone)) : ""));
+  var crxP = typeof window.fmCrParse === "function" ? window.fmCrParse(a.fullReason || "", md) : null; /* 25 Dec 2026 COMPLAINTS fix */
+  fields += kvRowLeft("Patient", escHtml(patientName) + (md.contact_phone ? " · " + escHtml(String(md.contact_phone)) : "") + (crxP && crxP.email && (ACCESS.isOwner || ACCESS.role === "owner" || ACCESS.role === "admin") ? " · " + escHtml(crxP.email) : ""));
   if (a.promisedLabel) fields += kvRowLeft("Promised contact by", escHtml(a.promisedLabel));
   if (md.response_sla) fields += kvRowLeft("Response SLA", escHtml(String(md.response_sla)));
   if (md.approved_response) fields += kvRowLeft("Approved response", escHtml(String(md.approved_response)));
   if (md.assigned_label) fields += kvRowLeft("Assigned to", escHtml(String(md.assigned_label)));
-  if (a.fullReason) fields += '<div style="margin-top:14px"><div style="font-weight:600;font-size:var(--fs-body);margin-bottom:6px">What happened</div><div style="white-space:pre-wrap;font-size:var(--fs-body)">' + escHtml(a.fullReason) + '</div></div>';
+  if (a.fullReason) fields += '<div style="margin-top:14px"><div style="font-weight:600;font-size:var(--fs-body);margin-bottom:6px">What happened</div><div style="white-space:pre-wrap;font-size:var(--fs-body)">' + escHtml(crxP && crxP.labelled ? crxP.reason : a.fullReason) + '</div></div>'; /* 25 Dec 2026 COMPLAINTS fix: no raw labelled block */
   var idx = CR_TASKS.indexOf(a);
   var panel = (idx >= 0 && !a.done) ? detailOutcomePanelHTML(a, 'data-cr-idx="' + idx + '"') : "";
   var kindLabel = a.kind === "refund" ? "Refund detail" : "Complaint detail";
@@ -25223,6 +25224,9 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
 .ab-form input[type=text],.ab-form input[type=search],.ab-form input[type=date],.ab-form select,.ab-form textarea{width:100%;box-sizing:border-box}
 .ab-form textarea{min-height:72px;resize:vertical}
 .ab-seg{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+/* 25 Dec 2026 COMPLAINTS fix: Show: All · Complaints · Refunds (under the boxes, above the tabs) */
+.crx-show{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:0 0 var(--sp-2)}
+.crx-show-l{color:var(--text-3);font:var(--fw-medium) var(--fs-label)/var(--lh-label) var(--font-ui)}
 .ab-seg button{border:0;background:var(--q-fill);color:var(--text-2);font:var(--fw-medium) var(--fs-body)/1 var(--font-ui);min-height:var(--ctl-h);padding:0 var(--sp-3);border-radius:var(--r-ctl);cursor:pointer}
 .ab-seg button[aria-pressed="true"]{background:var(--text-1);color:var(--surface)}
 .ab-seg input[type=date]{width:auto;min-height:var(--ctl-h)}
@@ -25413,6 +25417,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     var go = animFor(key);
     if (!go && AB.sig[key] === sig && host.querySelector("[data-ab-val]")) return; /* same numbers: leave the running motion alone */
     AB.sig[key] = sig;
+    var gen = host.__abGen = (host.__abGen || 0) + 1; /* 25 Dec 2026 COMPLAINTS fix: the newest draw wins */
     host.innerHTML = kpiHTML(boxes);
     var root = host.closest(".ab-page") || host.parentNode;
     startAnim(root, go);
@@ -25420,7 +25425,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       var box = host.querySelector('[data-ab-kpi="' + b.k + '"]'); if (!box) return;
       var d = go ? 150 + i * 70 : 0;
       if (b.value != null && go){ var el = box.querySelector("[data-ab-val]"), f = b.fmt || num, v = Number(b.value);
-        countTo(function(p){ el.textContent = f(v * p); }, 900, d, function(){ el.textContent = f(v); }); }
+        countTo(function(p){ if (host.__abGen === gen) el.textContent = f(v * p); }, 900, d, function(){ if (host.__abGen === gen) el.textContent = f(v); }); } /* 25 Dec 2026 COMPLAINTS fix */
       var bar = box.querySelector("[data-ab-bar]");
       if (bar){ var w = bar.getAttribute("data-ab-bar") + "%"; if (go){ bar.style.width = "0"; void bar.offsetWidth; bar.style.transition = "width 900ms cubic-bezier(.22,.61,.36,1) " + (d + 150) + "ms"; } bar.style.width = w; }
       var svg = box.querySelector("svg"); if (svg && b.spark) spark(svg, b.spark, !!b.partial, d + 150, go);
@@ -25813,67 +25818,168 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   AB.journey = journey;
 
   /* ===================== COMPLAINTS & REFUNDS (TOP-15 #1, mock-up M2) ===================== */
-  var CRC = "16px minmax(0,1.3fr) minmax(0,2fr) minmax(0,1fr) 84px 150px";
+  /* 25 Dec 2026 COMPLAINTS fix: four boxes by kind (Open complaints / Solved complaints / Open refunds / Solved refunds),
+     a "Show: All · Complaints · Refunds" control under the boxes, tabs Open / Solved / Cancelled whose counts follow it,
+     and a box click sets both (e.g. Open refunds -> Refunds + Open). Boxes, tabs and rows come from ONE list (CR_TASKS in
+     the date range), so they always agree item by item. Was: "Refunds to decide" counted every refund with no decision
+     recorded, done or not, while the Open tab only listed open tasks (live: 6 refunds closed without a decision vs 1 open
+     complaint). "What it is about" = the reason in plain words ("Call – <what happened>"), never the raw
+     "Channel: … Patient: … Phone: …" block; the phone and e-mail sit in the popup's Contact row instead.
+     "About" (the physio the complaint is about) is now "Physio": the physio the task names, else the patient's physio. */
+  var CRC = "16px minmax(0,1.3fr) minmax(0,2.2fr) minmax(0,1fr) 84px 150px";
   function crRaw(id){ var f = null; arr(L().crComplaint).concat(arr(L().crRefund)).forEach(function(t){ if (t && String(t.id) === String(id)) f = t; }); return f; }
   function refSt(t){ return typeof window.fx184RefState === "function" ? window.fx184RefState((crRaw(t.id) || t).metadata || t.metadata) : "pending"; }
   function isStuart(){ var a = A(); var R = window.FX184 && window.FX184.rights; if (R) return !!R.can_decide_refund; return a.role === "owner" && /^\s*stuart goldfinch/i.test(String(a.displayName || "")); }
   function firstLine(s){ s = String(s || "").replace(/\s+/g, " ").trim(); var m = /^(.{12,160}?[.!?])\s/.exec(s + " "); return m ? m[1] : s; }
+  /* 25 Dec 2026 COMPLAINTS fix: read the labelled task text the AI agents write ("Channel: call\nPatient: …\nPhone: …\nWhat happened: …",
+     refunds: "Deposit on record: … . <request>. Reason given: …") into its parts. Unlabelled text is the reason as it is. */
+  var CR_LABELS = ["Promised contact by", "Deposit on record", "What happened", "Reason given", "Channel", "Patient", "Phone", "E-mail", "Email", "Contact", "Owner", "Action", "Received", "Reason", "Complaint", "Refund"];
+  var CR_LRX = new RegExp("(^|\\n|[.;]\\s+)(" + CR_LABELS.join("|").replace(/-/g, "\\-") + "):\\s*", "g");
+  var CR_CH = { call: "Call", voice: "Call", phone: "Call", message: "Message", sms: "Text", text: "Text", chat: "Chat", web: "Website chat", vapi: "Website chat", whatsapp: "WhatsApp", instagram: "Instagram", email: "E-mail", "e-mail": "E-mail", staff: "Staff", manual: "Staff" };
+  var EMAIL_RX = /[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+  function crParse(text, md){
+    md = md || {}; var s = String(text == null ? "" : text).replace(/\r/g, ""), parts = {}, hits = [], m;
+    CR_LRX.lastIndex = 0;
+    while ((m = CR_LRX.exec(s))) hits.push({ k: m[2], at: m.index, from: m.index + m[0].length, lead: m[1] });
+    var pre = hits.length ? s.slice(0, hits[0].at) : s;
+    hits.forEach(function(h, i){ var end = i + 1 < hits.length ? hits[i + 1].at : s.length; var v = s.slice(h.from, end).replace(/\s+/g, " ").trim();
+      if (i + 1 < hits.length && /[.;]$/.test(hits[i + 1].lead.trim()) && !/[.;]$/.test(v)) v += hits[i + 1].lead.trim().charAt(0);
+      var k = h.k === "Email" ? "E-mail" : h.k; if (!parts[k]) parts[k] = v; });
+    var reason = parts["What happened"] || parts["Reason given"] || parts["Reason"] || parts["Complaint"] || parts["Refund"] || "";
+    if (!reason && parts["Deposit on record"] != null){
+      /* refunds: "Deposit on record: <deposit> - <state>. <the request>" -> the request (the first sentence is the deposit) */
+      var dep = parts["Deposit on record"], cut = /^.*?[.!?](\s+|$)(?=[A-Z(]|$)/.exec(dep);
+      reason = cut ? dep.slice(cut[0].length).trim() : "";
+    }
+    if (!reason) reason = (pre.replace(/\s+/g, " ").trim()) || (hits.length ? "" : s.replace(/\s+/g, " ").trim());
+    var chKey = String(md.channel || parts["Channel"] || "").toLowerCase().trim();
+    var phone = String(md.contact_phone || parts["Phone"] || "").trim();
+    var emailM = EMAIL_RX.exec(String(md.contact_email || "") + " " + (parts["E-mail"] || "") + " " + (parts["Contact"] || ""));
+    return { labelled: hits.length > 0, reason: reason, channel: CR_CH[chKey] || (chKey ? chKey.charAt(0).toUpperCase() + chKey.slice(1) : ""),
+      phone: phone, email: emailM ? emailM[0] : "", promised: parts["Promised contact by"] || "", action: parts["Action"] || "", deposit: parts["Deposit on record"] || "" };
+  }
+  window.fmCrParse = crParse;
+  /* the one line the list shows: "Call – <reason>" (reason only when the channel is not recorded) */
+  function crSummary(t){
+    var raw = crRaw(t.id) || {}, md = raw.metadata || t.metadata || {};
+    var P = crParse(t.fullReason || raw.reason || t.reason || t.title || "", md);
+    var r = firstLine(P.reason) || firstLine(crParse(t.title || "", {}).reason);
+    if (!r) r = t.kind === "refund" ? "Refund request" : "Complaint";
+    return (P.channel ? P.channel + " \u2013 " : "") + r;
+  }
+  AB.crSummary = crSummary;
+  /* the physio a complaint is about: the one the task names, else the patient's own physio (most recent appointment) */
+  function crPhysio(t, md){ if (md.physio_name) return String(md.physio_name); return t.physioVia && t.physio ? String(t.physio) : ""; }
+  function crOpen(t){ return t.rawStatus !== "completed" && t.rawStatus !== "cancelled"; }
+  function crTabOf(t){ return t.rawStatus === "completed" ? "completed" : (t.rawStatus === "cancelled" ? "cancelled" : "open"); }
+  function crKindOk(t, kind){ return kind === "all" || t.kind === kind; }
+  AB.crState = function(){ return { kind: AB.crKind || "all", tab: AB.tab.cr || "open" }; };
   function crRender(){
     var sec = $("page-complaints"); if (!sec || !Array.isArray(window.CR_TASKS)) return;
-    head("complaints", { title: "Complaints & refunds", about: '<ul><li><b>Answered on time</b> = complaints and refunds marked done by the contact time promised to the patient.</li><li>Refund decisions are Stuart\u2019s (Approve / Reject in the task popup). The money itself is refunded in PracticeHub / GHL.</li><li>Refund amounts and the time of the first reply are not recorded yet, so they are not shown.</li></ul>' });
+    head("complaints", { title: "Complaints & refunds", about: '<ul><li><b>Open</b> = not dealt with yet. <b>Solved</b> = marked done. Boxes, tabs and the list count the same tasks, in the date range at the top.</li><li><b>On time</b> = complaints marked done by the contact time promised to the patient.</li><li>Refund decisions are Stuart\u2019s (Approve / Reject in the task popup). The money itself is refunded in PracticeHub / GHL. A refund closed without a decision says so.</li><li>Refund amounts and the time of the first reply are not recorded yet, so they are not shown.</li></ul>' });
     old("crLists");
     var v = view(sec, "abCr");
+    var kind = AB.crKind || "all", tab = AB.tab.cr || "open";
+    if (["all", "complaint", "refund"].indexOf(kind) < 0) kind = AB.crKind = "all";
+    if (["open", "completed", "cancelled"].indexOf(tab) < 0) tab = AB.tab.cr = "open";
     var rows = window.CR_TASKS.filter(function(t){ return inR(t.dateISO); });
-    var open = function(t){ return t.rawStatus !== "completed" && t.rawStatus !== "cancelled"; };
-    var oRows = rows.filter(open), refPend = rows.filter(function(t){ return t.kind === "refund" && refSt(t) === "pending"; });
-    var oldest = oRows.reduce(function(m, t){ return t.dateISO && (!m || t.dateISO < m) ? t.dateISO : m; }, "");
-    var prom = rows.filter(function(t){ var r = crRaw(t.id), md = (r && r.metadata) || t.metadata || {}; return md.promised_contact_by && (t.rawStatus === "completed" || (open(t) && Date.parse(md.promised_contact_by) < Date.now())); });
+    var C = rows.filter(function(t){ return t.kind === "complaint"; }), R = rows.filter(function(t){ return t.kind === "refund"; });
+    var cOpen = C.filter(crOpen), cDone = C.filter(function(t){ return t.rawStatus === "completed"; });
+    var rOpen = R.filter(crOpen), rDone = R.filter(function(t){ return t.rawStatus === "completed"; });
+    var oldestOf = function(list){ return list.reduce(function(m, t){ return t.dateISO && (!m || t.dateISO < m) ? t.dateISO : m; }, ""); };
+    var cOld = oldestOf(cOpen), rOld = oldestOf(rOpen);
+    /* on time = complaints with a promised contact time that are done by then (open ones past the time count as missed) */
+    var prom = C.filter(function(t){ var r = crRaw(t.id), md = (r && r.metadata) || t.metadata || {}; return md.promised_contact_by && (t.rawStatus === "completed" || (crOpen(t) && Date.parse(md.promised_contact_by) < Date.now())); });
     var kept = prom.filter(function(t){ var r = crRaw(t.id) || {}, md = r.metadata || t.metadata || {}; return t.rawStatus === "completed" && r.completed_at && Date.parse(r.completed_at) <= Date.parse(md.promised_contact_by); });
-    var kOn = AB.crK || "";
+    var dec = { approved: 0, rejected: 0, pending: 0 }; rDone.forEach(function(t){ dec[refSt(t)] = (dec[refSt(t)] || 0) + 1; });
+    var decLine = !rDone.length ? "None solved in this period" : [dec.approved ? num(dec.approved) + " approved" : "", dec.rejected ? num(dec.rejected) + " rejected" : "", dec.pending ? num(dec.pending) + " closed with no decision" : ""].filter(Boolean).join(" \u00b7 ");
+    var stuart = isStuart(), rWait = rOpen.filter(function(t){ return refSt(t) === "pending"; }).length;
+    var on = function(k, tb){ return kind === k && tab === tb; };
     var host = v.querySelector(".ab-kpis") || (function(){ var d = document.createElement("div"); v.appendChild(d); return d; })();
     kpis(host, "complaints", [
-      { k: "open", name: "Open", value: oRows.length, line: oldest ? "oldest open " + ago(oldest) : "Nothing open", spark: monthly(window.CR_TASKS, function(t){ return t.dateISO; }), partial: true, attr: ' data-ab-cr-k="open"', on: kOn === "open", title: "Complaints and refund requests still open. Click to list them." },
-      { k: "ref", name: "Refunds to decide", value: refPend.length, line: refPend.length ? (isStuart() ? "Waiting for your decision" : "Stuart decides") : "Nothing to decide", dot: refPend.length > 0 && isStuart(), bar: rows.filter(function(t){ return t.kind === "refund"; }).length ? pct(refPend.length, rows.filter(function(t){ return t.kind === "refund"; }).length) : 0, barCls: "amber", attr: ' data-ab-cr-k="ref"', on: kOn === "ref", title: "Refund requests with no decision yet. Click to list them." },
-      { k: "time", name: "Answered on time", value: prom.length ? pct(kept.length, prom.length) : null, fmt: function(x){ return Math.round(x) + "%"; }, empty: "Not recorded yet", line: prom.length ? "promised contact kept " + num(kept.length) + " of " + num(prom.length) : "No contact time was promised", bar: prom.length ? pct(kept.length, prom.length) : 0, title: "Done by the contact time promised to the patient." }
-    ], "n3");
-    var tab = AB.tab.cr || "open";
-    var tc = { open: oRows.length, completed: rows.filter(function(t){ return t.rawStatus === "completed"; }).length, cancelled: rows.filter(function(t){ return t.rawStatus === "cancelled"; }).length };
-    var list = rows.filter(function(t){
-      if (kOn === "ref"){ if (!(t.kind === "refund" && refSt(t) === "pending")) return false; }
-      else if (tab === "open" ? !open(t) : t.rawStatus !== tab) return false;
-      return has("cr", [t.patient || patientName(t.pid), t.reason, t.fullReason, (t.metadata || {}).physio_name, t.kind, t.id]);
+      { k: "copen", name: "Open complaints", value: cOpen.length, line: cOld ? "oldest open " + ago(cOld) : "Nothing open", spark: monthly(window.CR_TASKS.filter(function(t){ return t.kind === "complaint"; }), function(t){ return t.dateISO; }), partial: true, attr: ' data-ab-cr-box="complaint:open"', on: on("complaint", "open"), title: "Complaints not dealt with yet. Click to list them." },
+      { k: "cdone", name: "Solved complaints", value: cDone.length, line: prom.length ? num(kept.length) + " of " + num(prom.length) + " answered on time" : (cDone.length ? "in this period" : "None solved in this period"), bar: prom.length ? pct(kept.length, prom.length) : 0, attr: ' data-ab-cr-box="complaint:completed"', on: on("complaint", "completed"), title: "Complaints marked done. On time = done by the contact time promised to the patient. Click to list them." },
+      { k: "ropen", name: "Open refunds", value: rOpen.length, line: rOpen.length ? (stuart && rWait ? "Waiting for your decision" : (rWait ? "Stuart decides" : "oldest open " + ago(rOld))) : "Nothing open", dot: stuart && rWait > 0, spark: monthly(window.CR_TASKS.filter(function(t){ return t.kind === "refund"; }), function(t){ return t.dateISO; }), partial: true, attr: ' data-ab-cr-box="refund:open"', on: on("refund", "open"), title: "Refund requests not dealt with yet. Stuart approves or rejects them. Click to list them." },
+      { k: "rdone", name: "Solved refunds", value: rDone.length, line: decLine, bar: rDone.length ? pct(dec.approved + dec.rejected, rDone.length) : 0, barCls: "amber", attr: ' data-ab-cr-box="refund:completed"', on: on("refund", "completed"), title: "Refund requests marked done, with Stuart\u2019s decision when one was recorded. Click to list them." }
+    ]);
+    var inKind = rows.filter(function(t){ return crKindOk(t, kind); });
+    var tc = { open: inKind.filter(crOpen).length, completed: inKind.filter(function(t){ return t.rawStatus === "completed"; }).length, cancelled: inKind.filter(function(t){ return t.rawStatus === "cancelled"; }).length };
+    var list = inKind.filter(function(t){
+      if (crTabOf(t) !== tab) return false;
+      var raw = crRaw(t.id) || {}, md = raw.metadata || t.metadata || {};
+      return has("cr", [t.patient || patientName(t.pid), md.reported_patient_name, crSummary(t), crPhysio(t, md), t.kind === "refund" ? "refund" : "complaint", t.id]);
     }).sort(function(a, b){ return String(a.createdAt || a.dateISO) < String(b.createdAt || b.dateISO) ? 1 : -1; });
     var n = AB.n.cr || 60, shown = list.slice(0, n);
     var rowsH = shown.map(function(t){
-      var raw = crRaw(t.id) || {}, md = raw.metadata || t.metadata || {}, nm = patientName(t.pid) || (md.reported_patient_name ? String(md.reported_patient_name) : "");
-      var promised = md.promised_contact_by ? Date.parse(md.promised_contact_by) : NaN, late = open(t) && ((isFinite(promised) && promised < Date.now()) || t.slaOverdue);
-      var rs = t.kind === "refund" ? refSt(t) : "";
-      var st = t.rawStatus === "cancelled" ? tag("Cancelled", "ab-plain") : (t.kind === "refund" && rs !== "pending" ? tag(rs === "approved" ? "Refund approved" : "Refund rejected", rs === "approved" ? "ab-good" : "ab-plain")
-        : (t.kind === "refund" ? tag("Decision pending", "ab-act") : (open(t) ? tag("Open", "ab-act") : tag("Done", "ab-plain"))));
-      var age = open(t) ? '<span class="' + (late ? "ab-late" : "") + '" title="' + (late ? "Past the promised contact time" : "Open for") + '">' + e(ago(t.dateISO)) + '</span>' : '<span>' + e(relDay(raw.completed_at ? lday(raw.completed_at) : t.doneISO || t.dateISO)) + '</span>';
-      var reason = firstLine(t.fullReason || raw.reason || "") || t.title || t.reason;
-      return row(CRC, "cr:" + t.id, "Open " + (t.kind === "refund" ? "refund" : "complaint") + ": " + (nm || NOT_LINKED), '<span class="ab-sdot ' + (late ? "red" : (rs === "pending" ? "amber" : "")) + '"></span>'
+      var raw = crRaw(t.id) || {}, md = raw.metadata || t.metadata || {}, nm = patientName(t.pid) || (md.reported_patient_name && md.reported_patient_name !== "not given" ? String(md.reported_patient_name) : "");
+      var promised = md.promised_contact_by ? Date.parse(md.promised_contact_by) : NaN, late = crOpen(t) && ((isFinite(promised) && promised < Date.now()) || t.slaOverdue);
+      var rs = t.kind === "refund" ? refSt(t) : "", st;
+      if (t.rawStatus === "cancelled") st = tag("Cancelled", "ab-plain");
+      else if (t.kind === "refund"){
+        if (rs === "approved") st = tag("Refund approved", "ab-good");
+        else if (rs === "rejected") st = tag("Refund rejected", "ab-plain");
+        else st = crOpen(t) ? tag("Waiting for Stuart", "ab-act") : tag("Closed, no decision", "ab-plain");
+      } else st = crOpen(t) ? tag(late ? "Overdue" : "Open", "ab-act") : tag("Solved", "ab-plain");
+      var age = crOpen(t) ? '<span class="' + (late ? "ab-late" : "") + '" title="' + (late ? "Past the promised contact time" : "Open for") + '">' + e(ago(t.dateISO)) + '</span>' : '<span>' + e(relDay(raw.completed_at ? lday(raw.completed_at) : t.doneISO || t.dateISO)) + '</span>';
+      var sum = crSummary(t), ph = crPhysio(t, md);
+      return row(CRC, "cr:" + t.id, "Open " + (t.kind === "refund" ? "refund" : "complaint") + ": " + (nm || NOT_LINKED), '<span class="ab-sdot ' + (late ? "red" : (crOpen(t) && rs === "pending" ? "amber" : "")) + '"></span>'
         + '<span class="ab-p1"><span class="ab-tagc">' + tag(t.kind === "refund" ? "Refund" : "Complaint", "ab-plain") + '</span> <span class="' + (nm ? "ab-main" : "ab-nl") + '">' + e(nm || NOT_LINKED) + '</span></span>'
-        + '<span class="ab-p3" title="' + e(reason) + '">' + e(reason) + '</span>'
-        + '<span>' + e(md.physio_name ? String(md.physio_name) : "\u2013") + '</span>'
+        + '<span class="ab-p3" data-cr-what title="' + e(sum) + '">' + e(sum) + '</span>'
+        + '<span' + (ph && !md.physio_name ? ' title="The patient\u2019s physio (the task does not name one)"' : "") + '>' + e(ph || "\u2013") + '</span>'
         + '<span class="ab-r ab-num">' + age + '</span>'
-        + '<span class="ab-p2 ab-r ab-tagc">' + st + '</span>');
+        + '<span class="ab-p2 ab-r ab-tagc">' + st + '</span>', "ab-cr-" + t.kind);
     });
-    var tabs = tabsHTML("cr", [{ k: "open", l: "Open", n: tc.open }, { k: "completed", l: "Done", n: tc.completed }, { k: "cancelled", l: "Cancelled", n: tc.cancelled }], kOn === "ref" ? "" : tab);
+    var tabs = tabsHTML("cr", [{ k: "open", l: "Open", n: tc.open }, { k: "completed", l: "Solved", n: tc.completed }, { k: "cancelled", l: "Cancelled", n: tc.cancelled }], tab);
+    var show = '<div class="crx-show"><span class="crx-show-l" id="crxShowL">Show</span><div class="ab-seg" role="group" aria-labelledby="crxShowL">'
+      + [["all", "All"], ["complaint", "Complaints"], ["refund", "Refunds"]].map(function(o){ return '<button type="button" data-ab-cr-kind="' + o[0] + '" aria-pressed="' + (kind === o[0] ? "true" : "false") + '">' + o[1] + '</button>'; }).join("") + '</div></div>';
+    var what = kind === "refund" ? "refunds" : (kind === "complaint" ? "complaints" : "complaints or refunds");
+    var emptyTxt = !rows.length ? "No complaints or refund requests in this date range." : ("No " + (tab === "open" ? "open " : (tab === "completed" ? "solved " : "cancelled ")) + what + (String(AB.q.cr || "").trim() ? " match the search." : " in this date range."));
     var rest = v.querySelector(".ab-rest"); if (!rest){ rest = document.createElement("div"); rest.className = "ab-rest"; v.appendChild(rest); }
-    rest.innerHTML = '<div class="ab-bar-row">' + tabs + '<div class="ab-tools">' + (kOn === "ref" ? '<button type="button" class="ab-qbtn" data-ab-cr-k="ref">Refunds to decide \u00b7 show all</button>' : "") + searchHTML("cr", "Search a patient or reason\u2026") + '</div></div>'
-      + '<div class="ab-list" data-ab-list="cr">' + (shown.length ? rowsHTML(CRC, ["", "Patient", "What it is about", "About", { t: tab === "open" && kOn !== "ref" ? "Open for" : "When", r: 1 }, { t: "Status", r: 1 }], rowsH) : '<p class="ab-empty">' + (rows.length ? "Nothing here." : "No complaints or refund requests in this date range.") + '</p>') + moreHTML("cr", shown.length, list.length) + '</div>';
+    rest.innerHTML = show + '<div class="ab-bar-row">' + tabs + '<div class="ab-tools">' + searchHTML("cr", "Search a patient or reason\u2026") + '</div></div>'
+      + '<div class="ab-list" data-ab-list="cr">' + (shown.length ? rowsHTML(CRC, ["", "Patient", "What it is about", "Physio", { t: tab === "open" ? "Open for" : "When", r: 1 }, { t: "Status", r: 1 }], rowsH) : '<p class="ab-empty">' + e(emptyTxt) + '</p>') + moreHTML("cr", shown.length, list.length) + '</div>';
     AB.crList = list;
+    AB.crCounts = { boxes: { copen: cOpen.length, cdone: cDone.length, ropen: rOpen.length, rdone: rDone.length }, tabs: tc, rows: list.length };
   }
   AB.render.cr = crRender;
-  AB.onTab.cr = function(k){ AB.crK = ""; AB.tab.cr = k; crRender(); };
+  AB.onTab.cr = function(k){ AB.tab.cr = k; crRender(); };
   AB.handlers.cr = function(id, rowEl){ openTask(id, rowEl, "admin"); };
   document.addEventListener("click", function(ev){
-    var b = ev.target && ev.target.closest ? ev.target.closest("[data-ab-cr-k]") : null; if (!b) return;
-    var k = b.getAttribute("data-ab-cr-k");
-    if (k === "open"){ AB.crK = ""; AB.tab.cr = "open"; } else AB.crK = AB.crK === k ? "" : k;
+    var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+    var b = t.closest("[data-ab-cr-box]"), s = t.closest("[data-ab-cr-kind]"); if (!b && !s) return;
+    if (b){ var p = String(b.getAttribute("data-ab-cr-box")).split(":"), was = (AB.crKind || "all") === p[0] && (AB.tab.cr || "open") === p[1];
+      /* a second click on the selected box goes back to All (the tab stays) */
+      AB.crKind = was ? "all" : p[0]; AB.tab.cr = p[1]; }
+    else AB.crKind = s.getAttribute("data-ab-cr-kind");
     AB.n.cr = 60; crRender();
   });
+  /* 25 Dec 2026 COMPLAINTS fix: the task popup of a complaint / refund shows the reason in plain words under "What needs doing"
+     (not the raw "Channel: … Patient: … Phone: …" block) and the phone + e-mail in a Contact row at the top of Details. Who sees
+     contact details is unchanged: the phone was already in the popup's Patient row for everyone who can open the task; the
+     e-mail shows where the task text carried it, and to the owner / admin from the task's own record. */
+  (function(){
+    var TPo = window.DesignBTaskPopup; if (!TPo || typeof TPo.buildTaskPopupData !== "function" || TPo.__crx) return;
+    var orig = TPo.buildTaskPopupData; TPo.__crx = true;
+    TPo.buildTaskPopupData = function(task, ctx){
+      var D = orig.apply(this, arguments);
+      try {
+        var t = task || {}, md = t.metadata || {}, raw = String(t.reason || "");
+        if (!D || !/^(complaint|refund|deposit_refund)$/.test(String(t.task_type || ""))) return D;
+        var P = crParse(raw, md);
+        if (P.labelled){
+          var r = String(P.reason || "").trim();
+          D.need = (P.channel ? P.channel + " \u2013 " : "") + (r || (t.task_type === "complaint" ? "Complaint" : "Refund request")) + (P.action ? (/[.!?]$/.test(r) ? " " : ". ") + "Next step: " + P.action.replace(/[.;\s]+$/, "") + "." : "");
+        }
+        var rl = role(), inText = EMAIL_RX.exec(raw), em = inText ? inText[0] : ((rl === "owner" || rl === "admin") ? P.email : "");
+        var phone = (D.patient && D.patient.phone) || P.phone || "";
+        if ((phone || em) && !(D.details || []).some(function(x){ return x.key === "contact"; })){
+          var c = { key: "contact", label: "Contact", value: [phone, em].filter(Boolean).join(" \u00b7 "), sub: "", top: true };
+          D.details = [c].concat(D.details || []); D.detailsTop = [c].concat(D.detailsTop || []);
+          if (D.detailsTop.length > 4){ var mv = D.detailsTop.pop(); mv.top = false; D.detailsMore = [mv].concat(D.detailsMore || []); }
+        }
+      } catch(_){}
+      return D;
+    };
+  })();
 
   /* ===================== DO NOT CALL (TOP-15 #14) ===================== */
   var DNC_REQ = "28px minmax(0,1.3fr) minmax(0,2.2fr) minmax(0,1fr) 140px", DNC_ON = "minmax(0,1.5fr) minmax(0,1fr) 150px", DNC_OFF = "minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr) 72px 96px";
