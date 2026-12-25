@@ -25570,7 +25570,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     if (!SH) return;
     var s = SH; SH = null;
     if (s.bd.parentNode) s.bd.parentNode.removeChild(s.bd);
-    if (!document.querySelector(".ds-backdrop")) document.body.classList.remove("ds-modal-open");
+    if (!document.querySelector(".ds-backdrop:not([hidden])")) document.body.classList.remove("ds-modal-open"); /* 25 Dec 2026 SCROLL fix: count only popups that are showing - AUDIT-A / Progress / Physio performance keep a closed popup in the page (hidden), which kept the page scroll lock on after an AUDIT-B popup closed */
     if (!silent){ var t = s.opener && document.contains(s.opener) ? s.opener : (s.sel ? document.querySelector(s.sel) : null); if (t && t.focus) try { t.focus(); } catch(_){} }
     if (s.onClose) try { s.onClose(); } catch(_){}
   }
