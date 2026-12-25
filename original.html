@@ -1701,8 +1701,8 @@ body.locked .app,body.locked .assist-fab,body.locked .assist-panel,body.locked .
       </div>
       <div class="field">
         <label for="assistModel">Model</label>
-        <input type="text" id="assistModel" placeholder="gpt-4o-mini" autocomplete="off" />
-        <div class="f-note">Leave blank to use the default model shown above.</div>
+        <input type="text" id="assistModel" placeholder="Model name (optional)" autocomplete="off" /><!-- 25 Dec 2026 MODEL-NAMES: no model name in the page -->
+        <div class="f-note">Leave blank to use the provider's default model.</div>
       </div>
       <div class="field" id="assistBaseWrap" hidden>
         <label for="assistBaseUrl">Base URL</label>
@@ -5713,12 +5713,13 @@ rangeToEl.addEventListener("change", rangeInputChanged);
    both go through the ai-assistant server function. */
 var AI_FN_URL = "https://qyvkseltcebgkojmmuno.supabase.co/functions/v1/ai-assistant";
 var ASSIST_PROVIDERS = {
-  openai:     { name: "OpenAI",        model: "gpt-4o-mini" },
-  anthropic:  { name: "Anthropic",     model: "claude-sonnet-4-5" },
-  gemini:     { name: "Google Gemini", model: "gemini-2.0-flash" },
-  groq:       { name: "Groq",          model: "llama-3.3-70b-versatile" },
-  openrouter: { name: "OpenRouter",    model: "openai/gpt-4o-mini" },
-  mistral:    { name: "Mistral",       model: "mistral-large-latest" },
+  /* 25 Dec 2026 MODEL-NAMES: no default model names (display text only - never sent, stored or used as keys) */
+  openai:     { name: "OpenAI",        model: "" },
+  anthropic:  { name: "Anthropic",     model: "" },
+  gemini:     { name: "Google Gemini", model: "" },
+  groq:       { name: "Groq",          model: "" },
+  openrouter: { name: "OpenRouter",    model: "" },
+  mistral:    { name: "Mistral",       model: "" },
   custom:     { name: "Custom",        model: "" }
 };
 function assistProviderName(v){
