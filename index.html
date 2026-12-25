@@ -14149,7 +14149,10 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     if (!rows) F.late.forEach(function(t){ var k = t.metadata && t.metadata.appointment_id != null ? String(t.metadata.appointment_id) : "t" + t.id; if (seen[k] || (F.lateByAppt[k] && F.lateByAppt[k] !== t)) return; seen[k] = 1; c.total++; bump(lateState(t.metadata), t); });
     return c;
   }
-  function refCounts(list){ var c = { total: 0, pending: 0, approved: 0, rejected: 0, closed: 0 }; (list || F.refunds).forEach(function(t){ c.total++; var st = refState(t.metadata), ts = t.rawStatus || t.status; if (st === "pending" && ts && ts !== "open") st = "closed"; c[st]++; }); return c; } /* 25 Dec 2026 COMPLAINTS fix: a closed refund with no decision is not "to decide" */
+  /* 25 Dec 2026 REVIEW-14 fix (M1): ONE rule for every page - a task is closed only when completed or cancelled (open, in_progress, snoozed = still open) */
+  function taskClosed(ts){ return ts === "completed" || ts === "cancelled"; }
+  window.fmTaskClosed = taskClosed;
+  function refCounts(list){ var c = { total: 0, pending: 0, approved: 0, rejected: 0, closed: 0 }; (list || F.refunds).forEach(function(t){ c.total++; var st = refState(t.metadata), ts = t.rawStatus || t.status; if (st === "pending" && taskClosed(ts)) st = "closed"; c[st]++; }); return c; } /* 25 Dec 2026 COMPLAINTS fix: a closed refund with no decision is not "to decide" */
   window.fx184LateCounts = lateCounts; window.fx184RefCounts = refCounts;
   function noAmt(c){ return c.noAmount ? ", " + n(c.noAmount) + " without an amount" : ""; }
   function lateRest(c){ var s = n(c.waived) + " waived \u00b7 " + n(c.pending) + " pending"; if (c.none) s += " \u00b7 " + n(c.none) + " without a review task yet"; return s; }
@@ -25926,7 +25929,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   AB.crSummary = crSummary;
   /* the physio a complaint is about: the one the task names, else the patient's own physio (most recent appointment) */
   function crPhysio(t, md){ if (md.physio_name) return String(md.physio_name); return t.physioVia && t.physio ? String(t.physio) : ""; }
-  function crOpen(t){ return t.rawStatus !== "completed" && t.rawStatus !== "cancelled"; }
+  function crOpen(t){ return typeof window.fmTaskClosed === "function" ? !window.fmTaskClosed(t.rawStatus) : (t.rawStatus !== "completed" && t.rawStatus !== "cancelled"); } /* 25 Dec 2026 REVIEW-14 fix (M1): the shared rule */
   function crTabOf(t){ return t.rawStatus === "completed" ? "completed" : (t.rawStatus === "cancelled" ? "cancelled" : "open"); }
   function crKindOk(t, kind){ return kind === "all" || t.kind === kind; }
   AB.crState = function(){ return { kind: AB.crKind || "all", tab: AB.tab.cr || "open" }; };
@@ -26419,7 +26422,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   AB.myaPopup = myaPopup;
 
   /* ===================== MY PATIENTS (TOP-15 #13): row -> patient popup, no per-row buttons, next visit ===================== */
-  var MYP = "minmax(0,1.2fr) minmax(0,1.5fr) 72px minmax(0,1fr) 56px 110px"; /* 25 Dec 2026 CONTACT-ALL: + Contact */
+  var MYP = "minmax(0,1.2fr) minmax(0,1.5fr) 72px minmax(0,1fr) 96px 110px"; /* 25 Dec 2026 CONTACT-ALL: + Contact; 25 Dec 2026 REVIEW-14 fix (N3): "Visits with you" column 96 px again */
   function contactOf(p){ return p ? [p.phone, p.email].filter(function(x){ return x && String(x).trim(); }).join(" \u00b7 ") : ""; }
   AB.contactOf = contactOf;
   function myPatFacts(p){
@@ -26446,7 +26449,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
         + '<span class="ab-num">' + e(f.last ? dShort(f.last) : "\u2013") + '</span><span class="ab-p3">' + (f.next ? "Next: " + e(dLabel(f.next.dateISO)) + " \u00b7 " + e(apptTime(f.next)) : '<span class="ab-muted">No visit booked</span>') + '</span>'
         + '<span class="ab-r ab-num">' + num(f.visits) + '</span><span class="ab-p2 ab-r ab-tagc">' + (f.stale ? tag("No next visit", "ab-act") : "") + '</span>', "ab-nodot"); });
     v.innerHTML = '<div class="ab-bar-row">' + tabsHTML("myp", [{ k: "all", l: "All", n: MY_PATIENTS.length }, { k: "stale", l: "No next visit", n: staleN }], tab) + '<div class="ab-tools">' + searchHTML("myp", "Search a patient\u2026") + '</div></div>'
-      + '<div class="ab-list" data-ab-list="myp">' + (shown.length ? rowsHTML(MYP, ["Patient", "Contact", "Last seen", "Next appointment", { t: "Visits", r: 1 }, { t: "", r: 1 }], rows) : '<p class="ab-empty">' + (MY_PATIENTS.length ? "No patient matches." : "No patients yet.") + '</p>') + moreHTML("myp", shown.length, list.length) + '</div>';
+      + '<div class="ab-list" data-ab-list="myp">' + (shown.length ? rowsHTML(MYP, ["Patient", "Contact", "Last seen", "Next appointment", { t: "Visits with you", r: 1 } /* 25 Dec 2026 REVIEW-14 fix (N3) */, { t: "", r: 1 }], rows) : '<p class="ab-empty">' + (MY_PATIENTS.length ? "No patient matches." : "No patients yet.") + '</p>') + moreHTML("myp", shown.length, list.length) + '</div>';
   }
   AB.render.myp = mypRender;
   AB.handlers.myp = function(id, rowEl){ openPatientFileFrom(id, rowEl); };
