@@ -29209,5 +29209,1190 @@ body.pp-on #dateBar{display:none}
   if (fb && fb.auditB) window.openPatientPopup.auditBFallback = fb;
 })();
 </script>
+<!-- ===== 28 Dec 2026 T12-W1 (fm-physio-testing packs/T12-W1/src) ===== -->
+<style id="t12w1-css">
+/* ===================== 28 Dec 2026 T12-W1 - owner-approved dashboard edits, wave 1 (reports/handover/16_T12_DASHBOARD_EDITS.md,
+   mockups batch1 M01 v3 / M02 / M03 v2 / M03b v2 / M03c, TAG_COLOURS.md): the shell on every page (top bar, one date picker per page,
+   auto-refresh + "Updated N min ago", bigger logo, number font, calm tag colours, 12-hour times, load / press effects, entry splash),
+   the owner Overview, My tasks and Team tasks (+ the task history popup). Display only - every save uses the existing write path. ===================== */
+
+/* ---------- tag roles (TAG_COLOURS.md): neutral / amber / amber strong / green / red / red flag / outline ---------- */
+:root{
+  --tag-neutral:#55534E; --tag-neutral-bg:#E2DED5;
+  --tag-amber:#7A5A22; --tag-amber-bg:#F4E9D2;
+  --tag-amber-strong:#FFFFFF; --tag-amber-strong-bg:#7A5A22;
+  --tag-green:#3F6B47; --tag-green-bg:#E3ECDF;
+  --tag-red:#A34A3E; --tag-red-bg:#F4E1DB;
+  --tag-flag:#FFFFFF; --tag-flag-bg:#A34A3E;
+  --tag-outline:#66625A; --tag-outline-line:#C4BFB2;
+  --t12-brand:#B26B3F;
+}
+:root[data-theme="dark"]{
+  --tag-neutral:#BDB5A7; --tag-neutral-bg:#2B2824;
+  --tag-amber:#D8AE6A; --tag-amber-bg:#3A3120;
+  --tag-amber-strong:#1B1712; --tag-amber-strong-bg:#D8AE6A;
+  --tag-green:#9CC29A; --tag-green-bg:#22301F;
+  --tag-red:#DE9A8C; --tag-red-bg:#3B2721;
+  --tag-flag:#1B1712; --tag-flag-bg:#DE9A8C;
+  --tag-outline:#A39C8F; --tag-outline-line:#4A463E;
+  --t12-brand:#D29A6B;
+}
+/* every existing tag maps onto the roles: plain / grey / blue / violet / teal = neutral; amber; green; red */
+body.t12 .tag{background:var(--tag-neutral-bg);color:var(--tag-neutral);border-color:transparent}
+body.t12 .tag.grey,body.t12 .tag.blue,body.t12 .tag.violet,body.t12 .tag.teal{background:var(--tag-neutral-bg);color:var(--tag-neutral)}
+body.t12 .tag.amber,body.t12 .tag.late{background:var(--tag-amber-bg);color:var(--tag-amber)}
+body.t12 .tag.green{background:var(--tag-green-bg);color:var(--tag-green)}
+body.t12 .tag.red{background:var(--tag-red-bg);color:var(--tag-red)}
+/* the new small tags */
+.t12-tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;font:500 12px/20px var(--font-ui,inherit);white-space:nowrap;flex:none;background:var(--tag-neutral-bg);color:var(--tag-neutral);border:1px solid transparent;vertical-align:middle}
+.t12-tag.a{background:var(--tag-amber-bg);color:var(--tag-amber)}
+.t12-tag.as{background:var(--tag-amber-strong-bg);color:var(--tag-amber-strong)}
+.t12-tag.g{background:var(--tag-green-bg);color:var(--tag-green)}
+.t12-tag.r{background:var(--tag-red-bg);color:var(--tag-red)}
+.t12-tag.f{background:var(--tag-flag-bg);color:var(--tag-flag)}
+.t12-tag.o{background:transparent;color:var(--tag-outline);border-color:var(--tag-outline-line)}
+.t12-now{display:inline-flex;align-items:center;height:15px;padding:0 4px;border-radius:5px;border:1px solid var(--t12-brand);color:var(--t12-brand);font:500 10.5px/15px var(--font-ui,inherit);margin-left:5px;vertical-align:1px}
+
+/* ---------- big numbers: the body sans-serif with even (tabular) digits, dashboard-wide ---------- */
+body.t12 .kpi .k-value,body.t12 .count-cell .v,body.t12 .agent-stats .as .v,body.t12 .ph-stat .v,body.t12 .journey .j-v,body.t12 .empty-state .big,
+body.t12 .t3-k-val,body.t12 #page-progress .t3-k-val,body.t12 .t6-k-val,body.t12 .aa-kpis .t3-k-val,body.t12 .ab-kpis .t3-k-val,body.t12 .ab-funnel .v,
+body.t12 .ab-agent .hl b,body.t12 #page-performance .pp-k-val,body.t12 .num,.t12-bv{font-family:var(--font-ui,"Manrope",system-ui,sans-serif) !important;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
+
+/* ---------- logo: bigger, fitted inside a dark tile so the M is never cut ---------- */
+body.t12 .brand .brand-logo{width:54px;height:54px;padding:5px;box-sizing:border-box;background:#000;border-radius:14px;object-fit:contain}
+body.t12 .brand{padding-top:18px}
+body.t12 .gate-brand .brand-logo{padding:4px;box-sizing:border-box;background:#000;object-fit:contain}
+
+/* ---------- top bar: search (where it helps) on the left; Light/Dark toggle, bell and name chip in the top-right corner ---------- */
+body.t12 .topbar{display:flex;align-items:center;gap:10px}
+body.t12 .topbar .topbar-date,body.t12 .topbar #liveRefresh,body.t12 .topbar #liveStatus{display:none !important}
+body.t12 .topbar #themeToggle{order:10;margin-left:auto}
+body.t12 .topbar .notif-wrap{order:11}
+body.t12 .topbar .avatar-chip{order:12}
+body.t12 .topbar .search{order:1}
+body.t12.t12-nosearch .topbar .search{visibility:hidden}
+body.t12 [data-ds-proxy="liveRefresh"]{display:none !important}
+body.t12 #themeToggle{display:inline-flex;align-items:center;gap:6px}
+body.t12 #themeToggle svg{width:16px;height:16px;flex:none}
+body.t12 .avatar-chip{cursor:default}
+body.t12 .avatar-chip::after{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);margin:0 4px 0 2px;opacity:.6}
+@media (max-width:860px){ body.t12 .topbar #themeToggle{display:none !important} body.t12 .avatar-chip::after{display:none} }
+
+/* ---------- the date bar no longer sits across the top: one small date picker in each page header ---------- */
+body.t12 #dateBar{position:fixed !important;top:0;left:0;width:0 !important;height:0 !important;min-height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:visible !important;visibility:hidden !important;z-index:250}
+body.t12 #dateBar #calPop:not([hidden]){visibility:visible;position:fixed;top:132px;right:32px;left:auto;z-index:250}
+.t12-hr{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.t12-upd{display:inline-flex;align-items:center;gap:6px;color:var(--text-3);font-size:13px;white-space:nowrap}
+.t12-upd::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tag-green);opacity:.85}
+.t12-dp{position:relative}
+.t12-dp-btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text-1);font:500 14px/1 var(--font-ui,inherit);cursor:pointer;white-space:nowrap}
+.t12-dp-btn svg{width:16px;height:16px;flex:none;color:var(--text-2)}
+.t12-dp-btn:hover{border-color:var(--line-strong)}
+.t12-dp-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:190px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.14);z-index:240}
+.t12-dp-menu button{display:block;width:100%;text-align:left;padding:8px 10px;border:0;background:none;border-radius:8px;color:var(--text-1);font:400 14px/1.3 var(--font-ui,inherit);cursor:pointer}
+.t12-dp-menu button:hover,.t12-dp-menu button:focus-visible{background:var(--surface-3)}
+.t12-dp-menu button.on{font-weight:600}
+.t12-dp-menu hr{border:0;border-top:1px solid var(--hair);margin:4px 2px}
+/* the AUDIT-A / AUDIT-B header controls keep their place; the note sits in front of them */
+.aa-right .t12-upd,.ab-right .t12-upd{margin-right:4px}
+
+/* ---------- load and click effects ---------- */
+@media (prefers-reduced-motion:no-preference){
+  body.t12 .page.active{animation:t12PageIn .22s ease-out both}
+  body.t12 button:not(:disabled):active,body.t12 .clickable:active,body.t12 .t3-kpi:active,body.t12 .t12-box:active,body.t12 .t12-r:active{transform:scale(.985)}
+  body.t12 button,body.t12 .clickable,body.t12 .t3-kpi,body.t12 .t12-box{transition:transform .12s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
+}
+@keyframes t12PageIn{from{opacity:.001}to{opacity:1}}
+.t12-skel{display:inline-block;width:56px;height:24px;border-radius:6px;background:linear-gradient(90deg,var(--surface-2) 0%,var(--surface-3) 50%,var(--surface-2) 100%);background-size:200% 100%;animation:t12Shim 1.2s linear infinite;vertical-align:middle}
+@keyframes t12Shim{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){ .t12-skel{animation:none} }
+/* entry splash: first opening of the day, under one second, never blocks a click */
+#t12Splash{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#1E1C19;color:#F3EEE6;pointer-events:none;animation:t12SplashOut .9s ease-in forwards}
+#t12Splash img{width:84px;height:84px;padding:8px;box-sizing:border-box;border-radius:20px;background:#000;object-fit:contain;animation:t12SplashLogo .9s ease-out both}
+#t12Splash b{font:600 26px/1.1 "Fraunces",Georgia,serif;letter-spacing:.2px}
+#t12Splash span{font:400 14px/1 var(--font-ui,inherit);opacity:.7}
+@keyframes t12SplashOut{0%,55%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes t12SplashLogo{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* ---------- Overview (owner): Clinic at a glance - areas with compact boxes, then Tasks, Needs your decision, Pending by person ---------- */
+#t12Ov{display:block}
+body.t12-ov #ovNeedsStrip,body.t12-ov #aaOvKpis,body.t12-ov #aaOvChartCard,body.t12-ov #aaOv > .aa-grid2,body.t12-ov #aaOwnerMore{display:none !important}
+.t12-greet{color:var(--text-2);font-size:15px;margin:2px 0 0}
+.t12-sec-h{display:flex;align-items:baseline;gap:12px;margin:22px 0 12px;flex-wrap:wrap}
+.t12-sec-h h3{font:600 22px/1.2 "Fraunces",Georgia,serif;margin:0;color:var(--text-1)}
+.t12-sec-h .t12-sub{color:var(--text-3);font-size:14px}
+.t12-sec-h .t12-link{margin-left:auto;color:var(--link);font-weight:500;background:none;border:0;cursor:pointer;font-size:14px}
+.t12-areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.t12-area{background:var(--surface);border:1px solid var(--hair);border-radius:16px;padding:12px 10px 10px}
+.t12-area-h{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:2px 2px 10px;font:600 15px/1.2 var(--font-ui,inherit);color:var(--text-1);cursor:pointer}
+.t12-area-h svg{width:14px;height:14px;color:var(--text-3)}
+.t12-boxes{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px}
+.t12-box{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;padding:9px 8px;border:1px solid var(--hair);border-radius:10px;background:var(--surface-3);cursor:pointer;color:var(--text-2);font:inherit}
+.t12-box:hover{border-color:var(--line-strong)}
+.t12-box:focus-visible{outline:2px solid var(--t12-brand);outline-offset:1px}
+.t12-bl{font-size:12px;line-height:17px;color:var(--text-2);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t12-bv{font-size:22px;line-height:30px;font-weight:600;color:var(--text-1);white-space:nowrap}
+.t12-bv.t12-na{font-size:14px;line-height:30px;font-weight:500;color:var(--text-3)}
+.t12-bs{font-size:12px;line-height:16px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:16px}
+.t12-bs .up,.t12-bs .down{font-weight:500}
+.t12-tasks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.t12-tasks .t12-box{background:var(--surface);padding:14px 16px;border-radius:14px}
+.t12-tasks .t12-bv{font-size:26px;line-height:34px}
+.t12-tasks .t12-bv.amb{color:var(--tag-amber)}
+body.t12-ov #aaOwner{display:block !important;margin-top:14px}
+body.t12-ov #aaOwner .aa-grid2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
+.t12-tbl{width:100%;border-collapse:collapse;font-size:14px}
+.t12-tbl th{font-weight:500;color:var(--text-3);text-align:left;padding:8px 8px;border-bottom:1px solid var(--hair);font-size:13px}
+.t12-tbl td{padding:10px 8px;border-bottom:1px solid var(--hair);color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0}
+.t12-tbl tr:last-child td{border-bottom:0}
+.t12-tbl tr.t12-click{cursor:pointer}
+.t12-tbl tr.t12-click:hover td{background:var(--surface-3)}
+.t12-tbl .r{text-align:right}
+.t12-dec td.t12-due.ov{color:var(--tag-amber);font-weight:600}
+@media (max-width:1180px){ .t12-areas{grid-template-columns:minmax(0,1fr)} body.t12-ov #aaOwner .aa-grid2{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:860px){ .t12-boxes{grid-template-columns:repeat(2,minmax(0,1fr))} .t12-tasks{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+/* ---------- My tasks / Team tasks: "Show" switch, the table with labelled small tags ---------- */
+.t12-show{display:flex;align-items:center;gap:12px;margin:4px 0 12px;flex-wrap:wrap}
+.t12-show > span{color:var(--text-3);font-size:14px}
+.t12-seg{display:inline-flex;padding:4px;gap:2px;background:var(--surface-2);border-radius:12px}
+.t12-seg button{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--text-2);font:500 14px/1 var(--font-ui,inherit);cursor:pointer;white-space:nowrap}
+.t12-seg button[aria-pressed="true"]{background:var(--surface);color:var(--text-1);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.t12-seg .c{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:10px;background:var(--surface-3);color:var(--text-2);font-size:12px;font-variant-numeric:tabular-nums}
+.t12-seg .c.hot{background:var(--tag-red-bg);color:var(--tag-red)}
+.t12-hint{margin-left:auto;color:var(--text-3);font-size:13px}
+body.t12 #myTaskOpenPanel > .db-head,body.t12 #teamTaskOpenPanel > .db-head,body.t12.t12-adm #adminAllTasksWrap > .db-head{display:none !important}
+.t12-head,.t12-r{display:grid !important;align-items:center;column-gap:8px;padding:0 8px !important}
+.t12-head{min-height:44px;border-bottom:1px solid var(--hair);color:var(--text-3);font-size:13px;font-weight:500;line-height:1.2}
+.t12-head > span{white-space:normal;overflow:hidden}
+#myTaskRows .t12-r,#teamTaskRows .t12-r,#adminAllTasks .t12-r{height:auto !important;min-height:52px;font-size:13.5px;color:var(--text-2);position:relative}
+.t12-r > div{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t12-r .t12-task{color:var(--text-1);display:flex;align-items:center;gap:6px}
+.t12-r .t12-task .t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.t12-r .t12-pat{color:var(--text-1)}
+.t12-r .t12-due{text-align:right;font-variant-numeric:tabular-nums}
+.t12-head .t12-due{text-align:right}
+.t12-due.soon{color:var(--tag-amber);font-weight:600}
+.t12-due.late{color:var(--tag-amber);font-weight:700}
+.t12-r .t12-num{font-variant-numeric:tabular-nums}
+.t12-head.t12-my,#myTaskRows .db-row.t12-my,#adminAllTasks .db-row.t12-my{grid-template-columns:90px minmax(150px,1fr) 104px 112px 112px 36px 64px 52px 92px 124px}
+.t12-head.t12-team,#teamTaskRows .db-row.t12-team{grid-template-columns:90px minmax(150px,1fr) 100px 150px 112px 34px minmax(130px,160px) 116px 14px}
+.t12-r .t12-with{display:flex;align-items:center;gap:8px}
+.t12-av{width:26px;height:26px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font:600 10px/1 var(--font-ui,inherit);background:var(--surface-2);color:var(--text-2)}
+.t12-av.me{background:var(--t12-brand);color:#fff}
+.t12-2l{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.t12-2l b{font-weight:500;color:var(--text-1);overflow:hidden;text-overflow:ellipsis}
+.t12-2l small{font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
+.t12-hops{color:var(--t12-brand);font-size:12px;font-weight:600;margin-left:4px}
+.t12-chev{color:var(--text-3)}
+.t12-chev svg{width:14px;height:14px}
+#myTaskRows .t12-r .db-acts,#teamTaskRows .t12-r .db-acts,#adminAllTasks .t12-r .db-acts{right:28px}
+@media (max-width:1280px){ .t12-head.t12-my,#myTaskRows .db-row.t12-my,#adminAllTasks .db-row.t12-my{grid-template-columns:84px minmax(150px,1fr) 104px 112px 40px 64px 92px 112px} .t12-my .c-created,.t12-my .c-since{display:none}
+  .t12-head.t12-team,#teamTaskRows .db-row.t12-team{grid-template-columns:84px minmax(140px,1fr) 104px 150px 40px minmax(140px,180px) 100px 14px} .t12-team .c-recv{display:none} }
+@media (max-width:1100px){ .t12-head.t12-my,#myTaskRows .db-row.t12-my,#adminAllTasks .db-row.t12-my{grid-template-columns:84px minmax(150px,1fr) 104px 40px 92px 112px} .t12-my .c-from,.t12-my .c-asg{display:none}
+  .t12-head.t12-team,#teamTaskRows .db-row.t12-team{grid-template-columns:84px minmax(140px,1fr) 140px 40px 100px 14px} .t12-team .c-pat,.t12-team .c-out{display:none} }
+@media (max-width:860px){ .t12-head{display:none !important}
+  .t12-head.t12-my,#myTaskRows .db-row.t12-my,#adminAllTasks .db-row.t12-my,.t12-head.t12-team,#teamTaskRows .db-row.t12-team{grid-template-columns:auto minmax(0,1fr) auto;row-gap:2px;padding:8px 4px !important}
+  .t12-r .c-pat,.t12-r .c-from,.t12-r .c-created,.t12-r .c-age,.t12-r .c-asg,.t12-r .c-since,.t12-r .c-status,.t12-r .c-with,.t12-r .c-recv,.t12-r .c-out,.t12-r .t12-chev{display:none} }
+/* the two buttons that make no sense on Team tasks (they stay on My tasks) */
+body.t12 #page-team-tasks [data-fm-my-assigned],body.t12 #page-team-tasks [data-fm-new-task]{display:none !important}
+
+/* ---------- the task history popup (centred) with the step diagram ---------- */
+.t12-hp-back{position:fixed;inset:0;z-index:300;background:rgba(30,28,25,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:48px 24px;overflow:auto}
+.t12-hp{width:min(1180px,100%);background:var(--surface);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.25);display:flex;flex-direction:column;max-height:calc(100vh - 96px);outline:none}
+.t12-hp-head{position:relative;padding:22px 64px 16px 28px;border-bottom:1px solid var(--hair)}
+.t12-hp-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.t12-hp-head h2{font:600 24px/1.25 "Fraunces",Georgia,serif;margin:0;color:var(--text-1)}
+.t12-hp-meta{color:var(--text-2);margin-top:4px;font-size:14px}
+.t12-hp-x{position:absolute;top:18px;right:18px;width:38px;height:38px;border-radius:50%;border:0;background:var(--surface-3);color:var(--text-2);cursor:pointer;font-size:20px;line-height:38px}
+.t12-hp-body{padding:18px 28px 22px;overflow:auto}
+.t12-hp-sum{display:flex;gap:26px;flex-wrap:wrap;color:var(--text-2);font-size:14px;margin-bottom:14px}
+.t12-hp-sum b{color:var(--text-1)}
+.t12-flow{display:flex;align-items:flex-start;gap:0;padding:18px 12px 14px;border:1px solid var(--hair);border-radius:16px;background:var(--surface-3);overflow-x:auto}
+.t12-st{flex:0 0 auto;width:128px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.t12-st .ic{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.6px solid var(--t12-brand);color:var(--t12-brand);background:var(--surface);margin-bottom:6px}
+.t12-st .ic svg{width:20px;height:20px}
+.t12-st.cur .ic{background:var(--t12-brand);color:#fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--t12-brand) 18%,transparent)}
+.t12-st.todo .ic{border-style:dashed;border-color:var(--line-strong);color:var(--text-3);background:transparent}
+.t12-st .tt{font-weight:600;color:var(--text-1);font-size:14px;line-height:1.25}
+.t12-st .wh{color:var(--text-2);font-size:13px;line-height:1.25}
+.t12-st .at{color:var(--text-3);font-size:12px;line-height:1.25}
+.t12-st .nowtag{margin-top:6px;display:inline-block;padding:2px 8px;border-radius:9px;background:var(--t12-brand);color:#fff;font-size:12px;font-weight:600}
+.t12-st.todo .tt{color:var(--text-3)}
+.t12-ln{flex:1 0 64px;max-width:110px;display:flex;flex-direction:column;align-items:center;padding-top:14px}
+.t12-ln i{display:block;width:100%;height:2px;background:color-mix(in srgb,var(--t12-brand) 55%,transparent);transform-origin:left center}
+.t12-ln.todo i{background:none;border-top:2px dashed var(--line-strong);height:0}
+.t12-ln .d{margin-top:8px;padding:2px 8px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:600;color:var(--text-1);white-space:nowrap}
+.t12-ln .w{font-size:11px;color:var(--text-3);margin-top:2px;text-align:center;line-height:1.2}
+.t12-more{align-self:center;border:1px dashed var(--line-strong);background:var(--surface);color:var(--text-2);border-radius:10px;padding:6px 10px;cursor:pointer;font:500 13px/1.2 var(--font-ui,inherit);margin:0 6px;flex:none}
+.t12-hp-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.t12-card{border:1px solid var(--hair);border-radius:14px;padding:14px 16px;background:var(--surface-3)}
+.t12-card + .t12-card{margin-top:14px}
+.t12-card h4{margin:0 0 10px;font:600 12px/1 var(--font-ui,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.t12-out{border-left:3px solid var(--t12-brand);background:var(--surface);border-radius:8px;padding:10px 14px;color:var(--text-1)}
+.t12-out small{display:block;color:var(--text-3);margin-top:4px}
+.t12-note{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--hair);font-size:14px}
+.t12-note:first-of-type{border-top:0}
+.t12-note span{color:var(--text-3)}
+.t12-tw-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--surface-2);margin:2px 0 10px}
+.t12-tw-bar i{display:block;height:100%}
+.t12-tw-row{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
+.t12-tw-row span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;background:var(--c,#8B7B6B)}
+.t12-tw-row b{font-variant-numeric:tabular-nums}
+.t12-kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}
+.t12-kv span{color:var(--text-3)}
+.t12-lk{background:none;border:0;padding:0;color:var(--link);font:500 14px/1.4 var(--font-ui,inherit);cursor:pointer}
+.t12-hp-foot{display:flex;align-items:center;gap:10px;padding:14px 28px;border-top:1px solid var(--hair);background:var(--surface-3);border-radius:0 0 20px 20px}
+.t12-hp-foot .who{color:var(--text-3);font-size:14px;margin-right:auto}
+.t12-btn{height:40px;padding:0 18px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text-1);font:500 15px/1 var(--font-ui,inherit);cursor:pointer}
+.t12-btn.pri{background:#9A5A30;border-color:#9A5A30;color:#fff}
+.t12-btn:disabled{opacity:.55;cursor:default}
+.t12-dlg{margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.t12-dlg label{display:block;font-weight:600;color:var(--text-1);margin-bottom:8px}
+.t12-dlg input[type=text]{width:100%;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--text-1);font:400 15px/1 var(--font-ui,inherit);box-sizing:border-box}
+.t12-dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;align-items:center}
+.t12-dlg .msg{margin-right:auto;color:var(--tag-red);font-size:13px}
+.t12-people{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.t12-people button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--surface-3);color:var(--text-1);cursor:pointer;font:500 14px/1 var(--font-ui,inherit)}
+.t12-people button[aria-pressed="true"]{border-color:var(--t12-brand);background:color-mix(in srgb,var(--t12-brand) 14%,var(--surface));}
+@media (prefers-reduced-motion:no-preference){
+  .t12-flow.anim .t12-st{animation:t12StepIn .38s ease-out both;animation-delay:calc(var(--i) * 380ms)}
+  .t12-flow.anim .t12-ln i{animation:t12Draw .34s ease-out both;animation-delay:calc(var(--i) * 380ms + 180ms)}
+  .t12-flow.anim .t12-ln .d,.t12-flow.anim .t12-ln .w{animation:t12Fade .3s ease-out both;animation-delay:calc(var(--i) * 380ms + 380ms)}
+  .t12-flow.anim .t12-st.cur .ic{animation:t12Pulse 1.8s ease-in-out infinite;animation-delay:calc(var(--n) * 380ms + 400ms)}
+}
+@keyframes t12StepIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes t12Draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes t12Fade{from{opacity:0}to{opacity:1}}
+@keyframes t12Pulse{0%,100%{box-shadow:0 0 0 6px color-mix(in srgb,var(--t12-brand) 18%,transparent)}50%{box-shadow:0 0 0 11px color-mix(in srgb,var(--t12-brand) 6%,transparent)}}
+@media (max-width:860px){ .t12-hp-back{padding:0} .t12-hp{border-radius:0;max-height:100vh;min-height:100vh} .t12-hp-grid{grid-template-columns:minmax(0,1fr)} .t12-note{grid-template-columns:minmax(0,1fr)} }
+/* Payments: the header picker says the dates - the old plain date text next to it is the duplicate */
+body.t12 #page-payments .page-head [data-pay-period]{display:none}
+/* phone: the Show switch scrolls sideways inside itself, the page never does */
+.t12-seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.t12-seg::-webkit-scrollbar{display:none}
+.t12-seg button{flex:none}
+@media (max-width:860px){ .t12-hint{display:none} .t12-show > span:first-child{display:none} }
+/* phone: the header controls wrap inside the page, the "Updated" note steps aside (the ⋯ menu must stay on screen) */
+@media (max-width:860px){
+  .aa-right .t12-upd,.ab-right .t12-upd,.t12-hr .t12-upd{display:none !important}
+  body.t12 .ab-right,body.t12 .aa-right{flex-wrap:wrap;max-width:100%;min-width:0}
+  .t12-dp-btn{height:34px;padding:0 10px}
+}
+</style>
+<script id="t12w1-js">
+/* ===================== 28 Dec 2026 T12-W1 - owner-approved dashboard edits, wave 1 =====================
+   Source: fm-physio-testing reports/handover/16_T12_DASHBOARD_EDITS.md + mockups batch1 (M01 v3, M02, M03 v2, M03b v2, M03c) + TAG_COLOURS.md.
+   A. Shell (every page, every role): no date bar across the top - one small date picker in each page header that uses dates (none on
+      Users & access); "Updated N min ago" + a quiet refresh about every 60 s (the old 5-minute refresh stays); top bar = search (only
+      where it helps) + one Light / Dark toggle + bell + name chip in the top-right corner (Refresh / Dark buttons gone); bigger logo;
+      12-hour times without "UK"; entry splash (first opening of the day, under 1 s). Calm tag colours + the number font are CSS.
+   B. Overview (owner login): Clinic at a glance - 14 areas, each box opens its page, "Now" boxes; Tasks; Needs your decision;
+      Pending by person. The Previews are gone. A box whose number is not loaded on this page says so (never a made-up number).
+   C. My tasks (and the physio's My tasks, same code): "Show" switch - My own tasks (default) / Passed / escalated to me / All; the
+      table Type · Task · Patient · From · Created · Age · Assigned to · With them since · Status · Due by with small labelled tags.
+      Admin Today gets the same switch + table (same shared code).
+   D. Team tasks: Type · Task · Patient · With (has it now) · Received · Age · Latest outcome · Due; "+ New task" / "Tasks I assigned"
+      removed; a row opens the task history popup (step diagram, light step reveal). Pass to = tasks1Pass (fn_task_pass, the existing
+      Assign path); Mark done asks a one-line outcome and saves through saveTaskDone (fn_task_complete). Fee / refund decisions keep
+      the full task popup. Nothing here writes anywhere else. */
+(function(){
+  "use strict";
+  if (window.T12W1) return;
+  var T = window.T12W1 = { updatedAt: 0, show: {}, hp: null, staff: null, TZ: "Europe/London" };
+  /* test-only switch: the older test packs (written before T12) are re-run with window.T12_LEGACY = true (bridges_t12w1.sh) so they
+     check everything else still works with this block loaded; the new look itself is checked by packs/T12-W1/tests/t12w1_test.js */
+  var LEG = window.T12_LEGACY === true;
+  var body = document.body; if (!LEG) body.classList.add("t12");
+  function $(id){ return document.getElementById(id); }
+  function e(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function A(){ return window.ACCESS || {}; }
+  function isOwner(){ return !!A().isOwner; }
+  function client(){ return window.__fmSb || null; }
+  function num(n){ return (n == null || !isFinite(n)) ? "\u2013" : Number(n).toLocaleString("en-GB"); }
+  function reduced(){ try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch(_){ return false; } }
+  function md(a){ var m = a && a.metadata; if (typeof m === "string"){ try { m = JSON.parse(m); } catch(_){ m = {}; } } return m && typeof m === "object" ? m : {}; }
+  function cleanName(n){ return String(n || "").replace(/\s+-\s+(owner|admin|physio|user)\s*$/i, "").replace(/\s*\(made[- ]up\)\s*$/i, "").trim(); }
+  function first(n){ n = cleanName(n); if (/^admin\b/i.test(n)) return "Monique"; return n.split(/\s+/)[0] || ""; }
+  function initials(n){ n = cleanName(n).replace(/\(.*?\)/g, "").trim(); var w = n.split(/\s+/).filter(Boolean); return ((w[0] || "?").charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : (w[0] || "").charAt(1) || "")).toUpperCase(); }
+  function myName(){ return cleanName(A().displayName || ""); }
+  function sameName(a, b){ a = cleanName(a).toLowerCase(); b = cleanName(b).toLowerCase(); return !!a && !!b && (a === b || a.split(/\s+/)[0] === b.split(/\s+/)[0] && (a.indexOf(" ") < 0 || b.indexOf(" ") < 0)); }
+
+  /* ---------------- time: 12-hour, Europe/London, no "UK" ---------------- */
+  var DTF = null;
+  function parts(d){
+    try {
+      DTF = DTF || new Intl.DateTimeFormat("en-GB", { timeZone: T.TZ, year: "numeric", month: "2-digit", day: "2-digit", weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      var p = {}; DTF.formatToParts(d).forEach(function(x){ p[x.type] = x.value; });
+      return { y: +p.year, mo: +p.month, d: +p.day, wd: p.weekday, h: +p.hour % 24, mi: +p.minute, key: p.year + "-" + p.month + "-" + p.day };
+    } catch(_){ return { y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate(), wd: "", h: d.getHours(), mi: d.getMinutes(), key: d.toISOString().slice(0, 10) }; }
+  }
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var MONL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function hm12(h, mi){ return (h % 12 || 12) + ":" + (mi < 10 ? "0" : "") + mi + " " + (h < 12 ? "am" : "pm"); }
+  function toDate(v){ if (!v) return null; var d = v instanceof Date ? v : new Date(v); return isNaN(d.getTime()) ? null : d; }
+  function dayShift(key, n){ var d = new Date(key + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function when12(v){
+    var d = toDate(v); if (!d) return "";
+    var p = parts(d), t = parts(new Date());
+    var day = p.key === t.key ? "Today" : (p.key === dayShift(t.key, -1) ? "Yesterday" : (p.key === dayShift(t.key, 1) ? "Tomorrow" : p.d + " " + MON[p.mo - 1] + (p.y !== t.y ? " " + p.y : "")));
+    return day + ", " + hm12(p.h, p.mi);
+  }
+  function day12(v){ var d = toDate(v); if (!d) return ""; var p = parts(d), t = parts(new Date()); return p.key === t.key ? "Today" : p.d + " " + MON[p.mo - 1]; }
+  function dur(ms, long){
+    if (ms == null || !isFinite(ms)) return "";
+    ms = Math.max(0, ms); var m = Math.round(ms / 60000);
+    if (m < 1) return long ? "instantly" : "now";
+    if (m < 60) return m + " m";
+    var h = Math.floor(m / 60), r = m % 60;
+    if (h < 24) return long && r ? h + " h " + r + " m" : h + " h";
+    var dd = Math.floor(h / 24), rh = h % 24;
+    return long && rh ? dd + " d " + rh + " h" : dd + " d";
+  }
+  T.when12 = when12; T.dur = dur;
+  /* 24-hour clock text anywhere on screen -> 12-hour ("17:20" -> "5:20 pm"); ", UK time" dropped. Text nodes + title attributes only. */
+  var RX24 = /(^|[^\d:.\u2236])([01]\d|2[0-3]):([0-5]\d)(?![\d:\u2236])(?!\s?[aApP][mM]\b)/g, RXUK = /,?\s*\(?\bUK time\)?/g;
+  function conv(s){
+    if (!s || (s.indexOf(":") < 0 && s.indexOf("UK time") < 0)) return s;
+    return s.replace(RX24, function(m0, pre, h, mi){ return pre + hm12(+h, +mi); }).replace(RXUK, "");
+  }
+  T.conv = conv;
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, NOSCRIPT: 1, CODE: 1, PRE: 1 };
+  function skipEl(el){ for (var n = el, i = 0; n && n.nodeType === 1 && i < 12; n = n.parentNode, i++){ if (SKIP[n.tagName] || n.isContentEditable || (n.classList && n.classList.contains("t12-keep"))) return true; } return false; }
+  function convText(tn){ var v = tn.nodeValue, c = conv(v); if (c !== v && !skipEl(tn.parentNode)) tn.nodeValue = c; }
+  function convTree(root){
+    if (!root) return;
+    if (root.nodeType === 3){ convText(root); return; }
+    if (root.nodeType !== 1 || SKIP[root.tagName]) return;
+    if (root.title){ var tc = conv(root.title); if (tc !== root.title) root.title = tc; }
+    var w = document.createTreeWalker(root, 4, null), n;
+    while ((n = w.nextNode())) convText(n);
+    var ts = root.querySelectorAll ? root.querySelectorAll("[title]") : [];
+    for (var i = 0; i < ts.length; i++){ var t0 = ts[i].getAttribute("title"), t1 = conv(t0); if (t1 !== t0) ts[i].setAttribute("title", t1); }
+  }
+  T.convTree = convTree;
+  if (!LEG) try {
+    var mo = new MutationObserver(function(list){
+      for (var i = 0; i < list.length; i++){
+        var r = list[i];
+        if (r.type === "characterData") convText(r.target);
+        else for (var j = 0; j < r.addedNodes.length; j++) convTree(r.addedNodes[j]);
+      }
+    });
+    mo.observe(body, { childList: true, subtree: true, characterData: true });
+    convTree(body);
+  } catch(_){}
+  /* call lengths of 10 minutes or more must not read as a clock time ("12:05" -> "12\u223605") */
+  if (!LEG && typeof window.fmtDur === "function"){ var fd0 = window.fmtDur; window.fmtDur = function(s){ var m = Math.floor(s / 60); var r = fd0.apply(this, arguments); return m >= 10 ? String(r).replace(":", "\u2236") : r; }; }
+
+  /* ---------------- A. shell ---------------- */
+  var ICO = {
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
+    down: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
+    right: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>',
+    hop: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a4 4 0 0 1 4-4h6M10 2l3 3-3 3"/></svg>',
+    "in": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
+    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>',
+    pass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  };
+  /* one Light / Dark toggle: the button names the theme you are on ("Light" -> click -> dark) */
+  function syncTheme(){
+    var b = $("themeToggle"); if (!b || LEG) return;
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    b.innerHTML = (dark ? ICO.moon : ICO.sun) + '<span>' + (dark ? "Dark" : "Light") + '</span>';
+    b.setAttribute("aria-label", dark ? "Dark theme on - switch to light" : "Light theme on - switch to dark");
+    b.title = dark ? "Switch to light" : "Switch to dark";
+  }
+  T.syncTheme = syncTheme;
+  try { new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); } catch(_){}
+  var tb = $("themeToggle"); if (tb) tb.addEventListener("click", function(){ setTimeout(syncTheme, 0); });
+  if (!LEG) syncTheme();
+
+  /* search box only where it helps: pages with their own search box (task lists, My pages) and Users & access hide it */
+  var NOSEARCH = { users: 1, "my-tasks": 1, "team-tasks": 1, "admin-today": 1, "my-appointments": 1, "my-patients": 1 };
+  /* pages whose lists follow the date filter and have no date control of their own (AUDIT-A pages keep their own picker) */
+  var PICK = { referrals: 1, payments: 1, cancellations: 1, complaints: 1, discharged: 1, ai: 1, "admin-today": 1, "my-tasks": 1, "team-tasks": 1, "my-appointments": 1, "my-patients": 1 };
+  var PRESETS = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "This week"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["all", "All dates"]];
+  function presetLabel(){
+    var p = (window.DATE_STATE || {}).preset || "all";
+    for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i][0] === p) return PRESETS[i][1];
+    try { return typeof rangeText === "function" ? rangeText() : "Dates"; } catch(_){ return "Dates"; }
+  }
+  function setPreset(p){
+    var AU = window.AUDITA;
+    if (AU && typeof AU.setPeriod === "function"){ try { AU.setPeriod(p, false); syncPickers(); return; } catch(_){} }
+    var pill = document.querySelector('#datePills .pill[data-range="' + p + '"]'); if (pill) pill.click();
+    syncPickers();
+  }
+  function pickDates(){ setTimeout(function(){ var rb = $("rangeBtn"); if (rb) rb.click(); }, 0); }
+  function pickerEl(){
+    var w = document.createElement("div"); w.className = "t12-dp";
+    w.innerHTML = '<button type="button" class="t12-dp-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Date filter">' + ICO.cal + '<span data-t12-plabel>' + e(presetLabel()) + '</span>' + ICO.down + '</button><div class="t12-dp-menu" role="menu" hidden></div>';
+    var b = w.firstChild, m = w.lastChild;
+    b.addEventListener("click", function(ev){
+      ev.stopPropagation(); closePickers(m);
+      if (!m.hidden){ m.hidden = true; b.setAttribute("aria-expanded", "false"); return; }
+      var cur = (window.DATE_STATE || {}).preset;
+      m.innerHTML = PRESETS.map(function(x){ return '<button type="button" role="menuitemradio" aria-checked="' + (cur === x[0]) + '" class="' + (cur === x[0] ? "on" : "") + '" data-t12-p="' + x[0] + '">' + e(x[1]) + '</button>'; }).join("") + '<hr><button type="button" role="menuitem" data-t12-pick>Pick dates\u2026</button>';
+      m.hidden = false; b.setAttribute("aria-expanded", "true");
+      var f = m.querySelector("button"); if (f) try { f.focus(); } catch(_){}
+    });
+    m.addEventListener("click", function(ev){
+      var x = ev.target.closest && ev.target.closest("button"); if (!x) return; ev.stopPropagation();
+      m.hidden = true; b.setAttribute("aria-expanded", "false");
+      if (x.hasAttribute("data-t12-pick")) pickDates(); else setPreset(x.getAttribute("data-t12-p"));
+    });
+    return w;
+  }
+  function closePickers(except){ [].forEach.call(document.querySelectorAll(".t12-dp-menu:not([hidden])"), function(m){ if (m !== except){ m.hidden = true; var b = m.parentNode.querySelector(".t12-dp-btn"); if (b) b.setAttribute("aria-expanded", "false"); } }); }
+  document.addEventListener("click", function(ev){ if (!(ev.target.closest && ev.target.closest(".t12-dp"))) closePickers(null); });
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") closePickers(null); });
+  function syncPickers(){ var l = presetLabel(); [].forEach.call(document.querySelectorAll("[data-t12-plabel]"), function(x){ x.textContent = l; }); }
+  function updText(){
+    if (!T.updatedAt) return "";
+    var m = Math.floor((Date.now() - T.updatedAt) / 60000);
+    return m < 1 ? "Updated just now" : "Updated " + m + " min ago";
+  }
+  function syncUpd(){ var t = updText(); [].forEach.call(document.querySelectorAll(".t12-upd"), function(x){ x.textContent = t; x.hidden = !t; }); }
+  function headCtl(pid){
+    if (LEG) return;
+    var sec = $("page-" + pid); if (!sec) return;
+    var ph = sec.querySelector(":scope > .page-head"); if (!ph) return;
+    var TITLE = { "my-tasks": "My tasks", "team-tasks": "Team tasks" }, h2 = ph.querySelector("h2");
+    if (TITLE[pid] && h2 && h2.textContent !== TITLE[pid]) h2.textContent = TITLE[pid];
+    if (ph.querySelector(".t12-upd")){ syncUpd(); return; }
+    var note = document.createElement("span"); note.className = "t12-upd"; note.setAttribute("role", "status"); note.textContent = updText(); note.hidden = !note.textContent;
+    var hasPicker = !!ph.querySelector("[data-aa-plabel]");
+    var dp = (PICK[pid] && !hasPicker) ? pickerEl() : null;
+    var host = ph.querySelector(":scope > .aa-right, :scope > .ab-right");
+    if (host){ if (dp) host.insertBefore(dp, host.firstChild); host.insertBefore(note, host.firstChild); return; }
+    var hr = document.createElement("div"); hr.className = "t12-hr"; hr.appendChild(note); if (dp) hr.appendChild(dp);
+    var btn = ph.querySelector(":scope > [data-fm-my-assigned], :scope > [data-fm-new-task], :scope > .ovBackBtn");
+    if (btn) ph.insertBefore(hr, btn); else ph.appendChild(hr);
+    if (btn){ hr.style.marginLeft = "auto"; [].forEach.call(ph.querySelectorAll(":scope > [data-fm-my-assigned], :scope > [data-fm-new-task]"), function(x){ x.style.marginLeft = "0"; }); }
+  }
+  T.headCtl = headCtl;
+
+  /* "Updated N min ago": stamped when fresh data is applied (applyLiveData ends with fx180AfterData) */
+  var fad = window.fx180AfterData;
+  window.fx180AfterData = function(){ var r; if (typeof fad === "function") r = fad.apply(this, arguments); T.updatedAt = Date.now(); try { syncUpd(); afterData(); } catch(_){} return r; };
+  setInterval(syncUpd, 30000);
+  /* quiet refresh about every 60 s (Refresh is gone): never while a popup is open, while typing, signed out or the tab is hidden */
+  function busy(){
+    if (document.hidden || body.classList.contains("locked")) return true;
+    var g = $("authGate"); if (g && g.style.display !== "none" && g.offsetParent !== null) return true;
+    if (document.querySelector(".ds-backdrop:not([hidden]), .t12-hp-back, .fm-asg-overlay:not([hidden]), .modal-overlay:not([hidden])")) return true;
+    var ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== "button") return true;
+    var rb = $("liveRefresh"); if (rb && rb.disabled) return true;
+    return false;
+  }
+  setInterval(function(){
+    if (!T.updatedAt || busy() || typeof window.fmRefreshLive !== "function") return;
+    var c = client();
+    try {
+      if (c && c.auth && typeof c.auth.getSession === "function") Promise.resolve(c.auth.getSession()).then(function(r){ if (r && r.data && r.data.session) window.fmRefreshLive(); }).catch(function(){});
+      else window.fmRefreshLive();
+    } catch(_){}
+  }, 60000);
+
+  /* entry splash: the first opening of the day, under one second, never in the way of a click */
+  (function splash(){
+    if (reduced() || LEG) return;
+    var key = "fm.t12.splash", today = parts(new Date()).key, ls = null;
+    try { ls = window.localStorage; if (ls && ls.getItem(key) === today) return; if (ls) ls.setItem(key, today); } catch(_){}
+    var img = document.querySelector(".brand .brand-logo");
+    var s = document.createElement("div"); s.id = "t12Splash"; s.setAttribute("aria-hidden", "true");
+    s.innerHTML = (img ? '<img alt="" src="' + img.getAttribute("src") + '">' : "") + '<b>FM Physio</b><span>Functional Movement Physio \u00b7 Liverpool</span>';
+    body.appendChild(s);
+    setTimeout(function(){ if (s.parentNode) s.parentNode.removeChild(s); }, 950);
+  })();
+
+  /* ---------------- task helpers (shared by C / D and the Overview) ---------------- */
+  var TYPE = { complaint: "Complaint", refund: "Refund", late_cancellation_review: "Fee check", referral_check: "Referral", referral: "Referral", referral_credit: "Referral",
+    callback_request: "Call back", call_back: "Call back", clinical_concern: "Clinical", team_request: "Request", discharge_followup: "Discharge", discharge: "Discharge",
+    waiting_list: "Waiting list", waiting_list_offer: "Waiting list", dnc_confirmation: "Do not call", professional_enquiry: "Professional", admin: "Admin", deposit: "Deposit",
+    reschedule_request: "Reschedule", cancellation_request: "Cancellation", booking_request: "Booking", question: "Question", general: "Admin" };
+  function isRf(a){ try { return typeof rfRowFlag === "function" ? !!rfRowFlag(md(a)) : (md(a).red_flag === true || md(a).red_flag === "true"); } catch(_){ return false; } }
+  function typeName(a){
+    if (isRf(a)) return "Red flag";
+    var t = String(a.type || ""), n = TYPE[t];
+    if (!n && /referral/.test(t)) n = "Referral";
+    if (!n && /discharge/.test(t)) n = "Discharge";
+    if (!n && /waiting/.test(t)) n = "Waiting list";
+    if (!n && /call/.test(t)) n = "Call back";
+    if (!n) n = String(a.typeLabel || "Task").replace(/\s+request$/i, "");
+    return n.length > 12 ? n.slice(0, 11) + "\u2026" : n;
+  }
+  function typeTag(a){ var n = typeName(a); return '<span class="t12-tag' + (n === "Red flag" ? " f" : "") + '">' + e(n) + '</span>'; }
+  function urgent(a){ try { return typeof taskSaysUrgent === "function" ? !!taskSaysUrgent(a) : a.priority === "urgent"; } catch(_){ return false; } }
+  function prioTag(a){ if (urgent(a)) return '<span class="t12-tag a">Urgent</span>'; if (String(a.priority || "").toLowerCase() === "high") return '<span class="t12-tag a">High</span>'; return ""; }
+  function dueRow(a){ var T10 = window.TASKS10; return (T10 && T10.due && T10.due.byId && T10.due.byId[a.id]) || null; }
+  function rawOf(id){
+    var L = window.DESIGNB_LISTS || {}, ks = ["tasks", "myTasks", "myNamedTasks", "crComplaint", "crRefund", "lateReviews", "dncTasks", "myPatientTasks"];
+    for (var i = 0; i < ks.length; i++){ var l = L[ks[i]]; if (Array.isArray(l)) for (var j = 0; j < l.length; j++) if (l[j] && String(l[j].id) === String(id)) return l[j]; }
+    return null;
+  }
+  function statusTag(a){
+    var d = dueRow(a), m = md(a), st = String(a.status || "").toLowerCase();
+    if (a.done || st === "completed") return '<span class="t12-tag g">Done</span>';
+    if (st === "cancelled") return '<span class="t12-tag o">Cancelled</span>';
+    if ((d && d.waiting) || st === "waiting" || st === "snoozed") return '<span class="t12-tag a">Waiting</span>';
+    if (st === "in_progress" || m.outcome || a.savedOutcome) return '<span class="t12-tag">In progress</span>';
+    return '<span class="t12-tag o">Open</span>';
+  }
+  function holder(a){ var m = md(a), w = ""; try { w = typeof taskNamedPerson === "function" ? taskNamedPerson(m) : ""; } catch(_){} return cleanName(w || m.assigned_label || ""); }
+  function receivedAt(a){ var m = md(a), d = dueRow(a); return m.last_assigned_at || (d && d.received_at) || m.received_at || a.createdAt || ""; }
+  function dueAt(a){ var d = dueRow(a), r = rawOf(a.id); return (d && d.holder_due_at) || (r && r.due_at) || ""; }
+  function overdue(a){ if (a.done) return false; var x = toDate(dueAt(a)); if (x) return x.getTime() < Date.now(); try { if (typeof taskOverdue === "function") return !!taskOverdue(a); } catch(_){} return false; }
+  function dueCell(a){
+    var at = dueAt(a), d = toDate(at);
+    if (overdue(a) && d) return '<div class="t12-due late c-due" title="Was due ' + e(when12(at)) + '">Overdue ' + e(dur(Date.now() - d.getTime())) + '</div>';
+    if (overdue(a)) return '<div class="t12-due late c-due">Overdue</div>';
+    if (!d) return '<div class="t12-due c-due">\u2013</div>';
+    var soon = parts(d).key === parts(new Date()).key;
+    return '<div class="t12-due c-due' + (soon ? " soon" : "") + '">' + e(when12(at)) + '</div>';
+  }
+  function latestOutcome(a){
+    var m = md(a), o = m.outcome || a.savedOutcome || "";
+    if (!o) return null;
+    return { text: String(o), by: cleanName(m.outcome_by || a.outcomeBy || ""), at: m.outcome_at || a.outcomeAt || "" };
+  }
+  function origin(a){ try { return typeof window.tasks1Origin === "function" ? window.tasks1Origin(a) : { kind: "mine" }; } catch(_){ return { kind: "mine" }; } }
+  function fromText(a){
+    var o = origin(a), m = md(a);
+    if (o.kind === "passed") return "Passed by " + first(o.from);
+    if (o.kind === "copy") return /Red-flag/.test(o.short || "") ? "Red-flag copy" : "Copy of #" + (m.copy_of_task_id || "");
+    if (o.kind === "escalated") return "Escalated (red flag)";
+    if (o.from) return sameName(o.from, myName()) ? "You" : first(o.from);
+    var ch = String(m.channel || "").toLowerCase();
+    if (m.system_managed === true) return "System alert";
+    if (ch === "call" || ch === "voice") return "Phone receptionist";
+    if (ch === "web" || ch === "chat" || ch === "website") return "Website chat";
+    if (ch === "whatsapp") return "WhatsApp chat";
+    if (ch === "message" || ch === "sms") return "Text message";
+    if (/late_cancellation|deposit/.test(String(a.type || ""))) return "Booking system";
+    return "Routing rule";
+  }
+  function hops(a){ var m = md(a); if (Array.isArray(m.pass_history) && m.pass_history.length) return m.pass_history.length; return m.last_assigned_at ? 1 : 0; }
+  T.typeTag = typeTag; T.typeName = typeName; T.dueAt = dueAt; T.overdue = overdue;
+
+  /* ---------------- C. My tasks / Admin Today: "Show" switch + the table ---------------- */
+  var CTX = null; /* "my" / "admin" while those renderers run */
+  function showKey(k){ return "fm.t12.show." + (A().userId || "anon") + "." + k; }
+  function getShow(k){ if (T.show[k]) return T.show[k]; var v = LEG ? "all" : "mine"; try { v = window.localStorage.getItem(showKey(k)) || v; } catch(_){} return (T.show[k] = /^(mine|passed|all)$/.test(v) ? v : "mine"); }
+  function setShow(k, v){ T.show[k] = v; try { window.localStorage.setItem(showKey(k), v); } catch(_){} }
+  T.counts = {};
+  var o1 = window.tasks1Order;
+  if (typeof o1 === "function"){
+    window.tasks1Order = function(items){
+      var r = o1.apply(this, arguments);
+      if (!CTX) return r;
+      T.counts[CTX] = { passed: r.passed, mine: r.mine, all: r.passed + r.mine };
+      var s = getShow(CTX);
+      if (s === "all") return r;
+      var keep = (r.list || []).filter(function(x){ return (window.tasks1Section(x) === "passed") === (s === "passed"); });
+      return { list: keep, passed: s === "passed" ? keep.length : 0, mine: s === "mine" ? keep.length : 0, t12: s };
+    };
+  }
+  var rh1 = window.tasks1RowsWithHeaders;
+  if (typeof rh1 === "function"){
+    window.tasks1RowsWithHeaders = function(shown, rowFn, totals, labels){
+      if (!CTX) return rh1.apply(this, arguments);
+      var head = CTX === "admin" ? myHeadHTML("admin") : myHeadHTML("my");
+      if (totals && totals.t12) return head + shown.map(function(x){ return rowFn(x); }).join("");
+      return head + rh1.apply(this, arguments);
+    };
+  }
+  function myHeadHTML(kind){
+    var other = kind === "admin" ? "With them since" : "With them since";
+    return '<div class="t12-head t12-my" aria-hidden="true"><span>Type</span><span>Task</span><span>Patient</span><span class="c-from">From</span><span class="c-created">Created</span><span>Age</span><span class="c-asg">Assigned to</span><span class="c-since">' + other + '</span><span>Status</span><span class="t12-due">Due by</span></div>';
+  }
+  /* a row: same element, attributes and hover actions as before (the popup, Assign and Done keep working); new cells */
+  function parseRow(html){ var d = document.createElement("div"); d.innerHTML = html; return d.firstElementChild; }
+  function myRow(a, orig, kind){
+    var el = parseRow(orig); if (!el) return orig;
+    var acts = el.querySelector(".db-acts"), title = (el.querySelector(".db-title") || {}).textContent || a.t || "Task";
+    var cnt = el.querySelector(".db-cnt");
+    var who = holder(a), me = !who || sameName(who, myName()) || (kind === "admin" && /^admin|monique/i.test(who)) || (kind === "my" && A().role === "physio" && sameName(who, A().practitionerName));
+    var since = receivedAt(a), created = a.createdAt;
+    el.className = el.className.replace(/\bdb-row\b/, "db-row t12-r t12-my");
+    el.innerHTML = '<div class="c-type">' + typeTag(a) + '</div>'
+      + '<div class="t12-task c-task">' + prioTag(a) + '<span class="t">' + e(title) + '</span>' + (cnt ? cnt.outerHTML : "") + '</div>'
+      + '<div class="t12-pat c-pat">' + e(a.patient && a.patient !== "No contact linked" ? a.patient : "\u2014") + '</div>'
+      + '<div class="c-from" title="' + e(origin(a).long || "") + '">' + e(fromText(a)) + '</div>'
+      + '<div class="c-created t12-num">' + e(when12(created)) + '</div>'
+      + '<div class="c-age t12-num">' + e(dur(Date.now() - (toDate(created) || new Date()).getTime())) + '</div>'
+      + '<div class="c-asg">' + e(me ? "You" : first(who)) + '</div>'
+      + '<div class="c-since t12-num">' + e(since ? dur(Date.now() - (toDate(since) || new Date()).getTime()) : "\u2013") + '</div>'
+      + '<div class="c-status">' + statusTag(a) + '</div>'
+      + dueCell(a)
+      + (acts ? acts.outerHTML : "");
+    return el.outerHTML;
+  }
+  var dbr = window.designBRow;
+  if (typeof dbr === "function" && !LEG){
+    window.designBRow = function(a, idx, kind){
+      var h = dbr.apply(this, arguments);
+      try { if ((kind || "my") === "team") return teamRow(a, h); return myRow(a, h, "my"); } catch(_){ return h; }
+    };
+  }
+  var abr = window.adminBottomRowHTML;
+  if (typeof abr === "function" && !LEG){
+    window.adminBottomRowHTML = function(a){ var h = abr.apply(this, arguments); try { return a && !a.done ? myRow(a, h, "admin") : h; } catch(_){ return h; } };
+  }
+  function showBar(kind, host, before){
+    if (LEG) return;
+    var c = T.counts[kind] || { passed: 0, mine: 0, all: 0 }, s = getShow(kind);
+    var bar = host.querySelector(".t12-show");
+    if (!bar){ bar = document.createElement("div"); bar.className = "t12-show"; bar.setAttribute("data-t12-show", kind); host.insertBefore(bar, before); }
+    var passedLab = kind === "admin" ? "Passed / escalated to Admin" : "Passed / escalated to me";
+    bar.innerHTML = '<span>Show</span><div class="t12-seg" role="group" aria-label="Which tasks">'
+      + [["mine", kind === "admin" ? "Admin\u2019s own tasks" : "My own tasks", c.mine], ["passed", passedLab, c.passed], ["all", "All", c.all]].map(function(x){
+        return '<button type="button" aria-pressed="' + (s === x[0]) + '" data-t12-show-v="' + x[0] + '">' + e(x[1]) + ' <span class="c' + (x[0] === "passed" && x[2] && s === "mine" ? " hot" : "") + '">' + num(x[2]) + '</span></button>'; }).join("")
+      + '</div>' + (s === "mine" && c.passed ? '<span class="t12-hint">' + num(c.passed) + ' more ' + (c.passed === 1 ? "was" : "were") + ' passed to ' + (kind === "admin" ? "Admin" : "you") + ' \u2013 choose \u201c' + e(passedLab) + '\u201d</span>' : "");
+    bar.onclick = function(ev){
+      var b = ev.target.closest && ev.target.closest("[data-t12-show-v]"); if (!b) return;
+      setShow(kind, b.getAttribute("data-t12-show-v"));
+      try { if (kind === "admin") renderAdmin(); else renderMyTasks(); } catch(_){}
+    };
+  }
+  function afterMy(){
+    var bar = $("myTaskPillsBar"); if (!bar || !bar.parentNode) return;
+    showBar("my", bar.parentNode, bar);
+    var s = getShow("my"), c = T.counts.my;
+    var oh = $("myTaskOpenHead"), os = $("myTaskOpenSub");
+    if (oh && (window.myTaskFilter === "open" || typeof myTaskFilter !== "undefined" && myTaskFilter === "open")) oh.textContent = s === "mine" ? "My own tasks" : (s === "passed" ? "Passed / escalated to me" : "Open tasks");
+    if (os) os.textContent = s === "passed" ? "newest hand-over first" : "urgent first, then by due time";
+    /* Open / Urgent counts follow the switch */
+    if (c && s !== "all" && (typeof myTaskFilter === "undefined" || myTaskFilter === "open")) fixPill("myTaskPills", "open", c[s]);
+    if (s !== "all") fixPill("myTaskPills", "urgent", urgentCount("my", s));
+    var mr = $("myTaskRows"); if (mr) emptyNote(mr, "my");
+  }
+  function afterAdmin(){
+    var host = $("adminAllTasks"); if (!host || !host.parentNode) return;
+    var dh = host.parentNode.querySelector(":scope > .db-head");
+    showBar("admin", host.parentNode, dh || host);
+    if (dh) dh.style.display = host.querySelector(".t12-head") ? "none" : "";
+    emptyNote(host, "admin");
+  }
+  /* "nothing of your own" says where the other tasks are */
+  function emptyNote(host, kind){
+    var c = T.counts[kind], s = getShow(kind);
+    if (!c || s === "all" || host.querySelector(".t12-r")) return;
+    var other = s === "mine" ? c.passed : c.mine; if (!other) return;
+    var msg = s === "mine" ? "Nothing of " + (kind === "admin" ? "Admin\u2019s" : "your") + " own here \u2013 " + other + " passed / escalated to " + (kind === "admin" ? "Admin" : "you") + " (choose it above)." : "Nothing passed or escalated to " + (kind === "admin" ? "Admin" : "you") + " here.";
+    var em = kind === "my" ? $("myTaskEmpty") : null;
+    if (em && !em.classList.contains("hidden-row")) em.textContent = msg;
+    else if (kind === "admin" && !/Nothing/.test(host.textContent)) host.innerHTML = '<div class="empty-note">' + e(msg) + '</div>';
+  }
+  function urgentCount(kind, s){
+    try {
+      if (kind !== "my" || typeof MY_TASKS === "undefined") return null;
+      return MY_TASKS.filter(function(a){ return urgent(a) && (typeof myTaskKindMatch !== "function" || myTaskKindMatch(a)) && (typeof myTaskDateInRange !== "function" || myTaskDateInRange(a, false)) && (s === "all" || (window.tasks1Section(a) === "passed") === (s === "passed")); }).length;
+    } catch(_){ return null; }
+  }
+  function fixPill(id, key, n){ var p = document.querySelector("#" + id + ' [data-status="' + key + '"]'); if (p && n != null) p.textContent = p.textContent.replace(/\(\d[\d,]*\)/, "(" + num(n) + ")"); }
+  function wrapRender(name, kind, after){
+    var f = window[name]; if (typeof f !== "function") return;
+    window[name] = function(){
+      var prev = CTX; CTX = kind;
+      try { return f.apply(this, arguments); }
+      finally { CTX = prev; try { after(); } catch(_){} }
+    };
+  }
+  if (!LEG){ wrapRender("renderMyTasks", "my", afterMy); wrapRender("renderAdmin", "admin", afterAdmin); }
+
+  /* ---------------- D. Team tasks: the table + the history popup ---------------- */
+  function teamHeadHTML(){ return '<div class="t12-head t12-team" aria-hidden="true"><span>Type</span><span>Task</span><span class="c-pat">Patient</span><span class="c-with">With (has it now)</span><span class="c-recv">Received</span><span>Age</span><span class="c-out">Latest outcome</span><span class="t12-due">Due</span><span></span></div>'; }
+  function teamRow(a, orig){
+    var el = parseRow(orig); if (!el) return orig;
+    var acts = el.querySelector(".db-acts"), title = (el.querySelector(".db-title") || {}).textContent || a.t || "Task", cnt = el.querySelector(".db-cnt");
+    var who = holder(a), rc = receivedAt(a), o = latestOutcome(a), n = hops(a), from = fromText(a).replace(/^Passed by /, "");
+    var me = who && sameName(who, myName());
+    el.className = el.className.replace(/\bdb-row\b/, "db-row t12-r t12-team");
+    el.setAttribute("title", "Open the task history");
+    el.innerHTML = '<div class="c-type">' + typeTag(a) + '</div>'
+      + '<div class="t12-task c-task">' + prioTag(a) + '<span class="t">' + e(title) + '</span>' + (cnt ? cnt.outerHTML : "") + '</div>'
+      + '<div class="t12-pat c-pat">' + e(a.patient && a.patient !== "No contact linked" ? a.patient : "\u2014") + '</div>'
+      + '<div class="t12-with c-with">' + (who ? '<span class="t12-av' + (me ? " me" : "") + '">' + e(initials(who)) + '</span>' : '<span class="t12-av">\u2013</span>')
+        + '<span class="t12-2l"><b>' + (who ? e(first(who)) : '<span class="t12-tag o">Unassigned</span>') + (n ? '<span class="t12-hops" title="Passed on ' + n + ' time' + (n === 1 ? "" : "s") + '">' + ICO.hop + n + '</span>' : "") + '</b><small>from ' + e(from) + '</small></span></div>'
+      + '<div class="c-recv t12-num">' + e(when12(rc)) + '</div>'
+      + '<div class="c-age t12-num">' + e(dur(Date.now() - (toDate(a.createdAt) || new Date()).getTime())) + '</div>'
+      + '<div class="c-out">' + (o ? '<span class="t12-2l"><b style="font-weight:400">' + e(o.text) + '</b><small>' + e([first(o.by), day12(o.at) === "Today" ? hm12(parts(toDate(o.at)).h, parts(toDate(o.at)).mi) : day12(o.at)].filter(Boolean).join(" \u00b7 ")) + '</small></span>' : '<span style="color:var(--text-3)">No outcome yet</span>') + '</div>'
+      + dueCell(a)
+      + '<div class="t12-chev">' + ICO.right + '</div>'
+      + (acts ? acts.outerHTML : "");
+    return el.outerHTML;
+  }
+  function afterTeam(){
+    var rows = $("teamTaskRows"); if (!rows) return;
+    if (rows.querySelector(".t12-r") && !rows.querySelector(".t12-head")) rows.insertAdjacentHTML("afterbegin", teamHeadHTML());
+    var oh = $("teamTaskOpenSub"); if (oh && rows.querySelector(".t12-r")) oh.textContent = "urgent first, then by due time \u00b7 click a row to open its history";
+  }
+  (function(){ var f = window.renderTeamTasks; if (typeof f === "function") window.renderTeamTasks = function(){ var r = f.apply(this, arguments); try { afterTeam(); } catch(_){} return r; }; })();
+  (function(){ var f = window.renderMyTasks; if (typeof f === "function") window.renderMyTasks = function(){ var r = f.apply(this, arguments); try { var rows = $("myTaskRows"); if (rows && rows.querySelector(".t12-r") && !rows.querySelector(".t12-head")) rows.insertAdjacentHTML("afterbegin", myHeadHTML("my")); } catch(_){} return r; }; })();
+  (function(){ var f = window.renderAdmin; if (typeof f === "function") window.renderAdmin = function(){ var r = f.apply(this, arguments); try { var rows = $("adminAllTasks"); if (rows && rows.querySelector(".t12-r") && !rows.querySelector(".t12-head")) rows.insertAdjacentHTML("afterbegin", myHeadHTML("admin")); } catch(_){} return r; }; })();
+  /* a Team tasks row opens the history popup (Assign / Done on the row keep their own handlers) */
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var row = t.closest("#teamTaskRows .t12-r"); if (!row || t.closest("button,a,input,select,textarea")) return;
+    ev.preventDefault(); ev.stopPropagation(); openHistory(row.getAttribute("data-db-task"), row);
+  }, true);
+  document.addEventListener("keydown", function(ev){
+    if (ev.key !== "Enter") return;
+    var t = ev.target; if (!t || !t.matches || !t.matches("#teamTaskRows .t12-r")) return;
+    ev.preventDefault(); ev.stopPropagation(); openHistory(t.getAttribute("data-db-task"), t);
+  }, true);
+
+  function findTask(id){
+    var L = ["TT_TASKS", "MY_TASKS", "ADMIN_ACTIONS", "TT_TASKS_DONE", "MY_TASKS_DONE", "COMPLETED_TASKS"];
+    for (var i = 0; i < L.length; i++){ var l = window[L[i]]; if (Array.isArray(l)) for (var j = 0; j < l.length; j++) if (l[j] && String(l[j].id) === String(id)) return l[j]; }
+    return null;
+  }
+  T.findTask = findTask;
+  var CH = { call: "AI receptionist", voice: "AI receptionist", web: "Website chat", chat: "Website chat", whatsapp: "WhatsApp chat", message: "Text message", sms: "Text message", instagram: "Instagram chat", email: "E-mail" };
+  /* the step diagram from the task's Journey (fn_task_journey), or from the task's own record when the Journey cannot be read */
+  function stepsFrom(a, j){
+    var S = [], m = md(a);
+    if (j && Array.isArray(j.steps) && j.steps.length){
+      j.steps.forEach(function(s){
+        var to = cleanName(s.to_name), by = cleanName(s.actor_name);
+        switch (s.kind){
+          case "came_in": S.push({ ic: "in", t: "Created", w: CH[String(s.channel || m.channel || "").toLowerCase()] || (s.copy_of_task_id ? "Copy of #" + s.copy_of_task_id : (by && !/system|sql/i.test(by) ? first(by) : "Automatic")), at: s.at }); break;
+          case "given_to": S.push({ ic: "person", t: "Assigned to " + (first(to) || "nobody yet"), w: s.rule ? "Automatic" : (by ? first(by) : "Automatic"), at: s.at, holder: to }); break;
+          case "passed_on": case "moved": S.push({ ic: "pass", t: "Passed to " + first(to), w: by ? "by " + first(by) : "", at: s.at, holder: to, pass: 1 }); break;
+          case "escalated": S.push(s.mode === "copy" ? { ic: "up", t: "Escalated to " + first(to), w: "Copy \u00b7 automatic", at: s.at } : { ic: "up", t: "Escalated to " + first(to), w: "Automatic", at: s.at, holder: to, pass: 1 }); break;
+          case "done": S.push({ ic: "check", t: "Done", w: s.done_kind === "person" ? first(by) : "Closed automatically", at: s.at, done: 1, outcome: s.reason }); break;
+          case "linked_closed": S.push({ ic: "check", t: "Done", w: "With its linked task", at: s.at, done: 1 }); break;
+          case "cancelled": S.push({ ic: "x", t: "Cancelled", w: by ? first(by) : "", at: s.at, done: 1 }); break;
+        }
+      });
+    } else {
+      S.push({ ic: "in", t: "Created", w: CH[String(m.channel || "").toLowerCase()] || (m.created_by_name ? first(m.created_by_name) : "Automatic"), at: a.createdAt });
+      var ph = Array.isArray(m.pass_history) ? m.pass_history : [];
+      if (ph.length){
+        if (ph[0].from) S.push({ ic: "person", t: "Assigned to " + first(ph[0].from), w: "Automatic", at: a.createdAt, holder: cleanName(ph[0].from) });
+        ph.forEach(function(p){ S.push({ ic: "pass", t: "Passed to " + first(p.to), w: p.by ? "by " + first(p.by) : "", at: p.at, holder: cleanName(p.to), pass: 1 }); });
+      } else if (m.last_assigned_at && m.last_assigned_to_name){
+        S.push({ ic: "pass", t: "Passed to " + first(m.last_assigned_to_name), w: m.last_assigned_by_name ? "by " + first(m.last_assigned_by_name) : "", at: m.last_assigned_at, holder: cleanName(m.last_assigned_to_name), pass: 1 });
+      } else if (holder(a)) S.push({ ic: "person", t: "Assigned to " + first(holder(a)), w: "Automatic", at: a.createdAt, holder: holder(a) });
+      if (a.done) S.push({ ic: "check", t: "Done", w: first(m.outcome_by), at: a.completedAt || m.outcome_at, done: 1 });
+    }
+    /* an outcome written while the task is still open */
+    var o = latestOutcome(a);
+    if (o && !a.done && o.at){ S.push({ ic: "note", t: "Outcome noted", w: first(o.by), at: o.at }); }
+    S.sort(function(x, y){ var dx = toDate(x.at), dy = toDate(y.at); return (dx ? dx.getTime() : 0) - (dy ? dy.getTime() : 0); });
+    return S;
+  }
+  function journeyLoad(id){
+    var TD = window.Tasks10Data, c = client();
+    if (!TD || typeof TD.loadJourney !== "function" || !c) return Promise.resolve(null);
+    return TD.loadJourney(c, id).then(function(r){ return r && r.ok ? r.data : null; }, function(){ return null; });
+  }
+  function flowHTML(S, a, expanded){
+    var open = !a.done && String(a.status || "") !== "cancelled";
+    var cur = -1; if (open){ for (var i = S.length - 1; i >= 0; i--){ if (S[i].holder || S[i].ic === "in"){ cur = i; break; } } }
+    var view = S.map(function(s, i){ return { s: s, i: i }; });
+    var folded = 0;
+    if (!expanded && view.length > 6){ folded = view.length - 5; view = view.slice(0, 2).concat([{ more: folded }]).concat(view.slice(view.length - 3)); }
+    var out = "", k = 0, n = view.length + (open ? 1 : 0), run = [], hh = "";
+    S.forEach(function(s, i){ if (s.holder) hh = s.holder; run[i] = hh; });
+    view.forEach(function(v, vi){
+      if (v.more){ out += '<button type="button" class="t12-more" data-t12-more>+' + v.more + ' more steps</button>'; return; }
+      var s = v.s, isCur = v.i === cur;
+      if (vi > 0 && !view[vi - 1].more){
+        var p = S[v.i - 1], d = (toDate(s.at) && toDate(p.at)) ? toDate(s.at).getTime() - toDate(p.at).getTime() : null;
+        out += '<div class="t12-ln" style="--i:' + k + '"><i></i><span class="d">' + e(d == null ? "\u2013" : dur(d, true)) + '</span>' + (run[v.i - 1] ? '<span class="w">with ' + e(first(run[v.i - 1])) + '</span>' : "") + '</div>';
+      }
+      out += '<div class="t12-st' + (isCur ? " cur" : "") + '" style="--i:' + k + '"><span class="ic">' + (ICO[s.ic] || ICO.note) + '</span><span class="tt">' + e(s.t) + (isCur && s.ic !== "in" ? " (now)" : "") + '</span>' + (s.w ? '<span class="wh">' + e(s.w) + '</span>' : "") + '<span class="at">' + e(when12(s.at)) + '</span>'
+        + (isCur ? '<span class="nowtag">Now \u00b7 ' + e(dur(Date.now() - (toDate(s.at) || new Date()).getTime(), true)) + '</span>' : "") + '</div>';
+      k++;
+    });
+    if (open){
+      var last = S[S.length - 1];
+      out += '<div class="t12-ln todo" style="--i:' + k + '"><i></i><span class="d">' + e(dur(Date.now() - (toDate(last && last.at) || new Date()).getTime(), true)) + ' so far</span>' + (run[S.length - 1] ? '<span class="w">with ' + e(first(run[S.length - 1])) + '</span>' : "") + '</div>'
+        + '<div class="t12-st todo" style="--i:' + k + '"><span class="ic">' + ICO.check + '</span><span class="tt">Done</span><span class="wh">not yet</span><span class="at">\u2013</span></div>';
+    }
+    return { html: out, n: n };
+  }
+  var TWC = ["#8B7B6B", "#B26B3F", "#6F8A74", "#9C8A5A", "#7C6F86", "#5F7F8C"];
+  function timeWithHTML(j, S, a){
+    var rows = [];
+    if (j && Array.isArray(j.time_with) && j.time_with.length) rows = j.time_with.map(function(x){ return { n: cleanName(x.name), m: Number(x.clinic_minutes) || 0 }; });
+    else {
+      var hs = S.filter(function(s){ return s.holder; });
+      hs.forEach(function(s, i){ var end = hs[i + 1] ? toDate(hs[i + 1].at) : (a.done ? toDate(a.completedAt) : new Date()); var st = toDate(s.at); if (st && end) rows.push({ n: s.holder, m: Math.max(0, (end - st) / 60000) }); });
+    }
+    if (!rows.length) return '<p style="color:var(--text-3);margin:0">Not recorded yet.</p>';
+    var tot = rows.reduce(function(s, x){ return s + x.m; }, 0) || 1, curN = holder(a);
+    return '<div class="t12-tw-bar">' + rows.map(function(x, i){ return '<i style="width:' + (x.m / tot * 100).toFixed(1) + '%;background:' + TWC[i % TWC.length] + '"></i>'; }).join("") + '</div>'
+      + rows.map(function(x, i){ return '<div class="t12-tw-row" style="--c:' + TWC[i % TWC.length] + '"><span>' + e(first(x.n)) + (!a.done && sameName(x.n, curN) && i === rows.length - 1 ? " (now)" : "") + '</span><b>' + e(dur(x.m * 60000, true)) + '</b></div>'; }).join("")
+      + (j && j.time_with ? '<p style="color:var(--text-3);font-size:12px;margin:8px 0 0">Clinic hours only.</p>' : "");
+  }
+  function nextVisit(a){
+    var now = Date.now(), best = null, list = window.APPOINTMENTS || [];
+    for (var i = 0; i < list.length; i++){ var x = list[i]; if (!x || String(x.pid || x.contactId || "") !== String(a.pid || "") || !a.pid) continue; if (x.status === "cancelled" || x.status === "missed") continue; var d = toDate(x.startsAt); if (d && d.getTime() > now && (!best || d < toDate(best.startsAt))) best = x; }
+    return best;
+  }
+  function openHistory(id, opener){
+    var a = findTask(id); if (!a) return;
+    closeHistory();
+    var m = md(a), P = (window.PATIENTS || {})[a.pid] || null, S = stepsFrom(a, null);
+    var back = document.createElement("div"); back.className = "t12-hp-back"; back.setAttribute("data-t12-hp", id);
+    T.hp = { id: id, a: a, opener: opener || document.activeElement, back: back, j: null, expanded: false };
+    var dueTxt = dueAt(a) ? "due " + when12(dueAt(a)) : "";
+    var meta = [a.patient && a.patient !== "No contact linked" ? a.patient : "", P && P.phone ? P.phone : "", m.physio_name ? "physio " + first(m.physio_name) : "", dueTxt].filter(Boolean).join(" \u00b7 ");
+    back.innerHTML = '<div class="t12-hp" role="dialog" aria-modal="true" aria-labelledby="t12HpT" tabindex="-1">'
+      + '<div class="t12-hp-head"><div class="t12-hp-tags">' + typeTag(a) + prioTag(a) + statusTag(a) + '</div><h2 id="t12HpT">' + e((a.t || a.why || "Task").replace(/^\s*red\s*flag\s*[:\u2013-]\s*/i, "")) + '</h2><div class="t12-hp-meta">' + e(meta) + '</div>'
+      + '<button type="button" class="t12-hp-x" aria-label="Close" data-t12-close>\u00d7</button></div>'
+      + '<div class="t12-hp-body" id="t12HpBody"></div>'
+      + '<div class="t12-hp-foot"><span class="who" id="t12HpWho"></span>' + actionsHTML(a) + '</div></div>';
+    body.appendChild(back);
+    body.classList.add("ds-modal-open");
+    renderHistory(true);
+    var card = back.firstChild; try { card.focus(); } catch(_){}
+    back.addEventListener("mousedown", function(ev){ if (ev.target === back) closeHistory(); });
+    back.addEventListener("click", onHpClick);
+    back.addEventListener("keydown", function(ev){
+      if (ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation(); closeHistory(); return; }
+      if (ev.key !== "Tab") return;
+      var f = [].filter.call(back.querySelectorAll("button,a[href],input,select,textarea,[tabindex]:not([tabindex='-1'])"), function(x){ return !x.disabled && x.offsetParent !== null; });
+      if (!f.length) return;
+      if (ev.shiftKey && document.activeElement === f[0]){ ev.preventDefault(); f[f.length - 1].focus(); }
+      else if (!ev.shiftKey && document.activeElement === f[f.length - 1]){ ev.preventDefault(); f[0].focus(); }
+    });
+    T.hp.t0 = Date.now();
+    journeyLoad(a.id).then(function(j){ if (T.hp && T.hp.id === id && j){ T.hp.j = j; renderHistory(Date.now() - T.hp.t0 < 1500); } });
+  }
+  T.openHistory = openHistory;
+  function canClose(a){ try { if (typeof window.r9CanClose === "function"){ var raw = rawOf(a.id); if (raw && !window.r9CanClose(raw, a)) return false; } } catch(_){} return true; }
+  function canPass(a){ try { return !!(window.fmAssign && window.fmAssign.canAssignItem(a, A())); } catch(_){ return false; } }
+  function decisionTask(a){ return /^(late_cancellation_review|refund)$/.test(String(a.type || "")); }
+  function actionsHTML(a){
+    if (a.done || String(a.status) === "cancelled") return '<button type="button" class="t12-btn" data-t12-full>Open full task</button>';
+    return '<button type="button" class="t12-btn" data-t12-note>Add note</button>'
+      + (canPass(a) ? '<button type="button" class="t12-btn" data-t12-pass>Pass to\u2026</button>' : "")
+      + (canClose(a) ? '<button type="button" class="t12-btn pri" data-t12-done>' + (decisionTask(a) ? "Decide\u2026" : "Mark done") + '</button>' : "");
+  }
+  function renderHistory(anim){
+    var H = T.hp; if (!H) return;
+    var a = H.a, j = H.j, m = md(a), S = stepsFrom(a, j), F = flowHTML(S, a, H.expanded), o = latestOutcome(a);
+    var passes = S.filter(function(s){ return s.pass; }).length, who = holder(a), rc = receivedAt(a);
+    var P = (window.PATIENTS || {})[a.pid] || null, nv = nextVisit(a);
+    var notes = j && Array.isArray(j.steps) ? j.steps.filter(function(s){ return s.kind === "comment"; }) : [];
+    var startTxt = (CH[String(m.channel || "").toLowerCase()] ? (m.channel === "call" || m.channel === "voice" ? "Phone call to the AI receptionist" : CH[String(m.channel).toLowerCase()]) : "Created") + " \u00b7 " + when12(a.createdAt);
+    var html = '<div class="t12-hp-sum"><span>Open for <b>' + e(dur((a.done ? (toDate(a.completedAt) || new Date()) : new Date()).getTime() - (toDate(a.createdAt) || new Date()).getTime(), true)) + '</b></span><span>Passed on <b>' + passes + ' time' + (passes === 1 ? "" : "s") + '</b></span>'
+      + (who && !a.done ? '<span>With <b>' + e(first(who)) + '</b> now, for <b>' + e(dur(Date.now() - (toDate(rc) || new Date()).getTime(), true)) + '</b></span>' : "") + '</div>'
+      + '<div class="t12-flow' + (anim && !reduced() ? " anim" : "") + '" style="--n:' + F.n + '" aria-label="Task steps">' + F.html + '</div>'
+      + '<div class="t12-hp-grid"><div>'
+      + '<div class="t12-card"><h4>Latest outcome</h4>' + (o ? '<div class="t12-out">' + e(o.text) + '<small>' + e([first(o.by), when12(o.at)].filter(Boolean).join(" \u00b7 ")) + '</small></div>' : '<p style="margin:0;color:var(--text-3)">No outcome yet.</p>') + '</div>'
+      + '<div class="t12-card"><h4>How it started</h4><div style="color:var(--text-1)">' + e(startTxt) + '</div>' + (a.reason ? '<p style="margin:8px 0 0;font-style:italic;color:var(--text-1)">\u201c' + e(String(a.reason).replace(/\s*\(made[- ]?up\)\s*$/i, "")) + '\u201d</p>' : "")
+        + '<p style="margin:10px 0 0"><button type="button" class="t12-lk" data-t12-full>Conversation, recording and all details \u2192</button></p></div>'
+      + '<div class="t12-card"><h4>Notes \u00b7 ' + notes.length + '</h4>' + (notes.length ? notes.map(function(s){ return '<div class="t12-note"><span>' + e(first(s.actor_name)) + ' \u00b7 ' + e(when12(s.at)) + '</span><div>' + e(s.reason || "") + '</div></div>'; }).join("") : '<p style="margin:0;color:var(--text-3)">No notes yet.</p>') + '</div>'
+      + '<div id="t12HpDlg"></div>'
+      + '</div><div>'
+      + '<div class="t12-card"><h4>Time with each person</h4>' + timeWithHTML(j, S, a) + '</div>'
+      + '<div class="t12-card"><h4>Patient</h4>' + (a.pid && P ? '<div style="font-weight:600;color:var(--text-1);font-size:16px">' + e(P.name || a.patient) + '</div><div style="color:var(--text-2);font-size:14px;margin:2px 0 8px">' + e([P.phone, P.email].filter(Boolean).join(" \u00b7 ") || "No contact details") + '</div>'
+        + '<div class="t12-kv"><span>Physio</span><b>' + e(P.physio && P.physio !== "\u2014" ? P.physio : (m.physio_name ? cleanName(m.physio_name) : "\u2013")) + '</b></div><div class="t12-kv"><span>Next visit</span><b>' + e(nv ? when12(nv.startsAt) : "None booked") + '</b></div>'
+        + (typeof window.openPatient === "function" ? '<p style="margin:8px 0 0"><button type="button" class="t12-lk" data-t12-patient="' + e(a.pid) + '">Open patient file \u2192</button></p>' : "")
+        : '<p style="margin:0;color:var(--text-3)">' + e(a.patient && a.patient !== "No contact linked" ? a.patient : "No patient linked") + '</p>') + '</div>'
+      + '</div></div>';
+    var b = $("t12HpBody"), dlg = $("t12HpDlg"), keep = dlg ? dlg.innerHTML : "";
+    if (b){ b.innerHTML = html; if (keep && $("t12HpDlg")) $("t12HpDlg").innerHTML = keep; }
+    var w = $("t12HpWho"); if (w){ var c0 = S[0]; w.textContent = "Created " + (c0 && c0.w && c0.w !== "Automatic" ? "by the " + c0.w.replace(/^AI receptionist$/, "AI receptionist") + " " : "") + "on " + day12(a.createdAt); }
+  }
+  function closeHistory(){
+    var H = T.hp; if (!H) return; T.hp = null;
+    if (H.back && H.back.parentNode) H.back.parentNode.removeChild(H.back);
+    if (!document.querySelector(".ds-backdrop:not([hidden])")) body.classList.remove("ds-modal-open");
+    if (H.opener && H.opener.focus && document.contains(H.opener)){ try { H.opener.focus(); } catch(_){} }
+  }
+  T.closeHistory = closeHistory;
+  function toast(msg, warn){ try { if (window.tasks2Live && window.tasks2Live.toast) return window.tasks2Live.toast(msg, !!warn); } catch(_){} try { if (typeof showWarnToast === "function" && warn) return showWarnToast(msg); } catch(_){} }
+  function refresh(){ try { if (typeof window.fmRefreshLive === "function") window.fmRefreshLive(); } catch(_){} }
+  function loadStaff(){
+    if (T.staff) return Promise.resolve(T.staff);
+    var c = client(); if (!c) return Promise.reject(new Error("Not connected. Refresh and try again."));
+    return Promise.resolve(c.from("staff_members").select("id,display_name,clinic_role,notification_label,practitioner_id").eq("active", true).order("display_name")).then(function(r){
+      if (!r || r.error) throw new Error("The staff list could not be loaded. Try again.");
+      T.staff = (r.data || []).filter(function(s){ return s.clinic_role !== "technical"; }); return T.staff;
+    });
+  }
+  function dlgHost(){ return $("t12HpDlg"); }
+  function onHpClick(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var H = T.hp; if (!H) return; var a = H.a;
+    if (t.closest("[data-t12-close]")){ closeHistory(); return; }
+    if (t.closest("[data-t12-more]")){ H.expanded = true; renderHistory(false); return; }
+    if (t.closest("[data-t12-full]") || (t.closest("[data-t12-done]") && decisionTask(a))){
+      var id0 = a.id, dec = !!t.closest("[data-t12-done]"); closeHistory();
+      if (typeof window.designBOpenTask === "function") window.designBOpenTask(id0, { prefer: "team", outcome: dec }); return;
+    }
+    if (t.closest("[data-t12-note]")){ var id1 = a.id; closeHistory(); if (typeof window.designBOpenTask === "function") window.designBOpenTask(id1, { prefer: "team", comments: true }); return; }
+    var pb = t.closest("[data-t12-patient]"); if (pb){ var pid = pb.getAttribute("data-t12-patient"); closeHistory(); try { window.openPatient(pid); } catch(_){} return; }
+    if (t.closest("[data-t12-pass]")){ passDlg(a); return; }
+    if (t.closest("[data-t12-done]")){ doneDlg(a); return; }
+    var pp = t.closest("[data-t12-person]"); if (pp){ [].forEach.call(dlgHost().querySelectorAll("[data-t12-person]"), function(x){ x.setAttribute("aria-pressed", String(x === pp)); }); var go = dlgHost().querySelector("[data-t12-pass-go]"); if (go) go.disabled = false; return; }
+    if (t.closest("[data-t12-dlg-cancel]")){ dlgHost().innerHTML = ""; return; }
+    if (t.closest("[data-t12-pass-go]")) return passGo(a);
+    if (t.closest("[data-t12-done-go]")) return doneGo(a);
+  }
+  function passDlg(a){
+    var h = dlgHost(); if (!h) return;
+    h.innerHTML = '<div class="t12-dlg" role="group" aria-label="Pass to"><label>Pass this task to</label><div class="t12-people" id="t12People"><span style="color:var(--text-3)">Loading the team\u2026</span></div>'
+      + '<input type="text" id="t12PassWhy" maxlength="200" placeholder="Reason (optional), e.g. covers today" aria-label="Reason">'
+      + '<div class="row"><span class="msg" id="t12DlgMsg" role="status"></span><button type="button" class="t12-btn" data-t12-dlg-cancel>Cancel</button><button type="button" class="t12-btn pri" data-t12-pass-go disabled>Pass on</button></div></div>';
+    h.scrollIntoView && h.scrollIntoView({ block: "nearest" });
+    var who = holder(a);
+    loadStaff().then(function(st){
+      var p = $("t12People"); if (!p) return;
+      var list = st.filter(function(s){ return !sameName(s.display_name, who); });
+      p.innerHTML = list.length ? list.map(function(s){ return '<button type="button" aria-pressed="false" data-t12-person="' + e(s.id) + '">' + e(s.clinic_role === "admin" ? "Admin (Monique)" : cleanName(s.display_name)) + '</button>'; }).join("") : '<span style="color:var(--text-3)">Nobody else on the team list.</span>';
+    }).catch(function(err){ var p = $("t12People"); if (p) p.innerHTML = '<span style="color:var(--tag-red)">' + e(err.message) + '</span>'; });
+  }
+  function passGo(a){
+    var h = dlgHost(), sel = h && h.querySelector('[data-t12-person][aria-pressed="true"]'), msg = $("t12DlgMsg"), go = h && h.querySelector("[data-t12-pass-go]");
+    if (!sel){ if (msg) msg.textContent = "Choose a person."; return; }
+    if (typeof window.tasks1Pass !== "function"){ if (msg) msg.textContent = "Passing on is not available here."; return; }
+    var why = ($("t12PassWhy") || {}).value || "", toName = sel.textContent;
+    if (go){ go.disabled = true; go.textContent = "Passing\u2026"; }
+    window.tasks1Pass(a.id, sel.getAttribute("data-t12-person"), why.trim(), null).then(function(o){
+      if (o && o.ok){ closeHistory(); toast("\u2192 Passed to " + (o.toName || toName) + " \u2013 it stays open in their list"); refresh(); }
+      else { if (msg) msg.textContent = (o && o.msg) || "Not saved \u2013 try again."; if (go){ go.disabled = false; go.textContent = "Pass on"; } }
+    }, function(){ if (msg) msg.textContent = "Not saved \u2013 check the connection and try again."; if (go){ go.disabled = false; go.textContent = "Pass on"; } });
+  }
+  function doneDlg(a){
+    var h = dlgHost(); if (!h) return;
+    h.innerHTML = '<div class="t12-dlg" role="group" aria-label="Mark done"><label for="t12DoneTxt">What was the outcome? (one line)</label><input type="text" id="t12DoneTxt" maxlength="240" placeholder="e.g. Called the patient, exercises changed, all fine now">'
+      + '<div class="row"><span class="msg" id="t12DlgMsg" role="status"></span><button type="button" class="t12-btn" data-t12-dlg-cancel>Cancel</button><button type="button" class="t12-btn pri" data-t12-done-go>Mark done</button></div></div>';
+    var i = $("t12DoneTxt"); if (i){ try { i.focus(); } catch(_){} i.addEventListener("keydown", function(ev){ if (ev.key === "Enter"){ ev.preventDefault(); doneGo(a); } }); }
+  }
+  function doneGo(a){
+    var txt = (($("t12DoneTxt") || {}).value || "").trim(), msg = $("t12DlgMsg"), go = dlgHost() && dlgHost().querySelector("[data-t12-done-go]");
+    if (!txt){ if (msg) msg.textContent = "Write the outcome in one line first."; return; }
+    if (typeof window.saveTaskDone !== "function" && typeof saveTaskDone !== "function"){ if (msg) msg.textContent = "Saving is not available here."; return; }
+    if (go){ go.disabled = true; go.textContent = "Saving\u2026"; }
+    var p; try { p = (window.saveTaskDone || saveTaskDone)(a.id, txt); } catch(_){ p = Promise.resolve(false); }
+    Promise.resolve(p).then(function(ok){
+      if (ok){ closeHistory(); toast("\u2713 Task done \u2013 " + txt); refresh(); }
+      else { if (msg) msg.textContent = "Not saved \u2013 try again."; if (go){ go.disabled = false; go.textContent = "Mark done"; } }
+    }, function(){ if (msg) msg.textContent = "Not saved \u2013 try again."; if (go){ go.disabled = false; go.textContent = "Mark done"; } });
+  }
+
+  /* ---------------- B. Overview (owner): Clinic at a glance ---------------- */
+  function pageBox(page, rx){
+    var sec = $("page-" + page); if (!sec) return null;
+    var bs = sec.querySelectorAll(".t3-kpi, .t6-kpi");
+    for (var i = 0; i < bs.length; i++){
+      var nameEl = bs[i].querySelector(".t3-k-name, .t6-k-name, [class*='k-name'], [class*='k-lab']") || bs[i].firstElementChild;
+      var name = nameEl ? nameEl.textContent.replace(/\s+/g, " ").trim() : "";
+      if (!rx.test(name)) continue;
+      var vEl = bs[i].querySelector("[data-ab-val], [data-aa-val], .t3-k-val, .t6-k-val, [class*='k-val']");
+      var sEl = bs[i].querySelector(".t3-k-cmp, .t6-k-sub, .t6-k-cmp, [class*='k-cmp'], [class*='k-sub']");
+      var v = vEl ? (vEl.getAttribute("data-ab-final") || vEl.textContent).replace(/\s+/g, " ").trim() : "";
+      var sub = sEl ? sEl.textContent.replace(/\s+/g, " ").trim() : "";
+      if ((vEl && vEl.querySelector(".skel")) || (!v && !sub)) return { pending: true };
+      if (!v || v === "\u2013" || v === "-" || v === "\u2014") return { v: null, s: sub || "Not recorded yet" };
+      var dot = v.split("\u00b7"); if (dot.length > 1){ v = dot[0].trim(); sub = dot.slice(1).join("\u00b7").trim() + (sub ? " \u00b7 " + sub : ""); }
+      return { v: v, s: sub };
+    }
+    return null;
+  }
+  function box(label, page, val, sub, now, opt){ return { l: label, p: page, v: val, s: sub || "", now: !!now, o: opt || {} }; }
+  function fromPage(label, page, rx, now, subFn, valFn){
+    var b = pageBox(page, rx);
+    if (!b) return box(label, page, null, "Open page to load", now, { na: true });
+    if (b.pending) return box(label, page, null, "Loading\u2026", now, { skel: true });
+    if (b.v == null) return box(label, page, null, b.s, now, { na: true });
+    return box(label, page, valFn ? valFn(b) : b.v, subFn ? subFn(b) : b.s, now);
+  }
+  function inRangeISO(iso){ try { return typeof inRange === "function" ? inRange(iso) : true; } catch(_){ return true; } }
+  function isTestAppt(a){ try { var t = window.DesignBTestIdentity; return !!(t && t.isTestContact(a.contactId, a.phPid, null)); } catch(_){ return false; } }
+  function pkey(a){ return a.pid ? "c" + a.pid : (a.phPid ? "p" + a.phPid : null); }
+  function patientStats(){
+    var L = window.APPOINTMENTS || [], now = Date.now(), d90 = now - 90 * 864e5, d14 = now + 14 * 864e5, act = {}, firstAt = {}, visits = {}, attended = {};
+    L.forEach(function(a){
+      var k = pkey(a), d = toDate(a.startsAt); if (!k || !d || isTestAppt(a)) return;
+      var ok = a.status !== "cancelled" && a.status !== "missed";
+      if (ok && (!firstAt[k] || d < firstAt[k])) firstAt[k] = d;
+      if ((a.status === "processed" || a.status === "arrived") && d.getTime() <= now){ attended[k] = (attended[k] || 0) + 1; if (d.getTime() >= d90) act[k] = 1; }
+    });
+    var coming = 0; Object.keys(firstAt).forEach(function(k){ var t = firstAt[k].getTime(); if (t > now && t <= d14) coming++; });
+    var nAtt = Object.keys(attended).length, nVis = 0, second = 0, newPts = 0;
+    Object.keys(attended).forEach(function(k){ nVis += attended[k]; if (firstAt[k] && firstAt[k].getTime() >= d90){ newPts++; if (attended[k] >= 2) second++; } });
+    return { active: Object.keys(act).length, coming: coming, perPatient: nAtt ? nVis / nAtt : null, newPts: newPts, second: second };
+  }
+  function monthRow(){
+    var L = ((window.DESIGNB_LISTS || {}).monthly) || [], key = parts(new Date()).key.slice(0, 7) + "-01";
+    for (var i = 0; i < L.length; i++) if (String(L[i].report_month || "").slice(0, 10) === key) return L[i];
+    return null;
+  }
+  function pkgMonth(){
+    var L = ((window.DESIGNB_LISTS || {}).pkgSummary) || [], key = parts(new Date()).key.slice(0, 7), n = 0, by = [];
+    L.forEach(function(r){ if (String(r.sale_month || "").slice(0, 7) === key){ n += Number(r.packages_sold) || 0; by.push(first(r.physio) + " " + (Number(r.packages_sold) || 0)); } });
+    return { n: n, by: by.join(" \u00b7 "), has: L.length > 0 };
+  }
+  function money(v, cur){ if (v == null || !isFinite(v)) return null; return (cur || "\u00a3") + Number(v).toLocaleString("en-GB", { minimumFractionDigits: cur === "$" ? 2 : 0, maximumFractionDigits: 2 }); }
+  function aiBoxes(){
+    var C = window.AI_COSTS || {}, d = C.data, tot = d && d.totals;
+    var why = C.testSite ? "Live dashboard only" : (C.loadError ? "Couldn\u2019t load" : (C.fetching ? "Loading\u2026" : "Not loaded yet"));
+    var enq = window.ENQUIRIES || [], oh = 0, all = 0, AU = window.AUDITA;
+    enq.forEach(function(q){ var iso = String(q.date || "").slice(0, 10); if (!inRangeISO(iso)) return; all++; try { if (AU && AU.outHours && AU.outHours(q.ts)) oh++; } catch(_){} });
+    var out = [];
+    if (tot && isFinite(tot.cost)) out.push(box("Agent cost", "ai", money(tot.cost, "$"), presetLabel().toLowerCase()));
+    else out.push(box("Agent cost", "ai", null, why, false, { na: true }));
+    if (tot && isFinite(tot.minutes)) out.push(box("Minutes used", "ai", num(Math.round(tot.minutes)), "all agents"));
+    else out.push(box("Minutes used", "ai", null, why, false, { na: true }));
+    out.push(box("Out of hours", "ai", num(oh), all ? Math.round(oh / all * 100) + "% of enquiries" : "enquiries"));
+    if (tot && tot.minutes > 0 && isFinite(tot.cost)) out.push(box("Cost per minute", "ai", money(tot.cost / tot.minutes, "$"), "average"));
+    else out.push(box("Cost per minute", "ai", null, why, false, { na: true }));
+    return out;
+  }
+  function dischargeBoxes(){
+    var L = ((window.DESIGNB_LISTS || {}).dischargeRows);
+    if (!Array.isArray(L)) return [box("Discharged", "discharged", null, "Open page to load", false, { na: true })];
+    var rows = L.filter(function(r){ return inRangeISO(String(r.discharged_on || "").slice(0, 10)); });
+    var yes = function(v){ return v === true || /^yes$/i.test(String(v || "")); };
+    var booked = rows.filter(function(r){ return yes(r.booked_again); }).length;
+    var contacted = rows.filter(function(r){ return yes(r.contacted); }).length;
+    var noReply = rows.filter(function(r){ return yes(r.contacted) && !yes(r.replied) && !yes(r.booked_again); }).length;
+    return [box("Discharged", "discharged", num(rows.length), presetLabel().toLowerCase()), box("Contacted", "discharged", num(contacted), rows.length ? Math.round(contacted / rows.length * 100) + "%" : ""),
+      box("Booked again", "discharged", num(booked), rows.length ? Math.round(booked / rows.length * 100) + "%" : ""), box("No reply yet", "discharged", num(noReply), "contacted, no reply")];
+  }
+  function dncBoxes(){
+    var L = window.DESIGNB_LISTS || {}, cs = L.contacts || [], on = cs.filter(function(c){ return c && (c.dnc === true || c.dnc === "true"); }).length;
+    var open = (L.dncTasks || []).filter(function(t){ return t && t.status !== "completed" && t.status !== "cancelled"; });
+    return [box("On the list", "dnc", num(on), "", true), box("To confirm", "dnc", num(open.length), open.length ? "requests waiting" : "", true)];
+  }
+  function areas(){
+    var ps = patientStats(), mr = monthRow(), pk = pkgMonth(), monthName = MONL[parts(new Date()).mo - 1];
+    var tp = null; try { tp = window.AUDITA && window.AUDITA.toProcessCount ? window.AUDITA.toProcessCount() : null; } catch(_){}
+    return [
+      ["Appointments", "appointments", [fromPage("Today", "appointments", /^Today/, true), box("To process", "unprocessed", tp == null ? null : num(tp), "time passed, not marked", true, tp == null ? { na: true } : {}),
+        fromPage("Attended", "overview", /^Attended/), fromPage("Cancel + no-show", "overview", /^Cancel/)]],
+      ["Patients", "patients", [box("Active patients", "patients", num(ps.active), "seen in the last 90 days"), fromPage("New patients", "overview", /^New patients/),
+        box("First visit coming", "patients", num(ps.coming), "next 14 days", true)]],
+      ["Enquiries", "enquiries", [fromPage("New enquiries", "enquiries", /^New enquiries/), fromPage("Booked", "enquiries", /^Booked/), fromPage("Out of hours", "enquiries", /^Out of/),
+        fromPage("Need a person", "enquiries", /^Still open/, true, function(b){ return "passed to staff"; }, function(b){ var mm = /(\d[\d,]*)\s*need a person/i.exec(b.s); return mm ? mm[1] : b.v; })]],
+      ["Meta Ads leads", "meta-leads", [fromPage("Leads received", "meta-leads", /^Leads/), fromPage("Booked", "meta-leads", /^Booked/), fromPage("In the flow", "meta-leads", /^Still in/, true), fromPage("Called in 5 min", "meta-leads", /^Called/)]],
+      ["Referrals", "referrals", [fromPage("To check", "referrals", /^To check/, true), fromPage("Valid", "referrals", /^Valid/), fromPage("Not valid", "referrals", /^Not valid/)]],
+      ["Waiting list", "waiting-list", [fromPage("Waiting", "waiting-list", /^Waiting/, true), fromPage("Offered a slot", "waiting-list", /^Offered/), fromPage("Booked from list", "waiting-list", /^Booked/)]],
+      ["Progress", "progress", [box("Bookings", "progress", mr ? num(mr.bookings) : null, mr ? monthName + " so far" : "Not recorded yet", false, mr ? {} : { na: true }), fromPage("Rebook rate", "cancellations", /^Rebooked$|^Rebooked\b/, false, function(b){ return b.s.replace(/ have a later visit/, " rebooked"); }),
+        fromPage("Tasks on time", "progress", /^Tasks on time/)]],
+      ["Physio performance", "performance", [box("2nd-visit rate", "performance", ps.newPts ? Math.round(ps.second / ps.newPts * 100) + "%" : null, ps.newPts ? "new patients, last 90 days" : "Not recorded yet", false, ps.newPts ? {} : { na: true }),
+        box("Visits per patient", "performance", ps.perPatient == null ? null : ps.perPatient.toFixed(1), "average attended", false, ps.perPatient == null ? { na: true } : {}),
+        box("Packages sold", "performance", pk.has ? num(pk.n) : null, pk.has ? (pk.by || monthName) : "Not recorded yet", false, pk.has ? {} : { na: true })]],
+      ["Payments", "payments", [fromPage("Money in", "payments", /^Payments taken|^Money in/), fromPage("Waiting for deposit", "payments", /^Deposit requests unpaid|^Waiting/, true), fromPage("Refunds", "complaints", /^Solved refunds/, false, function(b){ return "decided " + presetLabel().toLowerCase(); })]],
+      ["Cancellations & DNA", "cancellations", [fromPage("Cancelled", "cancellations", /^Cancelled/), fromPage("No-shows", "cancellations", /^No-shows/), fromPage("Rebooked after", "cancellations", /^Rebooked$|^Rebooked\b/, false,
+        function(b){ var mm = /^(\d[\d,]*%)/.exec(b.v); return mm ? mm[1] + " of them" : b.s; }, function(b){ var mm = /^(\d[\d,]*) of/.exec(b.s); return mm ? mm[1] : b.v; })]],
+      ["Complaints & refunds", "complaints", [fromPage("Open complaints", "complaints", /^Open complaints/, true), fromPage("Refund requests", "complaints", /^Open refunds/, true), fromPage("Resolved", "complaints", /^Solved complaints/)]],
+      ["Discharged", "discharged", dischargeBoxes()],
+      ["Do not call", "dnc", dncBoxes()],
+      ["AI agents", "ai", aiBoxes()]
+    ];
+  }
+  function boxHTML(b){
+    var na = b.v == null;
+    return '<button type="button" class="t12-box" data-t12-go="' + e(b.p) + '" title="Open ' + e(b.l) + '"><span class="t12-bl">' + e(b.l) + (b.now ? '<span class="t12-now">Now</span>' : "") + '</span>'
+      + (b.o.skel ? '<span class="t12-bv"><span class="t12-skel"></span></span>' : '<span class="t12-bv' + (na ? " t12-na" : "") + '">' + (na ? "\u2013" : e(b.v)) + '</span>')
+      + '<span class="t12-bs">' + e(b.s) + '</span></button>';
+  }
+  function canSee(p){ try { return typeof canAccessPage !== "function" || canAccessPage(p); } catch(_){ return true; } }
+  function taskBoxes(){
+    var open = (window.TT_TASKS || []).slice(), done = window.TT_TASKS_DONE || [], t = parts(new Date()), dow = new Date(t.key + "T12:00:00Z").getUTCDay();
+    var monday = dayShift(t.key, -((dow + 6) % 7));
+    var unassigned = open.filter(function(a){ return !holder(a); }).length;
+    var dueToday = open.filter(function(a){ var d = toDate(dueAt(a)); return d && parts(d).key === t.key && !overdue(a); });
+    var od = open.filter(overdue), oldest = 0; od.forEach(function(a){ var d = toDate(dueAt(a)) || toDate(a.createdAt); if (d) oldest = Math.max(oldest, Date.now() - d.getTime()); });
+    var wk = done.filter(function(a){ var d = toDate(a.completedAt || md(a).outcome_at) || (a.doneISO ? toDate(a.doneISO + "T12:00:00Z") : null); return d && parts(d).key >= monday; });
+    var onT = 0, known = 0; wk.forEach(function(a){ var r = dueRow(a); if (r && typeof r.on_time === "boolean"){ known++; if (r.on_time) onT++; } });
+    var carried = open.filter(function(a){ var d = toDate(a.createdAt); return d && parts(d).key < monday; }).length;
+    return [box("Open", "team-tasks", num(open.length), unassigned ? num(unassigned) + " not assigned yet" : "everyone\u2019s"), box("Due today", "team-tasks", num(dueToday.length), "still to do today"),
+      box("Overdue", "team-tasks", num(od.length), od.length ? "oldest " + dur(oldest, false).replace(" d", " days").replace(" h", " hours") : "none", false, { amb: od.length > 0 }),
+      box("Done this week", "team-tasks", num(wk.length), known ? Math.round(onT / known * 100) + "% on time" : "since Monday"), box("Carried over", "team-tasks", num(carried), "from before this week")];
+  }
+  function pendingHTML(){
+    var g = {}, order = [];
+    (window.TT_TASKS || []).forEach(function(a){ var h = holder(a) || "Not assigned yet"; if (!g[h]){ g[h] = { n: h, open: 0, od: 0, oldest: 0 }; order.push(h); } var x = g[h]; x.open++; if (overdue(a)) x.od++; var d = toDate(a.createdAt); if (d) x.oldest = Math.max(x.oldest, Date.now() - d.getTime()); });
+    var rows = order.map(function(k){ return g[k]; }).sort(function(x, y){ return (x.n === "Not assigned yet") - (y.n === "Not assigned yet") || y.open - x.open; });
+    if (!rows.length) return '<p style="color:var(--text-3)">No open tasks.</p>';
+    return '<table class="t12-tbl"><colgroup><col><col style="width:52px"><col style="width:104px"><col style="width:70px"></colgroup><thead><tr><th>Person</th><th class="r">Open</th><th class="r">Overdue</th><th class="r">Oldest</th></tr></thead><tbody>'
+      + rows.map(function(r){ var nm = r.n === "Not assigned yet" ? r.n : (/^admin\b|monique/i.test(r.n) ? "Monique (admin)" : first(r.n)); return '<tr class="t12-click" data-t12-go="team-tasks"><td>' + e(nm) + '</td><td class="r t12-num">' + num(r.open) + '</td><td class="r">' + (r.od ? '<span class="t12-tag a">' + num(r.od) + ' overdue</span>' : '<span class="t12-tag g">On time</span>') + '</td><td class="r t12-num">' + e(dur(r.oldest).replace(/ d$/, " days").replace(/^1 days$/, "1 day")) + '</td></tr>'; }).join("") + '</tbody></table>';
+  }
+  /* Needs your decision: the same list (ids, click -> the task popup) with labelled tags instead of dots */
+  var odr = window.ooDecisionRows;
+  if (typeof odr === "function" && !LEG){
+    window.ooDecisionRows = function(tasks){
+      if (!tasks || !tasks.length) return odr.apply(this, arguments);
+      try {
+        return '<table class="t12-tbl t12-dec"><colgroup><col style="width:112px"><col><col style="width:22%"><col style="width:54px"><col style="width:132px"></colgroup><tbody>' + tasks.map(function(a){
+          var d = toDate(dueAt(a)), ov = overdue(a);
+          return '<tr class="t12-click" data-oo-task="' + e(a.id) + '" tabindex="0" role="button" aria-label="' + e("Open task: " + (a.t || a.why || "")) + '"><td>' + typeTag(a) + '</td><td>' + e((a.t || a.why || "Task").replace(/^\s*red\s*flag\s*[:\u2013-]\s*/i, "")) + '</td><td style="color:var(--text-2)">' + e(a.patient && a.patient !== "No contact linked" ? a.patient : "\u2014") + '</td>'
+            + '<td class="t12-num" style="color:var(--text-3)">' + e(dur(Date.now() - (toDate(a.createdAt) || new Date()).getTime())) + '</td><td class="r t12-due' + (ov ? " ov" : "") + '">' + (ov ? "Overdue" + (d ? " " + e(dur(Date.now() - d.getTime())) : "") : (d ? e(when12(d)) : "\u2013")) + '</td></tr>';
+        }).join("") + '</tbody></table>';
+      } catch(_){ return odr.apply(this, arguments); }
+    };
+  }
+  document.addEventListener("keydown", function(ev){ if (ev.key !== "Enter") return; var r = ev.target; if (r && r.matches && r.matches("tr[data-oo-task]")){ ev.preventDefault(); r.click(); } });
+  function greeting(){
+    var h = parts(new Date()).h, n = first(myName()) || "";
+    var p = parts(new Date());
+    return (h < 12 ? "Good morning" : (h < 18 ? "Good afternoon" : "Good evening")) + (n ? ", " + n : "") + " \u00b7 " + p.wd + " " + p.d + " " + MONL[p.mo - 1];
+  }
+  function renderOverview(){
+    var sec = $("page-overview"); if (!sec) return;
+    var own = isOwner() && A().loaded !== false && !LEG;
+    body.classList.toggle("t12-ov", own);
+    var host = $("t12Ov");
+    if (!own){ if (host) host.hidden = true; return; }
+    var ph = sec.querySelector(":scope > .page-head");
+    if (ph){ var gd = ph.querySelector(".t12-greet"); if (!gd){ gd = document.createElement("p"); gd.className = "t12-greet"; var h2 = ph.querySelector("h2"); if (h2 && h2.parentNode) h2.parentNode.appendChild(gd); } gd.textContent = greeting(); }
+    if (!host){
+      host = document.createElement("div"); host.id = "t12Ov";
+      host.addEventListener("click", function(ev){ var g = ev.target.closest && ev.target.closest("[data-t12-go]"); if (!g) return; goPage(g.getAttribute("data-t12-go")); });
+      var aaOv = $("aaOv"); if (ph && ph.nextSibling) sec.insertBefore(host, ph.nextSibling); else sec.appendChild(host);
+      if (aaOv) sec.insertBefore(aaOv, host.nextSibling);
+    }
+    host.hidden = false;
+    var loaded = !!(window.APPOINTMENTS && window.APPOINTMENTS.length) || !!T.updatedAt;
+    var A2 = areas().filter(function(x){ return canSee(x[1]); });
+    host.innerHTML = '<div class="t12-sec-h"><h3>Clinic at a glance</h3><span class="t12-sub">Click any box to open its page \u00b7 <span class="t12-now" style="margin-left:0">Now</span> = right now, not changed by the date picker</span></div>'
+      + '<div class="t12-areas">' + A2.map(function(ar){ var bs = ar[2]; return '<section class="t12-area" aria-label="' + e(ar[0]) + '"><button type="button" class="t12-area-h" data-t12-go="' + e(ar[1]) + '">' + e(ar[0]) + ICO.right + '</button><div class="t12-boxes" style="--n:' + bs.length + '">' + bs.map(function(b){ if (!loaded) b = box(b.l, b.p, null, "", b.now, { skel: true }); return boxHTML(b); }).join("") + '</div></section>'; }).join("") + '</div>'
+      + (canSee("team-tasks") ? '<div class="t12-sec-h"><h3>Tasks</h3><span class="t12-sub">Whole team</span><button type="button" class="t12-link" data-t12-go="team-tasks">Team tasks \u2192</button></div><div class="t12-tasks">' + taskBoxes().map(function(b){ return boxHTML(b).replace('class="t12-bv"', 'class="t12-bv' + (b.o.amb ? " amb" : "") + '"'); }).join("") + '</div>' : "");
+    /* Needs your decision + Pending by person (the AUDIT-A owner block), with the Pending table drawn here */
+    var own2 = $("aaOwner"); if (own2) own2.hidden = false;
+    var pc = $("aaPendCard"), pb = $("aaPendBars");
+    if (pc){ if (pb) pb.hidden = true; var mine = $("t12Pend"); if (!mine){ mine = document.createElement("div"); mine.id = "t12Pend"; pc.appendChild(mine); mine.addEventListener("click", function(ev){ var g = ev.target.closest && ev.target.closest("[data-t12-go]"); if (g) goPage(g.getAttribute("data-t12-go")); }); } mine.innerHTML = pendingHTML(); }
+  }
+  T.renderOverview = renderOverview;
+  function goPage(p){ try { if (window.AUDITA && typeof window.AUDITA.go === "function") return window.AUDITA.go(p); window.fromOverviewPage = null; showPage(p); if (typeof rerenderPageFilters === "function") rerenderPageFilters(p); } catch(_){} }
+
+  /* ---------------- page hooks ---------------- */
+  function afterShow(id){
+    body.classList.toggle("t12-nosearch", !!NOSEARCH[id]);
+    headCtl(id);
+    if (id === "overview") renderOverview();
+    if (id === "team-tasks") afterTeam();
+  }
+  function afterData(){ var p = window.activePage; if (p) afterShow(p); syncPickers(); }
+  var sp = window.showPage;
+  if (typeof sp === "function"){
+    window.showPage = function(id){ var r = sp.apply(this, arguments); try { afterShow(window.activePage || id); } catch(err){ if (window.console) console.warn("T12 show", err); } return r; };
+    window.showPage.__t12Orig = sp;
+  }
+  var adf = window.applyDateFilter;
+  if (typeof adf === "function"){ window.applyDateFilter = function(){ var r = adf.apply(this, arguments); try { syncPickers(); if (window.activePage === "overview") renderOverview(); } catch(_){} return r; }; }
+  var asa = window.applySidebarAccess;
+  if (typeof asa === "function"){ window.applySidebarAccess = function(){ var r = asa.apply(this, arguments); try { afterData(); } catch(_){} return r; }; }
+  try { afterShow(window.activePage || "overview"); } catch(_){}
+})();
+</script>
+<!-- ===== /T12-W1 ===== -->
 </body>
 </html>
