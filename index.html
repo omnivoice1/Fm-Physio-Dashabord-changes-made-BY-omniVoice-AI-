@@ -29330,10 +29330,10 @@ body.t12-ov #ovNeedsStrip,body.t12-ov #aaOvKpis,body.t12-ov #aaOvChartCard,body.
 .t12-box{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;padding:9px 8px;border:1px solid var(--hair);border-radius:10px;background:var(--surface-3);cursor:pointer;color:var(--text-2);font:inherit}
 .t12-box:hover{border-color:var(--line-strong)}
 .t12-box:focus-visible{outline:2px solid var(--t12-brand);outline-offset:1px}
-.t12-bl{font-size:12px;line-height:17px;color:var(--text-2);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t12-bl{font-size:12px;line-height:17px;color:var(--text-2);max-width:100%;white-space:normal;overflow-wrap:anywhere} /* 28 Dec 2026 T12-W2 carry-over (b): box labels wrap too, never "..." */
 .t12-bv{font-size:22px;line-height:30px;font-weight:600;color:var(--text-1);white-space:nowrap}
 .t12-bv.t12-na{font-size:14px;line-height:30px;font-weight:500;color:var(--text-3)}
-.t12-bs{font-size:12px;line-height:16px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:16px}
+.t12-bs{font-size:12px;line-height:16px;color:var(--text-3);white-space:normal;overflow-wrap:anywhere;max-width:100%;min-height:32px} /* 28 Dec 2026 T12-W2 carry-over (b): sub-lines wrap to two lines, never cut with "..." */
 .t12-bs .up,.t12-bs .down{font-weight:500}
 .t12-tasks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .t12-tasks .t12-box{background:var(--surface);padding:14px 16px;border-radius:14px}
@@ -30202,7 +30202,7 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
       if (!rx.test(name)) continue;
       var vEl = bs[i].querySelector("[data-ab-val], [data-aa-val], .t3-k-val, .t6-k-val, [class*='k-val']");
       var sEl = bs[i].querySelector(".t3-k-cmp, .t6-k-sub, .t6-k-cmp, [class*='k-cmp'], [class*='k-sub']");
-      var v = vEl ? (vEl.getAttribute("data-ab-final") || vEl.textContent).replace(/\s+/g, " ").trim() : "";
+      var v = vEl ? (vEl.getAttribute("data-ab-final") || vEl.getAttribute("data-t3-final") || vEl.textContent).replace(/\s+/g, " ").trim() : "";
       var sub = sEl ? sEl.textContent.replace(/\s+/g, " ").trim() : "";
       if ((vEl && vEl.querySelector(".skel")) || (!v && !sub)) return { pending: true };
       if (!v || v === "\u2013" || v === "-" || v === "\u2014") return { v: null, s: sub || "Not recorded yet" };
@@ -30214,7 +30214,8 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
   function box(label, page, val, sub, now, opt){ return { l: label, p: page, v: val, s: sub || "", now: !!now, o: opt || {} }; }
   function fromPage(label, page, rx, now, subFn, valFn){
     var b = pageBox(page, rx);
-    if (!b) return box(label, page, null, "Open page to load", now, { na: true });
+    /* 28 Dec 2026 T12-W2 carry-over (a): the Overview loads these pages' numbers itself (prefetch below) - never "Open page to load" */
+    if (!b) return PF.done[page] ? box(label, page, null, "Not recorded yet", now, { na: true }) : box(label, page, null, "", now, { skel: true });
     if (b.pending) return box(label, page, null, "Loading\u2026", now, { skel: true });
     if (b.v == null) return box(label, page, null, b.s, now, { na: true });
     return box(label, page, valFn ? valFn(b) : b.v, subFn ? subFn(b) : b.s, now);
@@ -30277,6 +30278,49 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
     var open = (L.dncTasks || []).filter(function(t){ return t && t.status !== "completed" && t.status !== "cancelled"; });
     return [box("On the list", "dnc", num(on), "", true), box("To confirm", "dnc", num(open.length), open.length ? "requests waiting" : "", true)];
   }
+  /* 28 Dec 2026 T12-W2 carry-over (a): the four pages that read their numbers only when opened (Meta Ads leads, Waiting list, Payments,
+     Progress) are loaded by the Overview itself - once per session, all four in parallel, each through that page's own loader - and the
+     boxes fill in as each answers. A page whose read fails or is not set up says "Not recorded yet" (never a made-up number). */
+  var PF = { started: false, done: {}, t0: 0, timer: null };
+  T.PF = PF;
+  function pfState(){
+    var S6 = window.t6State, WL = window.__fx179WL, AB = window.AUDITB, PS = AB && AB.payState, S3 = window.t3State;
+    return {
+      "meta-leads": !S6 || (!S6.loading && (!!S6.at || S6.failed || !!S6.leadsErr || !!S6.enqErr || S6.leads != null)),
+      "waiting-list": !WL || (!WL.busy && !!WL.at),
+      payments: !PS || (!PS.busy && PS.payState !== "loading") || (!PS.busy && !!PS.at),
+      progress: !S3 || !!S3.model || !!S3.failedOnce
+    };
+  }
+  function prefetch(){
+    if (PF.started || LEG || !isOwner()) return;
+    PF.started = true; PF.t0 = Date.now();
+    var keep = document.body.classList.contains("t3-on");
+    try { if (canSee("meta-leads") && typeof window.t6Load === "function") window.t6Load(false); } catch(_){}
+    try { if (canSee("waiting-list") && typeof window.fx179LoadWaitingList === "function") window.fx179LoadWaitingList(false); } catch(_){}
+    try { if (canSee("payments") && window.AUDITB && typeof window.AUDITB.payLoad === "function") window.AUDITB.payLoad(false); } catch(_){}
+    try { if (canSee("progress") && typeof window.t3Open === "function"){ var pr = window.t3Open(); if (!keep && window.activePage !== "progress") document.body.classList.remove("t3-on"); if (pr && pr.then) pr.then(function(){ if (window.activePage !== "progress") document.body.classList.remove("t3-on"); }, function(){}); } } catch(_){}
+    var tick = function(){
+      var st = pfState(), all = true, changed = false, late = Date.now() - PF.t0 > 30000;
+      Object.keys(st).forEach(function(k){ if ((st[k] || late) && !PF.done[k]){ PF.done[k] = true; changed = true; } if (!PF.done[k]) all = false; });
+      if (changed && window.activePage === "overview") try { renderOverview(); } catch(_){}
+      if (!all) PF.timer = setTimeout(tick, 400); else PF.timer = null;
+    };
+    PF.timer = setTimeout(tick, 300);
+  }
+  T.prefetch = prefetch;
+  function gbp0(v){ return "\u00a3" + Number(v || 0).toLocaleString("en-GB", { maximumFractionDigits: 0 }); }
+  function payBoxes(){
+    var AB = window.AUDITB, PS = AB && AB.payState, M = null;
+    if (!PS || !PF.done.payments || PS.payState === "loading") return [box("Money in", "payments", null, "", false, { skel: true }), box("Waiting for deposit", "payments", null, "", true, { skel: true })];
+    try { M = AB.payModel(); } catch(_){ M = null; }
+    var out = [];
+    if (M && M.pay) out.push(box("Money in", "payments", gbp0(M.pay.v), num(M.pay.n) + " payment" + (M.pay.n === 1 ? "" : "s") + " \u00b7 " + presetLabel().toLowerCase()));
+    else out.push(box("Money in", "payments", null, "Not recorded yet", false, { na: true }));
+    if (M && M.depLoaded && M.req) out.push(box("Waiting for deposit", "payments", gbp0(M.req.v), M.req.n ? num(M.req.n) + " request" + (M.req.n === 1 ? "" : "s") + " not paid" : "none waiting", true));
+    else out.push(box("Waiting for deposit", "payments", null, "Not recorded yet", true, { na: true }));
+    return out;
+  }
   function areas(){
     var ps = patientStats(), mr = monthRow(), pk = pkgMonth(), monthName = MONL[parts(new Date()).mo - 1];
     var tp = null; try { tp = window.AUDITA && window.AUDITA.toProcessCount ? window.AUDITA.toProcessCount() : null; } catch(_){}
@@ -30295,7 +30339,7 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
       ["Physio performance", "performance", [box("2nd-visit rate", "performance", ps.newPts ? Math.round(ps.second / ps.newPts * 100) + "%" : null, ps.newPts ? "new patients, last 90 days" : "Not recorded yet", false, ps.newPts ? {} : { na: true }),
         box("Visits per patient", "performance", ps.perPatient == null ? null : ps.perPatient.toFixed(1), "average attended", false, ps.perPatient == null ? { na: true } : {}),
         box("Packages sold", "performance", pk.has ? num(pk.n) : null, pk.has ? (pk.by || monthName) : "Not recorded yet", false, pk.has ? {} : { na: true })]],
-      ["Payments", "payments", [fromPage("Money in", "payments", /^Payments taken|^Money in/), fromPage("Waiting for deposit", "payments", /^Deposit requests unpaid|^Waiting/, true), fromPage("Refunds", "complaints", /^Solved refunds/, false, function(b){ return "decided " + presetLabel().toLowerCase(); })]],
+      ["Payments", "payments", payBoxes().concat([fromPage("Refunds", "complaints", /^Solved refunds/, false, function(b){ return "decided " + presetLabel().toLowerCase(); })])],
       ["Cancellations & DNA", "cancellations", [fromPage("Cancelled", "cancellations", /^Cancelled/), fromPage("No-shows", "cancellations", /^No-shows/), fromPage("Rebooked after", "cancellations", /^Rebooked$|^Rebooked\b/, false,
         function(b){ var mm = /^(\d[\d,]*%)/.exec(b.v); return mm ? mm[1] + " of them" : b.s; }, function(b){ var mm = /^(\d[\d,]*) of/.exec(b.s); return mm ? mm[1] : b.v; })]],
       ["Complaints & refunds", "complaints", [fromPage("Open complaints", "complaints", /^Open complaints/, true), fromPage("Refund requests", "complaints", /^Open refunds/, true), fromPage("Resolved", "complaints", /^Solved complaints/)]],
@@ -30368,6 +30412,7 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
     }
     host.hidden = false;
     var loaded = !!(window.APPOINTMENTS && window.APPOINTMENTS.length) || !!T.updatedAt;
+    if (loaded && !PF.started) prefetch();
     var A2 = areas().filter(function(x){ return canSee(x[1]); });
     host.innerHTML = '<div class="t12-sec-h"><h3>Clinic at a glance</h3><span class="t12-sub">Click any box to open its page \u00b7 <span class="t12-now" style="margin-left:0">Now</span> = right now, not changed by the date picker</span></div>'
       + '<div class="t12-areas">' + A2.map(function(ar){ var bs = ar[2]; return '<section class="t12-area" aria-label="' + e(ar[0]) + '"><button type="button" class="t12-area-h" data-t12-go="' + e(ar[1]) + '">' + e(ar[0]) + ICO.right + '</button><div class="t12-boxes" style="--n:' + bs.length + '">' + bs.map(function(b){ if (!loaded) b = box(b.l, b.p, null, "", b.now, { skel: true }); return boxHTML(b); }).join("") + '</div></section>'; }).join("") + '</div>'
@@ -30401,5 +30446,1222 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
 })();
 </script>
 <!-- ===== /T12-W1 ===== -->
+<!-- ===== 28 Dec 2026 T12-W2 (fm-physio-testing packs/T12-W2/src) ===== -->
+<style id="t12w2-css">
+/* ===================== 28 Dec 2026 T12-W2 - owner-approved dashboard edits, wave 2 (reports/handover/16_T12_DASHBOARD_EDITS.md Pages 4, 4b, 5, 6,
+   mockups batch2 M04 / M04 columns / M04b / M05 / M06 v3 / M06b, TAG_COLOURS.md). Uses the wave-1 tag roles (--tag-*) and .t12-tag. ===================== */
+.t12w2-dash{color:var(--text-3)}
+.t12w2-q{color:var(--text-3)}
+.t12w2-q2{color:var(--text-2)}
+.t12w2-sub{margin:2px 0 0;color:var(--text-2);font-size:15px}
+body.t12w2 .page-head p.t12w2-sub{display:block !important}
+.t12w2-tags{display:inline-flex;flex-wrap:wrap;gap:3px 4px;max-width:100%}
+.t12w2-2l{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;max-width:100%}
+.t12w2-2l small{font-size:12px;line-height:16px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.t12w2-2l > span:first-child{color:var(--text-1)}
+.t12w2-lk{background:none;border:0;padding:0;color:var(--link,var(--t12-brand));font:500 14px/1.4 var(--font-ui,inherit);cursor:pointer}
+.t12w2-lk:hover{text-decoration:underline}
+.t12w2-ch{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.t12w2-ch i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--tag-neutral-bg);color:var(--tag-neutral)}
+.t12w2-ch i svg{width:13px;height:13px}
+
+/* ---------- A. Patients (M04) ---------- */
+body.t12w2 #page-patients.t12w2-pl #aaPl .aa-tabs{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;overflow:visible}
+body.t12w2 #page-patients.t12w2-pl #aaPl .aa-tabs > .pill{flex:none}
+body.t12w2 #page-patients.t12w2-pl #aaPl .aa-tools{display:flex;align-items:center;gap:8px;margin-left:auto;flex:0 1 auto;min-width:0;flex-wrap:nowrap}
+body.t12w2 #page-patients.t12w2-pl #aaPlCount{display:none !important}
+body.t12w2 #page-patients.t12w2-pl #aaPl .aa-tools .aa-sel{max-width:132px}
+body.t12w2 #page-patients.t12w2-pl #aaPl #aaPlSearch{width:140px;min-width:110px}
+body.t12w2 #page-patients.t12w2-pl #aaPl .aa-tabs > .pill{padding-left:10px;padding-right:10px}
+.t12w2-sellab{color:var(--text-2);font-size:14px;white-space:nowrap}
+.t12w2-colwrap{position:relative;flex:none}
+.t12w2-colbtn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text-2);cursor:pointer}
+.t12w2-colbtn[aria-expanded="true"]{border-color:var(--t12-brand);color:var(--t12-brand)}
+.t12w2-colbtn svg{width:18px;height:18px}
+.t12w2-colmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:245;width:260px;padding:6px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.16)}
+.t12w2-colmenu .h{padding:8px 16px 10px;border-bottom:1px solid var(--hair);color:var(--text-3);font-size:13px}
+.t12w2-colmenu .h b{color:var(--text-1);font-weight:600;font-size:14px}
+.t12w2-colmenu label{display:flex;align-items:center;gap:10px;padding:6px 16px;font-size:14px;color:var(--text-1);cursor:pointer}
+.t12w2-colmenu label.dis{color:var(--text-3);cursor:default}
+.t12w2-colmenu input{width:16px;height:16px;accent-color:var(--t12-brand)}
+.t12w2-colmenu .f{border-top:1px solid var(--hair);padding:8px 16px 4px;margin-top:4px}
+#aaPlBody .t12w2-pwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.t12w2-pt{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
+.t12w2-pt td,.t12w2-pt th{overflow:hidden;text-overflow:ellipsis}
+.t12w2-pt .t12-tag{font-size:11.5px;padding:0 6px;height:19px;line-height:19px}
+.t12w2-pt thead th{white-space:normal;text-align:left;font-weight:500;font-size:12px;line-height:16px;color:var(--text-3);padding:8px 4px 10px;border-bottom:1px solid var(--hair);vertical-align:bottom}
+.t12w2-pt tbody th,.t12w2-pt tbody td{padding:8px 4px;border-bottom:1px solid var(--hair);vertical-align:middle;text-align:left;color:var(--text-1);font-weight:400}
+.t12w2-pt tbody tr{cursor:pointer}
+.t12w2-pt tbody tr:hover,.t12w2-pt tbody tr:focus-visible{background:var(--surface-3)}
+.t12w2-pt tbody tr:focus-visible{outline:2px solid var(--t12-brand);outline-offset:-2px}
+.t12w2-pt .c-name b{font-weight:600;margin-right:6px}
+.t12w2-pt .c-visits .t12w2-tags{flex-direction:column;align-items:flex-start}
+.t12w2-pt .c-last,.t12w2-pt .c-next,.t12w2-pt .c-first{white-space:nowrap;font-variant-numeric:tabular-nums}
+.t12w2-pt td.c-pkg,.t12w2-pt td.c-physio,.t12w2-pt td.c-ai,.t12w2-pt td.c-cr,.t12w2-pt td.c-next,.t12w2-pt td.c-phone,.t12w2-pt td.c-email{white-space:nowrap}
+.t12w2-pt .c-src small,.t12w2-pt .c-seq small{max-width:100%;white-space:normal;overflow:visible}
+.t12w2-pt .c-seq .t12-tag{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+.t12w2-pt .t12w2-2l small{font-size:11.5px}
+.t12w2-pt .c-ai .t12w2-tags{flex-direction:column;align-items:flex-start}
+.t12w2-pfoot{text-align:center;color:var(--text-3);font-size:14px;padding:14px 0 4px}
+
+/* ---------- B. Patient file popup (M04b) ---------- */
+.ds-sheet.t12w2-pfsheet{max-width:1180px;width:min(1180px,calc(100vw - 48px))}
+.t12w2-pfsheet #aaSMeta{display:flex;flex-direction:column;gap:4px}
+.t12w2-cd{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--text-1);font-size:15px}
+.t12w2-cd > span{display:inline-flex;align-items:center;gap:6px}
+.t12w2-cd svg,.t12w2-pfsheet #aaSMeta .t12w2-q svg{width:15px;height:15px;color:var(--text-2)}
+.t12w2-pftabs{position:sticky;top:0;z-index:3;display:flex;gap:4px;margin:0 0 16px;border-bottom:1px solid var(--hair);background:var(--surface)}
+.t12w2-pftabs button{border:0;background:none;padding:10px 14px 11px;font:500 15px/1.2 var(--font-ui,inherit);color:var(--text-2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.t12w2-pftabs button.on{color:var(--text-1);border-bottom-color:var(--t12-brand);font-weight:600}
+.t12w2-pftabs button:focus-visible{outline:2px solid var(--t12-brand);outline-offset:-2px}
+.t12w2-fboxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 10px}
+.t12w2-fbox{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--hair);border-radius:14px;background:var(--surface);min-width:0}
+.t12w2-fbox .l{font-size:13px;color:var(--text-2)}
+.t12w2-fbox .v{font:600 26px/1.25 var(--font-ui,"Manrope",sans-serif);font-variant-numeric:lining-nums tabular-nums;color:var(--text-1)}
+.t12w2-fbox .v small{font-size:13px;font-weight:500;color:var(--text-2)}
+.t12w2-fbox .s{font-size:13px;line-height:18px;color:var(--text-2);display:flex;flex-wrap:wrap;gap:3px 4px;align-items:center}
+.t12w2-na{font-size:15px;color:var(--text-3)}
+.t12w2-last{margin:2px 0 14px;color:var(--text-2);font-size:14px}
+.t12w2-last b{color:var(--text-1);font-weight:600}
+.t12w2-fgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}
+.t12w2-card{border:1px solid var(--hair);border-radius:14px;background:var(--surface-3,var(--surface));padding:12px 16px;margin:0 0 14px}
+.t12w2-card h4{margin:0 0 8px;font:600 12px/16px var(--font-ui,inherit);letter-spacing:.04em;text-transform:uppercase;color:var(--text-2)}
+.t12w2-card h4 span{text-transform:none;letter-spacing:0;font-weight:400;font-size:14px;color:var(--text-2);margin-left:8px}
+.t12w2-al{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--hair)}
+.t12w2-card h4 + .t12w2-al{border-top:0}
+.t12w2-al .w{display:flex;flex-direction:column;font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.t12w2-al .w b{color:var(--text-1);font-weight:600;font-size:14px}
+.t12w2-al .m{min-width:0;font-size:14px;color:var(--text-1)}
+.t12w2-al .m b{font-weight:600}
+.t12w2-al .m small{display:block;color:var(--text-3);font-size:13px}
+.t12w2-quote{margin:0 0 4px;font-size:15px;color:var(--text-1)}
+.t12w2-kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
+.t12w2-kv span{color:var(--text-2)}
+.t12w2-kv b{font-weight:500;color:var(--text-1);text-align:right}
+.t12w2-otask{font-size:15px;color:var(--text-1);margin:0 0 4px}
+.t12w2-more{margin:4px 0 0}
+.t12w2-more summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:6px 0}
+.t12w2-more .grid-2eq{margin-top:8px}
+#aaSBody .t12w2-oldap{display:none}
+#aaSBody > #profileWrap{margin:0}
+.t12w2-pp #profileWrap{margin:0}
+.t12w2-pp .pdep{margin-top:0}
+.t12w2-jtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:13px}
+.t12w2-chips{display:flex;flex-wrap:wrap;gap:6px}
+.t12w2-chips button{height:26px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text-1);font:500 13px/1 var(--font-ui,inherit);cursor:pointer}
+.t12w2-chips button[aria-pressed="true"]{background:var(--tag-amber-bg);color:var(--tag-amber);border-color:transparent}
+.t12w2-jday h5{display:flex;align-items:baseline;gap:10px;margin:16px 0 8px;padding:0 0 8px;border-bottom:1px solid var(--hair);font:600 16px/1.3 var(--font-ui,inherit);color:var(--text-1)}
+.t12w2-jday h5 span{font-weight:400;font-size:14px;color:var(--text-3)}
+.t12w2-je{display:grid;grid-template-columns:72px 34px minmax(0,1fr);gap:10px;margin:0 0 8px;align-items:start}
+.t12w2-je .tm{text-align:right;font:600 14px/34px var(--font-ui,inherit);color:var(--text-1);font-variant-numeric:tabular-nums;white-space:nowrap}
+.t12w2-je .ic{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--tag-neutral-bg);color:var(--tag-neutral)}
+.t12w2-je .ic svg{width:16px;height:16px}
+.t12w2-je .cd{border:1px solid var(--hair);border-radius:12px;background:var(--surface-3,var(--surface));padding:10px 14px}
+.t12w2-je .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+.t12w2-je .hd b{font-weight:600;font-size:15px;color:var(--text-1)}
+.t12w2-je .rw{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.45;color:var(--text-1);padding:1px 0}
+.t12w2-je .rw > span:first-child{color:var(--text-3)}
+.t12w2-je .rw i{font-style:italic}
+.t12w2-play{margin-left:auto;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border:0;border-radius:12px;background:var(--tag-amber-bg);color:var(--tag-amber);font:500 13px/1 var(--font-ui,inherit);cursor:pointer}
+.t12w2-play svg{width:10px;height:10px}
+.t12w2-fine{font-size:12px;margin:14px 0 0}
+.t12w2-note{padding:8px 0;border-top:1px solid var(--hair)}
+.t12w2-card h4 + .t12w2-note{border-top:0}
+.t12w2-note small{color:var(--text-3);font-size:13px}
+.t12w2-note p{margin:4px 0 0;font-size:14px;color:var(--text-1);white-space:pre-wrap}
+@media (max-width:900px){ .t12w2-fboxes{grid-template-columns:repeat(2,minmax(0,1fr))} .t12w2-fgrid{grid-template-columns:1fr} .t12w2-pftabs{overflow-x:auto} .t12w2-je{grid-template-columns:56px 28px minmax(0,1fr)} }
+
+/* ---------- C. Appointments (M05) ---------- */
+body.t12w2 #page-appointments.aa-on .list-head.fx172-grid,body.t12w2 #page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(100px,1.1fr) minmax(164px,1fr) minmax(48px,.35fr) minmax(60px,.7fr) minmax(58px,.55fr) minmax(62px,.4fr) minmax(90px,.55fr) minmax(82px,.5fr) minmax(78px,.5fr) minmax(106px,.7fr) minmax(80px,1fr) !important;column-gap:6px}
+body.t12w2 #page-appointments.aa-on .list-head.fx172-grid > *,body.t12w2 #page-appointments.aa-on #apptList .list-row.fx172-grid > *{min-width:0}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(1){order:1}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(2){order:2}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(8){order:3}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(3){order:4}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(4){order:5}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(5){order:6}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(9){order:7}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(6){order:8}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(10){order:9}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(7){order:10}
+body.t12w2 #page-appointments.aa-on .fx172-grid > :nth-child(11){order:11}
+body.t12w2 #page-appointments.aa-on #apptList .fx172-grid .fx173-note{display:none}
+body.t12w2 #page-appointments.aa-on #apptList .fx172-grid .w2a-src{white-space:normal}
+body.t12w2 #page-appointments.aa-on #apptList .fx172-grid .w2a-vis .fx172-tags{display:none}
+body.t12w2 #page-appointments.aa-on #apptList .fx172-grid .aa-src-m{display:none}
+body.t12w2 #page-appointments.aa-on #apptList .aa-bo-cell .aa-tm,body.t12w2 #page-appointments.aa-on #apptList .aa-bo-cell .aa-wd{display:none}
+body.t12w2 #page-appointments.aa-on #apptList .fx172-grid > *{overflow:hidden;text-overflow:ellipsis}
+body.t12w2 #page-appointments.aa-on #apptList .fx172-grid > .w2a-note,body.t12w2 #page-appointments.aa-on #apptList .fx172-grid > .w2a-nr{overflow:visible}
+.t12w2-tipw{position:relative;display:inline-flex;align-items:center;max-width:100%}
+.t12w2-tip{position:absolute;left:0;top:calc(100% + 8px);z-index:260;display:none;width:max-content;max-width:300px;padding:10px 12px;border-radius:10px;background:#2B2824;color:#F6F1E8;font:400 13px/1.45 var(--font-ui,inherit);white-space:pre-line;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.25);pointer-events:none}
+.t12w2-tip b{font-weight:600}
+.t12w2-tipw:hover > .t12w2-tip,.t12w2-tipw:focus-within > .t12w2-tip,.t12w2-tipw:focus > .t12w2-tip{display:block}
+.t12w2-tipw:focus-visible{outline:2px solid var(--t12-brand);outline-offset:2px;border-radius:6px}
+.t12w2-tipwide{width:400px;max-width:min(400px,80vw);font-size:14px}
+.t12w2-tpinfo{margin:0 6px 0 -4px;color:var(--text-3);cursor:help;align-self:center}
+.t12w2-tpinfo > svg{width:16px;height:16px}
+.t12w2-notec{gap:6px;color:var(--text-2);cursor:default;width:100%}
+.t12w2-notec > svg{width:15px;height:15px;flex:none;color:var(--text-3)}
+.t12w2-notec > .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.t12w2-tipnote{left:auto;right:0;max-width:360px;width:360px}
+#apptList .list-row:last-child .t12w2-tip,#apptList .list-row:nth-last-child(-n+3) .t12w2-tipnote{top:auto;bottom:calc(100% + 8px)}
+@media (max-width:1180px){
+  body.t12w2 #page-appointments.aa-on .list-head.fx172-grid,body.t12w2 #page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(104px,1.1fr) minmax(112px,.9fr) minmax(48px,.4fr) minmax(64px,.8fr) minmax(52px,.5fr) minmax(62px,.5fr) minmax(76px,.6fr) minmax(72px,.6fr) minmax(64px,.5fr) minmax(84px,.7fr) minmax(80px,.9fr) !important;column-gap:6px}
+}
+@media (max-width:860px){
+  body.t12w2 #page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important}
+  body.t12w2 #page-appointments.aa-on #apptList .list-row.fx172-grid .w2a-note{grid-column:1 / -1}
+}
+
+/* ---------- D. Enquiries (M06 v3 + M06b) ---------- */
+body.t12w2 #page-enquiries.t12w2-enq #aaEnqKpis,body.t12w2 #page-enquiries.t12w2-enq #aaEnqChartCard,body.t12w2 #page-enquiries.t12w2-enq #enqWhy,
+body.t12w2 #page-enquiries.t12w2-enq #enqUsage,body.t12w2 #page-enquiries.t12w2-enq #enqChannels,body.t12w2 #page-enquiries.t12w2-enq #enqDefs{display:none !important}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-grid{grid-template-columns:minmax(0,1fr) !important;display:block}
+.t12w2-eb4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 14px}
+.t12w2-eb2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin:0 0 18px}
+.t12w2-eb{display:flex;flex-direction:column;gap:3px;padding:14px 18px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow-card,0 1px 2px rgba(0,0,0,.05));border:1px solid var(--hair);min-width:0}
+.t12w2-eb .l{font-size:14px;color:var(--text-2)}
+.t12w2-eb .v{font:600 30px/1.2 var(--font-ui,"Manrope",sans-serif);font-variant-numeric:lining-nums tabular-nums;color:var(--text-1)}
+.t12w2-eb .v small{font-size:16px;font-weight:500;color:var(--text-2)}
+.t12w2-eb .s{font-size:13px;line-height:18px;color:var(--text-3)}
+.t12w2-chn{display:flex;flex-wrap:wrap;gap:10px}
+.t12w2-chn > span{display:inline-flex;align-items:center;gap:5px;color:var(--text-1);font-size:14px}
+.t12w2-chn i{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--tag-neutral-bg);color:var(--tag-neutral)}
+.t12w2-chn i svg{width:12px;height:12px}
+.t12w2-hbar{display:flex;gap:3px;height:9px;margin:8px 0 6px}
+.t12w2-hbar i{display:block;height:100%;border-radius:5px;min-width:0}
+.t12w2-hbar .hin{background:var(--t12-brand)}
+.t12w2-hbar .hlu{background:var(--tag-amber);opacity:.7}
+.t12w2-hbar .hout{background:var(--tag-neutral);opacity:.75}
+.t12w2-h3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 6px}
+.t12w2-h3 b{display:block;font:600 26px/1.2 var(--font-ui,"Manrope",sans-serif);font-variant-numeric:lining-nums tabular-nums;color:var(--text-1)}
+.t12w2-h3 span{font-size:13px;color:var(--text-2)}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-head,body.t12w2 #page-enquiries.t12w2-enq .fx164-row{grid-template-columns:minmax(110px,1fr) minmax(134px,.75fr) minmax(0,1.5fr) minmax(112px,.6fr) minmax(0,1.3fr) minmax(150px,.8fr) !important}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-head > :nth-child(1),body.t12w2 #page-enquiries.t12w2-enq .fx164-row > :nth-child(1){order:1}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-head > :nth-child(2),body.t12w2 #page-enquiries.t12w2-enq .fx164-row > :nth-child(2){order:2}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-head > .e-ask,body.t12w2 #page-enquiries.t12w2-enq .fx164-row > .fx164-c-asked{order:3;display:block !important}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-head > .e-st,body.t12w2 #page-enquiries.t12w2-enq .fx164-row > .fx164-c-status{order:4}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-head > .e-did,body.t12w2 #page-enquiries.t12w2-enq .fx164-row > .e-did{order:5;display:block !important;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-head > .e-when,body.t12w2 #page-enquiries.t12w2-enq .fx164-row > div:nth-child(3){order:6;text-align:right;display:block !important}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chev{display:none}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-c-status .tag.red{background:var(--tag-amber-bg);color:var(--tag-amber)}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-c-status .tag.amber{background:transparent;color:var(--tag-outline);border:1px solid var(--tag-outline-line)}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-c-status .tag.grey{background:var(--tag-neutral-bg);color:var(--tag-neutral)}
+@media (max-width:1100px){
+  .t12w2-eb4{grid-template-columns:repeat(2,minmax(0,1fr))} .t12w2-eb2{grid-template-columns:1fr}
+  body.t12w2 #page-enquiries.t12w2-enq .fx164-head,body.t12w2 #page-enquiries.t12w2-enq .fx164-row{grid-template-columns:minmax(100px,1fr) minmax(90px,.7fr) minmax(0,1.3fr) minmax(96px,.7fr) minmax(0,1fr) !important}
+  body.t12w2 #page-enquiries.t12w2-enq .fx164-head > .e-did,body.t12w2 #page-enquiries.t12w2-enq .fx164-row > .e-did{display:none !important}
+}
+@media (max-width:860px){
+  body.t12w2 #page-enquiries.t12w2-enq .fx164-row{grid-template-columns:minmax(0,1fr) auto !important}
+  body.t12w2 #page-enquiries.t12w2-enq .fx164-row > .fx164-c-asked,body.t12w2 #page-enquiries.t12w2-enq .fx164-row > div:nth-child(2){display:none !important}
+  .t12w2-eb4{grid-template-columns:1fr 1fr}
+}
+/* the enquiry popup (wave-1 popup look) */
+.t12w2-eqback .t12-hp{width:min(1180px,calc(100vw - 48px));max-width:1180px}
+.t12w2-eqh{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.t12w2-eqh h2{margin:0 6px 0 0;font:600 26px/1.2 "Fraunces",Georgia,serif;color:var(--text-1)}
+.t12w2-where h4{display:flex;align-items:baseline;flex-wrap:wrap}
+.t12w2-where h4 span{font-size:15px;color:var(--text-2)}
+.t12w2-flow{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:6px 2px 4px}
+.t12w2-flow .st{flex:1 1 0;min-width:118px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:13px;color:var(--text-2)}
+.t12w2-flow .st .ic{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:1.6px solid var(--t12-brand);color:var(--t12-brand);background:var(--surface);margin-bottom:6px}
+.t12w2-flow .st .ic svg{width:18px;height:18px}
+.t12w2-flow .st b{font-size:15px;font-weight:600;color:var(--text-1)}
+.t12w2-flow .st em{font-style:normal;color:var(--text-2)}
+.t12w2-flow .st.cur .ic{background:var(--t12-brand);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--t12-brand) 22%,transparent)}
+.t12w2-flow .st.cur em{color:var(--t12-brand);font-weight:600}
+.t12w2-flow .st.later .ic{border-style:dashed;border-color:var(--text-3);color:var(--text-3)}
+.t12w2-flow .ln{flex:0 0 42px;height:0;border-top:2px solid var(--t12-brand);margin-top:21px;opacity:.8}
+.t12w2-flow .ln.dash{border-top-style:dashed;border-color:var(--text-3)}
+.t12w2-eqgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+.t12w2-outc{margin:0;padding:8px 12px;border-left:3px solid var(--t12-brand);background:var(--surface);border-radius:8px;font-size:15px;color:var(--text-1)}
+.t12w2-att{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--hair);font-size:14px;color:var(--text-1)}
+.t12w2-card h4 + .t12w2-att{border-top:0}
+.t12w2-att .ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--tag-neutral-bg);color:var(--tag-neutral)}
+.t12w2-att .ic svg{width:14px;height:14px}
+.t12w2-att small{display:block;color:var(--text-3);font-size:13px}
+.t12w2-dis{cursor:not-allowed}
+.t12w2-dis .t12-btn[disabled]{opacity:.55;pointer-events:none}
+.t12w2-dis .t12w2-tip{left:auto;right:0;top:auto;bottom:calc(100% + 8px)}
+.t12w2-eqback .t12-hp-foot{flex-wrap:wrap}
+.t12w2-eqback .t12-hp-foot .t12w2-lk{margin-left:6px}
+.t12w2-eqback #t12w2EqDlg:not(:empty){padding:0 24px 18px}
+@media (max-width:900px){ .t12w2-eqgrid{grid-template-columns:1fr} }
+.t12w2-chi{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--tag-neutral-bg);color:var(--tag-neutral);margin-right:6px;flex:none;vertical-align:middle}
+.t12w2-chi svg{width:12px;height:12px}
+body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;align-items:center;color:var(--text-1)}
+.t12w2-flow{justify-content:flex-start}
+.t12w2-flow .st{flex:0 1 160px}
+.t12w2-jnext{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:8px 12px;border-radius:10px;background:var(--surface-3,var(--surface));border:1px dashed var(--line);font-size:14px;color:var(--text-2)}
+.t12w2-jnext svg{width:16px;height:16px;flex:none;color:var(--text-3)}
+.t12w2-jnext b{color:var(--text-1);font-weight:600}
+/* the patient file head: name, then its tags on the same line; contact details under it */
+.ds-sheet.t12w2-pfsheet .ds-sheet-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px}
+.ds-sheet.t12w2-pfsheet #aaSTitle{grid-column:1;grid-row:1;margin:0}
+.ds-sheet.t12w2-pfsheet #aaSTags{grid-column:2;grid-row:1;margin:0;padding-right:48px}
+.ds-sheet.t12w2-pfsheet #aaSMeta{grid-column:1 / -1;grid-row:2;margin-top:6px}
+</style>
+<script id="t12w2-js">
+/* ===================== 28 Dec 2026 T12-W2 - owner-approved dashboard edits, wave 2 =====================
+   Source: fm-physio-testing reports/handover/16_T12_DASHBOARD_EDITS.md (Pages 4, 4b, 5, 6 + every "Mockup review" decision),
+   mockups batch2 (M04, M04 columns, M04b summary / journey, M05, M06 v3, M06b) + TAG_COLOURS.md. Builds on the wave-1 block
+   (window.T12W1: 12-hour times, tags, popup look, Pass to path).
+   A. Patients (M04): AI contact / Open tasks / Package / Complaint-refund / Source - booked by / In a sequence columns, visits in
+      words, tabs + Physio + search + column chooser on one line, the count in the page header. Column choice saved per login.
+   B. Patient file popup (M04b): Summary · Journey · Calls & chats · Appointments · Notes. Opens from every "Open patient file"
+      link and every Patients row (everything goes through openPatient).
+   C. Appointments (M05): "1st visit" / "Visit 2" tags, New booking / Rebooking / Rebooked tag, Deposit tag, Source + "by ...",
+      booking-note preview (full text on hover, never in a title attribute), the "To process" explanation.
+   D. Enquiries (M06 v3 + M06b): new top boxes ("Why not booked", "By day and channel", the channel buttons and AI usage & costs
+      leave this page), a "What we did" column, and the enquiry popup (where it stands now, conversation, contact attempts,
+      outcome, details, Stop follow-up · Pass to… · Book appointment).
+   Every save goes through a path the dashboard already uses (Pass to = tasks1Pass / fn_task_pass, or a new task through
+   fn_task_create_for_patient / tasks1Create). Stop follow-up and Book appointment have no write path / link yet: they show
+   disabled with "Available from go-live" (backend items in the dashboard repo t12-backend/). Nothing is made up: a figure that
+   is not recorded says so. Test-only: window.T12_LEGACY = true leaves the whole block off (older test packs). */
+(function(){
+  "use strict";
+  if (window.T12W2) return;
+  if (window.T12_LEGACY === true){ window.T12W2 = { legacy: true }; return; }
+  var W = window.T12W2 = { pcols: null, pkg: { at: 0, rows: null, err: false, busy: false }, staff: null, eq: null, pf: null };
+  var T1 = window.T12W1 || {};
+  var body = document.body; body.classList.add("t12w2");
+
+  /* ---------- ONE place for the clinic hours (placeholders until Stuart gives the real times - Before Go-Live ask) ---------- */
+  var CLINIC_HOURS_CONFIG = {
+    confirmed: false,                 /* false = placeholder times, the boxes say "(to confirm)" */
+    openDays: [1, 2, 3, 4, 5],        /* Mon-Fri (0 = Sunday); Saturday / Sunday count as out of hours, as on the page before */
+    open: 8 * 60, close: 19 * 60,     /* 8:00 am - 7:00 pm, minutes after midnight, UK time */
+    lunchStart: 13 * 60, lunchEnd: 14 * 60   /* 1:00 - 2:00 pm */
+  };
+  window.T12_CLINIC_HOURS_CONFIG = CLINIC_HOURS_CONFIG;
+
+  /* ---------------- small helpers ---------------- */
+  function $(id){ return document.getElementById(id); }
+  function e(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function A(){ return window.ACCESS || {}; }
+  function isOwner(){ return !!A().isOwner; }
+  function client(){ return window.__fmSb || null; }
+  function num(n){ return (n == null || !isFinite(n)) ? "\u2013" : Number(n).toLocaleString("en-GB"); }
+  function L(){ return window.DESIGNB_LISTS || {}; }
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function md(a){ var m = a && a.metadata; if (typeof m === "string"){ try { m = JSON.parse(m); } catch(_){ m = {}; } } return m && typeof m === "object" ? m : {}; }
+  function cleanName(n){ return String(n || "").replace(/\s+-\s+(owner|admin|physio|user)\s*$/i, "").replace(/\s*\(made[- ]up\)\s*$/i, "").trim(); }
+  function first(n){ n = cleanName(n); if (/^admin\b/i.test(n)) return "Monique"; return n.split(/\s+/)[0] || ""; }
+  function pShort(n){ n = cleanName(n); var f = first(n); return /^Demo$/i.test(f) ? n.replace(/^Demo\s+/i, "") : f; } /* "Ethan Smith" -> "Ethan" (made-up "Demo Physio C" -> "Physio C") */
+  function tag(t, c, attr){ return '<span class="t12-tag' + (c ? " " + c : "") + '"' + (attr || "") + '>' + e(t) + '</span>'; }
+  function dash(){ return '<span class="t12w2-dash">\u2013</span>'; }
+  function canSee(p){ try { return typeof canAccessPage !== "function" || canAccessPage(p); } catch(_){ return true; } }
+  function plural(n, w, ws){ return num(n) + " " + (n === 1 ? w : (ws || w + "s")); }
+  var DTF = null, MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], WDN = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  function lp(v){
+    var d = v instanceof Date ? v : new Date(v); if (!v || isNaN(d.getTime())) return null;
+    try {
+      DTF = DTF || new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      var p = {}; DTF.formatToParts(d).forEach(function(x){ p[x.type] = x.value; });
+      return { key: p.year + "-" + p.month + "-" + p.day, wd: p.weekday, dow: WDN[p.weekday], h: +p.hour % 24, mi: +p.minute, d: +p.day, mo: +p.month, y: +p.year, ms: d.getTime() };
+    } catch(_){ return { key: d.toISOString().slice(0, 10), wd: "", dow: d.getDay(), h: d.getHours(), mi: d.getMinutes(), d: d.getDate(), mo: d.getMonth() + 1, y: d.getFullYear(), ms: d.getTime() }; }
+  }
+  function hm12(h, mi){ return (h % 12 || 12) + ":" + (mi < 10 ? "0" : "") + mi + " " + (h < 12 ? "am" : "pm"); }
+  function minTxt(m){ return hm12(Math.floor(m / 60), m % 60); }
+  function todayKey(){ return (lp(new Date()) || {}).key; }
+  function shiftKey(k, n){ var d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function dayShort(v){ var p = lp(v); if (!p) return ""; var t = todayKey(); return p.key === t ? "Today" : (p.key === shiftKey(t, -1) ? "Yesterday" : p.d + " " + MON[p.mo - 1] + (p.y !== +String(t).slice(0, 4) ? " " + p.y : "")); }
+  function dayLong(key){ var p = lp(key + "T12:00:00Z"); if (!p) return key; var t = todayKey(); var s = p.wd + " " + p.d + " " + MON[p.mo - 1] + (p.y !== +String(t).slice(0, 4) ? " " + p.y : ""); return key === t ? "Today \u00b7 " + s : (key === shiftKey(t, -1) ? "Yesterday \u00b7 " + s : s); }
+  function when12(v){ if (typeof T1.when12 === "function") return T1.when12(v); var p = lp(v); return p ? dayShort(v) + ", " + hm12(p.h, p.mi) : ""; }
+  function whenWd(v){ var p = lp(v); if (!p) return ""; return p.wd + " " + p.d + " " + MON[p.mo - 1] + ", " + hm12(p.h, p.mi); }
+  function time12(v){ var p = lp(v); return p ? hm12(p.h, p.mi) : ""; }
+  function hoursText(){ var c = CLINIC_HOURS_CONFIG; return "Clinic hours " + minTxt(c.open) + " \u2013 " + minTxt(c.close) + " \u00b7 lunch " + minTxt(c.lunchStart).replace(/ pm$/, "") + " \u2013 " + minTxt(c.lunchEnd) + (c.confirmed ? "" : " (to confirm)"); }
+  function hoursBucket(v){
+    var p = lp(v); if (!p) return null; var c = CLINIC_HOURS_CONFIG, m = p.h * 60 + p.mi;
+    if (c.openDays.indexOf(p.dow) < 0 || m < c.open || m >= c.close) return "out";
+    if (m >= c.lunchStart && m < c.lunchEnd) return "lunch";
+    return "in";
+  }
+  W.hoursBucket = hoursBucket; W.CLINIC_HOURS_CONFIG = CLINIC_HOURS_CONFIG;
+  function gbp(v){ return "\u00a3" + Number(v || 0).toLocaleString("en-GB", { maximumFractionDigits: 2 }); }
+  function toast(msg, warn){ try { if (window.tasks2Live && window.tasks2Live.toast) return window.tasks2Live.toast(msg, !!warn); } catch(_){} }
+  function refresh(){ try { if (typeof window.fmRefreshLive === "function") window.fmRefreshLive(); } catch(_){} }
+  var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var ICO = {
+    phone: SVG + '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
+    sms: SVG + '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h6M8 18l-3 3"/></svg>',
+    whatsapp: SVG + '<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/></svg>',
+    instagram: SVG + '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></svg>',
+    web: SVG + '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.01M9 6.5h.01"/></svg>',
+    email: SVG + '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+    meta: SVG + '<path d="M3 17V7l4.5 7L12 7l4.5 7L21 7v10"/></svg>',
+    cal: SVG + '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
+    task: SVG + '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    seq: SVG + '<path d="M4 12h4l3-8 4 16 3-8h2"/></svg>',
+    note: SVG + '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg>',
+    person: SVG + '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>',
+    cols: SVG + '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>',
+    info: SVG + '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
+    referral: SVG + '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M19 8v6M22 11h-6"/></svg>',
+    other: SVG + '<circle cx="12" cy="12" r="9"/></svg>'
+  };
+  W.ICO = ICO;
+  var CH_LABEL = { phone: "Phone call", sms: "SMS / text", whatsapp: "WhatsApp", instagram: "Instagram", web: "Website chat", email: "E-mail", meta: "Meta ad", referral: "Referral", chat_unknown: "Chat", other: "Other" };
+  function chChip(k, label){ return '<span class="t12w2-ch">' + '<i>' + (ICO[k] || ICO.other) + '</i>' + e(label || CH_LABEL[k] || "Other") + '</span>'; }
+
+  /* ---------------- shared data look-ups (patients, conversations, tasks, sequences) ---------------- */
+  var IX = { at: 0 };
+  function index(){
+    var now = Date.now(); if (IX.at && now - IX.at < 1500 && IX.src === window.APPOINTMENTS && IX.conv === window.CONVERSATIONS) return IX;
+    var I = { at: now, src: window.APPOINTMENTS, conv: window.CONVERSATIONS, apByKey: {}, convByPid: {}, seqByCid: {}, leadByCid: {}, dxByCid: {}, crByCid: {}, refByCid: {}, contact: {}, metaByCid: {} };
+    arr(window.APPOINTMENTS).forEach(function(a){
+      if (a.phPid != null && a.phPid !== "") (I.apByKey["p" + a.phPid] = I.apByKey["p" + a.phPid] || []).push(a);
+      if (a.contactId != null) (I.apByKey["c" + a.contactId] = I.apByKey["c" + a.contactId] || []).push(a);
+    });
+    arr(typeof CONVERSATIONS !== "undefined" ? CONVERSATIONS : null).forEach(function(c){ if (c && c.pid != null) (I.convByPid[String(c.pid)] = I.convByPid[String(c.pid)] || []).push(c); });
+    Object.keys(I.convByPid).forEach(function(k){ I.convByPid[k].sort(function(x, y){ return String(x.ts) < String(y.ts) ? -1 : 1; }); });
+    arr(L().sequences).forEach(function(s){ if (s && s.contact_id != null) (I.seqByCid[String(s.contact_id)] = I.seqByCid[String(s.contact_id)] || []).push(s); });
+    arr(L().metaLeads || window.T6_LIVE_LEADS).forEach(function(l){ if (l && l.contact_id != null && !l.is_test_lead && !l.test_mode) I.leadByCid[String(l.contact_id)] = l; });
+    arr(L().dischargeRows).forEach(function(r){ if (r && r.contact_id != null) I.dxByCid[String(r.contact_id)] = r; });
+    var crAdd = function(t, k){ if (!t || t.contact_id == null) return; var o = I.crByCid[String(t.contact_id)] = I.crByCid[String(t.contact_id)] || { complaint: [], refund: [] }; o[k].push(t); };
+    arr(L().crComplaint).forEach(function(t){ crAdd(t, "complaint"); }); arr(L().crRefund).forEach(function(t){ crAdd(t, "refund"); });
+    arr(window.REFERRALS || L().referrals).forEach(function(r){ if (r && r.contact_id != null) (I.refByCid[String(r.contact_id)] = I.refByCid[String(r.contact_id)] || []).push(r); });
+    arr(L().contacts).forEach(function(c){ if (c && c.id != null) I.contact[String(c.id)] = c; });
+    IX = I; return I;
+  }
+  W.index = index;
+  function apptsFor(cid, ph){
+    var I = index(), seen = {}, out = [];
+    (cid != null ? arr(I.apByKey["c" + cid]) : []).concat(ph != null && ph !== "" ? arr(I.apByKey["p" + ph]) : []).forEach(function(a){ if (!seen[a.id]){ seen[a.id] = 1; out.push(a); } });
+    return out.sort(function(x, y){ return String(x.startsAt) < String(y.startsAt) ? -1 : 1; });
+  }
+  function isPast(a){ var t = new Date(a.startsAt).getTime(); return !isNaN(t) && t <= Date.now(); }
+  function attended(a){ return (a.status === "processed" || a.status === "arrived") && isPast(a); }
+  function isOpenTask(t){ var s = String(t && t.status || "").toLowerCase(); return s !== "completed" && s !== "cancelled" && s !== "done"; }
+  /* sequences: only our own - recovery (A-I), discharge, Meta and lost chat. Check-ins (GHL R1/R2/R3) wait for the backend item. */
+  var SEQ_KIND = { A: "Recovery", B: "Recovery", C: "Recovery", D: "Recovery", E: "Recovery", F: "Recovery", G: "Recovery", H: "Recovery", I: "Recovery", DISCHARGE_RETRY: "Discharge follow-up", LOST_CHAT: "Chat follow-up" };
+  var SEQ_RANK = { waiting: 0, active: 0, running: 0, paused: 1, completed: 2, suppressed: 3, cancelled: 4 };
+  function seqDef(k){ var d = null; arr(L().seqDefs).forEach(function(x){ if (x && String(x.sequence_key) === String(k)) d = x; }); return d; }
+  function stageWords(s){ s = String(s || "").replace(/_/g, " ").trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function seqStateWords(st){ st = String(st || "").toLowerCase(); return st === "waiting" || st === "active" || st === "running" ? "running" : st === "paused" ? "paused" : st === "completed" ? "finished" : st === "suppressed" ? "stopped" : st === "cancelled" ? "cancelled" : st; }
+  function seqOf(cid){
+    if (cid == null) return null;
+    var I = index(), best = null, br = 99, bt = "";
+    arr(I.seqByCid[String(cid)]).forEach(function(s){
+      if (!SEQ_KIND[String(s.sequence_key)]) return;
+      var r = SEQ_RANK[String(s.status || "").toLowerCase()]; if (r == null) r = 5;
+      var ts = String(s.created_at || s.started_at || "");
+      if (r < br || (r === br && ts >= bt)){ best = s; br = r; bt = ts; }
+    });
+    var out = null;
+    if (best){
+      var def = seqDef(best.sequence_key), stages = arr(def && def.stage_plan).map(function(x){ return x && x.stage ? String(x.stage) : ""; }).filter(Boolean);
+      var i = best.current_stage ? stages.indexOf(String(best.current_stage)) : -1;
+      out = { kind: SEQ_KIND[String(best.sequence_key)], name: (def && def.display_name) || SEQ_KIND[String(best.sequence_key)], inst: best, state: seqStateWords(best.status), live: br <= 1,
+        step: i >= 0 ? "step " + (i + 1) + " of " + stages.length : (best.current_stage ? "at " + stageWords(best.current_stage) : ""), stages: stages, at: best.created_at || best.started_at };
+    }
+    /* Meta lead in Mona's flow, discharge follow-up rows (the same records the Meta Ads leads and Discharged pages read) */
+    var ld = I.leadByCid[String(cid)];
+    if (ld && (!out || !out.live)){
+      var lst = String(ld.status || "");
+      if (/follow-up|texts switched back on/i.test(lst)) out = { kind: "Meta follow-up", name: "Meta follow-up", state: "running", live: true, step: ld.contact_count ? plural(Number(ld.contact_count), "contact") + " so far" : "", lead: ld };
+      else if (!out && /booked/i.test(lst)) out = { kind: "Meta follow-up", name: "Meta follow-up", state: "finished", live: false, step: "booked", lead: ld };
+    }
+    var dx = I.dxByCid[String(cid)];
+    if (dx && (!out || !out.live) && /follow-up/i.test(String(dx.status || ""))) out = { kind: "Discharge follow-up", name: "Discharge follow-up", state: "running", live: true, step: dx.run_count ? plural(Number(dx.run_count), "call") + " so far" : "", dx: dx };
+    return out;
+  }
+  W.seqOf = seqOf;
+  function convInfo(c){
+    var ch = String(c.channel || c.plat || "").toLowerCase(), dir = String(c.dir || "").toLowerCase(), ag = String(c.agent || "");
+    if (c.kind === "voice"){
+      if (dir === "outbound"){
+        var I = index(), who = I.dxByCid[String(c.pid)] || arr(I.seqByCid[String(c.pid)]).some(function(s){ return s.sequence_key === "DISCHARGE_RETRY"; }) ? "AI discharge agent" : (I.leadByCid[String(c.pid)] ? "AI Meta agent" : "AI call");
+        return { ch: "phone", title: "Call out", who: who, tagWho: who === "AI discharge agent" ? "AI discharge" : (who === "AI Meta agent" ? "AI Meta" : "AI call"), call: true };
+      }
+      return { ch: "phone", title: "Phone call in", who: "AI receptionist", tagWho: "AI phone", call: true };
+    }
+    if (dir === "outbound" || /^ghl$/i.test(ag)) return { ch: ch === "whatsapp" ? "whatsapp" : (ch === "email" ? "email" : "sms"), title: "Text sent", who: "Messaging system", text: true, out: true };
+    if (dir === "internal") return { ch: "other", title: "Automatic note", who: "System", note: true };
+    var k = ch === "whatsapp" || ch === "instagram" || ch === "sms" || ch === "web" ? ch : "web";
+    return { ch: k, title: (k === "web" ? "Website chat" : k === "sms" ? "Text chat" : CH_LABEL[k] + " chat"), who: "AI chat", tagWho: "AI chat", chat: true };
+  }
+  W.convInfo = convInfo;
+  function aiKinds(cid){
+    var seen = {}, out = [];
+    arr(index().convByPid[String(cid)]).slice().reverse().forEach(function(c){ var i = convInfo(c); if (!i.tagWho || seen[i.tagWho]) return; seen[i.tagWho] = 1; out.push(i.tagWho); });
+    return out;
+  }
+  var SRC_OF_PLAT = { phone_inbound: ["Phone", "AI receptionist"], phone_meta: ["Meta ad", "AI Meta agent"], phone_discharge: ["Discharge call", "AI discharge agent"], web: ["Website chat", "AI chat"],
+    instagram: ["Instagram", "AI chat"], sms: ["SMS / text", "AI chat"], whatsapp: ["WhatsApp", "AI chat"], chat_unknown: ["Chat", "AI chat"], practicehub: ["Booking system", "team / online"] };
+  function firstContact(cid){
+    if (cid == null) return null;
+    var I = index(), c0 = null;
+    arr(I.convByPid[String(cid)]).forEach(function(c){ var i = convInfo(c); if (!c0 && !i.out && !i.note) c0 = { ch: i.ch, label: i.call ? "Phone" : CH_LABEL[i.ch], at: c.ts }; });
+    var ld = I.leadByCid[String(cid)], la = ld && (ld.latest_enquiry_at || ld.last_contact_at);
+    if (ld && (!c0 || (la && String(la) < String(c0.at)))) c0 = { ch: "meta", label: "Meta ad", at: la || "" };
+    var rf = arr(I.refByCid[String(cid)])[0];
+    if (rf && (!c0 || String(rf.created_at || "") < String(c0.at || ""))) c0 = { ch: "referral", label: "Referral", at: rf.created_at };
+    return c0;
+  }
+  function sourceOf(cid, ph){
+    var aps = apptsFor(cid, ph).filter(function(a){ return a.status !== "cancelled" || true; });
+    var fa = aps[0] || null, fc = firstContact(cid);
+    var plat = fa && fa.plat ? String(fa.plat) : "", sp = SRC_OF_PLAT[plat];
+    var src = fc ? fc.label : (sp ? sp[0] : (fa ? "Booking system" : "")), by = fa ? (sp ? sp[1] : "not recorded") : "";
+    return { src: src, by: by, booked: !!fa, ch: fc ? fc.ch : null, at: fc ? fc.at : (fa ? fa.startsAt : null), firstAppt: fa };
+  }
+  W.sourceOf = sourceOf;
+  function crOf(cid){
+    var o = cid != null ? index().crByCid[String(cid)] : null; if (!o) return { complaint: 0, refund: 0, refundAll: 0, refundMade: 0, complaintAll: 0 };
+    return { complaint: o.complaint.filter(isOpenTask).length, complaintAll: o.complaint.length, refund: o.refund.filter(isOpenTask).length, refundAll: o.refund.length,
+      refundMade: o.refund.filter(function(t){ var m = md(t); return /approv/i.test(String(m.refund_decision || m.decision || "")); }).length };
+  }
+  /* packages: dashboard_packages (no money columns read), owner / admin logins, cached 5 minutes */
+  function pkgLoad(cb){
+    var P = W.pkg, c = client();
+    if (P.busy || (P.at && Date.now() - P.at < 300000)) return;
+    if (!c || typeof c.from !== "function" || !(isOwner() || A().role === "admin")){ P.at = Date.now(); P.err = true; return; }
+    P.busy = true;
+    Promise.resolve(c.from("dashboard_packages").select("practicehub_patient_id,patient_name,package_name,visits,visits_left,start_date,stop_date").limit(5000)).then(function(r){
+      P.busy = false; P.at = Date.now();
+      if (!r || r.error){ P.err = true; P.rows = null; } else { P.err = false; P.rows = r.data || []; }
+      P.byPh = {}; arr(P.rows).forEach(function(x){ if (x && x.practicehub_patient_id != null) (P.byPh[String(x.practicehub_patient_id)] = P.byPh[String(x.practicehub_patient_id)] || []).push(x); });
+      if (cb) try { cb(); } catch(_){}
+    }, function(){ P.busy = false; P.at = Date.now(); P.err = true; if (cb) try { cb(); } catch(_){} });
+  }
+  function pkgOf(cid, ph, att){
+    var P = W.pkg;
+    if (!P.rows || !P.rows.length) return { st: "none" };      /* not readable / nothing recorded: never guessed */
+    var phs = {}, c = cid != null ? index().contact[String(cid)] : null;
+    if (ph != null && ph !== "") phs[String(ph)] = 1; if (c && c.practicehub_patient_id != null) phs[String(c.practicehub_patient_id)] = 1;
+    apptsFor(cid, ph).forEach(function(a){ if (a.phPid != null && a.phPid !== "") phs[String(a.phPid)] = 1; });
+    var all = []; Object.keys(phs).forEach(function(k){ all = all.concat(arr(P.byPh[k])); });
+    var td = todayKey(), list = all.filter(function(x){ return !x.stop_date || String(x.stop_date).slice(0, 10) >= td || Number(x.visits_left) > 0; });
+    if (list.length){ var x = list[0], v = Number(x.visits) || 0, left = Number(x.visits_left); var used = v && isFinite(left) ? v - left : null;
+      return { st: "pkg", name: x.package_name || "Package", visits: v, used: used, left: isFinite(left) ? left : null, done: v && left === 0 }; }
+    return att ? { st: "payg" } : { st: "none" };
+  }
+
+  /* ======================= A. PATIENTS (M04) ======================= */
+  var PCOLS = [
+    { k: "physio", l: "Main physio", d: 1 }, { k: "visits", l: "Visits", d: 1 }, { k: "last", l: "Last visit", d: 1 }, { k: "next", l: "Next appointment", d: 1 },
+    { k: "tasks", l: "Open tasks", d: 1 }, { k: "ai", l: "AI contact", d: 1 }, { k: "pkg", l: "Package", d: 1 }, { k: "cr", l: "Complaint / refund", d: 1 },
+    { k: "src", l: "Source \u00b7 booked by", d: 1 }, { k: "seq", l: "In a sequence", d: 1 },
+    { k: "phone", l: "Phone" }, { k: "email", l: "E-mail" }, { k: "first", l: "First visit" }, { k: "refby", l: "Referred by" }, { k: "dnc", l: "Do not call" }
+  ];
+  W.PCOLS = PCOLS;
+  function pcolKey(){ return "fm.t12.pcols." + (A().userId || "anon"); }
+  function pcols(){
+    if (W.pcols) return W.pcols;
+    var on = null; try { var v = window.localStorage.getItem(pcolKey()); if (v) on = JSON.parse(v); } catch(_){}
+    if (!Array.isArray(on)) on = PCOLS.filter(function(c){ return c.d; }).map(function(c){ return c.k; });
+    return (W.pcols = on);
+  }
+  function setPcols(on){ W.pcols = on; try { window.localStorage.setItem(pcolKey(), JSON.stringify(on)); } catch(_){} }
+  function visitsHTML(r){
+    var h = [];
+    if (r.att) h.push(tag(r.att + " attended", "g"));
+    if (r.can) h.push(tag(r.can + " cancelled", ""));
+    if (r.dna) h.push(tag(r.dna + " no-show", "a"));
+    if (r.up) h.push(tag(r.up + " upcoming", "o"));
+    return h.length ? '<span class="t12w2-tags">' + h.join("") + '</span>' : '<span class="t12w2-q">No visits yet</span>';
+  }
+  function nextTxt(v){ var p = lp(v); if (!p) return ""; return p.d + " " + MON[p.mo - 1] + ", " + hm12(p.h, p.mi); }
+  function cellHTML(k, r, x){
+    switch (k){
+      case "physio": return r.physio ? e(pShort(r.physio)) : dash();
+      case "visits": return visitsHTML(r);
+      case "last": return r.last ? e(dayShort(r.last)) : dash();
+      case "next": return r.next ? e(nextTxt(r.next)) : (r.att ? '<span class="t12w2-q">Nothing booked</span>' : dash());
+      case "tasks": return r.tasks ? tag(r.tasks + " open", "a") : dash();
+      case "ai": var ks = r.cid ? aiKinds(r.cid) : []; return ks.length ? '<span class="t12w2-tags">' + ks.slice(0, 2).map(function(k2){ return tag(k2); }).join("") + '</span>' : dash();
+      case "pkg": var p = x.pkg; if (p.st === "pkg") return '<span class="t12w2-2l">' + tag("Package") + '<small>' + (p.used != null ? e(p.used + " of " + p.visits + " used" + (p.done ? " \u2013 finished" : "")) : e(p.name)) + '</small></span>';
+        return p.st === "payg" ? '<span class="t12w2-q2">Pay as you go</span>' : dash();
+      case "cr": var c = x.cr, h = (c.complaint ? tag("Complaint", "a") : "") + (c.refund ? tag("Refund", "a") : ""); return h ? '<span class="t12w2-tags">' + h + '</span>' : dash();
+      case "src": var s = x.src; if (!s.src) return dash(); return '<span class="t12w2-2l"><span>' + e(s.src) + '</span><small>' + (s.booked ? "by " + e(s.by) : "not booked yet") + '</small></span>';
+      case "seq": var q = x.seq; if (!q) return dash(); return '<span class="t12w2-2l">' + tag(q.kind, q.live ? "" : "o") + '<small>' + e([q.step, q.state !== "running" ? q.state : ""].filter(Boolean).join(" \u00b7 ")) + '</small></span>';
+      case "phone": return x.p && x.p.phone ? e(x.p.phone) : dash();
+      case "email": return x.p && x.p.email ? e(x.p.email) : dash();
+      case "first": var fa = x.fa; return fa ? e(dayShort(fa.startsAt)) : dash();
+      case "refby": var rf = r.cid ? arr(index().refByCid[String(r.cid)])[0] : null; return rf ? e(rf.referred_by || "Referral") : dash();
+      case "dnc": return r.dnc ? tag("Do not call", "a") : '<span class="t12w2-q">No</span>';
+    }
+    return "";
+  }
+  function plRows(){
+    var AA = window.AUDITA; if (!AA || typeof AA.patientModel !== "function" || !AA.PL) return null;
+    var PL = AA.PL, M = AA.patientModel(), q = String(PL.q || "").trim().toLowerCase();
+    var rows = M.filter(function(r){
+      if (PL.tab === "ai" && !r.ai) return false;
+      if (PL.tab === "notreb" && !(r.att > 0 && !r.up)) return false;
+      if (PL.tab === "first" && !(!r.att && r.up)) return false;
+      if (PL.tab === "tasks" && !r.tasks) return false;
+      if (PL.physio !== "all" && r.physio !== PL.physio) return false;
+      if (q && String(r.name || "").toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var rk = function(r){ return r.ai ? 0 : (r.file ? 1 : 2); };
+    rows.sort(function(x, y){ if (rk(x) !== rk(y)) return rk(x) - rk(y); return String(x.name).localeCompare(String(y.name), "en-GB", { sensitivity: "base" }); });
+    return { all: M, rows: rows, PL: PL };
+  }
+  function plRender(){
+    var host = $("aaPlBody"); if (!host || !$("aaPl")) return;
+    var R = plRows(); if (!R) return;
+    pkgLoad(plRender);
+    var on = pcols(), cols = PCOLS.filter(function(c){ return on.indexOf(c.k) >= 0; }), PL = R.PL, rows = R.rows;
+    var sub = $("t12w2PatSub"); if (sub) sub.textContent = (PL.loading ? "Loading\u2026" : num(R.all.length) + " patient" + (R.all.length === 1 ? "" : "s") + " \u00b7 everyone in the booking system");
+    var html;
+    if (!rows.length) html = '<div class="aa-empty" data-t12w2-pl="1">' + (PL.loading ? "Loading patients\u2026" : (PL.q ? "No patient matches \u201c" + e(PL.q) + "\u201d." : "No patients in this group.")) + '</div>';
+    else {
+      var shown = rows.slice(0, PL.shown), P = window.PATIENTS || {};
+      var cw = { name: 118, physio: 70, visits: 88, last: 62, next: 114, tasks: 62, ai: 86, pkg: 96, cr: 70, src: 120, seq: 126, phone: 112, email: 176, first: 64, refby: 110, dnc: 84 };
+      html = '<div class="t12w2-pwrap" data-t12w2-pl="1"><table class="t12w2-pt" style="min-width:' + (cw.name + cols.reduce(function(t, c){ return t + (cw[c.k] || 90); }, 0)) + 'px"><colgroup><col style="width:' + cw.name + 'px">' + cols.map(function(c){ return '<col style="width:' + (cw[c.k] || 90) + 'px">'; }).join("") + '</colgroup><thead><tr><th scope="col">Patient</th>' + cols.map(function(c){ return '<th scope="col" class="c-' + c.k + '">' + e(c.l) + '</th>'; }).join("") + '</tr></thead><tbody>'
+        + shown.map(function(r){
+          var x = { p: r.cid ? P[r.cid] : null, cr: crOf(r.cid), seq: seqOf(r.cid), pkg: pkgOf(r.cid, r.ph, r.att), src: sourceOf(r.cid, r.ph), fa: apptsFor(r.cid, r.ph)[0] || null };
+          var fl = (r.rf ? tag("Red flag", "f") : "");
+          return '<tr class="t12w2-pr" tabindex="0" role="button" data-aa-pat="' + e(r.cid || "") + '" data-aa-ph="' + e(r.ph || "") + '" aria-label="' + e("Open " + r.name) + '"><th scope="row" class="c-name"><b>' + e(r.name) + '</b>' + fl + '</th>'
+            + cols.map(function(c){ return '<td class="c-' + c.k + '">' + cellHTML(c.k, r, x) + '</td>'; }).join("") + '</tr>';
+        }).join("") + '</tbody></table></div>'
+        + '<div class="t12w2-pfoot">Showing ' + num(shown.length) + ' of ' + num(rows.length) + (rows.length > PL.shown ? ' \u00b7 <button type="button" class="t12w2-lk" data-aa-plmore="1">Show ' + num(Math.min(60, rows.length - PL.shown)) + ' more</button>' : "") + ' \u00b7 click a patient to open their file</div>';
+    }
+    W.plBusy = true; host.innerHTML = html; W.plBusy = false;
+  }
+  W.plRender = plRender;
+  function colMenu(btn){
+    var m = $("t12w2ColMenu");
+    if (m){ m.parentNode.removeChild(m); btn.setAttribute("aria-expanded", "false"); return; }
+    m = document.createElement("div"); m.id = "t12w2ColMenu"; m.className = "t12w2-colmenu"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Columns");
+    var on = pcols();
+    m.innerHTML = '<div class="h"><b>Columns</b> \u00b7 saved for you</div><label class="dis"><input type="checkbox" checked disabled> Patient</label>'
+      + PCOLS.map(function(c){ return '<label><input type="checkbox" data-t12w2-col="' + c.k + '"' + (on.indexOf(c.k) >= 0 ? " checked" : "") + '> ' + e(c.l) + '</label>'; }).join("")
+      + '<div class="f"><button type="button" class="t12w2-lk" data-t12w2-colreset>Reset to default</button></div>';
+    btn.parentNode.appendChild(m); btn.setAttribute("aria-expanded", "true");
+    m.addEventListener("change", function(ev){ var k = ev.target && ev.target.getAttribute("data-t12w2-col"); if (!k) return; var cur = pcols().slice(), i = cur.indexOf(k); if (ev.target.checked && i < 0) cur.push(k); if (!ev.target.checked && i >= 0) cur.splice(i, 1); cur = PCOLS.map(function(c){ return c.k; }).filter(function(x){ return cur.indexOf(x) >= 0; }); setPcols(cur); plRender(); });
+    m.addEventListener("click", function(ev){ if (ev.target.closest && ev.target.closest("[data-t12w2-colreset]")){ setPcols(PCOLS.filter(function(c){ return c.d; }).map(function(c){ return c.k; })); [].forEach.call(m.querySelectorAll("[data-t12w2-col]"), function(i){ i.checked = pcols().indexOf(i.getAttribute("data-t12w2-col")) >= 0; }); plRender(); } });
+    var f = m.querySelector("input:not([disabled])"); if (f) try { f.focus(); } catch(_){}
+  }
+  document.addEventListener("click", function(ev){ var m = $("t12w2ColMenu"); if (!m) return; var t = ev.target; if (t && t.closest && (t.closest("#t12w2ColMenu") || t.closest("[data-t12w2-colbtn]"))) return; m.parentNode.removeChild(m); var b = document.querySelector("[data-t12w2-colbtn]"); if (b) b.setAttribute("aria-expanded", "false"); });
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape"){ var m = $("t12w2ColMenu"); if (m){ m.parentNode.removeChild(m); var b = document.querySelector("[data-t12w2-colbtn]"); if (b){ b.setAttribute("aria-expanded", "false"); try { b.focus(); } catch(_){} } } } });
+  function plSetup(){
+    var pl = $("aaPl"), sec = $("page-patients"); if (!pl || !sec) return false;
+    if (!pl.getAttribute("data-t12w2")){
+      pl.setAttribute("data-t12w2", "1"); sec.classList.add("t12w2-pl");
+      var tools = pl.querySelector(".aa-tools");
+      if (tools && !tools.querySelector("[data-t12w2-colbtn]")){
+        var w = document.createElement("span"); w.className = "t12w2-colwrap";
+        w.innerHTML = '<button type="button" class="t12w2-colbtn" data-t12w2-colbtn aria-haspopup="dialog" aria-expanded="false" aria-label="Choose columns" title="Choose columns">' + ICO.cols + '</button>';
+        tools.appendChild(w);
+        w.firstChild.addEventListener("click", function(ev){ ev.stopPropagation(); colMenu(w.firstChild); });
+        var sel = $("aaPlPhysio"); if (sel && !tools.querySelector(".t12w2-sellab")){ var lab = document.createElement("label"); lab.className = "t12w2-sellab"; lab.setAttribute("for", "aaPlPhysio"); lab.textContent = "Physio:"; tools.insertBefore(lab, sel); }
+      }
+      var host = $("aaPlBody");
+      if (host){
+        new MutationObserver(function(){ if (W.plBusy) return; var f = host.firstElementChild; if (f && f.getAttribute("data-t12w2-pl")) return; plRender(); }).observe(host, { childList: true });
+        host.addEventListener("keydown", function(ev){ if (ev.key !== "Enter" && ev.key !== " ") return; var r = ev.target; if (r && r.matches && r.matches("tr[data-aa-pat]")){ ev.preventDefault(); r.click(); } });
+      }
+    }
+    var ph = sec.querySelector(":scope > .page-head"), h2 = ph && ph.querySelector("h2");
+    if (h2 && !$("t12w2PatSub")){ var s = document.createElement("p"); s.id = "t12w2PatSub"; s.className = "t12w2-sub"; h2.parentNode.appendChild(s); }
+    plRender();
+    return true;
+  }
+
+  /* ======================= B. PATIENT FILE POPUP (M04b) ======================= */
+  var PF_TABS = [["sum", "Summary"], ["jny", "Journey"], ["calls", "Calls & chats"], ["appts", "Appointments"], ["notes", "Notes"]];
+  W.pfTab = "sum";
+  function holderOf(id){
+    var a = typeof T1.findTask === "function" ? T1.findTask(id) : null, m = md(a);
+    var w = ""; try { w = typeof taskNamedPerson === "function" ? taskNamedPerson(m) : ""; } catch(_){}
+    return { a: a, who: cleanName(w || m.assigned_label || m.last_assigned_to_name || ""), m: m };
+  }
+  function techTask(t){ return t.department === "technical" || /api.?outage|technical|webhook|workflow|delivery_alert/i.test(String(t.type || t.task_type || "")); }
+  function taskTag(t){ var n = taskTypeName(t); return tag(n, n === "Red flag" ? "f" : ""); }
+  function taskTypeName(t){ var a = typeof T1.findTask === "function" ? T1.findTask(t.id) : null; try { if (a && T1.typeName) return T1.typeName(a); } catch(_){} return String(t.typeLabel || t.type || "Task").replace(/\s+request$/i, ""); }
+  function fileTasks(pid){ var F = (typeof FILES !== "undefined" && FILES) || {}; return arr((F[pid] || {}).tasks).filter(function(t){ return !techTask(t); }); }
+  function apptLine(a){
+    var st = attended(a) ? ["Attended", "g"] : a.status === "cancelled" ? [a.cancelClass === "late" ? "Late cancel" : "Cancelled", a.cancelClass === "late" ? "a" : ""] : a.status === "missed" ? ["No-show", "a"] : (isPast(a) ? ["To process", "a"] : ["Booked", "o"]);
+    var v = null; try { v = typeof apptVisitOf === "function" ? apptVisitOf(a) : null; } catch(_){}
+    var bits = [v ? (v.n === 0 ? "1st visit" : "Visit " + (v.n + 1)) : "", a.status !== "cancelled" && a.status !== "missed" && v && v.n > 0 ? "rebooking" : "", depWords(a)].filter(Boolean);
+    if (a.status === "cancelled" && a.reason) bits.push(String(a.reason).slice(0, 60));
+    var ty = String(a.typeName && a.typeName !== "\u2014" ? a.typeName : (a.typeLabel || "Appointment")).replace(/\s*-\s*\u00a3\s*\d+.*$/, "");
+    var p = lp(a.startsAt);
+    return '<div class="t12w2-al"><div class="w"><span>' + e(p ? p.wd + " " + p.d + " " + MON[p.mo - 1] : "") + '</span><b>' + e(p ? hm12(p.h, p.mi) : "") + '</b></div><div class="m"><div><b>' + e(ty) + '</b>' + (a.physio ? " with " + e(pShort(a.physio)) : "") + '</div><small>' + e(bits.join(" \u00b7 ")) + '</small></div>' + tag(st[0], st[1]) + '</div>';
+  }
+  function depWords(a){ var d = String(a.deposit || "").toLowerCase(); return d === "paid" ? "deposit paid" : d === "pending" ? "deposit not paid yet" : ""; }
+  function boxH(label, val, sub, attr){ return '<div class="t12w2-fbox"' + (attr || "") + '><span class="l">' + e(label) + '</span><b class="v">' + val + '</b><span class="s">' + sub + '</span></div>'; }
+  function kv(k, v){ return '<div class="t12w2-kv"><span>' + e(k) + '</span><b>' + v + '</b></div>'; }
+  function lastContact(pid){
+    var cs = arr(index().convByPid[String(pid)]); if (!cs.length) return "";
+    var c = cs[cs.length - 1], i = convInfo(c);
+    var what = i.call ? (c.dir === "outbound" ? "call from the " + i.who : "phone call to the AI receptionist") : (i.text ? "text sent" : (CH_LABEL[i.ch] || "chat").toLowerCase() + " with the AI chat");
+    return 'Last contact: <b>' + e(when12(c.ts).replace(/^Today/, "today").replace(/^Yesterday/, "yesterday")) + '</b> \u2013 ' + e(what);
+  }
+  function summaryHTML(pid, P){
+    var aps = apptsFor(pid, P.ph), now = Date.now(), I = index();
+    var att = aps.filter(attended).length, can = aps.filter(function(a){ return a.status === "cancelled"; }).length, dna = aps.filter(function(a){ return a.status === "missed"; }).length;
+    var up = aps.filter(function(a){ return a.status === "pending" && !isPast(a); }), past = aps.filter(function(a){ return isPast(a) || a.status === "cancelled" || a.status === "missed"; }).filter(function(a){ return !(a.status === "pending" && !isPast(a)); }).reverse();
+    var cs = arr(I.convByPid[String(pid)]), nCall = 0, nChat = 0, nText = 0; cs.forEach(function(c){ var i = convInfo(c); if (i.call) nCall++; else if (i.text) nText++; else if (i.chat) nChat++; });
+    var ts = fileTasks(pid), open = ts.filter(function(t){ return t.st === "Open"; });
+    var ot = open.slice().sort(function(x, y){ return String(y.createdAt) < String(x.createdAt) ? -1 : 1; })[0];
+    var oh = ot ? holderOf(ot.id) : null;
+    var vt = [att ? tag(att + " attended", "g") : "", can ? tag(can + " cancelled") : "", dna ? tag(dna + " no-show", "a") : "", up.length ? tag(up.length + " upcoming", "o") : ""].join("");
+    var html = '<div class="t12w2-fboxes">'
+      + boxH("Appointments", num(aps.length), vt || "none on record")
+      + boxH("Calls / chats", num(cs.length), cs.length ? e([nCall ? plural(nCall, "call") : "", nChat ? plural(nChat, "chat") : "", nText ? plural(nText, "text") + " sent" : ""].filter(Boolean).join(" \u00b7 ")) : "none yet")
+      + boxH("Open tasks", num(open.length), ot ? taskTag(ot) + " " + e((oh && oh.who ? "with " + first(oh.who) + " \u00b7 " : "") + (T1.dur ? T1.dur(now - new Date(ot.createdAt).getTime()) : "")) : "none open")
+      + boxH("Deposits", '<span class="t12-skel"></span>', "loading\u2026", ' id="t12w2Dep"')
+      + '</div>';
+    var lc = lastContact(pid); if (lc) html += '<p class="t12w2-last">' + lc + '</p>';
+    html += '<div class="t12w2-fgrid"><div>';
+    html += '<section class="t12w2-card"><h4>Upcoming</h4>' + (up.length ? up.slice(0, 3).map(apptLine).join("") : '<p class="t12w2-q">Nothing booked.</p>') + '</section>';
+    html += '<section class="t12w2-card"><h4>Past appointments</h4>' + (past.length ? past.slice(0, 3).map(apptLine).join("") + (aps.length > 3 ? '<button type="button" class="t12w2-lk" data-t12w2-tab="appts">All ' + num(aps.length) + ' appointments \u2192</button>' : "") : '<p class="t12w2-q">None on record.</p>') + '</section>';
+    var nt = latestNote(aps);
+    html += '<section class="t12w2-card"><h4>Latest booking note</h4>' + (nt ? '<p class="t12w2-quote">\u201c' + e(nt.text) + '\u201d</p><small class="t12w2-q">' + e([nt.a.physio ? first(nt.a.physio) : "", dayShort(nt.a.startsAt)].filter(Boolean).join(" \u00b7 ")) + '</small>' : '<p class="t12w2-q">No booking note on record.</p>') + '</section>';
+    html += '</div><div>';
+    var pk = pkgOf(pid, P.ph, att), cr = crOf(pid), src = sourceOf(pid, P.ph), sq = seqOf(pid), rs = 0;
+    aps.forEach(function(a){ try { var m = typeof apptReschedOf === "function" ? apptReschedOf(a) : null; rs += m ? m.length : 0; } catch(_){} });
+    var rf = arr(I.refByCid[String(pid)])[0];
+    html += '<section class="t12w2-card"><h4>At a glance</h4>'
+      + kv("Package", pk.st === "pkg" ? e(pk.visits ? pk.visits + " sessions \u00b7 " + (pk.used != null ? pk.used + " used \u00b7 " : "") + (pk.left != null ? pk.left + " left" : "") : pk.name) : (pk.st === "payg" ? "Pay as you go" : '<span class="t12w2-q">Not recorded yet</span>'))
+      + kv("Refunds", cr.refundAll ? e(cr.refundMade + " made \u00b7 " + cr.refund + " request" + (cr.refund === 1 ? "" : "s") + " open") : "None")
+      + kv("Reschedules", typeof APPT_RESCHED !== "undefined" && APPT_RESCHED ? num(rs) : '<span class="t12w2-q">Not recorded yet</span>')
+      + kv("Cancellations / no-shows", num(can) + " / " + num(dna))
+      + kv("Came from", src.src ? e(src.src + (src.at ? " \u00b7 " + dayShort(src.at) : "")) : '<span class="t12w2-q">Not recorded</span>')
+      + kv("First booked by", src.booked ? e(src.by === "team / online" ? "The team or online (booking system)" : src.by) : '<span class="t12w2-q">Not booked yet</span>')
+      + kv("In a sequence", sq ? tag(sq.kind + (sq.step ? " \u00b7 " + sq.step : "") + (sq.state !== "running" ? " \u00b7 " + sq.state : ""), sq.live ? "" : "o") : "No")
+      + kv("Complaints", cr.complaintAll ? e(cr.complaint + " open \u00b7 " + cr.complaintAll + " in total") : "None")
+      + kv("Referred by", rf ? e(rf.referred_by || "Referral") : "No referral")
+      + kv("Do not call", P.dnc ? tag("Yes", "a") : "No")
+      + '</section>';
+    if (ot){ html += '<section class="t12w2-card"><h4>Open task' + (open.length > 1 ? "s \u00b7 " + open.length : "") + '</h4><div class="t12w2-otask">' + taskTag(ot) + ' <span>' + e(ot.t || "") + '</span></div><small class="t12w2-q">' + e([oh && oh.who ? "With " + first(oh.who) : "", T1.dur ? "open " + T1.dur(now - new Date(ot.createdAt).getTime(), true) : "", oh && oh.a && T1.dueAt && T1.dueAt(oh.a) ? "due " + when12(T1.dueAt(oh.a)) : ""].filter(Boolean).join(" \u00b7 ")) + '</small>'
+      + (oh && oh.a && typeof T1.openHistory === "function" ? '<p style="margin:8px 0 0"><button type="button" class="t12w2-lk" data-t12w2-task="' + e(ot.id) + '">Task history \u2192</button></p>' : "") + '</section>'; }
+    html += '</div></div><details class="t12w2-more" id="t12w2PfMore"><summary>All tasks and file details</summary></details>';
+    return html;
+  }
+  function latestNote(aps){
+    if (typeof APPT_NOTES === "undefined" || !APPT_NOTES) return null;
+    var best = null; aps.forEach(function(a){ var n = APPT_NOTES[String(a.id)]; if (n && n.note && (!best || String(a.startsAt) > String(best.a.startsAt))) best = { a: a, text: String(n.note).replace(/\s+/g, " ").trim().slice(0, 260) }; });
+    return best;
+  }
+  /* Journey by day: what exists today - calls / chats (summary + outcome + task), texts sent (no words: not kept), appointments,
+     tasks (created / passed / done), follow-up sequence steps. Newest day first, several contacts on one day shown together. */
+  function journeyEvents(pid, P){
+    var ev = [], I = index();
+    var ts = fileTasks(pid), byIid = {};
+    ts.forEach(function(t){ var a = typeof T1.findTask === "function" ? T1.findTask(t.id) : null, raw = a ? null : null; var iid = a && (a.interactionId || md(a).interaction_id); if (iid) (byIid[String(iid)] = byIid[String(iid)] || []).push(t); });
+    arr(I.convByPid[String(pid)]).forEach(function(c){
+      var i = convInfo(c), tsk = arr(byIid[String(c.intId)]);
+      if (!tsk.length){ var cms = new Date(c.ts).getTime(); tsk = ts.filter(function(t){ var d = new Date(t.createdAt).getTime() - cms; return d >= 0 && d <= 30 * 60000; }); }
+      ev.push({ at: c.ts, kind: i.call ? "calls" : (i.text ? "texts" : "chats"), ico: i.ch, title: i.title, who: i.who,
+        said: !i.text && c.summary && !/^Not recorded$/i.test(c.summary) ? c.summary : "", saidLab: "About",
+        handled: i.text ? "Text sent \u2013 the words of text messages are not kept yet" : (c.tagLabel || ""), task: tsk.map(function(t){ var h = holderOf(t.id); return { t: t, who: h.who }; }),
+        conv: c.id, rec: i.call });
+    });
+    apptsFor(pid, P.ph).forEach(function(a){
+      var bo = a.bookedOn || (typeof apptBookedOnFor === "function" ? apptBookedOnFor(a.id, a.ref) : "");
+      var ty = String(a.typeName && a.typeName !== "\u2014" ? a.typeName : (a.typeLabel || "Appointment")).replace(/\s*-\s*\u00a3\s*\d+.*$/, "");
+      var sp = SRC_OF_PLAT[String(a.plat || "")];
+      if (bo) ev.push({ at: bo, kind: "appts", ico: "cal", title: "Booking made", who: sp ? (sp[1] === "team / online" ? "Booking system" : sp[1]) : "", handled: ty + " for " + whenWd(a.startsAt) });
+      var out = attended(a) ? "attended" : a.status === "cancelled" ? (a.cancelClass === "late" ? "late cancellation" : "cancelled") + (a.reason ? " \u2013 " + a.reason : "") : a.status === "missed" ? "no-show" : (isPast(a) ? "not marked yet" : "booked");
+      if (!isPast(a) && a.status === "pending") return; /* still to come: shown once above the days ("Next booked") */
+      ev.push({ at: a.startsAt, kind: "appts", ico: "cal", title: "Appointment", who: a.physio ? pShort(a.physio) : "", handled: ty + " \u2013 " + out + "." });
+    });
+    ts.forEach(function(t){
+      var h = holderOf(t.id);
+      ev.push({ at: t.createdAt, kind: "tasks", ico: "task", title: "Task created", who: "", said: t.t || taskTypeName(t), saidLab: "Task", plain: 1, task: [{ t: t, who: h.who }] });
+      if (t.st === "Done" && (t.doneISO || t.completedLabel)) ev.push({ at: (h.a && h.a.completedAt) || (t.doneISO ? t.doneISO + "T12:00:00Z" : null), kind: "tasks", ico: "task", title: "Task done", who: cleanName(t.outcomeBy || ""), handled: (t.t || "") + (t.outcome || t.savedOutcome ? " \u2013 " + (t.outcome || t.savedOutcome) : "") });
+    });
+    arr(I.seqByCid[String(pid)]).forEach(function(s){
+      if (!SEQ_KIND[String(s.sequence_key)]) return;
+      var def = seqDef(s.sequence_key), nm = (def && def.display_name) || SEQ_KIND[String(s.sequence_key)];
+      ev.push({ at: s.started_at || s.created_at, kind: "texts", ico: "seq", title: "Follow-up started", who: "Automatic", handled: nm + " \u2013 now " + seqStateWords(s.status) + (s.current_stage ? ", at step \u201c" + stageWords(s.current_stage) + "\u201d" : "") + "." });
+      arr(L().seqEvents).forEach(function(x){ if (x && String(x.sequence_instance_id) === String(s.id) && x.event_type === "stage_executed") ev.push({ at: x.occurred_at, kind: "texts", ico: "seq", title: "Follow-up step", who: "Automatic", handled: nm + " \u2013 " + stageWords(x.stage) + " sent (the words are not kept yet)." }); });
+    });
+    var now = Date.now();
+    return ev.filter(function(x){ var p = lp(x.at); return p && p.ms <= now + 60000; });
+  }
+  function journeyHTML(pid, P){
+    var evs = journeyEvents(pid, P), f = W.pfJf || "all";
+    var list = f === "all" ? evs : evs.filter(function(x){ return x.kind === f; });
+    var by = {}; list.forEach(function(x){ var k = lp(x.at).key; (by[k] = by[k] || []).push(x); });
+    var days = Object.keys(by).sort().reverse(), N = W.pfJn || 6;
+    var firstAt = evs.map(function(x){ return lp(x.at).key; }).sort()[0];
+    var chips = [["all", "All"], ["calls", "Calls"], ["chats", "Chats"], ["texts", "Texts & follow-ups"], ["appts", "Appointments"], ["tasks", "Tasks"]];
+    var h = '<div class="t12w2-jtop"><div class="t12w2-chips" role="group" aria-label="Show">' + chips.map(function(c){ return '<button type="button" aria-pressed="' + (f === c[0]) + '" data-t12w2-jf="' + c[0] + '">' + e(c[1]) + '</button>'; }).join("") + '</div><span class="t12w2-q">Newest first \u00b7 ' + plural(evs.length, "entry", "entries") + (firstAt ? " since " + e(dayShort(firstAt + "T12:00:00Z")) : "") + '</span></div>';
+    var nxt = apptsFor(pid, P.ph).filter(function(a){ return a.status === "pending" && !isPast(a); })[0];
+    if (nxt && (f === "all" || f === "appts")) h += '<p class="t12w2-jnext">' + ICO.cal + '<span>Next booked: <b>' + e(whenWd(nxt.startsAt)) + '</b> \u2013 ' + e(String(nxt.typeName && nxt.typeName !== "\u2014" ? nxt.typeName : (nxt.typeLabel || "Appointment")).replace(/\s*-\s*\u00a3\s*\d+.*$/, "")) + (nxt.physio ? " with " + e(pShort(nxt.physio)) : "") + '</span></p>';
+    if (!days.length) return h + '<p class="t12w2-q" style="margin:16px 0">' + (evs.length ? "Nothing of this kind." : "Nothing recorded yet.") + '</p>';
+    h += days.slice(0, N).map(function(d){
+      var items = by[d].sort(function(x, y){ return String(x.at) < String(y.at) ? -1 : 1; }), nc = items.filter(function(x){ return x.kind === "calls" || x.kind === "chats" || x.kind === "texts"; }).length, na = items.filter(function(x){ return x.kind === "appts"; }).length;
+      var cnt = [na ? (na === 1 ? "appointment" : na + " appointments") : "", nc ? plural(nc, "contact") + (nc > 2 ? " in one day" : "") : "", items.length - nc - na ? plural(items.length - nc - na, "task") : ""].filter(Boolean).join(" + ");
+      return '<section class="t12w2-jday"><h5>' + e(dayLong(d)) + ' <span>' + e(cnt) + '</span></h5>' + items.map(function(x){
+        return '<div class="t12w2-je"><span class="tm">' + e(time12(x.at)) + '</span><span class="ic ic-' + e(x.ico) + '">' + (ICO[x.ico] || ICO.other) + '</span><div class="cd"><div class="hd"><b>' + e(x.title) + '</b>' + (x.who ? tag(x.who) : "")
+          + (x.rec && x.conv ? '<button type="button" class="t12w2-play" data-t12w2-conv="' + e(x.conv) + '">' + ICO.play + ' Recording &amp; transcript</button>' : (x.conv && !x.rec && x.kind === "chats" ? '<button type="button" class="t12w2-play" data-t12w2-conv="' + e(x.conv) + '">Conversation</button>' : "")) + '</div>'
+          + (x.said ? '<div class="rw"><span>' + e(x.saidLab || "Said") + '</span>' + (x.plain ? '<span>' + e(x.said) + '</span>' : '<i>' + e(x.said) + '</i>') + '</div>' : "")
+          + (x.handled ? '<div class="rw"><span>Handled</span><span>' + e(x.handled) + '</span></div>' : "")
+          + (x.task && x.task.length && x.kind !== "tasks" ? '<div class="rw"><span>Task</span><span>' + x.task.map(function(k){ return taskTag(k.t) + " " + e("created" + (k.who ? " \u2192 " : "")) + (k.who ? "<b>" + e(first(k.who)) + "</b>" : ""); }).join("<br>") + '</span></div>' : "")
+          + (x.task && x.task.length && x.kind === "tasks" && x.task[0].who ? '<div class="rw"><span>Given to</span><span><b>' + e(first(x.task[0].who)) + '</b></span></div>' : "")
+          + '</div></div>';
+      }).join("") + '</section>';
+    }).join("");
+    if (days.length > N) h += '<p style="text-align:center;margin:12px 0 0"><button type="button" class="t12w2-lk" data-t12w2-jmore>Show earlier days (' + (days.length - N) + ')</button></p>';
+    h += '<p class="t12w2-q t12w2-fine">Texts are kept with their time and channel; the words show only where we keep them (call summaries, chat transcripts).</p>';
+    return h;
+  }
+  W.journeyEvents = journeyEvents;
+  function apptsTabHTML(pid, P){
+    var aps = apptsFor(pid, P.ph), up = aps.filter(function(a){ return a.status === "pending" && !isPast(a); }), past = aps.filter(function(a){ return up.indexOf(a) < 0; }).reverse();
+    return '<section class="t12w2-card"><h4>Upcoming \u00b7 ' + up.length + '</h4>' + (up.length ? up.map(apptLine).join("") : '<p class="t12w2-q">Nothing booked.</p>') + '</section>'
+      + '<section class="t12w2-card"><h4>Past \u00b7 ' + past.length + '</h4>' + (past.length ? past.map(apptLine).join("") : '<p class="t12w2-q">None on record.</p>') + '</section>'
+      + '<div id="t12w2PfApX"></div>';
+  }
+  function notesTabHTML(pid, P){
+    var aps = apptsFor(pid, P.ph).slice().reverse(), ns = [];
+    if (typeof APPT_NOTES !== "undefined" && APPT_NOTES) aps.forEach(function(a){ var n = APPT_NOTES[String(a.id)]; if (n && (n.note || n.cancel)) ns.push({ a: a, n: n }); });
+    return '<section class="t12w2-card"><h4>Booking notes (PracticeHub)</h4>' + (ns.length ? ns.map(function(x){ return '<div class="t12w2-note"><small>' + e(whenWd(x.a.startsAt) + (x.a.physio ? " \u00b7 " + x.a.physio : "")) + '</small>' + (x.n.note ? '<p>' + e(x.n.note) + '</p>' : "") + (x.n.cancel ? '<p><b>Cancel note:</b> ' + e(x.n.cancel) + '</p>' : "") + '</div>'; }).join("") : '<p class="t12w2-q">No booking notes on record for this patient.</p>') + '</section>'
+      + '<section class="t12w2-card"><h4>Treatment notes (PracticeHub)</h4><p class="t12w2-q">Not connected yet \u2013 shown from go-live. The treatment notes need a new read from PracticeHub.</p></section>';
+  }
+  function pfBuild(pid){
+    var bd = $("aaBackdrop"), sb = $("aaSBody"), wrap = $("profileWrap");
+    if (!bd || bd.hidden || !sb || !wrap || wrap.parentNode !== sb) return false;
+    var P = (window.PATIENTS || {})[pid] || (window.EXTRA_PATIENTS || {})[pid]; if (!P) return false;
+    W.pf = { pid: String(pid) };
+    if (W.pfLast !== String(pid)){ W.pfTab = "sum"; W.pfJf = "all"; W.pfJn = 6; }
+    W.pfLast = String(pid);
+    bd.querySelector(".ds-sheet").classList.add("t12w2-pfsheet");
+    /* header: name, tags, phone + e-mail right under it, then physio · patient since · came from */
+    var aps = apptsFor(pid, P.ph), pk = pkgOf(pid, P.ph, aps.some(attended)), cr = crOf(pid), src = sourceOf(pid, P.ph);
+    var tags = (pk.st === "pkg" ? tag("Package" + (pk.used != null ? " \u00b7 " + pk.used + " of " + pk.visits + " used" : ""), "", ' data-t12w2-pk="1"') : "") + (cr.refund ? tag("Refund request open", "a") : "") + (cr.complaint ? tag("Complaint open", "a") : "") + (P.redFlag ? tag("Red flag", "f") : "") + (P.dnc ? tag("Do not call", "a") : "");
+    var tg = $("aaSTags"); if (tg){ tg.innerHTML = tags; tg.hidden = !tags; }
+    var since = (function(){ var c = index().contact[String(pid)], t = c && c.created_at; var fa = aps[0]; if (fa && (!t || String(fa.startsAt) < String(t))) t = fa.startsAt; return t; })();
+    var meta = '<span class="t12w2-cd">' + (P.phone ? '<span>' + ICO.phone + e(P.phone) + '</span>' : '<span class="t12w2-q">' + ICO.phone + 'No phone on file</span>') + (P.email ? '<span>' + ICO.email + e(P.email) + '</span>' : "") + '</span>'
+      + '<span class="t12w2-q">' + e(["Physio: " + (P.physio && P.physio !== "\u2014" ? P.physio : (aps.length ? (aps[aps.length - 1].physio || "\u2013") : "\u2013")), since ? "patient since " + dayShort(since) : "", src.src ? "came from " + src.src : ""].filter(Boolean).join(" \u00b7 ")) + '</span>';
+    var mt = $("aaSMeta"); if (mt){ mt.innerHTML = meta; mt.hidden = false; }
+    /* the body: tabs + five panels; the existing parts are moved in (they keep their own live updates) */
+    var old = sb.querySelector(":scope > .t12w2-pftabs"); if (old) old.parentNode.removeChild(old);
+    [].forEach.call(sb.querySelectorAll(":scope > .t12w2-pp"), function(x){ x.parentNode.removeChild(x); });
+    var tabs = document.createElement("div"); tabs.className = "t12w2-pftabs"; tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Patient file");
+    tabs.innerHTML = PF_TABS.map(function(t){ return '<button type="button" role="tab" id="t12w2PfT-' + t[0] + '" aria-controls="t12w2PfP-' + t[0] + '" data-t12w2-tab="' + t[0] + '">' + e(t[1]) + '</button>'; }).join("");
+    var panes = {};
+    PF_TABS.forEach(function(t){ var p = document.createElement("div"); p.className = "t12w2-pp"; p.id = "t12w2PfP-" + t[0]; p.setAttribute("role", "tabpanel"); p.setAttribute("aria-labelledby", "t12w2PfT-" + t[0]); panes[t[0]] = p; });
+    var figs = sb.querySelector(":scope > .aa-figs"), dep = $("pdepBox"), jn = sb.querySelector(":scope > .aa-journey");
+    sb.insertBefore(tabs, sb.firstChild);
+    var anchor = tabs.nextSibling;
+    PF_TABS.forEach(function(t){ sb.insertBefore(panes[t[0]], anchor); });
+    if (figs) figs.hidden = true;
+    if (jn) jn.hidden = true;
+    panes.sum.innerHTML = summaryHTML(pid, P);
+    var rf = wrap.querySelector(".rf-panel"); if (rf) panes.sum.insertBefore(rf, panes.sum.firstChild);
+    var more = $("t12w2PfMore"), g2 = wrap.querySelector(".grid-2eq"); if (more && g2) more.appendChild(g2); else if (more) more.hidden = true;
+    panes.jny.innerHTML = journeyHTML(pid, P);
+    panes.calls.appendChild(wrap);
+    panes.appts.innerHTML = apptsTabHTML(pid, P);
+    var apx = $("t12w2PfApX"), fx = $("fx184PatPanel");
+    if (apx && dep) apx.appendChild(dep);
+    if (apx && fx) apx.appendChild(fx);
+    var oldAp = [].filter.call(wrap.querySelectorAll(":scope > .panel"), function(p){ var h = p.querySelector("h3"); return h && /^Appointments\b/.test(h.textContent); })[0];
+    if (oldAp) oldAp.classList.add("t12w2-oldap");
+    panes.notes.innerHTML = notesTabHTML(pid, P);
+    pfShow(W.pfTab);
+    depFill();
+    if (!W.pkg.at) pkgLoad(function(){ pfSummary(pid); });
+    return true;
+  }
+  /* redraw the Summary (packages answered later, data refresh): the moved red-flag panel and task lists are kept */
+  function pfSummary(pid){
+    var pane = $("t12w2PfP-sum"), P = (window.PATIENTS || {})[pid]; if (!pane || !P || !W.pf || W.pf.pid !== String(pid)) return;
+    var rf = pane.querySelector(".rf-panel"), g2 = pane.querySelector(".grid-2eq");
+    pane.innerHTML = summaryHTML(pid, P);
+    if (rf) pane.insertBefore(rf, pane.firstChild);
+    var more = $("t12w2PfMore"); if (more && g2) more.appendChild(g2); else if (more) more.hidden = true;
+    var aps = apptsFor(pid, P.ph), pk = pkgOf(pid, P.ph, aps.some(attended)), tg = $("aaSTags");
+    if (tg && pk.st === "pkg" && !tg.querySelector("[data-t12w2-pk]")){ tg.insertAdjacentHTML("afterbegin", tag("Package" + (pk.used != null ? " \u00b7 " + pk.used + " of " + pk.visits + " used" : ""), "", ' data-t12w2-pk="1"')); tg.hidden = false; }
+    depFill();
+  }
+  W.pfBuild = pfBuild;
+  function depFill(){
+    var b = $("t12w2Dep"); if (!b) return;
+    var set = function(v, s){ var x = $("t12w2Dep"); if (!x) return; x.querySelector(".v").innerHTML = v; x.querySelector(".s").innerHTML = s; };
+    var p = window.__pdepLast;
+    if (!p || !p.then){ var st = $("pdepBox") ? "" : "Not available yet"; set('<span class="t12w2-na">\u2013</span>', st || "not available yet"); return; }
+    p.then(function(r){
+      if (!r || r.state === "na" || r.state === "stale"){ if (!r || r.state !== "stale") set('<span class="t12w2-na">\u2013</span>', "Not available yet"); return; }
+      if (r.state === "test"){ set('<span class="t12w2-na">\u2013</span>', "Test patient \u2013 left out"); return; }
+      var x = r.result || {}, pd = x.paid || { n: 0, v: 0 }, un = x.unpaid || { n: 0, v: 0 };
+      set(e(gbp(pd.v)) + ' <small>paid</small>', e(gbp(un.v) + " owed \u00b7 " + plural((x.heldToday || 0) + (x.heldLater || 0), "slot") + " held"));
+    }, function(){ set('<span class="t12w2-na">\u2013</span>', "Not available yet"); });
+  }
+  function pfShow(k){
+    W.pfTab = k;
+    [].forEach.call(document.querySelectorAll(".t12w2-pftabs [data-t12w2-tab]"), function(b){ var on = b.getAttribute("data-t12w2-tab") === k; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; b.classList.toggle("on", on); });
+    PF_TABS.forEach(function(t){ var p = $("t12w2PfP-" + t[0]); if (p) p.hidden = t[0] !== k; });
+    var sb = $("aaSBody"); if (sb) sb.scrollTop = 0;
+  }
+  W.pfShow = pfShow;
+  document.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest || !W.pf) return;
+    var sb = $("aaSBody"); if (!sb || !sb.contains(t)) return;
+    var b;
+    if ((b = t.closest("[data-t12w2-tab]"))){ pfShow(b.getAttribute("data-t12w2-tab")); return; }
+    if ((b = t.closest("[data-t12w2-jf]"))){ W.pfJf = b.getAttribute("data-t12w2-jf"); var P = (window.PATIENTS || {})[W.pf.pid]; var j = $("t12w2PfP-jny"); if (P && j) j.innerHTML = journeyHTML(W.pf.pid, P); return; }
+    if ((b = t.closest("[data-t12w2-jmore]"))){ W.pfJn = (W.pfJn || 6) + 8; var P2 = (window.PATIENTS || {})[W.pf.pid]; var j2 = $("t12w2PfP-jny"); if (P2 && j2) j2.innerHTML = journeyHTML(W.pf.pid, P2); return; }
+    if ((b = t.closest("[data-t12w2-conv]"))){
+      var cid = b.getAttribute("data-t12w2-conv"); pfShow("calls");
+      var row = document.querySelector('#t12w2PfP-calls [data-comms-host$="' + cid + '"]') || document.querySelector('#t12w2PfP-calls [data-comms-row="' + cid + '"]');
+      if (row){ try { row.scrollIntoView({ block: "center" }); } catch(_){} if (row.getAttribute("aria-expanded") !== "true") row.click(); }
+      return;
+    }
+    if ((b = t.closest("[data-t12w2-task]"))){ var id = b.getAttribute("data-t12w2-task"); try { if (window.AUDITA && AUDITA.closeSheet) AUDITA.closeSheet(); } catch(_){} try { T1.openHistory(id); } catch(_){} return; }
+  });
+  document.addEventListener("keydown", function(ev){
+    var t = ev.target; if (!t || !t.matches || !t.matches(".t12w2-pftabs [data-t12w2-tab]")) return;
+    if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+    ev.preventDefault(); var ks = PF_TABS.map(function(x){ return x[0]; }), i = ks.indexOf(t.getAttribute("data-t12w2-tab")), n = ks[(i + (ev.key === "ArrowRight" ? 1 : ks.length - 1)) % ks.length];
+    pfShow(n); var nb = document.querySelector('.t12w2-pftabs [data-t12w2-tab="' + n + '"]'); if (nb) nb.focus();
+  });
+  (function(){
+    var op = window.openPatient; if (typeof op !== "function") return;
+    window.openPatient = function(id){ var r = op.apply(this, arguments); try { W.pf = null; pfBuild(id); } catch(err){ if (window.console) console.warn("T12-W2 file", err); } return r; };
+    window.openPatient.t12w2 = true;
+  })();
+  /* after a data refresh while the file is open: AUDIT-A swaps its journey - redraw ours */
+  function pfRefresh(){
+    if (!W.pf) return; var bd = $("aaBackdrop"); if (!bd || bd.hidden || !$("t12w2PfP-sum")){ W.pf = null; return; }
+    var P = (window.PATIENTS || {})[W.pf.pid]; if (!P) return;
+    var jn = document.querySelector("#aaSBody > .aa-journey"); if (jn) jn.hidden = true;
+    var j = $("t12w2PfP-jny"); if (j) j.innerHTML = journeyHTML(W.pf.pid, P);
+    pfSummary(W.pf.pid);
+  }
+
+  /* ======================= C. APPOINTMENTS (M05) ======================= */
+  var TP_TIP = "To process \u2013 appointments whose time has passed but are not yet marked in PracticeHub as attended, cancelled or no-show. Marking them keeps attendance, payments and follow-up messages correct.";
+  function apById(){ var m = {}; arr(window.APPOINTMENTS).forEach(function(a){ m[String(a.id)] = a; }); return m; }
+  function depCell(a){
+    var d = String(a.deposit || "").toLowerCase().trim();
+    if (d === "paid") return tag("Paid", "g");
+    if (d === "pending") return tag("Unpaid", "a");
+    if (d === "not_needed" || d === "waived") return tag(d === "waived" ? "Waived" : "Not needed");
+    if (d === "released") return tag("Slot released", "o");
+    if (d === "refunded") return tag("Refunded", "o");
+    return d ? tag(d.replace(/_/g, " ")) : '<span class="t12w2-q" title="No deposit recorded for this booking">\u2013</span>';
+  }
+  function newRebCell(a){
+    var rb = null; try { rb = typeof APPT_REBOOK !== "undefined" ? APPT_REBOOK[String(a.id)] : null; } catch(_){}
+    if (rb) return '<span class="t12w2-tipw" tabindex="0">' + tag("Rebooked") + '<span class="t12w2-tip" role="tooltip">Booked after a ' + (rb.status === "missed" ? "no-show" : "cancellation") + " on " + e(dayShort(rb.startsAt)) + '</span></span>';
+    var v = null; try { v = typeof apptVisitOf === "function" ? apptVisitOf(a) : null; } catch(_){}
+    if (!v) return dash();
+    return v.n === 0 ? tag("New booking", "a") : tag("Rebooking");
+  }
+  function visitCell(a){
+    var v = null; try { v = typeof apptVisitOf === "function" ? apptVisitOf(a) : null; } catch(_){}
+    if (!v) return '<span class="t12w2-q" title="No booking-system patient or contact linked, so earlier visits cannot be counted">\u2013</span>';
+    return v.n === 0 ? tag("1st visit", "g") : tag("Visit " + (v.n + 1));
+  }
+  function srcCell(a){
+    var sp = SRC_OF_PLAT[String(a.plat || "")];
+    if (!sp) return '<span class="t12w2-q">\u2013</span>';
+    return '<span class="t12w2-2l"><span>' + e(sp[0]) + '</span><small>by ' + e(sp[1]) + '</small></span>';
+  }
+  function noteCell(a){
+    var n = null; try { n = typeof apptNotesOf === "function" ? apptNotesOf(a) : null; } catch(_){}
+    var t = n && (n.note || n.cancel) ? String(n.note || n.cancel).replace(/\s+/g, " ").trim() : "";
+    if (!t) return '<span class="t12w2-q">\u2013</span>';
+    return '<span class="t12w2-tipw t12w2-notec" tabindex="0">' + ICO.note + '<span class="t">' + e(t) + '</span><span class="t12w2-tip t12w2-tipnote" role="tooltip">' + e(n.note || "") + (n.cancel ? (n.note ? "\n" : "") + "Cancel note: " + e(n.cancel) : "") + '</span></span>';
+  }
+  function stTag(a){
+    if (attended(a)) return tag("Attended", "g");
+    if (a.status === "cancelled") return a.cancelClass === "late" ? tag("Late cancel", "a") : tag("Cancelled");
+    if (a.status === "missed") return tag("No-show", "a");
+    if (a.status === "pending") return isPast(a) ? tag("To process", "a") : tag("Booked", "o");
+    return tag(String(a.status || "").replace(/_/g, " ") || "\u2013");
+  }
+  function apHead(){
+    var h = document.querySelector("#page-appointments .list-head.fx172-grid"); if (!h || h.getAttribute("data-t12w2")) return;
+    h.setAttribute("data-t12w2", "1");
+    h.innerHTML = '<span class="w2a-pat">Patient</span><span class="w2a-when">Appointment</span><span class="w2a-type">Type</span><span class="w2a-phy">Physio</span><span class="w2a-vis">Visit</span><span class="w2a-st">Status</span><span class="w2a-src">Source</span><span class="w2a-bo">Booked on</span><span class="w2a-nr">New / rebooking</span><span class="w2a-dep">Deposit</span><span class="w2a-note">Booking note</span>';
+  }
+  function apRows(){
+    var list = $("apptList"); if (!list) return;
+    apHead();
+    var by = null;
+    [].forEach.call(list.querySelectorAll(":scope > .list-row.fx172-grid"), function(r){
+      if (r.getAttribute("data-t12w2") === "1") return;
+      by = by || apById();
+      var a = by[String(r.getAttribute("data-appt-detail"))]; if (!a) return;
+      var c = r.children; if (c.length < 8) return;
+      r.setAttribute("data-t12w2", "1");
+      c[4].innerHTML = visitCell(a); c[4].classList.add("w2a-vis");
+      c[6].innerHTML = srcCell(a); c[6].classList.add("w2a-src");
+      if (a.physio && c[3]){ c[3].textContent = pShort(a.physio); c[3].title = a.physio; }
+      var tg = c[5].querySelector(".tag"); if (tg){ var sw = document.createElement("span"); sw.innerHTML = stTag(a); tg.parentNode.replaceChild(sw.firstChild, tg); }
+      var nr = document.createElement("div"); nr.className = "w2a-nr"; nr.innerHTML = newRebCell(a);
+      var dp = document.createElement("div"); dp.className = "w2a-dep"; dp.innerHTML = depCell(a);
+      var nt = document.createElement("div"); nt.className = "w2a-note"; nt.innerHTML = noteCell(a);
+      r.appendChild(nr); r.appendChild(dp); r.appendChild(nt);
+    });
+  }
+  W.apRows = apRows;
+  function apTip(){
+    var b = document.querySelector('#aaApTabs [data-aa-tab="toprocess"]'); if (!b || (b.nextElementSibling && b.nextElementSibling.classList.contains("t12w2-tpinfo"))) return;
+    var s = document.createElement("span"); s.className = "t12w2-tipw t12w2-tpinfo"; s.tabIndex = 0; s.setAttribute("role", "button"); s.setAttribute("aria-label", "What \u201cTo process\u201d means");
+    s.innerHTML = ICO.info + '<span class="t12w2-tip t12w2-tipwide" role="tooltip">' + '<b>To process</b> \u2013 ' + e(TP_TIP.replace(/^To process \u2013 /, "")) + '</span>';
+    b.parentNode.insertBefore(s, b.nextSibling);
+  }
+  function apSetup(){
+    var list = $("apptList"); if (!list) return;
+    if (!list.getAttribute("data-t12w2-obs")){
+      list.setAttribute("data-t12w2-obs", "1");
+      new MutationObserver(function(){ apRows(); }).observe(list, { childList: true });
+    }
+    apTip(); apRows();
+  }
+  (function(){ var f = window.renderAppts; if (typeof f === "function"){ window.renderAppts = function(){ var r = f.apply(this, arguments); try { apSetup(); } catch(err){ if (window.console) console.warn("T12-W2 appts", err); } return r; }; } })();
+
+  /* ======================= D. ENQUIRIES (M06 v3 + M06b) ======================= */
+  function staffLoad(){
+    if (W.staff) return Promise.resolve(W.staff);
+    var c = client(); if (!c || typeof c.from !== "function") return Promise.reject(new Error("Not connected. Refresh and try again."));
+    return Promise.resolve(c.from("staff_members").select("id,display_name,clinic_role,notification_label,practitioner_id").eq("active", true).order("display_name")).then(function(r){
+      if (!r || r.error) throw new Error("The staff list could not be loaded. Try again.");
+      W.staff = (r.data || []).filter(function(s){ return s.clinic_role !== "technical"; }); W.staffAll = r.data || []; return W.staff;
+    });
+  }
+  function roleOfTask(t){
+    var m = md(t), r = String(m.assigned_role || "").toLowerCase();
+    var s = t.assigned_to ? arr(W.staffAll).filter(function(x){ return String(x.id) === String(t.assigned_to); })[0] : null;
+    if (s) r = String(s.clinic_role || r).toLowerCase();
+    if (!r){ var lab = String(m.assigned_label || ""); if (/admin|monique/i.test(lab)) r = "admin"; else if (/stuart|owner/i.test(lab)) r = "owner"; else if (lab) r = "physio"; }
+    return r === "owner" ? "stuart" : (r === "admin" ? "admin" : (r === "physio" ? "physio" : ""));
+  }
+  function enqRows(){ try { return typeof fx164Build === "function" ? fx164Build(false) : []; } catch(_){ return []; } }
+  function enqBoxes(){
+    var lv = $("enqLevel1"); if (!lv) return;
+    var host = $("t12w2EnqBoxes");
+    if (!host){ host = document.createElement("div"); host.id = "t12w2EnqBoxes"; var k = $("aaEnqKpis"); lv.insertBefore(host, k || lv.firstChild); }
+    if (!W.staffAll && !W.staffBusy){ W.staffBusy = true; staffLoad().then(function(){ W.staffBusy = false; enqBoxes(); }, function(){ W.staffBusy = false; W.staffAll = []; enqBoxes(); }); }
+    var all = enqRows(), ch = (typeof FX164 !== "undefined" && FX164 && FX164.ch) || "all";
+    var rows = ch === "all" ? all : all.filter(function(x){ return x.ch === ch; });
+    var tabNew = typeof enqTab === "undefined" || enqTab === "new";
+    var nw = rows.filter(function(x){ return x.isNew; }), ex = rows.filter(function(x){ return !x.isNew; }), tab = tabNew ? nw : ex;
+    var booked = tab.filter(function(x){ return x.st === "booked"; }).length, follow = tab.filter(function(x){ return x.st === "follow"; }).length;
+    var exCh = {}; ex.forEach(function(x){ exCh[x.ch] = (exCh[x.ch] || 0) + 1; });
+    var b = { "in": 0, lunch: 0, out: 0 }; tab.forEach(function(x){ var k = hoursBucket(x.ts); if (k) b[k]++; });
+    var pass = { admin: {}, physio: {}, stuart: {} }, needed = 0;
+    tab.forEach(function(x){ var any = false; arr(x.tasks).forEach(function(t){ if (techTask(t)) return; var r = roleOfTask(t); if (pass[r]){ pass[r][x.key] = 1; any = true; } }); if (any || x.st === "person") needed++; });
+    var rt = ""; try { rt = typeof rangeText === "function" ? rangeText() : ""; } catch(_){}
+    var tot = b["in"] + b.lunch + b.out || 1, chName = ch === "all" ? "all channels" : (typeof fx164ChLabel === "function" ? fx164ChLabel(ch) : ch);
+    var KEY = { phone: "phone", meta: "meta", web: "web", instagram: "instagram", sms: "sms", whatsapp: "whatsapp", chat_unknown: "web", referral: "referral" };
+    host.innerHTML = '<div class="t12w2-eb4">'
+      + '<div class="t12w2-eb"><span class="l">New enquiries</span><b class="v">' + num(nw.length) + '</b><span class="s">' + e(chName + (rt ? " \u00b7 " + rt.toLowerCase() : "")) + '</span></div>'
+      + '<div class="t12w2-eb"><span class="l">Booked</span><b class="v">' + num(booked) + (tab.length ? ' <small>' + Math.round(booked / tab.length * 100) + '%</small>' : "") + '</b><span class="s">of the ' + num(tab.length) + (tabNew ? " new enquiries" : " enquiries from existing patients") + '</span></div>'
+      + '<div class="t12w2-eb"><span class="l">From existing patients</span><b class="v">' + num(ex.length) + '</b><span class="s t12w2-chn">' + (Object.keys(exCh).length ? Object.keys(exCh).sort(function(x, y){ return exCh[y] - exCh[x]; }).map(function(k){ return '<span title="' + e(typeof fx164ChLabel === "function" ? fx164ChLabel(k) : k) + '"><i>' + (ICO[KEY[k]] || ICO.other) + '</i>' + num(exCh[k]) + '</span>'; }).join("") : "none in these dates") + '</span></div>'
+      + '<div class="t12w2-eb"><span class="l">Not booked yet \u2013 being followed up</span><b class="v">' + num(follow) + '</b><span class="s">not booked and not lost \u2013 still being followed up</span></div>'
+      + '</div><div class="t12w2-eb2">'
+      + '<div class="t12w2-eb t12w2-ebw"><span class="l">When they came in</span><div class="t12w2-hbar" role="img" aria-label="' + e(b["in"] + " in clinic hours, " + b.lunch + " at lunch time, " + b.out + " out of hours") + '"><i class="hin" style="width:' + (b["in"] / tot * 100).toFixed(1) + '%"></i><i class="hlu" style="width:' + (b.lunch / tot * 100).toFixed(1) + '%"></i><i class="hout" style="width:' + (b.out / tot * 100).toFixed(1) + '%"></i></div>'
+        + '<div class="t12w2-h3"><div><b>' + num(b["in"]) + '</b><span>in clinic hours</span></div><div><b>' + num(b.lunch) + '</b><span>lunch time</span></div><div><b>' + num(b.out) + '</b><span>out of hours</span></div></div><span class="s">' + e(hoursText()) + '</span></div>'
+      + '<div class="t12w2-eb t12w2-ebw"><span class="l">Passed to a person</span><div class="t12w2-h3"><div><b>' + num(Object.keys(pass.admin).length) + '</b><span>to admin</span></div><div><b>' + num(Object.keys(pass.physio).length) + '</b><span>to physios</span></div><div><b>' + num(Object.keys(pass.stuart).length) + '</b><span>to Stuart</span></div></div><span class="s">' + num(needed) + ' of ' + num(tab.length) + ' needed a person \u00b7 rest handled by the AI agents</span></div>'
+      + '</div>';
+  }
+  function enqList(){
+    var list = $("enqList"); if (!list) return;
+    var hd = list.querySelector(".fx164-head");
+    if (hd && !hd.getAttribute("data-t12w2")){ hd.setAttribute("data-t12w2", "1"); hd.innerHTML = '<span class="e-name">Name</span><span class="e-ch">Channel</span><span class="e-when">Came in</span><span class="e-ask">What they asked</span><span class="e-st">Status</span><span class="e-did">What we did</span>'; }
+    var km = null;
+    if (list.querySelector(".fx164-row:not([data-t12w2])")){ km = {}; enqRows().forEach(function(x){ km[x.key] = x; }); }
+    [].forEach.call(list.querySelectorAll(".fx164-row"), function(r){
+      if (r.getAttribute("data-t12w2")) return; r.setAttribute("data-t12w2", "1");
+      var nx = r.querySelector(".fx164-next"), d = document.createElement("div"); d.className = "e-did"; d.textContent = nx ? nx.textContent : "";
+      var st = r.querySelector(".fx164-c-status"); if (st) st.parentNode.insertBefore(d, st.nextSibling);
+      var en = km && km[r.getAttribute("data-fx164-row")], chs = r.querySelector(".fx164-chan svg");
+      if (en && chs){ var w = document.createElement("i"); w.className = "t12w2-chi"; w.innerHTML = ICO[KEYICO(en.ch)] || ICO.other; chs.parentNode.replaceChild(w, chs); }
+    });
+  }
+  function enqSetup(){
+    var sec = $("page-enquiries"); if (!sec) return;
+    sec.classList.add("t12w2-enq");
+    enqBoxes(); enqList();
+    var list = $("enqList");
+    if (list && !list.getAttribute("data-t12w2-obs")){ list.setAttribute("data-t12w2-obs", "1"); new MutationObserver(function(){ enqList(); }).observe(list, { childList: true }); }
+    var ph = sec.querySelector(":scope > .page-head"), h2 = ph && ph.querySelector("h2");
+    if (h2 && !$("t12w2EnqSub")){ var s = document.createElement("p"); s.id = "t12w2EnqSub"; s.className = "t12w2-sub"; s.textContent = "Every new enquiry, where it came from and what happened to it"; h2.parentNode.appendChild(s); }
+  }
+  (function(){ var f = window.renderEnquiries; if (typeof f === "function"){ window.renderEnquiries = function(){ var r = f.apply(this, arguments); try { enqSetup(); } catch(err){ if (window.console) console.warn("T12-W2 enq", err); } return r; }; } })();
+
+  /* ---- the enquiry popup ---- */
+  var EQ = null;
+  function enqByKey(k){ var f = null; enqRows().forEach(function(x){ if (x.key === k) f = x; }); return f; }
+  function seqForEnquiry(en){
+    if (en.lead){ var l = en.lead; return { kind: "meta", name: "Meta follow-up", lead: l, state: /follow-up|switched back/i.test(String(l.status || "")) ? "running" : (/booked/i.test(String(l.status || "")) ? "finished" : (/human|do not/i.test(String(l.status || "")) ? "stopped" : "")) }; }
+    if (en.pid == null) return null;
+    var I = index(), best = null, br = 99, t0 = en.ms ? en.ms - 864e5 : 0;
+    arr(I.seqByCid[String(en.pid)]).forEach(function(s){
+      if (!SEQ_KIND[String(s.sequence_key)]) return; var at = new Date(s.created_at || s.started_at).getTime(); if (t0 && !isNaN(at) && at < t0) return;
+      var r = SEQ_RANK[String(s.status || "").toLowerCase()]; if (r == null) r = 5; if (r < br){ best = s; br = r; }
+    });
+    if (!best) return null;
+    var def = seqDef(best.sequence_key);
+    return { kind: "seq", inst: best, name: (def && def.display_name) || SEQ_KIND[String(best.sequence_key)], state: seqStateWords(best.status), stages: arr(def && def.stage_plan).map(function(x){ return x && x.stage ? { stage: String(x.stage), action: String(x.action || "") } : null; }).filter(Boolean) };
+  }
+  function flowHTML(en, sq){
+    var st = [], chk = en.ch;
+    st.push({ ico: KEYICO(chk), t: typeof fx164ChLabel === "function" ? fx164ChLabel(chk) : CH_LABEL[chk] || "Enquiry", w: en.lead ? "Meta form" : (chk === "phone" ? "AI receptionist" : "AI chat"), at: en.ts, n: en.asked ? String(en.asked).slice(0, 48) + (String(en.asked).length > 48 ? "\u2026" : "") : "", done: 1 });
+    if (sq && sq.kind === "seq"){
+      var evs = arr(L().seqEvents).filter(function(x){ return x && String(x.sequence_instance_id) === String(sq.inst.id) && x.event_type === "stage_executed"; }).sort(function(x, y){ return String(x.occurred_at) < String(y.occurred_at) ? -1 : 1; });
+      st.push({ ico: "seq", t: "Follow-up started", w: sq.name, at: sq.inst.started_at || sq.inst.created_at, done: 1 });
+      evs.forEach(function(x){ st.push({ ico: "sms", t: stageWords(x.stage), w: "Automatic", at: x.occurred_at, n: "sent", done: 1 }); });
+      if (sq.stages.length){
+        var cur = sq.inst.current_stage ? sq.stages.map(function(x){ return x.stage; }).indexOf(String(sq.inst.current_stage)) : -1;
+        sq.stages.forEach(function(x, i){ if (i < cur) return; st.push({ ico: "sms", t: stageWords(x.stage), w: x.action || "Automatic", at: i === cur ? sq.inst.next_action_at : null, n: i === cur ? (sq.state === "running" ? "next step" : sq.state) : "later", cur: i === cur && sq.state === "running", later: i !== cur }); });
+      } else st.push({ ico: "seq", t: sq.inst.current_stage ? "Now at " + stageWords(sq.inst.current_stage) : "Now", w: sq.name, at: sq.inst.next_action_at || null, n: sq.state === "running" ? "next step \u2013 time not recorded" : sq.state, cur: sq.state === "running" });
+    } else if (sq && sq.kind === "meta"){
+      var tl = arr(sq.lead.timeline).slice(0, 6);
+      tl.forEach(function(x){ st.push({ ico: /call/i.test(String(x.type || x.line || "")) ? "phone" : "sms", t: String(x.line || x.type || "Step").slice(0, 30), w: "Automatic", at: x.at, done: 1 }); });
+      st.push({ ico: "seq", t: "Now", w: sq.name, n: String(sq.lead.whats_happening || sq.lead.status || "").slice(0, 60), cur: sq.state === "running" });
+    }
+    var o = en.openTasks && en.openTasks[0];
+    if (o) st.push({ ico: "person", t: "With a person", w: "Open task", at: o.created_at, n: String(o.title || "").slice(0, 40), cur: !(sq && sq.state === "running") });
+    else if (!sq){
+      if (en.st === "booked") st.push({ ico: "cal", t: "Booked", w: en.appt ? "Appointment" : "", at: en.appt ? en.appt.starts_at : null, n: en.appt && String(en.appt.status) === "cancelled" ? "later cancelled" : "", cur: true });
+      else st.push({ ico: en.st === "person" ? "person" : "other", t: "Now", w: typeof fx164StDef === "function" ? fx164StDef(en.st).label : en.st, n: String(en.next || "").slice(0, 60), cur: true });
+    }
+    return '<div class="t12w2-flow" style="--n:' + st.length + '">' + st.map(function(x, i){
+      return (i ? '<i class="ln' + (x.later || x.cur ? " dash" : "") + '"></i>' : "") + '<div class="st' + (x.cur ? " cur" : "") + (x.later ? " later" : "") + '"><span class="ic">' + (ICO[x.ico] || ICO.other) + '</span><b>' + e(x.t) + '</b><span>' + e(x.w || "") + '</span>' + (x.at ? '<span>' + e(whenWd(x.at)) + '</span>' : "") + (x.n ? '<em>' + e(x.n) + '</em>' : "") + '</div>';
+    }).join("") + '</div>';
+  }
+  function KEYICO(ch){ return { phone: "phone", meta: "meta", web: "web", instagram: "instagram", sms: "sms", whatsapp: "whatsapp", chat_unknown: "web", referral: "referral" }[ch] || "other"; }
+  function eqHTML(en){
+    var sq = seqForEnquiry(en), I = index(), bucket = hoursBucket(en.ts);
+    var chL = typeof fx164ChLabel === "function" ? fx164ChLabel(en.ch) : en.ch, sd = typeof fx164StDef === "function" ? fx164StDef(en.st) : { label: en.st };
+    var stc = { booked: "g", follow: "", person: "a", lost: "o", nodetails: "" }[en.st] || "";
+    var P = en.pid != null ? (window.PATIENTS || {})[en.pid] : null;
+    var phone = P && P.phone ? P.phone : (en.given && en.given.masked ? en.given.masked + " (not verified)" : "");
+    var who = en.lead ? "Meta form" : (en.ch === "phone" ? "handled by the AI receptionist" : (en.ch === "referral" ? "referral" : "handled by the AI chat"));
+    var name = en.given && en.given.name ? "Name given: " + en.given.name : en.name;
+    var ints = []; arr(en.touches).forEach(function(t){ if (t.kind === "int" && ints.indexOf(String(t.intId)) < 0) ints.push(String(t.intId)); if (t.kind === "lead") arr(t.leadInts).forEach(function(i){ if (ints.indexOf(i) < 0) ints.push(i); }); });
+    var convs = ints.map(function(i){ return typeof fx164ConvOf === "function" ? fx164ConvOf(i) : null; }).filter(Boolean);
+    var attempts = en.pid != null ? arr(I.convByPid[String(en.pid)]).filter(function(c){ var i = convInfo(c); return (i.out || (i.call && c.dir === "outbound")) && new Date(c.ts).getTime() >= (en.ms || 0) - 60000; }) : [];
+    var passed = {}; arr(en.tasks).forEach(function(t){ if (techTask(t)) return; var h = holderOf(t.id); var n = h.who || cleanName(md(t).assigned_label || ""); if (n) passed[first(n)] = 1; });
+    var sqLine = sq ? (sq.kind === "meta" ? "Meta lead \u2192 in the Meta follow-up" : (en.isNew ? "New enquiry" : "Existing patient") + " \u2192 in the " + sq.name.toLowerCase()) + (sq.state ? " \u00b7 " + sq.state : "") + (sq.inst && sq.inst.next_action_at ? " \u00b7 next: " + whenWd(sq.inst.next_action_at) : "") : (en.st === "booked" ? "Booked \u2013 no follow-up needed" : "Not in one of our follow-up sequences");
+    var h = '<div class="t12-hp t12w2-eq" role="dialog" aria-modal="true" aria-labelledby="t12w2EqT" tabindex="-1"><div class="t12-hp-head"><div class="t12w2-eqh"><h2 id="t12w2EqT">' + e(name) + '</h2>' + tag(sd.label, stc) + tag(en.isNew ? "New patient" : "Existing patient", "o") + (bucket ? tag(bucket === "out" ? "Out of hours" : (bucket === "lunch" ? "Lunch time" : "In clinic hours"), bucket === "in" ? "" : "a") : "") + '</div>'
+      + '<div class="t12-hp-meta">' + e([chL, "came in " + whenWd(en.ts), phone, who].filter(Boolean).join(" \u00b7 ")) + '</div><button type="button" class="t12-hp-x" aria-label="Close" data-t12w2-eqclose>\u00d7</button></div>'
+      + '<div class="t12-hp-body"><section class="t12w2-card t12w2-where"><h4>Where it stands now <span>' + e(sqLine) + '</span></h4>' + flowHTML(en, sq) + '</section>'
+      + '<div class="t12w2-eqgrid"><section class="t12w2-card"><h4>Conversation' + (convs.length ? " \u00b7 " + e(chL) + " \u00b7 " + plural(convs.length, "conversation") : "") + '</h4>'
+        + (convs.length ? '<div id="t12w2EqConv">' + convs.slice(0, 6).map(function(c){ return typeof pcommsRowHTML === "function" ? pcommsRowHTML(c, "t12w2eq-") : ""; }).join("") + '</div>' : '<p class="t12w2-q">' + (en.ref ? "No call or chat \u2013 this enquiry is a referral." : (en.lead ? "A Meta form \u2013 the calls and texts are under contact attempts." : "No saved call or chat for this enquiry.")) + '</p>') + '</section>'
+      + '<div><section class="t12w2-card"><h4>Outcome so far</h4><p class="t12w2-outc">' + e(en.next || sd.label) + '</p></section>'
+      + '<section class="t12w2-card"><h4>Contact attempts</h4>' + (attempts.length ? attempts.slice(0, 6).map(function(c){ var i = convInfo(c); return '<div class="t12w2-att"><span class="ic">' + (ICO[i.ch] || ICO.other) + '</span><div><b>' + e(i.call ? "Call" + (c.tagLabel ? " \u2013 " + c.tagLabel.toLowerCase() : "") : "Text sent") + '</b> \u00b7 ' + e(whenWd(c.ts)) + '<small>' + e(i.text ? "the words of text messages are not kept yet" : (c.summary && !/^Not recorded$/i.test(c.summary) ? c.summary : i.who)) + '</small></div></div>'; }).join("") : '<p class="t12w2-q">No calls or texts from us recorded after the enquiry.</p>') + '</section>'
+      + '<section class="t12w2-card"><h4>Details</h4>' + kv("Asked about", en.asked ? e(String(en.asked).slice(0, 80)) : "\u2013") + kv("Existing patient?", en.isNew ? "No \u2013 new" : "Yes") + kv("Passed to a person", Object.keys(passed).length ? e(Object.keys(passed).join(", ")) : "Not yet")
+        + kv("Task", en.openTasks && en.openTasks.length ? e(String(en.openTasks[0].title || "Open task").slice(0, 60)) : (en.tasks && en.tasks.length ? "Done" : "None")) + kv("First reply", '<span class="t12w2-q">Not recorded yet</span>') + '</section></div></div></div>'
+      + '<div class="t12-hp-foot"><span class="who">Stop the sequence, book for them, or pass to a person</span>'
+      + '<span class="t12w2-tipw t12w2-dis" tabindex="0"><button type="button" class="t12-btn" disabled aria-describedby="t12w2TipStop">Stop follow-up</button><span class="t12w2-tip" role="tooltip" id="t12w2TipStop">Available from go-live</span></span>'
+      + '<button type="button" class="t12-btn" data-t12w2-pass>Pass to\u2026</button>'
+      + '<span class="t12w2-tipw t12w2-dis" tabindex="0"><button type="button" class="t12-btn pri" disabled aria-describedby="t12w2TipBook">Book appointment</button><span class="t12w2-tip" role="tooltip" id="t12w2TipBook">Available from go-live</span></span>'
+      + (en.pid != null && canSee("patient") ? '<button type="button" class="t12w2-lk" data-t12w2-eqfile="' + e(en.pid) + '">Open patient file \u2192</button>' : "")
+      + '</div><div id="t12w2EqDlg"></div></div>';
+    return h;
+  }
+  function openEq(k, opener){
+    var en = enqByKey(k); if (!en) return false;
+    closeEq(true);
+    var back = document.createElement("div"); back.className = "t12-hp-back t12w2-eqback"; back.setAttribute("data-t12w2-eq", k);
+    back.innerHTML = eqHTML(en);
+    body.appendChild(back); body.classList.add("ds-modal-open");
+    EQ = { k: k, en: en, back: back, opener: opener || document.activeElement };
+    back.addEventListener("mousedown", function(ev){ if (ev.target === back) closeEq(); });
+    back.addEventListener("click", onEqClick);
+    back.addEventListener("keydown", function(ev){
+      if (ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation(); closeEq(); return; }
+      if (ev.key !== "Tab") return;
+      var f = [].filter.call(back.querySelectorAll("button:not([disabled]),a[href],input,select,textarea,[tabindex]:not([tabindex='-1'])"), function(x){ return x.offsetParent !== null; });
+      if (!f.length) return;
+      if (ev.shiftKey && document.activeElement === f[0]){ ev.preventDefault(); f[f.length - 1].focus(); }
+      else if (!ev.shiftKey && document.activeElement === f[f.length - 1]){ ev.preventDefault(); f[0].focus(); }
+    });
+    var first0 = back.querySelector("#t12w2EqConv [data-comms-host]");
+    if (first0 && typeof loadCommsInto === "function"){ var hid = first0.getAttribute("data-comms-host"), cid = hid.replace(/^t12w2eq-/, ""), c = typeof fx164ConvOf === "function" ? fx164ConvOf(cid.replace(/^int-/, "")) : null; if (c && $(hid)){ try { loadCommsInto(hid, c); first0.setAttribute("aria-expanded", "true"); } catch(_){} } }
+    try { if (typeof bindPatientClicks === "function") bindPatientClicks(back); } catch(_){}
+    try { back.firstChild.focus(); } catch(_){}
+    return true;
+  }
+  W.openEnquiry = openEq;
+  function closeEq(quiet){
+    if (!EQ) return; var Q = EQ; EQ = null;
+    if (Q.back && Q.back.parentNode) Q.back.parentNode.removeChild(Q.back);
+    if (!document.querySelector(".ds-backdrop:not([hidden]), .t12-hp-back")) body.classList.remove("ds-modal-open");
+    if (!quiet && Q.opener && Q.opener.focus && document.contains(Q.opener)) try { Q.opener.focus(); } catch(_){}
+  }
+  W.closeEnquiry = closeEq;
+  function dlg(){ return $("t12w2EqDlg"); }
+  function onEqClick(ev){
+    var t = ev.target; if (!t || !t.closest || !EQ) return;
+    var b, en = EQ.en;
+    if (t.closest("[data-t12w2-eqclose]")){ closeEq(); return; }
+    if ((b = t.closest("[data-t12w2-eqfile]"))){ var pid = b.getAttribute("data-t12w2-eqfile"); closeEq(true); try { window.openPatient(pid); } catch(_){} return; }
+    if (t.closest("[data-t12w2-pass]")){ passDlg(en); return; }
+    if ((b = t.closest("[data-t12w2-person]"))){ [].forEach.call(dlg().querySelectorAll("[data-t12w2-person]"), function(x){ x.setAttribute("aria-pressed", String(x === b)); }); var go = dlg().querySelector("[data-t12w2-passgo]"); if (go) go.disabled = false; return; }
+    if (t.closest("[data-t12w2-dlgx]")){ dlg().innerHTML = ""; return; }
+    if (t.closest("[data-t12w2-passgo]")){ passGo(en); return; }
+  }
+  function passDlg(en){
+    var h = dlg(); if (!h) return;
+    var open = arr(en.openTasks)[0];
+    h.innerHTML = '<div class="t12-dlg" role="group" aria-label="Pass to"><label>' + (open ? "Pass the open task to" : "Make a task for") + '</label><div class="t12-people" id="t12w2People"><span style="color:var(--text-3)">Loading the team\u2026</span></div>'
+      + '<input type="text" id="t12w2PassWhy" maxlength="200" placeholder="' + (open ? "Reason (optional)" : "What should they do? (optional)") + '" aria-label="Reason">'
+      + '<div class="row"><span class="msg" id="t12w2DlgMsg" role="status"></span><button type="button" class="t12-btn" data-t12w2-dlgx>Cancel</button><button type="button" class="t12-btn pri" data-t12w2-passgo disabled>' + (open ? "Pass on" : "Create task") + '</button></div></div>';
+    try { h.scrollIntoView({ block: "nearest" }); } catch(_){}
+    staffLoad().then(function(st){
+      var p = $("t12w2People"); if (!p) return;
+      p.innerHTML = st.length ? st.map(function(s){ return '<button type="button" aria-pressed="false" data-t12w2-person="' + e(s.id) + '">' + e(s.clinic_role === "admin" ? "Admin (Monique)" : cleanName(s.display_name)) + '</button>'; }).join("") : '<span style="color:var(--text-3)">Nobody on the team list.</span>';
+    }, function(err){ var p = $("t12w2People"); if (p) p.innerHTML = '<span style="color:var(--tag-red)">' + e(err.message) + '</span>'; });
+  }
+  function missingFn(err){ var c = String((err && err.code) || ""), m = String((err && err.message) || ""); return c === "PGRST202" || c === "42883" || /could not find the function|does not exist/i.test(m); }
+  function passGo(en){
+    var h = dlg(), sel = h && h.querySelector('[data-t12w2-person][aria-pressed="true"]'), msg = $("t12w2DlgMsg"), go = h && h.querySelector("[data-t12w2-passgo]");
+    if (!sel){ if (msg) msg.textContent = "Choose a person."; return; }
+    var why = (($("t12w2PassWhy") || {}).value || "").trim(), sid = sel.getAttribute("data-t12w2-person"), toName = sel.textContent, open = arr(en.openTasks)[0];
+    var fail = function(m){ if (msg) msg.textContent = m || "Not saved \u2013 try again."; if (go){ go.disabled = false; go.textContent = open ? "Pass on" : "Create task"; } };
+    if (go){ go.disabled = true; go.textContent = "Saving\u2026"; }
+    var p;
+    if (open){
+      if (typeof window.tasks1Pass !== "function") return fail("Passing on is not available here.");
+      p = window.tasks1Pass(open.id, sid, why, null).then(function(o){ return o && o.ok ? { ok: true, txt: "\u2192 Passed to " + (o.toName || toName) + " \u2013 it stays open in their list" } : { ok: false, msg: (o && o.msg) || "" }; });
+    } else {
+      var c = client(); if (!c) return fail("Not connected. Refresh and try again.");
+      var title = "Enquiry \u2013 " + (en.name || "follow up") + (en.asked ? ": " + String(en.asked).slice(0, 80) : "");
+      var note = [why, (typeof fx164ChLabel === "function" ? fx164ChLabel(en.ch) : en.ch) + " enquiry, came in " + whenWd(en.ts)].filter(Boolean).join(" \u2013 ");
+      var viaOld = function(){ return typeof window.tasks1Create === "function" ? window.tasks1Create(c, { title: title, reason: note, priority: "normal", assigned_to: sid, due_at: null }, null) : Promise.resolve({ error: { message: "Not saved \u2013 try again." } }); };
+      var q = en.pid != null ? Promise.resolve(c.rpc("fn_task_create_for_patient", { p_title: title, p_to_staff: sid, p_note: note, p_priority: "normal", p_due: null, p_contact_id: Number(en.pid) })).then(function(r){ if (r && r.error && missingFn(r.error)) return viaOld(); return r; }) : viaOld();
+      p = q.then(function(r){ return r && !r.error ? { ok: true, txt: "Task created for " + toName } : { ok: false, msg: String((r && r.error && r.error.message) || "").replace(/^Not saved\s*[\u2013-]\s*/i, "") }; });
+    }
+    Promise.resolve(p).then(function(o){ if (o.ok){ closeEq(); toast(o.txt); refresh(); } else fail(o.msg ? "Not saved \u2013 " + o.msg : ""); }, function(){ fail("Not saved \u2013 check the connection and try again."); });
+  }
+  /* rows open the T12 popup (before the older DESIGN-B popup: window capture runs before document capture) */
+  window.addEventListener("click", function(ev){
+    var t = ev.target; if (!t || !t.closest) return;
+    var row = t.closest("#enqLevel1 [data-fx164-row]"); if (!row || t.closest(".fx164-detail") || t.closest("button,a,input,select")) return;
+    ev.preventDefault(); ev.stopPropagation(); openEq(row.getAttribute("data-fx164-row"), row);
+  }, true);
+  window.addEventListener("keydown", function(ev){
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var t = ev.target; if (!t || !t.matches || !t.matches("#enqLevel1 [data-fx164-row]")) return;
+    ev.preventDefault(); ev.stopPropagation(); openEq(t.getAttribute("data-fx164-row"), t);
+  }, true);
+
+  /* ---------------- page hooks ---------------- */
+  function afterShow(id){
+    if (id === "patients") plSetup();
+    if (id === "appointments") apSetup();
+    if (id === "enquiries") enqSetup();
+  }
+  W.afterShow = afterShow;
+  var sp = window.showPage;
+  if (typeof sp === "function"){ window.showPage = function(id){ var r = sp.apply(this, arguments); try { afterShow(window.activePage || id); } catch(err){ if (window.console) console.warn("T12-W2 show", err); } return r; }; }
+  var fad = window.fx180AfterData;
+  window.fx180AfterData = function(){ var r; if (typeof fad === "function") r = fad.apply(this, arguments); IX.at = 0; try { afterShow(window.activePage); pfRefresh(); } catch(_){} return r; };
+  var adf = window.applyDateFilter;
+  if (typeof adf === "function"){ window.applyDateFilter = function(){ var r = adf.apply(this, arguments); try { if (window.activePage === "enquiries") enqSetup(); } catch(_){} return r; }; }
+  try { afterShow(window.activePage || "overview"); } catch(_){}
+})();
+</script>
+<!-- ===== /T12-W2 ===== -->
 </body>
 </html>
