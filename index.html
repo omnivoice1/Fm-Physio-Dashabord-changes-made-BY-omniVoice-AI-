@@ -29479,6 +29479,11 @@ body.t12 #page-payments .page-head [data-pay-period]{display:none}
   body.t12 .ab-right,body.t12 .aa-right{flex-wrap:wrap;max-width:100%;min-width:0}
   .t12-dp-btn{height:34px;padding:0 10px}
 }
+/* Appointments: the 12-hour times ("Thu 24 Dec · 9:00 am") are longer than "09:00" - the two time columns get the room so nothing is cut */
+body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(0,1.1fr) minmax(168px,.9fr) minmax(168px,.9fr) minmax(0,1.1fr) minmax(0,.9fr) minmax(0,.6fr) minmax(0,.7fr) minmax(0,.9fr)}
+@media (min-width:861px) and (max-width:1180px){
+  body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(126px,1.3fr) minmax(134px,.8fr) minmax(48px,.5fr) minmax(54px,1fr) minmax(48px,.6fr) minmax(42px,.5fr) minmax(54px,.7fr) minmax(56px,.9fr);column-gap:4px}
+}
 </style>
 <script id="t12w1-js">
 /* ===================== 28 Dec 2026 T12-W1 - owner-approved dashboard edits, wave 1 =====================
