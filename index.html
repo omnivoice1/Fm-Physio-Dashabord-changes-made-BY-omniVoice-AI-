@@ -30485,7 +30485,8 @@ body.t12w2 #page-patients.t12w2-pl #aaPl .aa-tabs > .pill{padding-left:10px;padd
 .t12w2-colmenu label.dis{color:var(--text-3);cursor:default}
 .t12w2-colmenu input{width:16px;height:16px;accent-color:var(--t12-brand)}
 .t12w2-colmenu .f{border-top:1px solid var(--hair);padding:8px 16px 4px;margin-top:4px}
-#aaPlBody .t12w2-pwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+body.t12w2 #aaPl,body.t12w2 #aaPlBody{min-width:0;max-width:100%}
+#aaPlBody .t12w2-pwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 .t12w2-pt{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
 .t12w2-pt td,.t12w2-pt th{overflow:hidden;text-overflow:ellipsis}
 .t12w2-pt .t12-tag{font-size:11.5px;padding:0 6px;height:19px;line-height:19px}
@@ -30606,8 +30607,12 @@ body.t12w2 #page-appointments.aa-on #apptList .fx172-grid > .w2a-note,body.t12w2
 .t12w2-notec > .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .t12w2-tipnote{left:auto;right:0;max-width:360px;width:360px}
 #apptList .list-row:last-child .t12w2-tip,#apptList .list-row:nth-last-child(-n+3) .t12w2-tipnote{top:auto;bottom:calc(100% + 8px)}
+@media (min-width:861px) and (max-width:1180px){
+  body.t12w2 #page-appointments.aa-on .list-card{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  body.t12w2 #page-appointments.aa-on .list-card > .list-head.fx172-grid,body.t12w2 #page-appointments.aa-on #apptList,body.t12w2 #page-appointments.aa-on #apptList .aa-earlier{min-width:1000px}
+}
 @media (max-width:1180px){
-  body.t12w2 #page-appointments.aa-on .list-head.fx172-grid,body.t12w2 #page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(104px,1.1fr) minmax(112px,.9fr) minmax(48px,.4fr) minmax(64px,.8fr) minmax(52px,.5fr) minmax(62px,.5fr) minmax(76px,.6fr) minmax(72px,.6fr) minmax(64px,.5fr) minmax(84px,.7fr) minmax(80px,.9fr) !important;column-gap:6px}
+  body.t12w2 #page-appointments.aa-on .list-head.fx172-grid,body.t12w2 #page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(100px,1.1fr) minmax(164px,1fr) minmax(48px,.35fr) minmax(60px,.7fr) minmax(58px,.55fr) minmax(62px,.4fr) minmax(90px,.55fr) minmax(82px,.5fr) minmax(78px,.5fr) minmax(106px,.7fr) minmax(80px,1fr) !important;column-gap:6px}
 }
 @media (max-width:860px){
   body.t12w2 #page-appointments.aa-on #apptList .list-row.fx172-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important}
@@ -30702,6 +30707,8 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
 .ds-sheet.t12w2-pfsheet #aaSTitle{grid-column:1;grid-row:1;margin:0}
 .ds-sheet.t12w2-pfsheet #aaSTags{grid-column:2;grid-row:1;margin:0;padding-right:48px}
 .ds-sheet.t12w2-pfsheet #aaSMeta{grid-column:1 / -1;grid-row:2;margin-top:6px}
+@media (max-width:1279px){ body.t12w2 #page-patients.t12w2-pl #aaPl .aa-tabs{flex-wrap:wrap;row-gap:8px} body.t12w2 #page-patients.t12w2-pl #aaPl .aa-tools{flex-wrap:wrap} }
+.t12w2-eq .pcomms-row .tag.red,.t12w2-pp .pcomms-row .tag.red{background:var(--tag-amber-bg);color:var(--tag-amber)}
 </style>
 <script id="t12w2-js">
 /* ===================== 28 Dec 2026 T12-W2 - owner-approved dashboard edits, wave 2 =====================
@@ -31511,14 +31518,14 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
       evs.forEach(function(x){ st.push({ ico: "sms", t: stageWords(x.stage), w: "Automatic", at: x.occurred_at, n: "sent", done: 1 }); });
       if (sq.stages.length){
         var cur = sq.inst.current_stage ? sq.stages.map(function(x){ return x.stage; }).indexOf(String(sq.inst.current_stage)) : -1;
-        sq.stages.forEach(function(x, i){ if (i < cur) return; st.push({ ico: "sms", t: stageWords(x.stage), w: x.action || "Automatic", at: i === cur ? sq.inst.next_action_at : null, n: i === cur ? (sq.state === "running" ? "next step" : sq.state) : "later", cur: i === cur && sq.state === "running", later: i !== cur }); });
+        sq.stages.forEach(function(x, i){ if (i < cur || (i > cur && sq.state !== "running")) return; st.push({ ico: "sms", t: stageWords(x.stage), w: x.action || "Automatic", at: i === cur ? sq.inst.next_action_at : null, n: i === cur ? (sq.state === "running" ? "next step" : sq.state) : "later", cur: i === cur && sq.state === "running", later: i !== cur }); });
       } else st.push({ ico: "seq", t: sq.inst.current_stage ? "Now at " + stageWords(sq.inst.current_stage) : "Now", w: sq.name, at: sq.inst.next_action_at || null, n: sq.state === "running" ? "next step \u2013 time not recorded" : sq.state, cur: sq.state === "running" });
     } else if (sq && sq.kind === "meta"){
       var tl = arr(sq.lead.timeline).slice(0, 6);
       tl.forEach(function(x){ st.push({ ico: /call/i.test(String(x.type || x.line || "")) ? "phone" : "sms", t: String(x.line || x.type || "Step").slice(0, 30), w: "Automatic", at: x.at, done: 1 }); });
       st.push({ ico: "seq", t: "Now", w: sq.name, n: String(sq.lead.whats_happening || sq.lead.status || "").slice(0, 60), cur: sq.state === "running" });
     }
-    var o = en.openTasks && en.openTasks[0];
+    var o = arr(en.openTasks).filter(function(t){ return !techTask(t); })[0];
     if (o) st.push({ ico: "person", t: "With a person", w: "Open task", at: o.created_at, n: String(o.title || "").slice(0, 40), cur: !(sq && sq.state === "running") });
     else if (!sq){
       if (en.st === "booked") st.push({ ico: "cal", t: "Booked", w: en.appt ? "Appointment" : "", at: en.appt ? en.appt.starts_at : null, n: en.appt && String(en.appt.status) === "cancelled" ? "later cancelled" : "", cur: true });
@@ -31550,7 +31557,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
       + '<div><section class="t12w2-card"><h4>Outcome so far</h4><p class="t12w2-outc">' + e(en.next || sd.label) + '</p></section>'
       + '<section class="t12w2-card"><h4>Contact attempts</h4>' + (attempts.length ? attempts.slice(0, 6).map(function(c){ var i = convInfo(c); return '<div class="t12w2-att"><span class="ic">' + (ICO[i.ch] || ICO.other) + '</span><div><b>' + e(i.call ? "Call" + (c.tagLabel ? " \u2013 " + c.tagLabel.toLowerCase() : "") : "Text sent") + '</b> \u00b7 ' + e(whenWd(c.ts)) + '<small>' + e(i.text ? "the words of text messages are not kept yet" : (c.summary && !/^Not recorded$/i.test(c.summary) ? c.summary : i.who)) + '</small></div></div>'; }).join("") : '<p class="t12w2-q">No calls or texts from us recorded after the enquiry.</p>') + '</section>'
       + '<section class="t12w2-card"><h4>Details</h4>' + kv("Asked about", en.asked ? e(String(en.asked).slice(0, 80)) : "\u2013") + kv("Existing patient?", en.isNew ? "No \u2013 new" : "Yes") + kv("Passed to a person", Object.keys(passed).length ? e(Object.keys(passed).join(", ")) : "Not yet")
-        + kv("Task", en.openTasks && en.openTasks.length ? e(String(en.openTasks[0].title || "Open task").slice(0, 60)) : (en.tasks && en.tasks.length ? "Done" : "None")) + kv("First reply", '<span class="t12w2-q">Not recorded yet</span>') + '</section></div></div></div>'
+        + kv("Task", (function(){ var ot = arr(en.openTasks).filter(function(t){ return !techTask(t); }), at = arr(en.tasks).filter(function(t){ return !techTask(t); }); return ot.length ? e(String(ot[0].title || "Open task").slice(0, 60)) : (at.length ? "Done" : "None"); })()) + kv("First reply", '<span class="t12w2-q">Not recorded yet</span>') + '</section></div></div></div>'
       + '<div class="t12-hp-foot"><span class="who">Stop the sequence, book for them, or pass to a person</span>'
       + '<span class="t12w2-tipw t12w2-dis" tabindex="0"><button type="button" class="t12-btn" disabled aria-describedby="t12w2TipStop">Stop follow-up</button><span class="t12w2-tip" role="tooltip" id="t12w2TipStop">Available from go-live</span></span>'
       + '<button type="button" class="t12-btn" data-t12w2-pass>Pass to\u2026</button>'
@@ -31603,7 +31610,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
   }
   function passDlg(en){
     var h = dlg(); if (!h) return;
-    var open = arr(en.openTasks)[0];
+    var open = arr(en.openTasks).filter(function(t){ return !techTask(t); })[0];
     h.innerHTML = '<div class="t12-dlg" role="group" aria-label="Pass to"><label>' + (open ? "Pass the open task to" : "Make a task for") + '</label><div class="t12-people" id="t12w2People"><span style="color:var(--text-3)">Loading the team\u2026</span></div>'
       + '<input type="text" id="t12w2PassWhy" maxlength="200" placeholder="' + (open ? "Reason (optional)" : "What should they do? (optional)") + '" aria-label="Reason">'
       + '<div class="row"><span class="msg" id="t12w2DlgMsg" role="status"></span><button type="button" class="t12-btn" data-t12w2-dlgx>Cancel</button><button type="button" class="t12-btn pri" data-t12w2-passgo disabled>' + (open ? "Pass on" : "Create task") + '</button></div></div>';
@@ -31617,7 +31624,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
   function passGo(en){
     var h = dlg(), sel = h && h.querySelector('[data-t12w2-person][aria-pressed="true"]'), msg = $("t12w2DlgMsg"), go = h && h.querySelector("[data-t12w2-passgo]");
     if (!sel){ if (msg) msg.textContent = "Choose a person."; return; }
-    var why = (($("t12w2PassWhy") || {}).value || "").trim(), sid = sel.getAttribute("data-t12w2-person"), toName = sel.textContent, open = arr(en.openTasks)[0];
+    var why = (($("t12w2PassWhy") || {}).value || "").trim(), sid = sel.getAttribute("data-t12w2-person"), toName = sel.textContent, open = arr(en.openTasks).filter(function(t){ return !techTask(t); })[0];
     var fail = function(m){ if (msg) msg.textContent = m || "Not saved \u2013 try again."; if (go){ go.disabled = false; go.textContent = open ? "Pass on" : "Create task"; } };
     if (go){ go.disabled = true; go.textContent = "Saving\u2026"; }
     var p;
