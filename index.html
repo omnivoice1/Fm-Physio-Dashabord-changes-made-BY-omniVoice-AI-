@@ -29852,6 +29852,7 @@ body.t12 #page-payments .page-head [data-pay-period]{display:none}
     var bar = host.querySelector(".t12-show");
     if (!bar){ bar = document.createElement("div"); bar.className = "t12-show"; bar.setAttribute("data-t12-show", kind); host.insertBefore(bar, before); }
     var passedLab = kind === "admin" ? "Passed / escalated to Admin" : "Passed / escalated to me";
+    bar.hidden = !openTab(kind);
     bar.innerHTML = '<span>Show</span><div class="t12-seg" role="group" aria-label="Which tasks">'
       + [["mine", kind === "admin" ? "Admin\u2019s own tasks" : "My own tasks", c.mine], ["passed", passedLab, c.passed], ["all", "All", c.all]].map(function(x){
         return '<button type="button" aria-pressed="' + (s === x[0]) + '" data-t12-show-v="' + x[0] + '">' + e(x[1]) + ' <span class="c' + (x[0] === "passed" && x[2] && s === "mine" ? " hot" : "") + '">' + num(x[2]) + '</span></button>'; }).join("")
@@ -29882,9 +29883,10 @@ body.t12 #page-payments .page-head [data-pay-period]{display:none}
     emptyNote(host, "admin");
   }
   /* "nothing of your own" says where the other tasks are */
+  function openTab(kind){ try { var f = kind === "admin" ? adminTaskFilter : myTaskFilter; return f === "open" || f === "urgent"; } catch(_){ return true; } }
   function emptyNote(host, kind){
     var c = T.counts[kind], s = getShow(kind);
-    if (!c || s === "all" || host.querySelector(".t12-r")) return;
+    if (!c || s === "all" || !openTab(kind) || host.querySelector(".t12-r, .db-row, .list-row, .action-row")) return;
     var other = s === "mine" ? c.passed : c.mine; if (!other) return;
     var msg = s === "mine" ? "Nothing of " + (kind === "admin" ? "Admin\u2019s" : "your") + " own here \u2013 " + other + " passed / escalated to " + (kind === "admin" ? "Admin" : "you") + " (choose it above)." : "Nothing passed or escalated to " + (kind === "admin" ? "Admin" : "you") + " here.";
     var em = kind === "my" ? $("myTaskEmpty") : null;
