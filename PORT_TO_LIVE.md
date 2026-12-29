@@ -110,3 +110,4 @@ index.html as of live commit d69390a, so **diff index.html between da7ccc6 and m
 - **29 Dec T18 step 1** (25bf846; `python3 fm-physio-testing/packs/T18/src/build_t18.py <index.html>`, run after the T12 builds): page addresses #/<page> (ai-agents, do-not-call, physio-performance, appointments-to-process are friendly names for ai, dnc, performance, unprocessed).
 - **29 Dec T18 step 2** (1b9e432; same build_t18.py): task addresses #/tasks/<task id>; physio limited to her own tasks; sign-in links untouched.
 - **29 Dec T19** (41f07d5; `python3 fm-physio-testing/packs/T19/src/patch_t19.py <index.html>`): top search finds tasks by patient name; physio only her own tasks there.
+- **29 Dec T25 step 2** (fbc2c2c; `python3 fm-physio-testing/packs/T25/src/patch_t25.py <index.html>`, after patch_t19.py): physio top search limited to her own patients / appointments, no enquiries.
