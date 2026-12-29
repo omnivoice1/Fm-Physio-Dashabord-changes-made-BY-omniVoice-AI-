@@ -34968,11 +34968,14 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
   function known(id){ return typeof pages !== "undefined" && pages.indexOf(id) !== -1 && !NO_ADDRESS[id]; }
   function fromHash(h){ var m = /^#\/([a-z0-9-]+)\/?$/.exec(h || ""); if (!m) return null; var id = FROM_SLUG[m[1]] || m[1]; return known(id) ? id : null; }
   function signedIn(){ return typeof ACCESS !== "undefined" && ACCESS.loaded && ACCESS.active; }
-  /* the page asked for in the link, kept until sign-in finishes */
-  var wanted = fromHash(window.location.hash);
+  function taskFromHash(h){ var m = /^#\/tasks\/([A-Za-z0-9_.:-]{1,80})\/?$/.exec(h || ""); return m ? decodeURIComponent(m[1]) : null; }
+  /* the page (or task) asked for in the link, kept until sign-in finishes */
+  var wanted = fromHash(window.location.hash), wantedTask = taskFromHash(window.location.hash);
   function writeHash(id){
     if (!signedIn() || !known(id)) return;
-    var h = "#/" + (TO_SLUG[id] || id);
+    if (/access_token=|refresh_token=|type=(invite|recovery|signup|magiclink)|error_description=/.test(window.location.hash || "")) return; /* sign-in links are never touched */
+    var open = document.querySelector(".t12-hp-back[data-t12-hp]");
+    var h = open ? "#/tasks/" + encodeURIComponent(open.getAttribute("data-t12-hp")) : "#/" + (TO_SLUG[id] || id);
     if (window.location.hash === h) return;
     try { window.history.replaceState(null, "", window.location.pathname + window.location.search + h); } catch(e){}
   }
@@ -34983,13 +34986,60 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
     window.showPage = function(id){
       var r = sp.apply(this, arguments);
       try {
-        if (wanted && signedIn()){ var w = wanted; wanted = null; setTimeout(function(){ if (activePage !== w) window.showPage(w); else writeHash(w); }, 0); }
+        if (wantedTask && signedIn()){ var t = wantedTask; wantedTask = null; setTimeout(function(){ openTaskLink(t); }, 0); }
+        else if (wanted && signedIn()){ var w = wanted; wanted = null; setTimeout(function(){ if (activePage !== w) window.showPage(w); else writeHash(w); }, 0); }
         else writeHash(window.activePage || activePage);
       } catch(e){}
       return r;
     };
   }
+  /* 29 Dec 2026 T18 step 2: a link to one task (#/tasks/<id>) opens the task list for the user's role, waits for
+     the tasks to load and opens that task's popup (who has it, when it is due, its history). A task the user may not
+     see, or one that no longer exists, gets a clear note instead. */
+  function taskHome(){
+    var c = ["team-tasks", "admin-today", "my-tasks"];
+    for (var i = 0; i < c.length; i++) if (typeof canAccessPage === "function" && canAccessPage(c[i])) return c[i];
+    return null;
+  }
+  function note(msg){
+    var old = document.getElementById("t18Note"); if (old) old.remove();
+    var n = document.createElement("div"); n.id = "t18Note"; n.setAttribute("role", "alert");
+    n.style.cssText = "position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:9999;max-width:min(520px,92vw);background:var(--surface,#fff);color:var(--text,#222);border:1px solid var(--border,#ddd);border-left:4px solid #c98a1b;border-radius:12px;padding:14px 44px 14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.15);font-size:14px;line-height:1.45";
+    n.innerHTML = '<b>Task not available</b><br>' + msg + '<button type="button" aria-label="Close" style="position:absolute;top:8px;right:10px;border:0;background:none;font-size:20px;cursor:pointer;color:inherit">\u00d7</button>';
+    n.querySelector("button").addEventListener("click", function(){ n.remove(); });
+    document.body.appendChild(n);
+    setTimeout(function(){ if (n.parentNode) n.remove(); }, 12000);
+  }
+  /* a physio only opens her own tasks (My tasks), whatever else the page has loaded */
+  function mayOpen(id){
+    if (ACCESS.isOwner || ACCESS.role !== "physio") return true;
+    var L = ["MY_TASKS", "MY_TASKS_DONE"];
+    for (var i = 0; i < L.length; i++){ var l = window[L[i]]; if (Array.isArray(l)) for (var j = 0; j < l.length; j++) if (l[j] && String(l[j].id) === String(id)) return true; }
+    return false;
+  }
+  function openTaskLink(id){
+    var W = window.T12W1, home = taskHome();
+    if (!home){ note("Your login has no task list, so this task can\u2019t be opened here."); return; }
+    if (activePage !== home) window.showPage(home);
+    var t0 = Date.now();
+    (function tryOpen(){
+      var a = W && W.findTask ? W.findTask(id) : null;
+      if (a && !mayOpen(id)) a = null;
+      if (a && W.openHistory){ W.openHistory(id); return; }
+      if (Date.now() - t0 < 15000){ setTimeout(tryOpen, 400); return; }
+      note("This task isn\u2019t in your task list. It may be assigned to someone else, or it may have been closed or removed. Ask the person who sent the link.");
+    })();
+  }
+  window.T18_openTask = openTaskLink;
+  window.T18_taskAddress = function(id){ return "#/tasks/" + encodeURIComponent(id); };
+  /* the address follows the task popup: open = #/tasks/<id>, closed = the page again */
+  try {
+    new MutationObserver(function(){ if (signedIn() && typeof activePage !== "undefined") writeHash(activePage); })
+      .observe(document.body, { childList: true });
+  } catch(e){}
   window.addEventListener("hashchange", function(){
+    var tid = taskFromHash(window.location.hash), cur = document.querySelector(".t12-hp-back[data-t12-hp]");
+    if (tid){ if (signedIn() && (!cur || cur.getAttribute("data-t12-hp") !== tid)) openTaskLink(tid); return; }
     var id = fromHash(window.location.hash);
     if (id && signedIn() && id !== activePage) window.showPage(id);
   });
