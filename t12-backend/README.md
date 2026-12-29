@@ -1,4 +1,4 @@
-# T12 backend items (owner to run / approve) – waves 1, 2 and 3, 28 Dec 2026
+# T12 backend items (owner to run / approve) – waves 1–4, 28–29 Dec 2026
 
 Wave 1 (shell, Overview, My tasks, Team tasks) needs **no new SQL and no backend change**. Nothing in this folder has been run.
 Every save in wave 1 uses a path the dashboard already uses:
@@ -87,3 +87,25 @@ PhysioPerfData, AUDITB.payLoad). Items that need the owner:
    popup tags texts "Sent" / "Failed" (red = the one real error). Delivery status needs the GHL delivery event saved with the text.
 9. **Recovery "Replied"** (Progress) – counted from recovery `sequence_events` with a reply event; when none are recorded the chart says
    so instead of showing 0.
+
+## Wave 4 (Cancellations & DNA, Complaints & refunds, Discharged, Do not call, AI agents, Users & access) – owner to run / approve. Nothing here has been run.
+Wave 4 adds **no write path**: rows open the patient file (wave 2) or the existing task / cancellation / discharge popups, where every
+save already goes through the existing paths (refund decision = FX-184b, task actions = tasks1). Reads only, through the Supabase client
+the page already has: `vw_contact_active_holds` (Do not call: STOP replies that became a hold without a staff task; 5-minute cache) and
+the lists and loaders the pages already use (CX_ROWS + the recovery model, CR_TASKS, DX_ROWS = fn_discharge_patients, FX181_DNC_REQ +
+dncTasks + hold_clearances, ENQUIRIES + calls, AI_COSTS = the ai-costs function, the admin-users function's user list). Items:
+1. **Cost of each call / chat** (AI agents) – agent totals come from the ai-costs function (provider bills, live address only); costs per
+   chat channel, phone numbers and texts are not recorded, so they say "not recorded". Proposal `T12W4_1_AI_COST_PER_CALL_PROPOSAL.sql`
+   (cost columns + `vw_ai_cost_by_day`); the chat flow must also write each chat's cost (separate flow change). On TEST every cost box
+   says "Not recorded yet" (the costs function answers the live address only).
+2. **Complaints "first reply"** – not saved; "Typical first reply" says "Not recorded yet". Proposal `T12W4_2_FIRST_REPLY_PROPOSAL.sql`
+   (trigger fills `tasks.metadata.first_response_at` at the first staff action); the page already reads it.
+3. **Why discharged** (plan completed / stopped early / no future booking) – the discharge view does not carry the reason; the column says
+   "not recorded". Needs the PracticeHub discharge reason (or the clinic's own rule) added to `dashboard_discharge_patients`.
+4. **Discharge texts delivered / replied** – delivery is not in the discharge timeline ("–"); replies show once `discharge-sql/replies.sql`
+   is installed (until then the view says "Replies are not recorded yet" and the page shows "–" and "replies not recorded yet").
+5. **Do not call – what they said** – shown when the request task carries the patient's words (`metadata.patient_words`) or the STOP
+   reply; otherwise "not recorded". The agents' do-not-call task should save the caller's / chatter's own words (prompt / flow change).
+6. **Cancellations "Sent on"** – the recovery follow-up plan sends texts (its stage plan has no WhatsApp step), so the column says "Text"
+   for patients in a follow-up. If WhatsApp is added later, the delivery record should carry the channel.
+7. **Users & access** – no change; the page uses the admin-users function as before (live address only on TEST).
