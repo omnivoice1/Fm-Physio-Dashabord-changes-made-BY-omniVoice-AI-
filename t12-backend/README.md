@@ -1,4 +1,4 @@
-# T12 backend items (owner to run / approve) – waves 1 and 2, 28 Dec 2026
+# T12 backend items (owner to run / approve) – waves 1, 2 and 3, 28 Dec 2026
 
 Wave 1 (shell, Overview, My tasks, Team tasks) needs **no new SQL and no backend change**. Nothing in this folder has been run.
 Every save in wave 1 uses a path the dashboard already uses:
@@ -52,3 +52,38 @@ dashboard already loads. Items that need the owner:
    list, Payments and Progress numbers itself, through each page's own loader, once per session and in parallel.
 9. **Enquiries "Passed to …" split** uses the holder of each enquiry's tasks (staff role). Wave-1 item 3 (hand-overs by person)
    stays open for the full hand-over history.
+
+## Wave 3 (Meta Ads leads, Referrals, Waiting list, Progress, Physio performance, Payments) – owner to run / approve. Nothing here has been run.
+Every wave-3 save uses a path the dashboard already uses: Meta lead popup **Pass to…** = `tasks1Pass` → `fn_task_pass` when the lead has
+an open task, else `fn_task_create_for_patient` (falls back to `tasks1Create`); referral popup **Valid / Not valid / Change outcome** =
+`tasks2Decide` → `fn_referral_decide` (TASKS2_1); waiting-list popup **Reassign…** = `tasks1Pass` on the entry's admin task. Reads only
+(all through the Supabase client the page already has, nothing written): `fn_meta_lead_calls` (TASKS-6, recordings / transcripts when a
+lead popup opens), `waiting_list_events` + `waiting_list_offers` (when a waiting-list popup opens), `dashboard_package_sales` (Physio
+performance package value, owner login), `staff_members`, and each page's existing loader (t6Load, fx179LoadWaitingList, ProgressData,
+PhysioPerfData, AUDITB.payLoad). Items that need the owner:
+1. **Referral "Time to check"** – the moment a referral is checked is not saved (only came in + outcome). Proposal
+   `T12W3_1_REFERRAL_CHECKED_PROPOSAL.sql` (`fn_referral_mark_checked`, owner / admin, kept in the decision history). Until then the page
+   says "not recorded" and the popup's middle step "Checked – not recorded yet"; "Time to outcome" is counted from when it came in.
+2. **Waiting list – Remove from list / reopen / 30-day close** – proposal `T12W3_2_WAITING_LIST_ACTIONS_PROPOSAL.sql`
+   (`fn_waiting_list_remove`, `fn_waiting_list_reopen`, `fn_waiting_list_close_stale(30)` for a daily n8n schedule). Until then the two
+   buttons are disabled ("Available from go-live") and an entry with no reply for 30 days is SHOWN as "Dropped off (no reply for 30
+   days)" while its stored status is unchanged. **Send a new offer** = the existing waiting-list automation (WL-00x, still TEST_ONLY) –
+   owner decision with the go-live switches, no SQL.
+3. **Waiting list for the admin login** – admin-users PAGES list needs "waiting-list" (go-live list #20, one line, with the live port).
+   The page opens on "Assigned to: Monique" for the admin login; "Assigned to" = whoever holds the entry's admin task.
+4. **Payments by appointment type / by physio** (M12) – payments are recorded per day and method only (`vw_progress_pay_day`), not per
+   appointment or physio, so both cards say "Not recorded yet". Needs a read that links PracticeHub payments to the appointment
+   (type, practitioner) – new view, owner to approve.
+5. **Where each deposit is in the reminders** (Payments edit 5) – the GHL "Booking Deposit" workflow sends the reminders but does not
+   report them per invoice, so the column shows "Link sent · reminders not recorded yet" (overdue / due / slot released come from the
+   data we have). Needs each reminder saved as an `integration_events` row (payment_status, metric deposit_reminder_1/2/final) from the
+   workflow – a GHL / n8n change, owner to approve. The dashboard already reads `metadata.reminders_sent` when it is there.
+6. **Refund amounts** – refund decisions carry no £ amount, so "Refunds made" counts refunds and says "£ not recorded yet". Needs the
+   amount typed with the decision (FX-184 decision box, like the late-cancellation fee).
+7. **Physio performance – Finished the plan, Complaints / praise per physio** – the plan length / "stopped early" is not stored and
+   complaint tasks do not say which physio they are about (planned field `metadata.physio_name`), so both columns say "not recorded" /
+   "not linked". Check-in scores wait for T17.
+8. **Meta texts "Delivered"** – the lead record says whether a text was sent or could not be sent, not whether it was delivered, so the
+   popup tags texts "Sent" / "Failed" (red = the one real error). Delivery status needs the GHL delivery event saved with the text.
+9. **Recovery "Replied"** (Progress) – counted from recovery `sequence_events` with a reply event; when none are recorded the chart says
+   so instead of showing 0.
