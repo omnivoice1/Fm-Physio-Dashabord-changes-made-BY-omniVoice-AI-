@@ -34956,5 +34956,46 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
 })();
 </script>
 <!-- ===== /T12-W5 ===== -->
+<!-- 29 Dec 2026 T18 start -->
+<script id="t18-js">
+/* 29 Dec 2026 T18 step 1: every page has its own address (#/team-tasks, #/patients ...).
+   Opening a link lands on that page straight after sign-in; a page the user may not see shows
+   the normal "Access not granted" page. Display only - no data is read or written here. */
+(function(){
+  var TO_SLUG = { "ai": "ai-agents", "dnc": "do-not-call", "performance": "physio-performance", "unprocessed": "appointments-to-process" };
+  var FROM_SLUG = {}; Object.keys(TO_SLUG).forEach(function(k){ FROM_SLUG[TO_SLUG[k]] = k; });
+  var NO_ADDRESS = { "patient": 1, "denied": 1, "physio": 1 };
+  function known(id){ return typeof pages !== "undefined" && pages.indexOf(id) !== -1 && !NO_ADDRESS[id]; }
+  function fromHash(h){ var m = /^#\/([a-z0-9-]+)\/?$/.exec(h || ""); if (!m) return null; var id = FROM_SLUG[m[1]] || m[1]; return known(id) ? id : null; }
+  function signedIn(){ return typeof ACCESS !== "undefined" && ACCESS.loaded && ACCESS.active; }
+  /* the page asked for in the link, kept until sign-in finishes */
+  var wanted = fromHash(window.location.hash);
+  function writeHash(id){
+    if (!signedIn() || !known(id)) return;
+    var h = "#/" + (TO_SLUG[id] || id);
+    if (window.location.hash === h) return;
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.search + h); } catch(e){}
+  }
+  /* After sign-in the dashboard opens the role's home page; the linked page opens straight after it
+     (next tick, so the sign-in steps finish first). A page the user may not see shows "Access not granted". */
+  var sp = window.showPage;
+  if (typeof sp === "function"){
+    window.showPage = function(id){
+      var r = sp.apply(this, arguments);
+      try {
+        if (wanted && signedIn()){ var w = wanted; wanted = null; setTimeout(function(){ if (activePage !== w) window.showPage(w); else writeHash(w); }, 0); }
+        else writeHash(window.activePage || activePage);
+      } catch(e){}
+      return r;
+    };
+  }
+  window.addEventListener("hashchange", function(){
+    var id = fromHash(window.location.hash);
+    if (id && signedIn() && id !== activePage) window.showPage(id);
+  });
+  window.T18_pageAddress = function(id){ return "#/" + (TO_SLUG[id] || id); };
+})();
+</script>
+<!-- 29 Dec 2026 T18 end -->
 </body>
 </html>
