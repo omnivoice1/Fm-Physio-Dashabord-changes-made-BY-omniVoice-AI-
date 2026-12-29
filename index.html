@@ -979,6 +979,54 @@ button,select,input:not([type="checkbox"],[type="radio"]),.btn,.pill,.select,.th
 @media (prefers-reduced-motion:reduce){.kpi-link:hover{transform:none}}
 </style>
 <style id="review13-hidden">html [hidden][hidden]{display:none !important} /* 25 Dec 2026 REVIEW-13 fix (nice): the hidden attribute always wins over a CSS display rule (#apptTypeMore was drawn while hidden) */</style>
+<!-- 29 Dec 2026 T26 start --><style id="t26-css">
+/* 29 Dec 2026 T26: the loading screen ("Loading your clinic...") becomes a full-screen branded animation.
+   Only the LOOK changes while #gateLoading is showing; sign-in, password and error views are untouched.
+   Pure CSS (no script). Reduced motion = a still version. Browsers without :has() keep the old card. */
+.gate-card:has(#gateLoading:not([hidden])){background:transparent;border-color:transparent;box-shadow:none;max-width:520px;padding:0;
+  display:flex;flex-direction:column;align-items:center;text-align:center}
+.gate:has(#gateLoading:not([hidden])){background:radial-gradient(1200px 620px at 50% 42%,color-mix(in srgb,#d4a63a 9%,var(--bg)) 0%,var(--bg) 62%)}
+.gate-card:has(#gateLoading:not([hidden])) .gate-brand{flex-direction:column;gap:18px;margin:0 0 26px;position:relative}
+/* logo: springs in, then breathes; two gold rings pulse out behind it */
+.gate-card:has(#gateLoading:not([hidden])) .gate-brand .brand-logo{width:104px;height:104px;border-radius:26px;position:relative;z-index:1;
+  box-shadow:0 18px 44px -12px rgba(0,0,0,.35),0 0 0 1px rgba(212,166,58,.25);
+  animation:t26In .75s cubic-bezier(.2,1.5,.4,1) both,t26Breathe 2.8s ease-in-out .8s infinite}
+.gate-card:has(#gateLoading:not([hidden])) .gate-brand::before,
+.gate-card:has(#gateLoading:not([hidden])) .gate-brand::after{content:"";position:absolute;left:50%;top:52px;width:104px;height:104px;margin:-52px 0 0 -52px;
+  border-radius:30px;border:2px solid #d4a63a;opacity:0;pointer-events:none;animation:t26Ring 2.4s cubic-bezier(.2,.6,.3,1) .7s infinite}
+.gate-card:has(#gateLoading:not([hidden])) .gate-brand::after{animation-delay:1.9s}
+/* name wipes in, then a gold shine passes over it; tagline rises */
+.gate-card:has(#gateLoading:not([hidden])) .gate-brand h2{font-size:40px;line-height:1.1;letter-spacing:.01em;margin:0;
+  background:linear-gradient(100deg,var(--ink,#1d1b18) 0 40%,#d4a63a 50%,var(--ink,#1d1b18) 60% 100%);background-size:260% 100%;background-position:100% 0;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:t26Wipe .8s cubic-bezier(.3,.8,.2,1) .25s both,t26Shine 3.2s ease-in-out 1.3s infinite}
+.gate-card:has(#gateLoading:not([hidden])) .gate-brand p{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);margin-top:8px;
+  animation:t26Up .6s ease-out .75s both}
+/* the old spinner card goes; one calm line and a slim gold progress line stay (status text kept for screen readers) */
+.gate-card:has(#gateLoading:not([hidden])) .boot-loader{padding:0;gap:14px;animation:t26Up .6s ease-out 1s both}
+.gate-card:has(#gateLoading:not([hidden])) .boot-ring{display:none}
+.gate-card:has(#gateLoading:not([hidden])) .boot-line{font-size:15px;font-weight:500;color:var(--ink-2,#444)}
+.gate-card:has(#gateLoading:not([hidden])) .boot-sub{display:none}
+.gate-card:has(#gateLoading:not([hidden])) .boot-shimmer{width:220px;height:3px;background:color-mix(in srgb,#d4a63a 18%,transparent)}
+.gate-card:has(#gateLoading:not([hidden])) .boot-shimmer i{width:36%;background:linear-gradient(90deg,transparent,#d4a63a,transparent);animation:t26Run 1.3s ease-in-out infinite}
+@keyframes t26In{0%{opacity:0;transform:scale(.55) rotate(-8deg);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes t26Breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes t26Ring{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes t26Wipe{0%{clip-path:inset(0 100% 0 0);opacity:.2;letter-spacing:.2em}100%{clip-path:inset(0 0 0 0);opacity:1;letter-spacing:.01em}}
+@keyframes t26Shine{0%,55%{background-position:100% 0}100%{background-position:0 0}}
+@keyframes t26Up{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes t26Run{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+[data-theme="dark"] .gate-card:has(#gateLoading:not([hidden])) .gate-brand h2{background-image:linear-gradient(100deg,#f3eee4 0 40%,#e2b955 50%,#f3eee4 60% 100%)}
+@media (prefers-reduced-motion: reduce){
+  .gate-card:has(#gateLoading:not([hidden])) *,.gate-card:has(#gateLoading:not([hidden])) .gate-brand::before,
+  .gate-card:has(#gateLoading:not([hidden])) .gate-brand::after{animation:none!important}
+  .gate-card:has(#gateLoading:not([hidden])) .gate-brand::before,.gate-card:has(#gateLoading:not([hidden])) .gate-brand::after{display:none}
+  .gate-card:has(#gateLoading:not([hidden])) .boot-shimmer i{transform:translateX(90%)}
+}
+@media (max-width:480px){.gate-card:has(#gateLoading:not([hidden])) .gate-brand h2{font-size:32px}}
+/* the wave-1 entry splash is not needed while this loading screen is up (it drew a second logo on top) */
+body:has(#authGate:not([hidden]) #gateLoading:not([hidden])) #t12Splash{display:none!important}
+</style><!-- 29 Dec 2026 T26 end -->
 </head>
 <body class="locked">
 <div id="saveToast" class="save-toast" role="status" aria-live="polite"></div>
