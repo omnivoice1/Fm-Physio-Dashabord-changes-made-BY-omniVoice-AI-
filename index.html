@@ -25089,10 +25089,13 @@ body.aa-nodate #dateBar{display:none}
     var q = String(v || "").trim().toLowerCase();
     if (q.length < 2 && !/^#?\d+$/.test(q)){ srHide(); return; }
     var out = [], P = window.PATIENTS || {}, seen = {}, pats = [];
-    Object.keys(P).forEach(function(id){ var p = P[id]; if (p && String(p.name || "").toLowerCase().indexOf(q) >= 0){ pats.push({ g: "Patients", label: p.name, sub: (p.interactions ? "AI contact" : "Contact") + (p.next && p.next !== "\u2014" ? " \u00b7 next " + p.next : ""), go: { pat: id } }); if (p.ph) seen[String(p.ph)] = 1; } });
+    /* 29 Dec 2026 T25: a physio searches only her own patients and appointments; no enquiries */
+    var t25Phys = (typeof ACCESS !== "undefined" && !ACCESS.isOwner && ACCESS.role === "physio"), t25P = {}, t25A = {};
+    if (t25Phys){ (window.MY_PATIENTS || []).forEach(function(c){ if (c && c.id != null) t25P[String(c.id)] = 1; }); (window.MY_APPTS || []).forEach(function(a){ if (a && a.id != null) t25A[String(a.id)] = 1; }); }
+    Object.keys(P).forEach(function(id){ var p = P[id]; if (t25Phys && !t25P[String(id)]) return; if (p && String(p.name || "").toLowerCase().indexOf(q) >= 0){ pats.push({ g: "Patients", label: p.name, sub: (p.interactions ? "AI contact" : "Contact") + (p.next && p.next !== "\u2014" ? " \u00b7 next " + p.next : ""), go: { pat: id } }); if (p.ph) seen[String(p.ph)] = 1; } });
     var phn = (typeof PH_NAMES !== "undefined" && PH_NAMES) || {};
-    Object.keys(phn).forEach(function(ph){ if (seen[ph]) return; var n = phn[ph]; if (n && String(n).toLowerCase().indexOf(q) >= 0){ seen[ph] = 1; pats.push({ g: "Patients", label: n, sub: "PracticeHub patient", go: { ph: ph } }); } });
-    (PL.rows || []).forEach(function(r){ var ph = String(r.practicehub_patient_id); if (seen[ph]) return; if (String(r.patient_name || "").toLowerCase().indexOf(q) >= 0){ seen[ph] = 1; pats.push({ g: "Patients", label: r.patient_name, sub: "PracticeHub patient", go: { ph: ph } }); } });
+    Object.keys(phn).forEach(function(ph){ if (seen[ph] || t25Phys) return; var n = phn[ph]; if (n && String(n).toLowerCase().indexOf(q) >= 0){ seen[ph] = 1; pats.push({ g: "Patients", label: n, sub: "PracticeHub patient", go: { ph: ph } }); } });
+    (PL.rows || []).forEach(function(r){ var ph = String(r.practicehub_patient_id); if (seen[ph] || t25Phys) return; if (String(r.patient_name || "").toLowerCase().indexOf(q) >= 0){ seen[ph] = 1; pats.push({ g: "Patients", label: r.patient_name, sub: "PracticeHub patient", go: { ph: ph } }); } });
     out = out.concat(pats.slice(0, 6));
     var L = window.DESIGNB_LISTS || {}, idQ = q.replace(/^#/, "");
     /* 29 Dec 2026 T19: tasks also match the patient's name; a physio only sees her own tasks here */
@@ -25101,9 +25104,9 @@ body.aa-nodate #dateBar{display:none}
     (L.tasks || []).filter(function(t){ return t19Mine(t) && ((/^\d+$/.test(idQ) && String(t.id).indexOf(idQ) === 0) || String(t.title || "").toLowerCase().indexOf(q) >= 0 || (q.length >= 2 && t19Name(t).toLowerCase().indexOf(q) >= 0)); }).slice(0, 5)
       .forEach(function(t){ out.push({ g: "Tasks", label: "#" + t.id + " " + String(t.title || "").replace(/\s+/g, " ").slice(0, 70), sub: [String(t.status || "").replace(/_/g, " "), t19Name(t)].filter(Boolean).join(" \u00b7 "), go: { task: t.id } }); });
     var nowMs = Date.now();
-    appts().filter(function(a){ return patName(a).toLowerCase().indexOf(q) >= 0; }).sort(function(x, y){ return Math.abs(new Date(x.startsAt) - nowMs) - Math.abs(new Date(y.startsAt) - nowMs); }).slice(0, 4)
+    appts().filter(function(a){ return (!t25Phys || t25A[String(a.id)]) && patName(a).toLowerCase().indexOf(q) >= 0; }).sort(function(x, y){ return Math.abs(new Date(x.startsAt) - nowMs) - Math.abs(new Date(y.startsAt) - nowMs); }).slice(0, 4)
       .forEach(function(a){ out.push({ g: "Appointments", label: patName(a) + " \u00b7 " + shortType(a), sub: when(a.startsAt) + " \u00b7 " + apptState(a)[0], go: { appt: a.id } }); });
-    var enq = []; try { enq = enqAllRows().filter(function(x){ return String(x.name || "").toLowerCase().indexOf(q) >= 0 || String(x.asked || "").toLowerCase().indexOf(q) >= 0; }).slice(0, 4); } catch(_){}
+    var enq = []; if (!t25Phys) try { enq = enqAllRows().filter(function(x){ return String(x.name || "").toLowerCase().indexOf(q) >= 0 || String(x.asked || "").toLowerCase().indexOf(q) >= 0; }).slice(0, 4); } catch(_){}
     enq.forEach(function(x){ out.push({ g: "Enquiries", label: x.name || "Enquiry", sub: when(x.ts), go: { enq: x.key } }); });
     SR.items = out; SR.idx = out.length ? 0 : -1;
     var g = null, html = "";
