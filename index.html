@@ -25095,8 +25095,11 @@ body.aa-nodate #dateBar{display:none}
     (PL.rows || []).forEach(function(r){ var ph = String(r.practicehub_patient_id); if (seen[ph]) return; if (String(r.patient_name || "").toLowerCase().indexOf(q) >= 0){ seen[ph] = 1; pats.push({ g: "Patients", label: r.patient_name, sub: "PracticeHub patient", go: { ph: ph } }); } });
     out = out.concat(pats.slice(0, 6));
     var L = window.DESIGNB_LISTS || {}, idQ = q.replace(/^#/, "");
-    (L.tasks || []).filter(function(t){ return (/^\d+$/.test(idQ) && String(t.id).indexOf(idQ) === 0) || String(t.title || "").toLowerCase().indexOf(q) >= 0; }).slice(0, 5)
-      .forEach(function(t){ out.push({ g: "Tasks", label: "#" + t.id + " " + String(t.title || "").replace(/\s+/g, " ").slice(0, 70), sub: String(t.status || "").replace(/_/g, " "), go: { task: t.id } }); });
+    /* 29 Dec 2026 T19: tasks also match the patient's name; a physio only sees her own tasks here */
+    var t19Name = function(t){ try { var nt = window.T12W1 && window.T12W1.findTask ? window.T12W1.findTask(t.id) : null; return String((nt && nt.patient) || t.patient_name || t.contact_name || ""); } catch(_){ return ""; } };
+    var t19Mine = function(t){ try { if (typeof ACCESS === "undefined" || ACCESS.isOwner || ACCESS.role !== "physio") return true; var l = [].concat(window.MY_TASKS || [], window.MY_TASKS_DONE || []); for (var i = 0; i < l.length; i++) if (l[i] && String(l[i].id) === String(t.id)) return true; return false; } catch(_){ return false; } };
+    (L.tasks || []).filter(function(t){ return t19Mine(t) && ((/^\d+$/.test(idQ) && String(t.id).indexOf(idQ) === 0) || String(t.title || "").toLowerCase().indexOf(q) >= 0 || (q.length >= 2 && t19Name(t).toLowerCase().indexOf(q) >= 0)); }).slice(0, 5)
+      .forEach(function(t){ out.push({ g: "Tasks", label: "#" + t.id + " " + String(t.title || "").replace(/\s+/g, " ").slice(0, 70), sub: [String(t.status || "").replace(/_/g, " "), t19Name(t)].filter(Boolean).join(" \u00b7 "), go: { task: t.id } }); });
     var nowMs = Date.now();
     appts().filter(function(a){ return patName(a).toLowerCase().indexOf(q) >= 0; }).sort(function(x, y){ return Math.abs(new Date(x.startsAt) - nowMs) - Math.abs(new Date(y.startsAt) - nowMs); }).slice(0, 4)
       .forEach(function(a){ out.push({ g: "Appointments", label: patName(a) + " \u00b7 " + shortType(a), sub: when(a.startsAt) + " \u00b7 " + apptState(a)[0], go: { appt: a.id } }); });
