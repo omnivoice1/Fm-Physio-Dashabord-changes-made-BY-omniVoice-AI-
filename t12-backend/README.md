@@ -109,3 +109,18 @@ dncTasks + hold_clearances, ENQUIRIES + calls, AI_COSTS = the ai-costs function,
 6. **Cancellations "Sent on"** – the recovery follow-up plan sends texts (its stage plan has no WhatsApp step), so the column says "Text"
    for patients in a follow-up. If WhatsApp is added later, the delivery record should carry the channel.
 7. **Users & access** – no change; the page uses the admin-users function as before (live address only on TEST).
+
+## Wave 5 (Admin Overview, Admin today, physio Overview, physio My tasks, the assistant, loading effects) – owner to run / approve. Nothing here has been run.
+Wave 5 adds **no write path**: Done = `saveTaskDone` (fn_task_complete, the one-line outcome), Assigned to = the existing row assign
+picker (fn_task_pass), fee / refund = the existing decision in the task popup. Reads only what the pages already read (ADMIN_ACTIONS,
+COMPLETED_TASKS, the due times fn_task_due_times, the enquiry rows, CR_TASKS for logins that can open Complaints, MY_APPTS /
+MY_PATIENTS / MY_TASKS for physios) plus one read for the physio's "Assigned by me" (`tasks` where `metadata->>created_by_user_id` /
+`last_assigned_by_user_id` = the login – the same read the "Tasks I assigned" button already makes). Items:
+1. **The assistant model** – `gemini-2.0-flash` is shut down; swap to a current model and (with the live port) let the function know
+   who is asking. `T12W5_1_ASSISTANT_MODEL_SWAP_PROPOSAL.md`. The page uses the existing call and says "The assistant is not available
+   right now" while it fails.
+2. **Physio Overview – complaint / refund status, recovery, discharge follow-up** – not readable by a physio login today, so those parts
+   say "not recorded for your login yet". Proposal `T12W5_2_PHYSIO_OVERVIEW_PROPOSAL.sql` (`fn_physio_overview_status()`, her own
+   patients, status words only, never reasons or amounts); the page change to read it is a few lines once it exists.
+3. **Admin "Came from"** – the patient's first contact channel (the enquiry source, wave 2 rule); a task with no patient says where the
+   task came from (Booking system) or "–".
