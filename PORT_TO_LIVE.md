@@ -113,3 +113,4 @@ index.html as of live commit d69390a, so **diff index.html between da7ccc6 and m
 - **29 Dec T25 step 2** (fbc2c2c; `python3 fm-physio-testing/packs/T25/src/patch_t25.py <index.html>`, after patch_t19.py): physio top search limited to her own patients / appointments, no enquiries.
 - **29 Dec T26** (ea318e4; `python3 fm-physio-testing/packs/T26/src/build_t26.py <index.html>`): animated loading screen (style before </head>).
 - **30 Dec A-16 / 14.10** (d84208d; inside the wave-4 build, `T12-W4/src/build_t12w4.py`): AI agent working sign.
+- **30 Dec A-16 / 14.7** (eb01337; `python3 fm-physio-testing/packs/A16/src/build_a16.py <index.html>`, inserted before the wave-5 block): booking counts only when the deposit is paid.
