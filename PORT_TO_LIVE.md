@@ -118,3 +118,4 @@ index.html as of live commit d69390a, so **diff index.html between da7ccc6 and m
 - **30 Dec A-16 / 14.13** (e5a9eb2; inside the wave-4 build): Discharged Follow-ups due tab.
 - **30 Dec A-16 / 14.8** (4e7e039; same build_a16.py): Admin today 'Needs a next appointment' (rule to confirm).
 - **30 Dec A-16 / 14.14** (657db34; same build_a16.py): diary fill per physio (working hours to be set from the clinic's answer).
+- **30 Dec A-05 / 1.70** (f67ba9d; same build_a16.py): phone call outcomes A-F on AI agents.
