@@ -33293,6 +33293,10 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
 .t12w4-dxsplit{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:2px 0 14px;padding:10px 14px;border-radius:10px;background:var(--surface-2,#f3efe6);color:var(--text-2,#55534E);font-size:14px}
 .t12w4-dxsplit b{color:var(--ink,#25272A);font-variant-numeric:tabular-nums}
 .t12w4-dxsplit small{color:var(--text-3);font-size:13px}
+/* 30 Dec 2026 A-08 / 9.3 put back on the call list */
+.t12w4-relist{display:block;margin-top:6px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:8px;border:1px solid var(--line-strong,#c4bfb2);background:var(--surface,#fff);color:var(--ink);cursor:pointer;white-space:nowrap}
+.t12w4-relist:hover{background:var(--surface-2,#f3efe6)}
+.t12w4-relist:disabled{opacity:.7;cursor:default}
 </style>
 <script id="t12w4-js">
 /* ===================== 29 Dec 2026 T12-W4 - owner-approved dashboard edits, wave 4 =====================
@@ -33756,7 +33760,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
           + '<td class="nw">' + (r.discharged_on ? e(dLabel(String(r.discharged_on).slice(0, 10))) : dash()) + '</td><td class="nw">' + (why ? e(why) : q("not recorded")) + '</td>'
           + '<td><span class="t12w3-2l"><span>' + e(sg.line) + '</span>' + (sg.sub ? '<small title="' + e(sg.sub) + '">' + e(sg.sub) + '</small>' : '<small>\u2013</small>') + '</span></td>'
           + '<td class="r t12w3-num nw">' + num(c.n) + ' / ' + num(c.a) + '</td><td class="r t12w3-num nw">' + num(tx.n) + ' / ' + (tx.d == null ? '<span title="Delivery is not recorded for discharge texts">\u2013</span>' : num(tx.d)) + ' / ' + (tx.r == null ? '<span title="Replies to discharge texts are not recorded yet">\u2013</span>' : num(tx.r)) + '</td>'
-          + '<td class="nw">' + tag(st[0], st[1]) + '</td><td class="t12w4-oc"><span class="t12w3-cut" title="' + e(oc) + '">' + (oc ? e(oc) : "\u2013") + '</span></td></tr>';
+          + '<td class="nw">' + tag(st[0], st[1]) + (/^(Not reached|Stopped|Spoke \u2013 not booked)$/.test(st[0]) && r.contact_id != null ? '<button type="button" class="t12w4-relist" data-t12w4-relist="' + e(String(r.contact_id)) + '" data-t12w4-relist-name="' + e(cleanName(r.patient_name) || "this patient") + '">Put back on the call list</button>' : '') + '</td><td class="t12w4-oc"><span class="t12w3-cut" title="' + e(oc) + '">' + (oc ? e(oc) : "\u2013") + '</span></td></tr>';
       }).join("") + '</tbody></table></div>' : '<p class="t12w3-empty">' + (dxRowsAll() == null ? "No discharge follow-up recorded yet." : (N ? "Nobody matches these filters." : "Nobody discharged in these dates.")) + '</p>';
     var foot = '<p class="t12w3-foot">' + (list.length > shown.length ? 'Showing ' + num(shown.length) + ' of ' + num(list.length) + ' \u00b7 <button type="button" class="link-btn" data-t12w4-more="dx">Show more</button> \u00b7 ' : "") + 'click a row for the full call and message history in the patient file</p>';
     /* 30 Dec 2026 A-16 / 14.12: called and reached, and what they booked after discharge - sessions, free retests (attended), 15-minute calls */
@@ -33989,6 +33993,21 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   if (typeof rb0 === "function"){ window.rangeBounds = function(){ if (window.activePage === "users") return null; return rb0.apply(this, arguments); }; }
 
   /* ---------------- clicks / inputs ---------------- */
+  function relist(b){
+    var id = b.getAttribute("data-t12w4-relist"), nm = b.getAttribute("data-t12w4-relist-name");
+    if (!window.confirm("Put " + nm + " back on the discharge call list? The system checks the usual rules again (no future booking, not opted out, clinic hours) before it calls.")) return;
+    var sbc = window.__fmSb || (window.supabase && window.sb); b.disabled = true; b.textContent = "Saving\u2026";
+    var done = function(ok, msg){ b.textContent = ok ? "On the call list \u2713" : "Not added"; b.title = msg || ""; if (!ok) b.disabled = false; try { if (typeof window.showToast === "function") window.showToast(msg); } catch(_){} if (!ok) window.alert(msg); };
+    try {
+      if (!sbc || typeof sbc.rpc !== "function") return done(false, "Could not reach the database \u2013 try again.");
+      sbc.rpc("fn_discharge_relist", { p_contact_id: Number(id) }).then(function(res){
+        if (res && res.error){ var m = String(res.error.message || ""); return done(false, /could not find|does not exist|schema cache/i.test(m) ? "Not set up yet: the database step for this button still has to be added." : "Not added: " + m.slice(0, 160)); }
+        var d = res && res.data, why = d && (d.reason || d.message);
+        if (d && (d.ok === false || d.saved === false)) return done(false, "Not added: " + (why || "a stop rule applies"));
+        done(true, nm + " is back on the call list. The call goes out at the next allowed time.");
+      }, function(){ done(false, "Could not reach the database \u2013 try again."); });
+    } catch(err){ done(false, "Could not reach the database \u2013 try again."); }
+  }
   function rerender(){ var p = window.activePage; try { if (p === "cancellations") cxRender(); else if (p === "complaints") crRender(); else if (p === "discharged") dxRender(); else if (p === "dnc") dncRender(); else if (p === "ai") aiRender(); } catch(err){ warn("render", err); } }
   document.addEventListener("click", function(ev){
     var t = ev.target; if (!t || !t.closest || !t.closest(".t12w4-host")) return;
@@ -33996,6 +34015,9 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     if ((b = t.closest("[data-t12w4-file]"))){ ev.stopPropagation(); openFile(b.getAttribute("data-t12w4-file"), "jny"); return; }
     if ((b = t.closest("[data-t12w4-cxtab]"))){ W.cx.tab = b.getAttribute("data-t12w4-cxtab"); W.cx.n = 10; cxRender(); return; }
     if ((b = t.closest("[data-t12w4-crtab]"))){ W.cr.tab = b.getAttribute("data-t12w4-crtab"); W.cr.n = 10; crRender(); return; }
+    /* 30 Dec 2026 A-08 / 9.3: "Put back on the call list" - asks the database (fn_discharge_relist, which re-checks every stop rule) to save one
+       request; WF-DISCHARGE-009 then places the call through the normal discharge gate (14-day rule, consent, pre-contact check, clinic hours). */
+    if ((b = t.closest("[data-t12w4-relist]"))){ ev.stopPropagation(); ev.preventDefault(); relist(b); return; }
     if ((b = t.closest("[data-t12w4-dxtab]"))){ W.dx.tab = b.getAttribute("data-t12w4-dxtab"); W.dx.n = 10; dxRender(); return; }
     if ((b = t.closest("[data-t12w4-dnctab]"))){ W.dnc.tab = b.getAttribute("data-t12w4-dnctab"); dncRender(); return; }
     if ((b = t.closest("[data-t12w4-more]"))){ var k = b.getAttribute("data-t12w4-more"); W[k].n += 20; rerender(); return; }
