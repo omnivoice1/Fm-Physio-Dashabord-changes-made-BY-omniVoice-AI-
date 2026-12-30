@@ -30952,7 +30952,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
     arr(index().convByPid[String(cid)]).slice().reverse().forEach(function(c){ var i = convInfo(c); if (!i.tagWho || seen[i.tagWho]) return; seen[i.tagWho] = 1; out.push(i.tagWho); });
     return out;
   }
-  var SRC_OF_PLAT = { phone_inbound: ["Phone", "AI receptionist"], phone_meta: ["Meta ad", "AI Meta agent"], phone_discharge: ["Discharge call", "AI discharge agent"], web: ["Website chat", "AI chat"],
+  var SRC_OF_PLAT = { phone_inbound: ["Phone", "AI receptionist"], phone_meta: ["Meta ad", "AI Meta agent"], phone_discharge: ["Check-in call", "AI discharge agent"], web: ["Website chat", "AI chat"],
     instagram: ["Instagram", "AI chat"], sms: ["SMS / text", "AI chat"], whatsapp: ["WhatsApp", "AI chat"], chat_unknown: ["Chat", "AI chat"], practicehub: ["Booking system", "team / online"] };
   function firstContact(cid){
     if (cid == null) return null;
@@ -33488,7 +33488,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   function doneBy(t){ var m = md(t); var by = cleanName(m.outcome_by || m.completed_by_name || m.done_by || ""); return by ? (/^admin\b/i.test(by) ? "Monique" : first(by)) : holder(t); }
 
   /* ======================= A. CANCELLATIONS & DNA (M13) ======================= */
-  var PLAT = { phone_inbound: ["phone", "Phone"], phone_meta: ["meta", "Meta ad"], phone_discharge: ["phone", "Discharge call"], web: ["web", "Website chat"], instagram: ["instagram", "Instagram"],
+  var PLAT = { phone_inbound: ["phone", "Phone"], phone_meta: ["meta", "Meta ad"], phone_discharge: ["phone", "Check-in call"], web: ["web", "Website chat"], instagram: ["instagram", "Instagram"],
     sms: ["sms", "Text"], whatsapp: ["whatsapp", "WhatsApp"], chat_unknown: ["web", "Chat"], practicehub: ["", "Booking system"], referral: ["referral", "Referral"] };
   function cxRaw(r){ var f = null; arr(L().cxCancelled).concat(arr(L().cxMissed)).forEach(function(a){ if (a && String(a.id) === String(r.apptId)) f = a; }); return f; }
   function cxName(r){ if (r.pid == null) return cleanName(r.phName || ""); return patientName(r.pid) || ""; }
@@ -34131,6 +34131,11 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
   var sp = window.showPage;
   if (typeof sp === "function") window.showPage = function(id){ var r = sp.apply(this, arguments); try { if ((window.activePage || id) === "performance") setTimeout(render, 0); } catch(_){} return r; };
   window.A16_CAP = { calc: calc, render: render, HOURS: PHYSIO_HOURS };
+})();
+/* 30 Dec 2026 A-08 / 3.14: bookings made by the discharge agent (source phone_discharge) are shown as "Check-in call",
+   the clinic's own name for that call, everywhere the dashboard names a booking source. Display only. */
+(function(){
+  try { if (typeof BOOK_PLATS !== "undefined" && Array.isArray(BOOK_PLATS)) BOOK_PLATS.forEach(function(p){ if (p && p.key === "phone_discharge"){ p.label = "Check-in call"; p.box = "Check-in call"; } }); } catch(_){}
 })();
 /* 30 Dec 2026 A-16 / 14.7: a booking counts only when its deposit is paid (agreed 26 Sep).
    After each data load, every "booked" enquiry is matched to its appointment (by the booking's own conversation
