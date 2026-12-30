@@ -34056,8 +34056,48 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
 .a16-next-p:hover{text-decoration:underline}
 .a16-next li span{font-size:13px;color:var(--text-3)}
 .a16-more,.a16-none{margin:10px 0 0;font-size:13px;color:var(--text-3)}
+/* 30 Dec 2026 A-16 / 14.14 */
+.a16-capt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.a16-capt th{text-align:left;font-weight:500;color:var(--text-3);font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line,#e3ddd0)}
+.a16-capt td{padding:9px 8px;border-bottom:1px solid var(--line,#e3ddd0)}
+.a16-capt .r{text-align:right}
+.a16-capt small{color:var(--text-3)}
+.a16-bar{display:inline-block;width:90px;height:6px;border-radius:3px;background:var(--surface-2,#eee);vertical-align:middle;overflow:hidden}
+.a16-bar i{display:block;height:100%;background:#b5653a}
 </style>
 <script id="a16-js">
+/* 30 Dec 2026 A-16 / 14.14: diary fill per physio for the next 7 days (Physio performance, owner).
+   Hours booked come from the appointments in the diary (start to end, cancelled left out). Hours available need each
+   physio's working hours from the clinic: set them in PHYSIO_HOURS (weekly hours by physio name) and the card shows
+   available, free and % full; until then it says "working hours not set yet". Display only. */
+(function(){
+  if (window.A16_CAP) return;
+  var PHYSIO_HOURS = window.A16_PHYSIO_HOURS || {}; /* e.g. { "Lucy Byott": 30 } - from the clinic (go-live ask 9) */
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function calc(){
+    var now = Date.now(), end = now + 7 * 864e5, by = {};
+    (window.APPOINTMENTS || []).forEach(function(a){ if (!a || !a.startsAt || a.status === "cancelled") return; var s = new Date(a.startsAt).getTime(); if (!(s >= now && s < end)) return;
+      var e = a.endsAt ? new Date(a.endsAt).getTime() : s + 45 * 60e3, h = Math.max(0, (e - s) / 36e5) || 0.75, k = a.physio || "Not assigned";
+      var o = by[k] = by[k] || { name: k, hrs: 0, n: 0 }; o.hrs += h; o.n++; });
+    return Object.keys(by).map(function(k){ var o = by[k], av = PHYSIO_HOURS[k]; o.av = isFinite(av) ? Number(av) : null; return o; }).sort(function(a, b){ return b.hrs - a.hrs; });
+  }
+  function h1(x){ return (Math.round(x * 10) / 10).toString().replace(/\.0$/, ""); }
+  function render(){
+    var sec = document.getElementById("page-performance"); if (!sec || !sec.classList.contains("active")) return;
+    var L = calc(), card = document.getElementById("a16Cap");
+    if (!card){ card = document.createElement("section"); card.id = "a16Cap"; card.className = "a16-next a16-cap"; sec.appendChild(card); }
+    var anySet = L.some(function(o){ return o.av != null; });
+    card.innerHTML = '<h3>Diary, next 7 days</h3><p class="a16-rule">Hours booked from the diary' + (anySet ? "" : " \u00b7 working hours not set yet, so free time and % full show once the clinic sends each physio\u2019s hours") + '</p>'
+      + (L.length ? '<table class="a16-capt"><thead><tr><th>Physio</th><th class="r">Appointments</th><th class="r">Hours booked</th><th class="r">Hours available</th><th class="r">Free</th><th>Full</th></tr></thead><tbody>'
+        + L.map(function(o){ var full = o.av ? Math.min(100, Math.round(o.hrs / o.av * 100)) : null;
+            return '<tr><td><b>' + esc(o.name) + '</b></td><td class="r">' + o.n + '</td><td class="r">' + h1(o.hrs) + '</td><td class="r">' + (o.av != null ? h1(o.av) : '<small>not set yet</small>') + '</td><td class="r">' + (o.av != null ? h1(Math.max(0, o.av - o.hrs)) : "\u2013") + '</td><td>'
+              + (full != null ? '<span class="a16-bar"><i style="width:' + full + '%"></i></span> ' + full + '%' : "\u2013") + '</td></tr>'; }).join("") + '</tbody></table>'
+        : '<p class="a16-none">Nothing booked in the next 7 days.</p>');
+  }
+  var sp = window.showPage;
+  if (typeof sp === "function") window.showPage = function(id){ var r = sp.apply(this, arguments); try { if ((window.activePage || id) === "performance") setTimeout(render, 0); } catch(_){} return r; };
+  window.A16_CAP = { calc: calc, render: render, HOURS: PHYSIO_HOURS };
+})();
 /* 30 Dec 2026 A-16 / 14.7: a booking counts only when its deposit is paid (agreed 26 Sep).
    After each data load, every "booked" enquiry is matched to its appointment (by the booking's own conversation
    link, else the same patient's appointment made within 3 days after the enquiry). If that appointment's £20 deposit
