@@ -34000,11 +34000,11 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var done = function(ok, msg){ b.textContent = ok ? "On the call list \u2713" : "Not added"; b.title = msg || ""; if (!ok) b.disabled = false; try { if (typeof window.showToast === "function") window.showToast(msg); } catch(_){} if (!ok) window.alert(msg); };
     try {
       if (!sbc || typeof sbc.rpc !== "function") return done(false, "Could not reach the database \u2013 try again.");
-      sbc.rpc("fn_discharge_relist", { p_contact_id: Number(id) }).then(function(res){
+      sbc.rpc("fn_discharge_relist", { p_contact_id: Number(id), p_note: "Put back from the dashboard (Discharged page)" }).then(function(res){
         if (res && res.error){ var m = String(res.error.message || ""); return done(false, /could not find|does not exist|schema cache/i.test(m) ? "Not set up yet: the database step for this button still has to be added." : "Not added: " + m.slice(0, 160)); }
-        var d = res && res.data, why = d && (d.reason || d.message);
-        if (d && (d.ok === false || d.saved === false)) return done(false, "Not added: " + (why || "a stop rule applies"));
-        done(true, nm + " is back on the call list. The call goes out at the next allowed time.");
+        var d = res && res.data, msg = d && (d.message || d.reason);
+        if (!d || d.ok !== true) return done(false, "Not added: " + (msg || "a stop rule applies"));
+        done(true, d.already_requested ? nm + " is already on the call list." : (msg || nm + " is back on the call list. The call is placed after the usual checks, in clinic hours."));
       }, function(){ done(false, "Could not reach the database \u2013 try again."); });
     } catch(err){ done(false, "Could not reach the database \u2013 try again."); }
   }
