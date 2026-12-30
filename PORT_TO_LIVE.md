@@ -122,3 +122,4 @@ index.html as of live commit d69390a, so **diff index.html between da7ccc6 and m
 - **30 Dec A-08 / 9.3** (5dd7aea; inside the wave-4 build): Discharged 'Not reached'.
 - **30 Dec A-08 / 9.3 button** (80876c6; inside the wave-4 build): Put back on the call list (needs packs/A08-discharge/sql/A08_1_FN_DISCHARGE_RELIST.sql + WF-DISCHARGE-009 on).
 - **30 Dec A-08 / 3.14** (e7f7668; build_a16.py + wave-2 and wave-4 builds): 'Check-in call' booking source label.
+- **30 Dec A-08 / 9.3 button fix** (6aababe): calls the original fn_discharge_relist(bigint,text); the extra fn_discharge_relist(bigint) made on 30 Dec is to be dropped.
