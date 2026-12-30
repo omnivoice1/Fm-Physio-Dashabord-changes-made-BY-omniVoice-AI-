@@ -33726,13 +33726,21 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
       + kbox("No reply yet", num(noRep), anyRep || !N ? "contacted, nothing back" : "contacted, not booked \u00b7 replies not recorded yet", { k: "norep", extra: share(noRep) })
       + kbox("In sequence", num(inSeq), "follow-up still running", { k: "in", now: true, extra: share(inSeq) })
       + kbox("Out of sequence", num(outSeq), "finished, stopped, opted out", { k: "out", extra: share(outSeq) });
-    var TABS = [["all", "All"], ["notyet", "Not contacted yet"], ["person", "Needs a person"], ["fu", "In follow-up"], ["booked", "Booked"], ["ended", "Declined / opted out"]];
+    var TABS = [["all", "All"], ["due", "Follow-ups due"], ["notyet", "Not contacted yet"], ["person", "Needs a person"], ["fu", "In follow-up"], ["booked", "Booked"], ["ended", "Declined / opted out"]];
+    /* 30 Dec 2026 A-16 / 14.13: "Follow-ups due" = a next call or text with a date (soonest first), plus anyone waiting for a person */
+    var MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+    var dueAt = function(r){ var m = /\b(?:mon|tue|wed|thu|fri|sat|sun)\w*\s+(\d{1,2})\s+([A-Za-z]{3})/i.exec(String(r.next_step || "")); if (!m || MON[m[2].toLowerCase()] == null) return null;
+      var now = new Date(), d = new Date(Date.UTC(now.getUTCFullYear(), MON[m[2].toLowerCase()], +m[1])); if (d.getTime() < now.getTime() - 200 * 864e5) d.setUTCFullYear(d.getUTCFullYear() + 1); return d.getTime(); };
+    var isDue = function(r){ var st = dxSt(r); return st[2] === "person" || (!!st[3] && dueAt(r) != null); };
+    var tabOf = function(r, k){ return k === "all" || (k === "due" ? isDue(r) : dxSt(r)[2] === k); };
     var physios = []; rows.forEach(function(r){ var p = pShort(r.physio_name); if (p && physios.indexOf(p) < 0) physios.push(p); }); physios.sort();
     if (S.physio !== "all" && physios.indexOf(S.physio) < 0) S.physio = "all";
     var qq = S.q.trim().toLowerCase();
     var base = rows.filter(function(r){ if (S.physio !== "all" && pShort(r.physio_name) !== S.physio) return false; return !qq || [r.patient_name, r.physio_name, dxSt(r)[0]].join(" ").toLowerCase().indexOf(qq) >= 0; });
-    var cnt = {}; TABS.forEach(function(t){ cnt[t[0]] = t[0] === "all" ? base.length : base.filter(function(r){ return dxSt(r)[2] === t[0]; }).length; });
-    var list = base.filter(function(r){ return S.tab === "all" || dxSt(r)[2] === S.tab; }).sort(function(a, b){ return String(a.last_activity_at || "") < String(b.last_activity_at || "") ? 1 : -1; });
+    var cnt = {}; TABS.forEach(function(t){ cnt[t[0]] = base.filter(function(r){ return tabOf(r, t[0]); }).length; });
+    var list = base.filter(function(r){ return tabOf(r, S.tab); }).sort(S.tab === "due"
+      ? function(a, b){ var x = dxSt(a)[2] === "person" ? -1 : (dueAt(a) || 0), y = dxSt(b)[2] === "person" ? -1 : (dueAt(b) || 0); return x - y; }
+      : function(a, b){ return String(a.last_activity_at || "") < String(b.last_activity_at || "") ? 1 : -1; });
     var shown = list.slice(0, S.n);
     var bar = '<div class="t12w3-bar"><div class="t12w3-tabs" role="tablist" aria-label="Discharged">' + TABS.map(function(t){ return '<button type="button" role="tab" aria-selected="' + (S.tab === t[0]) + '" class="' + (S.tab === t[0] ? "on" : "") + '" data-t12w4-dxtab="' + t[0] + '">' + t[1] + ' <span class="n">' + num(cnt[t[0]]) + '</span></button>'; }).join("") + '</div>'
       + '<div class="t12w3-tools"><label class="t12w3-sel">Physio: <select data-t12w4-dxf="physio" aria-label="Physio"><option value="all">All</option>' + physios.map(function(p){ return '<option' + (S.physio === p ? " selected" : "") + '>' + e(p) + '</option>'; }).join("") + '</select></label>'
