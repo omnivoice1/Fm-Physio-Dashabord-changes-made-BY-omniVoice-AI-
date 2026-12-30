@@ -116,3 +116,4 @@ index.html as of live commit d69390a, so **diff index.html between da7ccc6 and m
 - **30 Dec A-16 / 14.7** (eb01337; `python3 fm-physio-testing/packs/A16/src/build_a16.py <index.html>`, inserted before the wave-5 block): booking counts only when the deposit is paid.
 - **30 Dec A-16 / 14.12** (9bb6d3e; inside the wave-4 build): discharge called / reached / appointments by type.
 - **30 Dec A-16 / 14.13** (e5a9eb2; inside the wave-4 build): Discharged Follow-ups due tab.
+- **30 Dec A-16 / 14.8** (4e7e039; same build_a16.py): Admin today 'Needs a next appointment' (rule to confirm).
