@@ -120,3 +120,4 @@ index.html as of live commit d69390a, so **diff index.html between da7ccc6 and m
 - **30 Dec A-16 / 14.14** (657db34; same build_a16.py): diary fill per physio (working hours to be set from the clinic's answer).
 - **30 Dec A-05 / 1.70** (f67ba9d; same build_a16.py): phone call outcomes A-F on AI agents.
 - **30 Dec A-08 / 9.3** (5dd7aea; inside the wave-4 build): Discharged 'Not reached'.
+- **30 Dec A-08 / 9.3 button** (80876c6; inside the wave-4 build): Put back on the call list (needs packs/A08-discharge/sql/A08_1_FN_DISCHARGE_RELIST.sql + WF-DISCHARGE-009 on).
