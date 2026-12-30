@@ -33682,7 +33682,10 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   var DX_ST = { "Not contacted": ["Not contacted yet", "a", "notyet", 1], "Needs a human call": ["Needs a person", "a", "person", 1], "In AI follow-up": ["In follow-up", "", "fu", 1],
     "No answer so far": ["In follow-up", "", "fu", 1], "Follow-up paused": ["In follow-up", "", "fu", 1], "Booked again": ["Booked", "g", "booked", 0], "Spoke to patient": ["Spoke \u2013 not booked", "o", "ended", 0],
     "Do not contact": ["Opted out", "o", "ended", 0], "Follow-up stopped": ["Stopped", "o", "ended", 0] };
-  function dxSt(r){ var c = r.contact_id != null ? arr(L().contacts).filter(function(x){ return String(x.id) === String(r.contact_id); })[0] : null; if (c && c.dnc) return DX_ST["Do not contact"]; return DX_ST[r.status] || [r.status || "Not recorded", "", "fu", 1]; }
+  function dxSt(r){ var c = r.contact_id != null ? arr(L().contacts).filter(function(x){ return String(x.id) === String(r.contact_id); })[0] : null; if (c && c.dnc) return DX_ST["Do not contact"];
+    /* 30 Dec 2026 A-08 / 9.3: the follow-up stopped (7 days, no reply) and the patient never answered a call, replied or booked = "Not reached" */
+    if (r.status === "Follow-up stopped" && !/^yes\b/i.test(String(r.booked_again || "")) && dxCalls(r).a === 0 && !dxTexts(r).r) return ["Not reached", "o", "ended", 0];
+    return DX_ST[r.status] || [r.status || "Not recorded", "", "fu", 1]; }
   function dxTl(r){ return arr(r.timeline).filter(Boolean); }
   function dxCalls(r){
     var m = /(\d+)\s+of\s+(\d+)/.exec(String(r.picked_up || ""));
