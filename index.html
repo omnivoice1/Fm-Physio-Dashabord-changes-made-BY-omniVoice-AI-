@@ -34064,6 +34064,15 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
 .a16-capt small{color:var(--text-3)}
 .a16-bar{display:inline-block;width:90px;height:6px;border-radius:3px;background:var(--surface-2,#eee);vertical-align:middle;overflow:hidden}
 .a16-bar i{display:block;height:100%;background:#b5653a}
+/* 30 Dec 2026 A-05 / 1.70 */
+.a16-outg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+.a16-outb{border:1px solid var(--line,#e3ddd0);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
+.a16-outb b{font-size:24px;color:var(--ink)}
+.a16-outb .a16-l{font-size:12px;font-weight:700;color:#9a7420}
+.a16-outb .a16-t{font-weight:600;font-size:14px;color:var(--ink)}
+.a16-outb small{color:var(--text-3);font-size:12px}
+.a16-outb.na{opacity:.6}
+body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
 </style>
 <script id="a16-js">
 /* 30 Dec 2026 A-16 / 14.14: diary fill per physio for the next 7 days (Physio performance, owner).
@@ -34199,6 +34208,46 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   var f = window.applyLiveData;
   if (typeof f === "function") window.applyLiveData = function(){ var r = f.apply(this, arguments); try { setTimeout(render, 0); } catch(_){} return r; };
   window.A16_NEXT = { list: list, render: render, DAYS: DAYS };
+})();
+/* 30 Dec 2026 A-05 / 1.70: every phone call in one of the clinic's outcomes A-F, with a count per letter (AI agents page).
+   Phone calls = interactions from the phone agents (provider retell / assistant, voice). Calls that fit no letter
+   (cancellations, moves, questions answered) are counted as "Other admin calls" instead of being forced into a letter.
+   C (slot held) is not recorded yet: it needs the clinic's answer on slot holds. Display only. */
+(function(){
+  if (window.A16_OUT) return;
+  var MAP = { appointment_booked: "AB", no_enquiry: "D", booking_unavailable: "D", dnc: "D",
+    callback_required: "E", clinical_escalation: "E", complaint: "E", refund_requested: "E", insurance_query: "E", package_service_concern: "E",
+    booking_verification_failed: "E", identity_verification_failed: "E", missed_first_call: "F", missed_final_call: "F", blocked_calling_hours: "F" };
+  var LET = [["A", "Booked and paid", "deposit paid or none owed"], ["B", "Booked, link sent", "£20 deposit still waiting"], ["C", "Slot held", "not recorded yet – needs the clinic's answer on slot holds"],
+    ["D", "Not a fit", "no enquiry, nothing suitable, do not call"], ["E", "Person to call back", "a task was passed to the team"], ["F", "No contact", "missed calls, outside calling hours"], ["O", "Other admin calls", "cancellations, moves, questions answered"]];
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function inRangeDay(d){ try { return typeof inRange === "function" ? inRange(d) : true; } catch(_){ return true; } }
+  function count(){
+    var raw = ((window.FX164_RAW || {}).interactions) || [], A = window.APPOINTMENTS || [], src = ((window.FX164_RAW || {}).apptSource) || [];
+    var byInt = {}; src.forEach(function(r){ if (r && r.interaction_id != null) byInt[String(r.interaction_id)] = r.appointment_id; });
+    var dep = {}; A.forEach(function(a){ if (a) dep[String(a.id)] = String(a.deposit || ""); });
+    var n = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, O: 0 }, total = 0;
+    raw.forEach(function(x){
+      if (!x) return; var p = String(x.provider || "").toLowerCase(), ch = String(x.channel || "").toLowerCase();
+      if (!((p === "retell" || p === "assistant") && (ch === "voice" || ch === "phone" || ch === "call"))) return;
+      if (!inRangeDay(String(x.created_at || "").slice(0, 10))) return;
+      total++; var m = MAP[String(x.outcome || "").toLowerCase()];
+      if (m === "AB"){ var d = dep[String(byInt[String(x.id)])] || ""; n[d === "pending" ? "B" : "A"]++; }
+      else if (m) n[m]++; else n.O++;
+    });
+    return { n: n, total: total };
+  }
+  function render(){
+    var sec = document.getElementById("page-ai"); if (!sec || !sec.classList.contains("active")) return;
+    var R = count(), card = document.getElementById("a16Out");
+    if (!card){ card = document.createElement("section"); card.id = "a16Out"; card.className = "a16-next a16-out"; var anchor = document.getElementById("t12w4Ai"); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor.nextSibling); else sec.appendChild(card); }
+    card.innerHTML = '<h3>Phone call outcomes <span class="a16-n">' + R.total + ' calls</span></h3><p class="a16-rule">Every phone call in one outcome, A to F (the clinic\u2019s list), for the dates picked above</p>'
+      + '<div class="a16-outg">' + LET.map(function(l){ var v = R.n[l[0]], pc = R.total ? Math.round(v / R.total * 100) : 0;
+          return '<div class="a16-outb' + (l[0] === "C" ? " na" : "") + '"><span class="a16-l">' + (l[0] === "O" ? "\u2013" : l[0]) + '</span><b>' + (l[0] === "C" ? "\u2013" : v) + '</b><span class="a16-t">' + esc(l[1]) + '</span><small>' + esc(l[2]) + (l[0] !== "C" && R.total ? " \u00b7 " + pc + "%" : "") + '</small></div>'; }).join("") + '</div>';
+  }
+  var sp = window.showPage;
+  if (typeof sp === "function") window.showPage = function(id){ var r = sp.apply(this, arguments); try { if ((window.activePage || id) === "ai") setTimeout(render, 0); } catch(_){} return r; };
+  window.A16_OUT = { count: count, render: render, MAP: MAP };
 })();
 </script><!-- 30 Dec 2026 A16 end -->
 <!-- ===== 29 Dec 2026 T12-W5 (fm-physio-testing packs/T12-W5/src) ===== -->
