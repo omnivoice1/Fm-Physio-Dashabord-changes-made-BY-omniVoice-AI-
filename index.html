@@ -33289,6 +33289,10 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
 /* 30 Dec 2026 A-16 / 14.10: working sign under each agent name */
 .t12w4-hl{display:flex;align-items:center;gap:8px;margin-top:6px}
 .t12w4-hl small{margin-top:0!important}
+/* 30 Dec 2026 A-16 / 14.12 */
+.t12w4-dxsplit{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:2px 0 14px;padding:10px 14px;border-radius:10px;background:var(--surface-2,#f3efe6);color:var(--text-2,#55534E);font-size:14px}
+.t12w4-dxsplit b{color:var(--ink,#25272A);font-variant-numeric:tabular-nums}
+.t12w4-dxsplit small{color:var(--text-3);font-size:13px}
 </style>
 <script id="t12w4-js">
 /* ===================== 29 Dec 2026 T12-W4 - owner-approved dashboard edits, wave 4 =====================
@@ -33744,7 +33748,24 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
           + '<td class="nw">' + tag(st[0], st[1]) + '</td><td class="t12w4-oc"><span class="t12w3-cut" title="' + e(oc) + '">' + (oc ? e(oc) : "\u2013") + '</span></td></tr>';
       }).join("") + '</tbody></table></div>' : '<p class="t12w3-empty">' + (dxRowsAll() == null ? "No discharge follow-up recorded yet." : (N ? "Nobody matches these filters." : "Nobody discharged in these dates.")) + '</p>';
     var foot = '<p class="t12w3-foot">' + (list.length > shown.length ? 'Showing ' + num(shown.length) + ' of ' + num(list.length) + ' \u00b7 <button type="button" class="link-btn" data-t12w4-more="dx">Show more</button> \u00b7 ' : "") + 'click a row for the full call and message history in the patient file</p>';
-    keepFocus(h, function(){ h.innerHTML = '<div class="t12w3-kpis k6 t12w4-dxk">' + boxes + '</div>' + bar + '<div class="t12w3-card t12w3-list t12w4-list">' + tbl + (shown.length ? foot : "") + '</div>'; });
+    /* 30 Dec 2026 A-16 / 14.12: called and reached, and what they booked after discharge - sessions, free retests (attended), 15-minute calls */
+    var spl = (function(){
+      var o = { called: 0, reached: 0, sess: 0, rt: 0, rtAtt: 0, c15: 0, found: false }, A = window.APPOINTMENTS || [], byPid = {};
+      A.forEach(function(a){ if (a && a.pid != null && a.pid !== "") (byPid[String(a.pid)] = byPid[String(a.pid)] || []).push(a); });
+      rows.forEach(function(r){
+        var c = dxCalls(r); if (c.n) o.called++; if (c.a) o.reached++;
+        var d0 = String(r.discharged_on || "").slice(0, 10); if (r.contact_id == null || !d0) return;
+        (byPid[String(r.contact_id)] || []).forEach(function(a){
+          var day = String(a.dateISO || a.ukISO || a.startsAt || "").slice(0, 10); if (!day || day <= d0 || a.status === "cancelled") return;
+          o.found = true; var t = String(a.typeName || a.typeLabel || a.type || "").toLowerCase();
+          if (/re-?test|re-?assess/.test(t)){ o.rt++; if (a.status === "attended" || a.status === "completed" || a.status === "processed") o.rtAtt++; }
+          else if (/15\s*-?\s*min|phone|call/.test(t)) o.c15++; else o.sess++;
+        });
+      });
+      return o;
+    })();
+    var splitLine = '<p class="t12w4-dxsplit"><span><b>' + num(spl.called) + '</b> called · <b>' + num(spl.reached) + '</b> reached</span><span>Appointments after discharge: <b>' + num(spl.sess) + '</b> sessions · <b>' + num(spl.rt) + '</b> free retests (' + num(spl.rtAtt) + ' attended) · <b>' + num(spl.c15) + '</b> 15-minute calls</span>' + (spl.found ? "" : '<small>no appointments after discharge found for these patients yet</small>') + '</p>';
+    keepFocus(h, function(){ h.innerHTML = '<div class="t12w3-kpis k6 t12w4-dxk">' + boxes + '</div>' + splitLine + bar + '<div class="t12w3-card t12w3-list t12w4-list">' + tbl + (shown.length ? foot : "") + '</div>'; });
   }
   W.dxRender = dxRender;
 
