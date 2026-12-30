@@ -33286,6 +33286,9 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   .t12w4-reasons small{margin-left:0;width:100%}
   .t12w4-pn{max-width:160px !important}
 }
+/* 30 Dec 2026 A-16 / 14.10: working sign under each agent name */
+.t12w4-hl{display:flex;align-items:center;gap:8px;margin-top:6px}
+.t12w4-hl small{margin-top:0!important}
 </style>
 <script id="t12w4-js">
 /* ===================== 29 Dec 2026 T12-W4 - owner-approved dashboard edits, wave 4 =====================
@@ -33897,9 +33900,19 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
       + kbox("Days counted", days ? num(days.n) : null, days ? e(dTxt) : "no conversations yet", { k: "days" });
     /* agent by agent: conversations, minutes, cost, cost per conversation, booked (% of conversations), out of hours */
     var tot = { n: 0, b: 0, o: 0, m: 0, mk: false };
-    var line = function(name, sub, list, m, cost, cls, ico){
+    /* 30 Dec 2026 A-16 / 14.10: a clear working sign per agent - the latest conversation (any date) against how often that agent normally talks */
+    var LIMIT_H = { "in": 24, chat: 24, meta: 168, dis: 96 };
+    var health = function(a){
+      var last = null; window.ENQUIRIES.forEach(function(x){ if (x.src === a.src && x.ts && (!last || x.ts > last)) last = x.ts; });
+      if (!last) return '<span class="t12w4-hl">' + tag("No conversations yet", "") + '</span>';
+      var hrs = (Date.now() - new Date(last).getTime()) / 36e5, ago = hrs < 1 ? "under an hour ago" : (hrs < 48 ? Math.round(hrs) + " h ago" : Math.round(hrs / 24) + " days ago");
+      return hrs <= (LIMIT_H[a.k] || 24)
+        ? '<span class="t12w4-hl">' + tag("Working", "g") + '<small>last conversation ' + e(ago) + '</small></span>'
+        : '<span class="t12w4-hl">' + tag("Check", "a") + '<small>no conversation for ' + e(hrs < 48 ? Math.round(hrs) + " hours" : Math.round(hrs / 24) + " days") + '</small></span>';
+    };
+    var line = function(name, sub, list, m, cost, cls, ico, st){
       var n = list.length, b = list.filter(function(x){ return x.booked; }).length, o = list.filter(ooh).length;
-      return '<tr class="' + (cls || "") + '"><td>' + (ico ? '<span class="t12w4-agch">' + chChip(ico, name) + '</span>' : '<b>' + e(name) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : "")) + '</td>'
+      return '<tr class="' + (cls || "") + '"><td>' + (ico ? '<span class="t12w4-agch">' + chChip(ico, name) + '</span>' : '<b>' + e(name) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : "") + (st || "")) + '</td>'
         + '<td class="r t12w3-num">' + num(n) + '</td><td class="r t12w3-num">' + (m == null ? "\u2013" : num(Math.round(m))) + '</td>'
         + '<td class="r t12w3-num">' + (cost == null ? (cls === "sub" ? "\u2013" : q("not recorded")) : '<b>' + e(usd(cost)) + '</b>') + '</td>'
         + '<td class="r t12w3-num">' + (cost != null && n ? e(usd(cost / n)) : "\u2013") + '</td>'
@@ -33909,7 +33922,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
       var list = rows.filter(function(x){ return x.src === a.src; }), m = a.k === "chat" ? null : mins(list);
       var cost = a.k === "meta" || a.k === "dis" ? (split ? ag(a.cost) : null) : ag(a.cost);
       tot.n += list.length; tot.b += list.filter(function(x){ return x.booked; }).length; tot.o += list.filter(ooh).length; if (m != null){ tot.m += m; tot.mk = true; }
-      var out = line(a.t, a.sub + (!split && D && (a.k === "meta" || a.k === "dis") ? " \u00b7 cost billed together with the " + (a.k === "meta" ? "discharge caller" : "Meta caller") : ""), list, m, cost, "ag");
+      var out = line(a.t, a.sub + (!split && D && (a.k === "meta" || a.k === "dis") ? " \u00b7 cost billed together with the " + (a.k === "meta" ? "discharge caller" : "Meta caller") : ""), list, m, cost, "ag", null, health(a));
       if (a.k === "chat") out += CHATS.map(function(c){ return line(c[1], "", list.filter(function(x){ return chatCh(x) === c[0]; }), null, null, "sub", c[0]); }).join("");
       return out;
     }).join("");
