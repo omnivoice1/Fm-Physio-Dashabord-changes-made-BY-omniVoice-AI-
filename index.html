@@ -34045,6 +34045,17 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
 /* 30 Dec 2026 A-16 / 14.7 */
 .a16-dep{margin:10px 0 14px;padding:9px 14px;border-radius:10px;background:var(--surface-2,#f3efe6);color:var(--text-2,#55534E);font-size:14px}
 .a16-dep b{color:var(--ink,#25272A)}
+/* 30 Dec 2026 A-16 / 14.8 */
+.a16-next{margin:18px 0 8px;background:var(--surface,#fff);border-radius:var(--radius,14px);box-shadow:var(--shadow);padding:18px 22px}
+.a16-next h3{font-size:18px;margin:0;display:flex;align-items:center;gap:10px}
+.a16-n{font-size:13px;font-weight:600;background:#f6e7c4;color:#7a5a12;border-radius:999px;padding:1px 9px}
+.a16-rule{margin:4px 0 10px;color:var(--text-3);font-size:13px}
+.a16-next ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px}
+.a16-next li{display:flex;flex-direction:column;padding:8px 0;border-top:1px solid var(--line,#e3ddd0)}
+.a16-next-p{all:unset;cursor:pointer;font-weight:600;color:var(--ink)}
+.a16-next-p:hover{text-decoration:underline}
+.a16-next li span{font-size:13px;color:var(--text-3)}
+.a16-more,.a16-none{margin:10px 0 0;font-size:13px;color:var(--text-3)}
 </style>
 <script id="a16-js">
 /* 30 Dec 2026 A-16 / 14.7: a booking counts only when its deposit is paid (agreed 26 Sep).
@@ -34109,6 +34120,45 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   var sp = window.showPage;
   if (typeof sp === "function") window.showPage = function(id){ var r = sp.apply(this, arguments); try { if ((window.activePage || id) === "enquiries") setTimeout(note, 0); } catch(_){} return r; };
   W.note = note;
+})();
+/* 30 Dec 2026 A-16 / 14.8: flag to the admin - patients with no next appointment.
+   Rule (placeholder until the clinic confirms): attended in the last 30 days, nothing booked from today on,
+   not discharged, not on the Do not call list. Shown as a card at the bottom of Admin today (and for the owner on
+   Admin today too). Display only - no tasks are created. */
+(function(){
+  if (window.A16_NEXT) return;
+  var DAYS = 30;
+  function todayISO(){ try { return typeof TODAY_ISO === "string" && TODAY_ISO ? TODAY_ISO : new Date().toISOString().slice(0, 10); } catch(_){ return new Date().toISOString().slice(0, 10); } }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function day(a){ return String(a.dateISO || a.ukISO || a.startsAt || "").slice(0, 10); }
+  function list(){
+    var A = window.APPOINTMENTS || [], P = window.PATIENTS || {}, t = todayISO(), from = new Date(new Date(t + "T12:00:00Z").getTime() - DAYS * 864e5).toISOString().slice(0, 10);
+    var dis = {}; (window.DX_ROWS || []).forEach(function(r){ if (r && r.contact_id != null) dis[String(r.contact_id)] = 1; });
+    var by = {};
+    A.forEach(function(a){ if (!a || a.pid == null || a.pid === "") return; var k = String(a.pid), d = day(a); if (!d) return; var o = by[k] = by[k] || { last: null, lastA: null, future: false };
+      if (d >= t && a.status !== "cancelled" && a.status !== "missed") o.future = true;
+      if (d < t && d >= from && (a.status === "processed" || a.status === "arrived" || a.status === "attended")){ if (!o.last || d > o.last){ o.last = d; o.lastA = a; } } });
+    var out = [];
+    Object.keys(by).forEach(function(k){ var o = by[k], p = P[k] || {}; if (!o.last || o.future || dis[k] || p.dnc) return; out.push({ pid: k, name: p.name || (o.lastA && o.lastA.patient) || "Patient", last: o.last, physio: (o.lastA && o.lastA.physio) || "" }); });
+    return out.sort(function(a, b){ return a.last < b.last ? 1 : -1; });
+  }
+  function fmt(d){ try { return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }); } catch(_){ return d; } }
+  function render(){
+    var sec = document.getElementById("page-admin-today"); if (!sec || !sec.classList.contains("active")) return;
+    var L = list(), card = document.getElementById("a16Next");
+    if (!card){ card = document.createElement("section"); card.id = "a16Next"; card.className = "a16-next"; sec.appendChild(card); }
+    var rows = L.slice(0, 8).map(function(x){ return '<li><button type="button" class="a16-next-p" data-a16-pid="' + esc(x.pid) + '">' + esc(x.name) + '</button><span>last seen ' + esc(fmt(x.last)) + (x.physio ? " \u00b7 " + esc(x.physio) : "") + '</span></li>'; }).join("");
+    card.innerHTML = '<h3>Needs a next appointment <span class="a16-n">' + L.length + '</span></h3>'
+      + '<p class="a16-rule">Seen in the last ' + DAYS + ' days, nothing booked, not discharged, not on Do not call \u00b7 rule to confirm with the clinic</p>'
+      + (L.length ? '<ul>' + rows + '</ul>' + (L.length > 8 ? '<p class="a16-more">and ' + (L.length - 8) + ' more \u2013 see Patients \u203a Not rebooked</p>' : "") : '<p class="a16-none">Everyone seen recently has a next appointment.</p>');
+  }
+  document.addEventListener("click", function(ev){ var b = ev.target.closest && ev.target.closest("[data-a16-pid]"); if (!b) return; ev.preventDefault();
+    try { if (typeof openPatientFile === "function") openPatientFile(b.getAttribute("data-a16-pid")); } catch(_){} });
+  var sp = window.showPage;
+  if (typeof sp === "function") window.showPage = function(id){ var r = sp.apply(this, arguments); try { if ((window.activePage || id) === "admin-today") setTimeout(render, 0); } catch(_){} return r; };
+  var f = window.applyLiveData;
+  if (typeof f === "function") window.applyLiveData = function(){ var r = f.apply(this, arguments); try { setTimeout(render, 0); } catch(_){} return r; };
+  window.A16_NEXT = { list: list, render: render, DAYS: DAYS };
 })();
 </script><!-- 30 Dec 2026 A16 end -->
 <!-- ===== 29 Dec 2026 T12-W5 (fm-physio-testing packs/T12-W5/src) ===== -->
