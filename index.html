@@ -33297,6 +33297,28 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
 .t12w4-relist{display:block;margin-top:6px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:8px;border:1px solid var(--line-strong,#c4bfb2);background:var(--surface,#fff);color:var(--ink);cursor:pointer;white-space:nowrap}
 .t12w4-relist:hover{background:var(--surface-2,#f3efe6)}
 .t12w4-relist:disabled{opacity:.7;cursor:default}
+/* 1 Jan 2027 A-16B / 8.11: cancellations by notice (two counts at the top) + notice and fee status in the What cell */
+.t12w4-notice{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px 10px;padding:10px 14px;margin:0 0 12px;border:1px solid var(--hair);border-radius:16px;background:var(--surface)}
+.t12w4-notice .t12w4-nh{align-self:center;font-weight:600;color:var(--text-1);margin-right:4px}
+.t12w4-nb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto auto;align-items:baseline;column-gap:10px;padding:6px 12px;border-radius:12px;border:1px solid var(--hair);background:var(--surface-2,#f3efe6);min-width:190px}
+.t12w4-nb .l{font-size:13px;color:var(--text-2)}
+.t12w4-nb b{font-size:20px;font-weight:600;color:var(--ink,var(--text-1));font-variant-numeric:tabular-nums;justify-self:end}
+.t12w4-nb small{grid-column:1 / -1;font-size:12px;color:var(--text-3)}
+.t12w4-nb:hover{border-color:var(--line-strong,#c4bfb2)}
+.t12w4-nb:focus-visible{outline:2px solid var(--focus,#8a6d2b);outline-offset:2px}
+.t12w4-nb.on{border-color:var(--ink,var(--text-1));box-shadow:inset 0 0 0 1px var(--ink,var(--text-1))}
+.t12w4-notice .t12w4-nsub{align-self:center;margin-left:auto;color:var(--text-3);font-size:13px;max-width:330px;text-align:right}
+.t12w4-what2{display:inline-flex;flex-wrap:wrap;gap:4px}
+.t12w3-t td .t12w4-whatc{min-width:150px}
+.t12w4-whatc small{white-space:normal}
+@media (max-width:760px){ .t12w4-nb{min-width:0;flex:1 1 140px} .t12w4-notice .t12w4-nsub{margin-left:0;width:100%} }
+/* 1 Jan 2027 A-16B / 9.3: the longer "Not reached by AI - passed to admin" status wraps onto two lines inside its tag */
+.t12w3-t td.t12w4-dxst{min-width:150px;max-width:180px}
+.t12-tag.t12w4-long{height:auto;white-space:normal;line-height:16px;padding:2px 7px;display:inline-block}
+/* 1 Jan 2027 A-16B / 14.12: booked / attended per kind of appointment after discharge */
+.t12w4-dxsplit .t12w4-dxsh{color:var(--text-3)}
+.t12w4-dxs{white-space:nowrap}
+@media (max-width:600px){ .t12w4-dxs{white-space:normal} }
 </style>
 <script id="t12w4-js">
 /* ===================== 29 Dec 2026 T12-W4 - owner-approved dashboard edits, wave 4 =====================
@@ -33324,7 +33346,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   "use strict";
   if (window.T12W4) return;
   if (window.T12_LEGACY === true){ window.T12W4 = { legacy: true }; return; }
-  var W = window.T12W4 = { cx: { tab: "all", physio: "all", reb: "all", q: "", n: 10 }, cr: { tab: "open", physio: "all", who: "all", q: "", n: 10 },
+  var W = window.T12W4 = { cx: { tab: "all", physio: "all", reb: "all", notice: "all", q: "", n: 10 }, cr: { tab: "open", physio: "all", who: "all", q: "", n: 10 },
     dx: { tab: "all", physio: "all", q: "", n: 10 }, dnc: { tab: null, q: "" }, ai: {}, holds: { st: "idle", rows: null, at: 0 } };
   var W2 = window.T12W2 || {}, W3 = window.T12W3 || {};
   var body = document.body; body.classList.add("t12w4");
@@ -33519,6 +33541,40 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var visit = vp ? (same ? hm12(vp.h, vp.mi) : dLabel(raw.starts_at) + ", " + hm12(vp.h, vp.mi)) : "";
     return '<td class="nw"><span class="t12w3-2l"><span>' + (cd ? e(cd) : q("date not recorded")) + '</span>' + (visit ? '<small>visit ' + e(visit) + '</small>' : "") + '</span></td>';
   }
+  /* 1 Jan 2027 A-16B / 8.11: notice = the appointment start minus the cancellation time; within 24 hours (late) or more than 24 hours.
+     Where the time comes from, in this order: cancel_date with a time; the fee review task's notice_minutes (FX-184 works it out when
+     the task is made); cancel_date as a day only (same UK day = within 24 h, 2 or more days before = more than 24 h, the day before =
+     not clear). Not clear (no cancel date, the day before, or the cancel recorded after the start) counts in neither group, unless
+     PracticeHub itself marks the cancellation late (cancellation_class = late), which counts as within 24 hours. No-shows have no notice. */
+  function cxLateTask(r){ var F = window.FX184; return F && F.lateLoaded && F.lateByAppt ? F.lateByAppt[String(r && r.apptId)] || null : null; }
+  function cxNotice(r, raw){
+    if (!r || r.type !== "cancelled") return null;
+    raw = raw || cxRaw(r) || {};
+    var t = cxLateTask(r), tm = t ? md(t) : {}, st = ms(raw.starts_at), cd = raw.cancel_date, min = null, how = "", after = false, k = null;
+    if (cd && String(cd).length > 10 && st != null && ms(cd) != null){ min = Math.round((st - ms(cd)) / 6e4); how = "time"; }
+    else if (tm.notice_minutes != null && tm.notice_minutes !== "" && isFinite(Number(tm.notice_minutes))){ min = Math.round(Number(tm.notice_minutes)); how = "task"; }
+    if (min != null){ if (min < 0) after = true; else k = min < 1440 ? "lt" : "gt"; }
+    else if (cd && st != null){ var dd = dayDiff(ukKey(String(cd).slice(0, 10)), ukKey(raw.starts_at)); how = "day"; if (dd < 0) after = true; else if (dd === 0) k = "lt"; else if (dd >= 2) k = "gt"; }
+    if (!k && r.late){ k = "lt"; how = how || "class"; }
+    return { k: k, min: min != null && min >= 0 ? min : null, how: how, after: after, task: !!t };
+  }
+  function cxNoticeText(n){
+    if (!n) return "";
+    var d = n.min != null ? dur(n.min * 6e4) : null;
+    if (n.k === "lt") return "within 24 h" + (d ? " \u00b7 " + d + " notice" : (n.how === "class" ? " \u00b7 marked late in PracticeHub" : " \u00b7 cancelled the same day"));
+    if (n.k === "gt") return "more than 24 h" + (d ? " \u00b7 " + d + " notice" : "");
+    return n.after ? "notice not clear \u00b7 cancel recorded after the start" : "notice not clear";
+  }
+  /* the fee of a late cancellation: the admin's decision on its fee review task (FX-184: Valid = applied, Not valid = waived), else the
+     appointment's charge_outcome when the booking system fills it; anything else = "To check" */
+  function cxFee(r, raw){
+    var t = cxLateTask(r);
+    if (t){ var s = typeof window.fx184LateState === "function" ? window.fx184LateState(md(t)) : "pending"; if (s === "approved") return ["Fee applied", "g", "applied"]; if (s === "waived") return ["Fee waived", "o", "waived"]; }
+    var co = String(((raw || cxRaw(r) || {}).charge_outcome) || "").toLowerCase();
+    if (co){ if (/waiv|not.?valid|no.?(fee|charge)|not.?charg|free/.test(co)) return ["Fee waived", "o", "waived"]; if (/charg|appl|fee.?valid|paid|taken/.test(co)) return ["Fee applied", "g", "applied"]; }
+    return ["To check", "a", "check"];
+  }
+  W.cxNotice = cxNotice; W.cxFee = cxFee;
   function cxRender(){
     var sec = $("page-cancellations"); if (!sec || !Array.isArray(window.CX_ROWS)) return;
     headLine(sec, "Cancellations & DNA", "Who cancelled or did not come, why, and whether the recovery messages brought them back");
@@ -33540,6 +33596,16 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     /* Top reasons: one line, % per reason (cancellations and no-shows in these dates) */
     var gc = {}; base.forEach(function(r){ var g = groupOf(r); gc[g] = (gc[g] || 0) + 1; });
     var gk = Object.keys(gc).sort(function(a, b){ return (a === "No reason given") - (b === "No reason given") || gc[b] - gc[a]; });
+    /* 1 Jan 2027 A-16B / 8.11: the two notice counts (cancellations in these dates, same physio filter) + the fee of each late one */
+    var NT = {}; bC.forEach(function(r){ NT[String(r.apptId)] = cxNotice(r); });
+    var nLt = bC.filter(function(r){ return (NT[String(r.apptId)] || {}).k === "lt"; }), nGt = bC.filter(function(r){ return (NT[String(r.apptId)] || {}).k === "gt"; }), nUn = bC.length - nLt.length - nGt.length;
+    var fc = { applied: 0, waived: 0, check: 0 }; nLt.forEach(function(r){ fc[cxFee(r)[2]]++; });
+    if (S.notice !== "lt" && S.notice !== "gt") S.notice = "all";
+    var nbtn = function(k, label, n, sub){ var on = S.notice === k; return '<button type="button" class="t12w4-nb' + (on ? " on" : "") + '" data-t12w4-cxn="' + k + '" aria-pressed="' + on + '" title="' + (on ? "Show every cancellation again" : "Show only these in the list") + '"><span class="l">' + e(label) + '</span><b>' + num(n) + '</b><small>' + e(sub) + '</small></button>'; };
+    var notice = '<div class="t12w4-notice" data-t12w4-notice><b class="t12w4-nh">Cancellations by notice</b>'
+      + nbtn("lt", "Within 24 hours", nLt.length, nLt.length ? "fee applied " + num(fc.applied) + " \u00b7 waived " + num(fc.waived) + " \u00b7 to check " + num(fc.check) : "no late cancellations")
+      + nbtn("gt", "More than 24 hours", nGt.length, "moved or cancelled free")
+      + '<small class="t12w4-nsub">notice = appointment start minus the cancellation time' + (nUn ? " \u00b7 " + plural(nUn, "cancellation") + " with no clear notice time" : "") + '</small></div>';
     var reasons = '<div class="t12w4-reasons" data-t12w4-reasons><b>Top reasons</b>' + (gk.length ? gk.map(function(g){ return '<span class="t12w4-rc">' + e(g) + ' <b>' + pct(gc[g], base.length) + '%</b></span>'; }).join("") : q("no cancellations or no-shows in these dates")) + '<small>from ' + plural(base.length, "cancellation and no-show", "cancellations and no-shows") + '</small></div>';
     /* tabs + filters */
     var cnt = { all: base.length, cancelled: bC.length, late: bL.length, missed: bD.length, rec: ok ? base.filter(function(r){ return running(rvOf(m, r)); }).length : 0 };
@@ -33550,6 +33616,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var qq = S.q.trim().toLowerCase();
     var list = base.filter(function(r){
       if (S.tab === "late" ? !r.late : (S.tab === "rec" ? !running(rvOf(m, r)) : (S.tab !== "all" && r.type !== S.tab))) return false;
+      if (S.notice !== "all" && (r.type !== "cancelled" || (NT[String(r.apptId)] || {}).k !== S.notice)) return false;
       if (S.reb === "yes" && r.rebooked !== true) return false; if (S.reb === "no" && r.rebooked !== false) return false;
       if (!qq) return true; var x = rvOf(m, r);
       return [cxName(r), r.physio, r.reason, groupOf(r), x ? x.label : ""].join(" ").toLowerCase().indexOf(qq) >= 0;
@@ -33563,6 +33630,9 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
       + shown.map(function(r){
         var raw = cxRaw(r) || {}, ap = apById(r.apptId) || {}, x = ok ? rvOf(m, r) : null, nm = cxName(r);
         var what = r.type === "missed" ? tag("No-show", "a") : (r.late ? tag("Late cancel", "a") : tag("Cancelled"));
+        /* 1 Jan 2027 A-16B / 8.11: notice under the tag; the fee status on every late cancellation (and wherever a fee review task exists) */
+        var nt = NT[String(r.apptId)] || null, fee = nt && (nt.k === "lt" || nt.task) ? cxFee(r, raw) : null;
+        what = '<span class="t12w3-2l t12w4-whatc"><span class="t12w4-what2">' + what + (fee ? tag(fee[0], fee[1], ' data-t12w4-fee="' + fee[2] + '"') : "") + '</span>' + (nt ? '<small data-t12w4-nt="' + e(nt.k || "unclear") + '">' + e(cxNoticeText(nt)) + '</small>' : "") + '</span>';
         var pl = PLAT[String(ap.plat || "")], src = pl ? (pl[0] ? chSmall(pl[0], pl[1]) : e(pl[1])) : q("not recorded");
         var sentOn = x && x.chain && x.chain.length ? chSmall("sms", "Text") : dash();
         var rb = r.rebooked === true ? tag("Rebooked" + (r.next ? " " + String(r.next).replace(/ \d{4}$/, "") : ""), "g") : (r.rebooked === false ? (running(x) ? q("not yet") : tag("Not rebooked", "o")) : q("not recorded"));
@@ -33576,7 +33646,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var main = h.querySelector(":scope > .t12w4-main"), folds = h.querySelector(":scope > .t12w4-folds");
     if (!main){ h.innerHTML = '<div class="t12w4-main"></div><div class="t12w4-folds">' + fold("mxRecovery", "Recovery follow-ups by type") + fold("mxTouch", "Follow-up progress per patient") + '</div>'; main = h.firstChild; }
     keepFocus(main, function(){
-      main.innerHTML = '<div class="t12w3-kpis k5">' + boxes + '</div>' + reasons + bar + '<div class="t12w3-card t12w3-list t12w4-list">' + tbl + (shown.length ? foot : "") + '</div>';
+      main.innerHTML = '<div class="t12w3-kpis k5">' + boxes + '</div>' + notice + reasons + bar + '<div class="t12w3-card t12w3-list t12w4-list">' + tbl + (shown.length ? foot : "") + '</div>';
     });
     placeFolds();
   }
@@ -33686,9 +33756,13 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   var DX_ST = { "Not contacted": ["Not contacted yet", "a", "notyet", 1], "Needs a human call": ["Needs a person", "a", "person", 1], "In AI follow-up": ["In follow-up", "", "fu", 1],
     "No answer so far": ["In follow-up", "", "fu", 1], "Follow-up paused": ["In follow-up", "", "fu", 1], "Booked again": ["Booked", "g", "booked", 0], "Spoke to patient": ["Spoke \u2013 not booked", "o", "ended", 0],
     "Do not contact": ["Opted out", "o", "ended", 0], "Follow-up stopped": ["Stopped", "o", "ended", 0] };
+  var DX_NOT_REACHED = "Not reached by AI \u2013 passed to admin";
+  W.DX_NOT_REACHED = DX_NOT_REACHED;
   function dxSt(r){ var c = r.contact_id != null ? arr(L().contacts).filter(function(x){ return String(x.id) === String(r.contact_id); })[0] : null; if (c && c.dnc) return DX_ST["Do not contact"];
-    /* 30 Dec 2026 A-08 / 9.3: the follow-up stopped (7 days, no reply) and the patient never answered a call, replied or booked = "Not reached" */
-    if (r.status === "Follow-up stopped" && !/^yes\b/i.test(String(r.booked_again || "")) && dxCalls(r).a === 0 && !dxTexts(r).r) return ["Not reached", "o", "ended", 0];
+    /* 30 Dec 2026 A-08 / 9.3: the follow-up stopped (7 days, no reply) and the patient never answered a call, replied or booked = "Not reached".
+       1 Jan 2027 A-16B / 9.3: named "Not reached by AI \u2013 passed to admin" (scope 9.3: not reached by the AI, passes to admin). So the
+       name fits the filter, it sits under "Needs a person" (and Follow-ups due), amber like the other rows a person has to pick up. */
+    if (r.status === "Follow-up stopped" && !/^yes\b/i.test(String(r.booked_again || "")) && dxCalls(r).a === 0 && !dxTexts(r).r) return [DX_NOT_REACHED, "a", "person", 0];
     return DX_ST[r.status] || [r.status || "Not recorded", "", "fu", 1]; }
   function dxTl(r){ return arr(r.timeline).filter(Boolean); }
   function dxCalls(r){
@@ -33704,7 +33778,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var line = st[2] === "notyet" ? "Not started" : (st[3] ? (last ? (last.type === "call" ? "Call " + c : "Text " + t) + " done" : "Started") : (st[2] === "booked" ? "Finished" : (r.status === "Follow-up stopped" || r.status === "Do not contact" ? "Stopped" : "Finished")));
     if (r.status === "Follow-up paused") line = "Paused";
     var nx = r.next_step && !/^nothing scheduled/i.test(String(r.next_step)) ? to12(String(r.next_step).replace(/^next automatic step\s*/i, "").replace(/^callback waiting to be made$/i, "a callback to be made")) : "";
-    var sub = st[3] ? (nx ? (st[2] === "notyet" ? "starts: " : "next: ") + nx : (st[2] === "person" ? "next: a person calls" : "")) : "";
+    var sub = st[3] ? (nx ? (st[2] === "notyet" ? "starts: " : "next: ") + nx : (st[2] === "person" ? "next: a person calls" : "")) : (st[0] === DX_NOT_REACHED ? "next: a person calls" : "");
     return { line: line, sub: sub };
   }
   function dxOutcome(r, st){
@@ -33716,6 +33790,38 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   }
   function dxRowsAll(){ return Array.isArray(window.DX_ROWS) ? window.DX_ROWS : null; }
   function dxDay(r){ return String(r.latest_run_at || r.last_activity_at || r.discharged_on || "").slice(0, 10); }
+  /* 1 Jan 2027 A-16B / 14.12: the kind of an appointment made after discharge, matched on the PracticeHub appointment type NAME
+     (typeName / typeLabel), or on its type id when the clinic lists ids in window.T12W4_RETEST_TYPES = { strength: [..], performance: [..] }.
+     Retest = a name with "retest" / "re-test" (the free retest, type 67 "Strength & Performance Retest (30 mins)" today). Strength retest =
+     "strength" and not "performance" in the name; Performance retest = "performance" and not "strength"; both or neither = one shared type
+     that cannot be split ("rx"). 15-minute call = "15 min", "phone" or "call" in the name. Everything else (reassessments included: they are
+     paid sessions, not free retests) = a session. Booked = not cancelled (no-shows count as booked); attended = processed / attended /
+     completed / arrived. */
+  function dxKind(a){
+    var ids = window.T12W4_RETEST_TYPES || {}, id = a && a.typeId != null ? Number(a.typeId) : null;
+    if (id != null && arr(ids.strength).map(Number).indexOf(id) >= 0) return "rs";
+    if (id != null && arr(ids.performance).map(Number).indexOf(id) >= 0) return "rp";
+    var t = String((a && (a.typeName && a.typeName !== "\u2014" ? a.typeName : (a.typeLabel || a.type))) || "").toLowerCase();
+    if (/re-?\s?test/.test(t)){ var st = /strength/.test(t), pf = /performance/.test(t); return st && !pf ? "rs" : (pf && !st ? "rp" : "rx"); }
+    if (/15\s*-?\s*min|phone|\bcall\b/.test(t)) return "c15";
+    return "sess";
+  }
+  function dxAttended(a){ return a.status === "attended" || a.status === "completed" || a.status === "processed" || a.status === "arrived"; }
+  function dxSplit(rows){
+    var z = function(){ return { b: 0, a: 0 }; };
+    var o = { called: 0, reached: 0, sess: z(), rs: z(), rp: z(), rx: z(), c15: z(), found: false }, A = window.APPOINTMENTS || [], byPid = {};
+    A.forEach(function(a){ if (a && a.pid != null && a.pid !== "") (byPid[String(a.pid)] = byPid[String(a.pid)] || []).push(a); });
+    arr(rows).forEach(function(r){
+      var c = dxCalls(r); if (c.n) o.called++; if (c.a) o.reached++;
+      var d0 = String(r.discharged_on || "").slice(0, 10); if (r.contact_id == null || !d0) return;
+      (byPid[String(r.contact_id)] || []).forEach(function(a){
+        var day = String(a.dateISO || a.ukISO || a.startsAt || "").slice(0, 10); if (!day || day <= d0 || a.status === "cancelled") return;
+        o.found = true; var k = o[dxKind(a)]; k.b++; if (dxAttended(a)) k.a++;
+      });
+    });
+    return o;
+  }
+  W.dxKind = dxKind; W.dxSplit = dxSplit;
   function dxRender(){
     var sec = $("page-discharged"); if (!sec) return;
     headLine(sec, "Discharged patients", "Everyone discharged, how the follow-up is going, and who came back");
@@ -33760,26 +33866,18 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
           + '<td class="nw">' + (r.discharged_on ? e(dLabel(String(r.discharged_on).slice(0, 10))) : dash()) + '</td><td class="nw">' + (why ? e(why) : q("not recorded")) + '</td>'
           + '<td><span class="t12w3-2l"><span>' + e(sg.line) + '</span>' + (sg.sub ? '<small title="' + e(sg.sub) + '">' + e(sg.sub) + '</small>' : '<small>\u2013</small>') + '</span></td>'
           + '<td class="r t12w3-num nw">' + num(c.n) + ' / ' + num(c.a) + '</td><td class="r t12w3-num nw">' + num(tx.n) + ' / ' + (tx.d == null ? '<span title="Delivery is not recorded for discharge texts">\u2013</span>' : num(tx.d)) + ' / ' + (tx.r == null ? '<span title="Replies to discharge texts are not recorded yet">\u2013</span>' : num(tx.r)) + '</td>'
-          + '<td class="nw">' + tag(st[0], st[1]) + (/^(Not reached|Stopped|Spoke \u2013 not booked)$/.test(st[0]) && r.contact_id != null ? '<button type="button" class="t12w4-relist" data-t12w4-relist="' + e(String(r.contact_id)) + '" data-t12w4-relist-name="' + e(cleanName(r.patient_name) || "this patient") + '">Put back on the call list</button>' : '') + '</td><td class="t12w4-oc"><span class="t12w3-cut" title="' + e(oc) + '">' + (oc ? e(oc) : "\u2013") + '</span></td></tr>';
+          + '<td class="' + (st[0] === DX_NOT_REACHED ? "t12w4-dxst" : "nw") + '">' + tag(st[0], st[1] + (st[0] === DX_NOT_REACHED ? " t12w4-long" : "")) + ((st[0] === DX_NOT_REACHED || /^(Stopped|Spoke \u2013 not booked)$/.test(st[0])) && r.contact_id != null ? '<button type="button" class="t12w4-relist" data-t12w4-relist="' + e(String(r.contact_id)) + '" data-t12w4-relist-name="' + e(cleanName(r.patient_name) || "this patient") + '">Put back on the call list</button>' : '') + '</td><td class="t12w4-oc"><span class="t12w3-cut" title="' + e(oc) + '">' + (oc ? e(oc) : "\u2013") + '</span></td></tr>';
       }).join("") + '</tbody></table></div>' : '<p class="t12w3-empty">' + (dxRowsAll() == null ? "No discharge follow-up recorded yet." : (N ? "Nobody matches these filters." : "Nobody discharged in these dates.")) + '</p>';
     var foot = '<p class="t12w3-foot">' + (list.length > shown.length ? 'Showing ' + num(shown.length) + ' of ' + num(list.length) + ' \u00b7 <button type="button" class="link-btn" data-t12w4-more="dx">Show more</button> \u00b7 ' : "") + 'click a row for the full call and message history in the patient file</p>';
-    /* 30 Dec 2026 A-16 / 14.12: called and reached, and what they booked after discharge - sessions, free retests (attended), 15-minute calls */
-    var spl = (function(){
-      var o = { called: 0, reached: 0, sess: 0, rt: 0, rtAtt: 0, c15: 0, found: false }, A = window.APPOINTMENTS || [], byPid = {};
-      A.forEach(function(a){ if (a && a.pid != null && a.pid !== "") (byPid[String(a.pid)] = byPid[String(a.pid)] || []).push(a); });
-      rows.forEach(function(r){
-        var c = dxCalls(r); if (c.n) o.called++; if (c.a) o.reached++;
-        var d0 = String(r.discharged_on || "").slice(0, 10); if (r.contact_id == null || !d0) return;
-        (byPid[String(r.contact_id)] || []).forEach(function(a){
-          var day = String(a.dateISO || a.ukISO || a.startsAt || "").slice(0, 10); if (!day || day <= d0 || a.status === "cancelled") return;
-          o.found = true; var t = String(a.typeName || a.typeLabel || a.type || "").toLowerCase();
-          if (/re-?test|re-?assess/.test(t)){ o.rt++; if (a.status === "attended" || a.status === "completed" || a.status === "processed") o.rtAtt++; }
-          else if (/15\s*-?\s*min|phone|call/.test(t)) o.c15++; else o.sess++;
-        });
-      });
-      return o;
-    })();
-    var splitLine = '<p class="t12w4-dxsplit"><span><b>' + num(spl.called) + '</b> called · <b>' + num(spl.reached) + '</b> reached</span><span>Appointments after discharge: <b>' + num(spl.sess) + '</b> sessions · <b>' + num(spl.rt) + '</b> free retests (' + num(spl.rtAtt) + ' attended) · <b>' + num(spl.c15) + '</b> 15-minute calls</span>' + (spl.found ? "" : '<small>no appointments after discharge found for these patients yet</small>') + '</p>';
+    /* 30 Dec 2026 A-16 / 14.12: called and reached, and what they booked after discharge.
+       1 Jan 2027 A-16B / 14.12: free retests split into Strength retest and Performance retest, booked and attended for every kind (dxSplit) */
+    var spl = dxSplit(rows);
+    var sp1 = function(k, label, o, tip){ return '<span class="t12w4-dxs" data-t12w4-split="' + k + '"' + (tip ? ' title="' + e(tip) + '"' : "") + ' aria-label="' + e(label + ": " + o.b + " booked, " + o.a + " attended") + '">' + e(label) + ' <b>' + num(o.b) + '</b> / <b>' + num(o.a) + '</b></span>'; };
+    var splitLine = '<div class="t12w4-dxsplit"><span><b>' + num(spl.called) + '</b> called · <b>' + num(spl.reached) + '</b> reached</span><span class="t12w4-dxsh">Appointments after discharge, booked / attended:</span>'
+      + sp1("sess", "Sessions", spl.sess) + sp1("rs", "Strength retest", spl.rs, "Free retest on a type named Strength \u2026 retest") + sp1("rp", "Performance retest", spl.rp, "Free retest on a type named Performance \u2026 retest")
+      + (spl.rx.b ? sp1("rx", "Strength & performance retest (one shared type)", spl.rx, "PracticeHub has one retest type for both (\u201cStrength & Performance Retest\u201d), so these cannot be split until the clinic uses two types") : "")
+      + sp1("c15", "15-minute calls", spl.c15)
+      + (spl.found ? "" : '<small>no appointments after discharge found for these patients yet</small>') + '</div>';
     keepFocus(h, function(){ h.innerHTML = '<div class="t12w3-kpis k6 t12w4-dxk">' + boxes + '</div>' + splitLine + bar + '<div class="t12w3-card t12w3-list t12w4-list">' + tbl + (shown.length ? foot : "") + '</div>'; });
   }
   W.dxRender = dxRender;
@@ -34014,6 +34112,8 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var b;
     if ((b = t.closest("[data-t12w4-file]"))){ ev.stopPropagation(); openFile(b.getAttribute("data-t12w4-file"), "jny"); return; }
     if ((b = t.closest("[data-t12w4-cxtab]"))){ W.cx.tab = b.getAttribute("data-t12w4-cxtab"); W.cx.n = 10; cxRender(); return; }
+    /* 1 Jan 2027 A-16B / 8.11: a notice count filters the list to it (click again = every cancellation) */
+    if ((b = t.closest("[data-t12w4-cxn]"))){ var nk = b.getAttribute("data-t12w4-cxn"); W.cx.notice = W.cx.notice === nk ? "all" : nk; W.cx.n = 10; cxRender(); return; }
     if ((b = t.closest("[data-t12w4-crtab]"))){ W.cr.tab = b.getAttribute("data-t12w4-crtab"); W.cr.n = 10; crRender(); return; }
     /* 30 Dec 2026 A-08 / 9.3: "Put back on the call list" - asks the database (fn_discharge_relist, which re-checks every stop rule) to save one
        request; WF-DISCHARGE-009 then places the call through the normal discharge gate (14-day rule, consent, pre-contact check, clinic hours). */
@@ -34280,6 +34380,83 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
   window.A16_OUT = { count: count, render: render, MAP: MAP };
 })();
 </script><!-- 30 Dec 2026 A16 end -->
+<!-- 1 Jan 2027 A16B start --><style id="a16b-css">
+/* 1 Jan 2027 A-16B / 7.7: deposit badge on the Appointments page (same tag look as the wave-2 Deposit column) */
+#apptList .w2a-dep .a16b-dep{cursor:default}
+</style>
+<script id="a16b-js">
+/* 1 Jan 2027 A-16B / 7.7: deposit status per booking on the Appointments page, as a small badge: "Paid", "Pending" or "Not needed".
+   Builds on the wave-2 Deposit column (T12-W2 depCell) and redraws only that cell. Display only - no data is changed.
+   The rule (same as A-16 / 14.7, a16_deposit_booked.js): the booking's own deposit_status (appointments.deposit_status, the F2 values
+   not_required | pending | paid | released). paid = "Paid"; pending = "Pending" (the £20 link was sent, not paid yet); not_required =
+   "Not needed". released (slot given up, nobody paid) and any other stored value keep the wave-2 wording.
+   When deposit_status is empty, the booking shows "Not needed" only when the data says no £20 deposit is asked:
+     - a type without a deposit: free / call / retest / membership / package / report / post-discharge / internal / voucher / VITALITY /
+       referee bonus types (matched on the PracticeHub type NAME), or
+     - not a new patient: a follow-up / phase / reassessment type, or an earlier attended or booked visit in the dashboard (apptVisitOf);
+   unless the type is one the £20 deposit link is sent for (new-patient / Instagram / Meta assessments, returning patient reassessment,
+   "new patient" offers) - those stay blank when empty, as does anything the data cannot tell. Nothing is guessed.
+   Type ids can be added once the clinic confirms them: window.A16B_DEPOSIT_TYPES = { need: [ids], none: [ids] } (id lists win). */
+(function(){
+  if (window.A16B_DEP) return;
+  var NEED = /new patient|\(instagram\)|\(meta\)|returning patient reassessment|standard assessment|initial assessment/i;
+  var NONE = /\bfree\b|re-?\s?test|membership|package|report of findings|progress report|post discharge|internal|\bcall\b|voucher|vitality|referee bonus|\(f&f\)/i;
+  var EXIST = /follow.?up|\bf\/u\b|phase \d|reassess|returning/i;
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function ids(k){ var c = window.A16B_DEPOSIT_TYPES || {}; return Array.isArray(c[k]) ? c[k].map(Number) : []; }
+  function typeName(a){ return String(a && a.typeName && a.typeName !== "\u2014" ? a.typeName : (a && a.typeLabel) || ""); }
+  /* -> { k: "paid" | "pending" | "none" | "keep" | null, why } ; keep = leave the wave-2 cell; null = the data cannot tell (blank) */
+  function status(a){
+    if (!a) return { k: null, why: "" };
+    var d = String(a.deposit || "").toLowerCase().trim();
+    if (d === "paid") return { k: "paid", why: "Deposit paid (recorded on the booking)" };
+    if (d === "pending") return { k: "pending", why: "Deposit link sent, not paid yet" };
+    if (d === "not_required" || d === "not_needed") return { k: "none", why: "No deposit for this booking (recorded on the booking)" };
+    if (d) return { k: "keep", why: "" };
+    var id = a.typeId != null ? Number(a.typeId) : null, t = typeName(a);
+    if (id != null && ids("none").indexOf(id) >= 0) return { k: "none", why: "No deposit for this appointment type" };
+    if (id != null && ids("need").indexOf(id) >= 0) return { k: null, why: "" };
+    if (t && NONE.test(t)) return { k: "none", why: "No deposit for this appointment type" };
+    if (t && NEED.test(t)) return { k: null, why: "" };
+    if (t && EXIST.test(t)) return { k: "none", why: "Existing patient (follow-up type): no \u00a320 deposit link \u2013 a follow-up deposit is taken by the physio in PracticeHub" };
+    var v = null; try { v = typeof apptVisitOf === "function" ? apptVisitOf(a) : null; } catch(_){}
+    if (v && v.n > 0) return { k: "none", why: "Existing patient (an earlier visit on record): no \u00a320 deposit link" };
+    return { k: null, why: "" };
+  }
+  var LAB = { paid: ["Paid", "g"], pending: ["Pending", "a"], none: ["Not needed", ""] };
+  function badge(a){
+    var s = status(a); if (s.k === "keep") return null;
+    if (!s.k) return '<span class="t12w2-q a16b-dep" data-a16b-dep="" title="Not known from the data \u2013 no deposit recorded for this booking">\u2013</span>';
+    var L = LAB[s.k];
+    return '<span class="t12-tag a16b-dep' + (L[1] ? " " + L[1] : "") + '" data-a16b-dep="' + s.k + '" title="' + esc(s.why) + '">' + esc(L[0]) + '</span>';
+  }
+  function byId(){ var m = {}; (window.APPOINTMENTS || []).forEach(function(a){ if (a && a.id != null) m[String(a.id)] = a; }); return m; }
+  function decorate(){
+    var list = document.getElementById("apptList"); if (!list) return 0;
+    var by = null, n = 0;
+    [].forEach.call(list.querySelectorAll(":scope > .list-row .w2a-dep"), function(c){
+      var r = c.parentNode, id = r && r.getAttribute("data-appt-detail"); if (id == null) return;
+      if (c.getAttribute("data-a16b") === id) return;
+      by = by || byId(); var a = by[String(id)]; if (!a) return;
+      var h = badge(a); c.setAttribute("data-a16b", id); if (h == null) return;
+      c.innerHTML = h; n++;
+    });
+    return n;
+  }
+  /* runs after the wave-2 code: renderAppts (wave 2 wraps it and fills the Deposit cells), and a list watcher created after the wave-2 one,
+     so new rows ("Show more", filters) get the badge too */
+  function watch(){
+    var list = document.getElementById("apptList"); if (!list || list.getAttribute("data-a16b-obs")) return;
+    if (!list.getAttribute("data-t12w2-obs")) return; /* the wave-2 watcher first, so its cells exist when ours runs */
+    list.setAttribute("data-a16b-obs", "1");
+    try { new MutationObserver(function(){ try { decorate(); } catch(_){} }).observe(list, { childList: true }); } catch(_){}
+  }
+  var ra = window.renderAppts;
+  if (typeof ra === "function") window.renderAppts = function(){ var r = ra.apply(this, arguments); try { watch(); decorate(); } catch(err){ if (window.console) console.warn("A16B deposit", err); } return r; };
+  try { watch(); decorate(); } catch(_){}
+  window.A16B_DEP = { status: status, badge: badge, decorate: decorate };
+})();
+</script><!-- 1 Jan 2027 A16B end -->
 <!-- ===== 29 Dec 2026 T12-W5 (fm-physio-testing packs/T12-W5/src) ===== -->
 <style id="t12w5-css">
 /* ===================== 29 Dec 2026 T12-W5 - admin Overview + Admin today, physio Overview + My tasks, the AI assistant popup, loading / click effects =====================
