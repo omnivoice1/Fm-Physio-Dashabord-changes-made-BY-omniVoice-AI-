@@ -1174,6 +1174,7 @@ body:has(#authGate:not([hidden]) #gateLoading:not([hidden])) #t12Splash{display:
         
         <button class="nav-item" data-page="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/><path d="M9 17h6"/></svg>AI Agents</button>
         <button class="nav-item" data-page="users" id="navUsers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>Users &amp; Access</button>
+        <button class="nav-item" data-page="physios" id="navPhysios" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="m16 11 2 2 4-4"/></svg>Physio list</button>
       </div>
     </nav>
 
@@ -2197,6 +2198,11 @@ body:has(#authGate:not([hidden]) #gateLoading:not([hidden])) #t12Splash{display:
         </div>
       </section>
 
+      <section class="page" id="page-physios"><!-- 1 Jan 2027 D43: drawn by packs/D43-finish d43_3_physios.js -->
+        <div class="page-head"><div><h2>Physio list</h2><p>Who works here, who has left, who takes over their patients, and the working hours.</p></div></div>
+        <div id="d43Phys"></div>
+      </section>
+
       <!-- ======== ACCESS NOT GRANTED ======== -->
       <section class="page" id="page-denied">
         <div class="empty-state"><div class="big">Access not granted</div><p>You don&rsquo;t have access to this page. Ask the owner to grant it from Users &amp; Access.</p></div>
@@ -2365,6 +2371,7 @@ function canAccessPage(id){
   /* 24 Dec 2026 TASKS-2: Referrals (Valid / Not valid) - owner and admin logins by role, like Admin Today: the AI sends the
      referral task to Admin, the owner decides too. Not a grantable page (not in PAGE_DEFS), so a stale tick can never open it. */
   if(id==="referrals") return !!ACCESS.isOwner || ACCESS.role === "admin";
+  if(id==="physios") return !!ACCESS.isOwner || ACCESS.role === "admin"; /* 1 Jan 2027 D43: the Physio list */
   /* 24 Dec 2026 TASKS-6 -> FIX-1 (owner decision 24 Dec): Meta Ads leads is a normal tickable page (PAGE_DEFS "meta-leads"): the owner
      always, anyone else when the owner ticked it in Users & Access - the same gate as fn_meta_stl_leads() / fn_meta_stl_enquiries() /
      fn_meta_lead_calls() after TASKS6_1_CHANGE.sql (falls through to ACCESS.allowed below). */
@@ -2559,7 +2566,7 @@ var SLA_RULES = null;
 var APPOINTMENTS = [];
 
 /* ================= NAVIGATION ================= */
-var pages = ["overview","my-appointments","my-patients","my-tasks","team-tasks","owner-overview","admin-today","appointments","unprocessed","patients","progress","enquiries","cancellations","complaints","referrals" /* 24 Dec 2026 TASKS-2 */,"meta-leads" /* 24 Dec 2026 TASKS-6 */,"discharged","performance","payments","waiting-list","ai","dnc","patient" /* 24 Dec 2026 PHYSIO-PERF: "physio" retired */,"users","denied"];
+var pages = ["overview","my-appointments","my-patients","my-tasks","team-tasks","owner-overview","admin-today","appointments","unprocessed","patients","progress","enquiries","cancellations","complaints","referrals" /* 24 Dec 2026 TASKS-2 */,"meta-leads" /* 24 Dec 2026 TASKS-6 */,"discharged","performance","payments","waiting-list","ai","dnc","patient" /* 24 Dec 2026 PHYSIO-PERF: "physio" retired */,"users","physios" /* 1 Jan 2027 D43 */,"denied"];
 var lastPage = "overview";
 var activePage = "overview";
 var returnPage = "overview";
@@ -3063,7 +3070,8 @@ function ukWhenLabel(ts){
     var d = new Date(ts); if (isNaN(d.getTime())) return "";
     var o = {};
     new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).forEach(function(p){ o[p.type] = p.value; });
-    return o.weekday + " " + o.day + " " + o.month + " " + o.year + " \u00b7 " + o.hour + ":" + o.minute;
+    var nearD = Math.abs(Date.now() - d.getTime()) < 180 * 864e5; /* 1 Jan 2027 D43 */
+    return o.weekday + " " + o.day + " " + o.month + (nearD ? "" : " " + o.year) + " \u00b7 " + o.hour + ":" + o.minute;
   } catch(e){ return (typeof fmtWhen === "function") ? fmtWhen(ts) : String(ts); }
 }
 function commsMedium(c){
@@ -3867,7 +3875,7 @@ function apptCut(s, n){ /* cut at a word boundary when one is near */
 function apptShortDate(ts){
   var iso = apptUkISO(ts); if (!iso) return "";
   var M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  return (+iso.slice(8, 10)) + " " + M[+iso.slice(5, 7) - 1] + (iso.slice(0, 4) !== String(TODAY_ISO || "").slice(0, 4) ? " " + iso.slice(0, 4) : "");
+  return (+iso.slice(8, 10)) + " " + M[+iso.slice(5, 7) - 1] + (iso.slice(0, 4) !== String(TODAY_ISO || "").slice(0, 4) && Math.abs(Date.parse(iso) - Date.parse(TODAY_ISO)) > 180 * 864e5 /* 1 Jan 2027 D43 */ ? " " + iso.slice(0, 4) : "");
 }
 /* Visit cell: visit label + Booked via + deposit tags. */
 function apptVisitCellHTML(a){
@@ -8389,7 +8397,7 @@ function shiftCal(delta){
   while(m<1){ m += 12; y--; }
   while(m>12){ m -= 12; y++; }
   var key = y + "-" + pad2(m);
-  if(key < "2026-09" || key > "2026-11") return;
+  if(key < "2026-09" || key > isoAdd(TODAY_ISO, 366).slice(0,7)) return; /* 1 Jan 2027 D43: was fixed to Sep - Nov 2026 */
   calCursor = key; renderCal();
 }
 rangeBtn.addEventListener("click", function(e){
@@ -13244,8 +13252,14 @@ function renderUsersList(users){
          they agree with the canAccessPage backstop. */
       if (pages.indexOf("overview") === -1) pages.push("overview");
       btn.disabled = true; btn.textContent = "Saving…";
+      /* 1 Jan 2027 D43: the user service leaves out page names it does not know and still answers "ok" - read the list back and say so */
       adminFn({ action: "set_pages", user_id: uid, pages: pages }).then(function(){
-        btn.disabled = false; btn.textContent = "Saved ✓";
+        return adminFn({ action: "list_users" }).then(function(d){ var v = ((d && d.users) || []).filter(function(x){ return String(x.user_id || x.id) === String(uid); })[0]; return v && Array.isArray(v.pages) ? pages.filter(function(p){ return GRANTABLE_PAGE_KEYS.indexOf(p) !== -1 && v.pages.indexOf(p) === -1; }) : null; }, function(){ return null; });
+      }).then(function(lost){
+        btn.disabled = false;
+        if (lost && lost.length){ btn.textContent = "Save pages"; if (errEl) errEl.textContent = "Not saved: " + lost.map(function(k){ var f = PAGE_DEFS.filter(function(p){ return p.key === k; })[0]; return f ? f.label : k; }).join(", ") + ". The user service has to be updated before " + (lost.length === 1 ? "this page" : "these pages") + " can be given to anyone. The other pages are saved."; return; }
+        if (lost === null && errEl) errEl.textContent = "Sent, but the list could not be read back. Refresh the page to check the ticks.";
+        btn.textContent = lost === null ? "Save pages" : "Saved ✓"; if (lost === null) return;
         setTimeout(function(){ if (btn.isConnected) btn.textContent = "Save pages"; }, 2500);
       }).catch(function(e){
         btn.disabled = false; btn.textContent = "Save pages";
@@ -13340,7 +13354,7 @@ function loadUsersList(){
 window.refreshUsersDateFilter = function(){ if (usersLoadedOnce && lastUsersList) renderUsersList(lastUsersList); };
 window.resetUserStatusFilter = function(){ userStatusFilter = "all"; };
 var usersNavBtn = document.getElementById("navUsers");
-if (usersNavBtn) usersNavBtn.addEventListener("click", function(){ if (ACCESS.isOwner) loadUsersList(); });
+window.__fmLoadUsers = function(){ if (ACCESS.isOwner) loadUsersList(); }; /* 1 Jan 2027 D43: called whenever the page opens (d43_0_day.js) */
 var usersRefreshBtn = document.getElementById("usersRefresh");
 if (usersRefreshBtn) usersRefreshBtn.addEventListener("click", loadUsersList);
 var inviteForm = document.getElementById("inviteForm");
@@ -13450,7 +13464,7 @@ function enterDashboard(){
     if (firstAllowed) showPage(firstAllowed);
     else { document.body.classList.add("locked"); showView("noaccess"); return; }
   }
-  TODAY_ISO = todayLondon();
+  TODAY_ISO = todayLondon(); window.__fmDay = TODAY_ISO; /* 1 Jan 2027 D43 */
   DATE_STATE.custom = TODAY_ISO;
   DATE_STATE.from = isoAdd(TODAY_ISO, -6);
   DATE_STATE.to = TODAY_ISO;
@@ -17859,10 +17873,11 @@ body.t3-on #dateBar{display:none}
   window.t6Load = load;
 
   /* ---------- numbers (test leads never counted) ---------- */
+  function metaOut(ts, flag){ try { if (ts && window.T12W2 && T12W2.hoursBucket) return T12W2.hoursBucket(ts) === "out"; } catch(_){} return flag === true; } /* 1 Jan 2027 D43 */
   function enquiriesFor(mk, untilDay){
     var rows = [];
     if (S.v5 && S.enq) S.enq.forEach(function(q){ if (q.is_test) return; var p = parts(q.came_in_at); if (!p || p.mk !== mk) return; if (untilDay && Number(p.key.slice(8, 10)) > untilDay) return;
-      rows.push({ day: Number(p.key.slice(8, 10)), called: q.first_call_at != null, w5: q.called_within_5_min === true, booked: q.booked_appointment_id != null, ghl: q.ghl_contact_id, ooh: q.came_in_out_of_hours === true }); });
+      rows.push({ day: Number(p.key.slice(8, 10)), called: q.first_call_at != null, w5: q.called_within_5_min === true, booked: q.booked_appointment_id != null, ghl: q.ghl_contact_id, ooh: metaOut(q.came_in_at, q.came_in_out_of_hours) }); });
     else (S.leads || []).forEach(function(l){ var n = norm(l); if (n.test || n.mk !== mk) return; var p = parts(n.cameIn); if (untilDay && Number(p.key.slice(8, 10)) > untilDay) return;
       rows.push({ day: Number(p.key.slice(8, 10)), called: null, w5: null, booked: n.group === "booked", ghl: n.id }); });
     return rows;
@@ -18141,7 +18156,7 @@ body.t3-on #dateBar{display:none}
       ["Open to AI calls", cs === "yes" ? "Yes" : (cs === "no" ? "No" : (cs ? "Not answered" : null))],
       ["Asked us to stop", yn(l.asked_us_to_stop)],
       ["Enquiry", l.enquiry_count > 1 ? "Enquiry " + l.enquiry_count + " from this person" : "First enquiry from this person"],
-      ["First call", fm ? fm + " after the form" + (l.called_within_5_min ? "" : "") : (l.seconds_to_first_call === undefined ? null : "Not called"), l.came_in_out_of_hours ? "came in out of clinic hours" : null],
+      ["First call", fm ? fm + " after the form" + (l.called_within_5_min ? "" : "") : (l.seconds_to_first_call === undefined ? null : "Not called"), metaOut(l.came_in_at || l.latest_enquiry_at || l.enquiry_received_at, l.came_in_out_of_hours) ? "came in out of clinic hours" : null],
       ["Form", l.form_name || (S.v5 ? "Not recorded yet" : null)], ["Ad", l.ad_name || (S.v5 ? "Not recorded yet" : null)], ["Ad set", l.adset_name], ["Campaign", l.meta_campaign],
       ["Appointment", l.booked_for ? outcomeLine(l) : null]
     ].filter(function(r){ return r[1] != null && String(r[1]) !== ""; });
@@ -23919,7 +23934,7 @@ body.aa-nodate #dateBar{display:none}
   }
   function dayLabel(iso, long){
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return String(iso || "");
-    var t = today(), lab = DOW[dow(iso)] + " " + (+iso.slice(8, 10)) + " " + MON[+iso.slice(5, 7) - 1] + (iso.slice(0, 4) !== t.slice(0, 4) ? " " + iso.slice(0, 4) : "");
+    var t = today(), lab = DOW[dow(iso)] + " " + (+iso.slice(8, 10)) + " " + MON[+iso.slice(5, 7) - 1] + (iso.slice(0, 4) !== t.slice(0, 4) && Math.abs(Date.parse(iso) - Date.parse(t)) > 180 * 864e5 /* 1 Jan 2027 D43 */ ? " " + iso.slice(0, 4) : "");
     if (iso === t) return long ? "Today \u00b7 " + lab : "Today";
     if (iso === addDays(t, -1)) return long ? "Yesterday \u00b7 " + lab : "Yesterday";
     if (iso === addDays(t, 1)) return long ? "Tomorrow \u00b7 " + lab : "Tomorrow";
@@ -24167,7 +24182,8 @@ body.aa-nodate #dateBar{display:none}
   }
   function tagCls(s){ return s === "ok" ? "green" : (s === "red" || s === "amber") ? s : "grey"; }
   function daySeries(b, fn){ var out = [], d = b[0], guard = 0; while (d <= b[1] && guard++ < 400){ out.push(fn(d)); d = addDays(d, 1); } return out; }
-  function outHours(ts){ var p = ukParts(ts); return !!p && (p.dowN >= 5 || p.h < 8 || p.h >= 19); }
+  function outHours(ts){ try { if (window.T12W2 && T12W2.hoursBucket) return T12W2.hoursBucket(ts) === "out"; } catch(_){} /* 1 Jan 2027 D43 */ var p = ukParts(ts); return !!p && (p.h < 8 || p.h >= (p.dowN >= 5 ? 17 : 19)); }
+  function hoursWords(){ try { return T12W2.hoursLine(); } catch(_){ return "Mon\u2013Fri 8:00 am \u2013 7:00 pm, Sat\u2013Sun 8:00 am \u2013 5:00 pm"; } }
   AA.outHours = outHours;
 
   /* ---------------- 12. sidebar: badges only for waiting work ---------------- */
@@ -24434,7 +24450,7 @@ body.aa-nodate #dateBar{display:none}
     $("aaAiSub").textContent = P.label;
     host.innerHTML = '<table class="aa-ai"><thead><tr><th></th><th>Handled</th><th>Booked</th><th>To staff</th></tr></thead><tbody>'
       + ["in", "chat", "out"].map(function(k){ var r = g[k]; return '<tr data-goto="ai"><td>' + e(r.n) + '</td><td>' + num(r.h) + '</td><td>' + num(r.b) + '</td><td>' + num(r.s) + '</td></tr>'; }).join("")
-      + '</tbody></table><p class="aa-muted" style="margin:12px 0 0">' + (inb ? pct(ooh, inb) + "% came in outside clinic hours (before 08:00, after 19:00 or at the weekend)" : "No calls or chats in these dates.") + '</p>';
+      + '</tbody></table><p class="aa-muted" style="margin:12px 0 0">' + (inb ? pct(ooh, inb) + "% came in outside clinic hours (" + e(hoursWords()) + ")" : "No calls or chats in these dates.") + '</p>';
     host.querySelectorAll("tr[data-goto]").forEach(function(tr){ tr.addEventListener("click", function(){ go("ai"); }); });
   }
   function ovDeposits(){
@@ -24957,7 +24973,7 @@ body.aa-nodate #dateBar{display:none}
     var sec = $("page-enquiries"), lv = $("enqLevel1"); if (!sec || !lv || $("aaEnqKpis")) return;
     sec.classList.add("aa-on");
     var tabs = $("enqTabs");
-    head("enquiries", { period: true, extra: [tabs], aboutFn: function(){ var d = $("enqDefsBody"); var t = d ? [].map.call(d.querySelectorAll("li"), function(li){ return li.textContent; }) : []; return ["Out of clinic hours = first contact before 08:00, after 19:00 or at the weekend (UK time)."].concat(t); }, links: [["meta-leads", "Meta Ads leads"], ["referrals", "Referrals"]] });
+    head("enquiries", { period: true, extra: [tabs], aboutFn: function(){ var d = $("enqDefsBody"); var t = d ? [].map.call(d.querySelectorAll("li"), function(li){ return li.textContent; }) : []; return ["Out of clinic hours = first contact outside " + hoursWords() + ", or on a bank holiday (UK time)."].concat(t); }, links: [["meta-leads", "Meta Ads leads"], ["referrals", "Referrals"]] });
     if (tabs) tabs.classList.add("aa-tabs");
     var k = document.createElement("div"); k.className = "aa-kpis"; k.id = "aaEnqKpis";
     var ch = document.createElement("div"); ch.className = "aa-card"; ch.id = "aaEnqChartCard";
@@ -24993,7 +25009,7 @@ body.aa-nodate #dateBar{display:none}
     kpis($("aaEnqKpis"), [
       { k: "new", name: typeof enqTab !== "undefined" && enqTab === "existing" ? "Enquiries \u00b7 existing patients" : "New enquiries", value: n.all, title: (chSel === "all" ? "All channels" : chSel) + " \u00b7 " + rt, line: e(rt), spark: daySeries(span, function(d){ return byDay(d); }), partial: span[1] >= t },
       { k: "booked", name: "Booked", value: n.booked, sub: n.all ? pct(n.booked, n.all) : null, subFmt: function(v){ return v + "%"; }, title: n.booked + " of " + n.all + " booked; of reachable enquiries " + (reach ? pct(n.booked, reach) : 0) + "% (" + n.nodetails + " left no details)", line: reach ? e(pct(n.booked, reach) + "% of those who left details") : "" },
-      { k: "ooh", name: "Out of clinic hours", value: n.all ? pct(ooh, n.all) : null, fmt: function(v){ return Math.round(v) + "%"; }, title: ooh + " of " + n.all + " first contacts before 08:00, after 19:00 or at the weekend (UK time)", line: e(num(ooh) + " of " + num(n.all)) },
+      { k: "ooh", name: "Out of clinic hours", value: n.all ? pct(ooh, n.all) : null, fmt: function(v){ return Math.round(v) + "%"; }, title: ooh + " of " + n.all + " first contacts outside " + hoursWords() + " (UK time)", line: e(num(ooh) + " of " + num(n.all)) },
       { k: "open", name: "Still open", value: n.follow + n.person, title: n.person + " need a person \u00b7 " + n.follow + " in follow-up", bars: [{ v: n.person, cls: "aa-c-can", label: "need a person" }, { v: n.follow, cls: "aa-c-dna", label: "in follow-up" }] }
     ], "enq");
     var host = $("aaEnqChart"); if (!host) return;
@@ -26235,8 +26251,8 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   function isoAdd(iso, n){ var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function dayDiff(a, b){ return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); }
   /* C-10: "Wed 23 Dec" (year only when not this year) */
-  function dLabel(iso){ if (!iso) return ""; var d = new Date(String(iso).slice(0, 10) + "T12:00:00Z"); if (isNaN(d.getTime())) return ""; return WD[d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()] + (String(iso).slice(0, 4) !== today().slice(0, 4) ? " " + String(iso).slice(0, 4) : ""); }
-  function dShort(iso){ if (!iso) return ""; var d = new Date(String(iso).slice(0, 10) + "T12:00:00Z"); if (isNaN(d.getTime())) return ""; return d.getUTCDate() + " " + MON[d.getUTCMonth()] + (String(iso).slice(0, 4) !== today().slice(0, 4) ? " " + String(iso).slice(0, 4) : ""); }
+  function dLabel(iso){ if (!iso) return ""; var d = new Date(String(iso).slice(0, 10) + "T12:00:00Z"); if (isNaN(d.getTime())) return ""; return WD[d.getUTCDay()] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()] + (String(iso).slice(0, 4) !== today().slice(0, 4) && Math.abs(d.getTime() - Date.parse(today())) > 180 * 864e5 /* 1 Jan 2027 D43 */ ? " " + String(iso).slice(0, 4) : ""); }
+  function dShort(iso){ if (!iso) return ""; var d = new Date(String(iso).slice(0, 10) + "T12:00:00Z"); if (isNaN(d.getTime())) return ""; return d.getUTCDate() + " " + MON[d.getUTCMonth()] + (String(iso).slice(0, 4) !== today().slice(0, 4) && Math.abs(d.getTime() - Date.parse(today())) > 180 * 864e5 /* 1 Jan 2027 D43 */ ? " " + String(iso).slice(0, 4) : ""); }
   function wLabel(ts){ var p = lparts(ts); return p ? dLabel(lday(ts)) + " \u00b7 " + p.hm : ""; }
   function ago(iso){ var n = dayDiff(String(iso).slice(0, 10), today()); return n <= 0 ? "Today" : (n === 1 ? "1 day" : n + " days"); }
   function relDay(iso){ var n = dayDiff(String(iso).slice(0, 10), today()); return n <= 0 ? "Today" : (n === 1 ? "Yesterday" : dShort(iso)); }
@@ -27225,7 +27241,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     var my = ++PS.seq; PS.busy = true;
     var J = [
       paySettle(payReadAll(function(){ return sb.from("vw_progress_pay_day").select("day,method_name,counts_as_payment,payments,amount_gbp,test_payments").order("day").order("method_name"); /* 25 Dec 2026 REVIEW-17 fix (S6) */ }), "vw_progress_pay_day"),
-      paySettle(payReadAll(function(){ return sb.from("dashboard_package_sales").select("sale_date,price,patient_name"); }, 5), "dashboard_package_sales"),
+      paySettle(payReadAll(function(){ return sb.from("dashboard_package_sales").select("sale_date,price,package_name,patient_name"); }, 5), "dashboard_package_sales"),
       paySettle(payReadAll(function(){ return sb.from("vw_progress_test_identities").select("kind,value"); }, 2), "vw_progress_test_identities"),
       paySettle(sb.from("integration_events").select("id,event_type,occurred_at,complete:metadata->complete,invoices:metadata->invoices").eq("event_type", "ghl_deposit_invoice_snapshot").order("occurred_at", { ascending: false }).limit(1)
         .then(function(r){ if (r.error) throw r.error; return r.data || []; }), "integration_events"),
@@ -27464,7 +27480,8 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   var OUTC = [["booked", "Booked", "ab-c4"], ["answered", "Question answered", "ab-c5"], ["callback", "Callback", "ab-c2"], ["staff", "Handed to staff", "ab-c1"], ["cancelled", "Cancelled", "ab-c3"], ["other", "Other / no answer", "ab-c6"]];
   function outcomeOf(x){ if (x.booked) return "booked"; var o = String(x.outcome || "").toLowerCase();
     if (/book/.test(o)) return "booked"; if (/escalat|handover|hand.?off|transfer|staff|task|red flag/.test(o)) return "staff"; if (/call ?back/.test(o)) return "callback"; if (/cancel|resched/.test(o)) return "cancelled"; if (/resolv|answer|enquir|info|complet/.test(o)) return "answered"; return "other"; }
-  function outOfHours(ts){ var p = lparts(ts); if (!p) return false; return p.wd === "Sat" || p.wd === "Sun" || p.h < 8 || p.h >= 20; }
+  function outOfHours(ts){ try { if (window.T12W2 && T12W2.hoursBucket) return T12W2.hoursBucket(ts) === "out"; } catch(_){} /* 1 Jan 2027 D43 */ var p = lparts(ts); if (!p) return false; return p.h < 8 || p.h >= (p.wd === "Sat" || p.wd === "Sun" ? 17 : 19); }
+  function hoursWords(){ try { return T12W2.hoursLine(); } catch(_){ return "Mon\u2013Fri 8:00 am \u2013 7:00 pm, Sat\u2013Sun 8:00 am \u2013 5:00 pm"; } }
   function aiCalls(){
     var c = AB.cache.calls; if (c) return c;
     var sb = window.__fmSb; AB.cache.calls = { loading: true }; if (!sb){ AB.cache.calls = { err: true }; return AB.cache.calls; }
@@ -27475,7 +27492,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   var HANG = { user_hangup: "hung up", dial_no_answer: "no answer", dial_busy: "busy", agent_hangup: "ended by the agent", voicemail_reached: "voicemail", dial_failed: "did not connect" };
   function aiRender(){
     var sec = $("page-ai"); if (!sec || typeof ENQUIRIES === "undefined" || !Array.isArray(ENQUIRIES)) return;
-    head("ai", { title: "AI agents", about: '<ul><li><b>Booked</b> = the conversation led to an appointment (the same rule as Enquiries).</li><li><b>Out of hours</b> = outside Monday\u2013Friday 08:00\u201320:00, UK time.</li><li><b>Handed to staff</b> = the agent passed the patient to a person (a task).</li><li>Call costs are not shown on this page.</li></ul>' });
+    head("ai", { title: "AI agents", about: '<ul><li><b>Booked</b> = the conversation led to an appointment (the same rule as Enquiries).</li><li><b>Out of hours</b> = outside ' + e(hoursWords()) + ', or on a bank holiday (UK time).</li><li><b>Handed to staff</b> = the agent passed the patient to a person (a task).</li><li>Call costs are not shown on this page.</li></ul>' });
     [].forEach.call(sec.children, function(ch){ if (ch.matches(".kpis, #aiCallsLine, #aiAgentGrid") || (ch.matches("h3.fx179-group, p.fx179-what") && !ch.hasAttribute("data-fx179-mgr"))) ch.classList.add("ab-old"); if (ch.matches("p.fx179-what[data-fx179-mgr]")) ch.classList.add("ab-old"); });
     var v = view(sec, "abAi");
     var rows = ENQUIRIES.filter(function(x){ return AI_SRC.indexOf(x.src) >= 0 && inR(x.date); }), allAi = ENQUIRIES.filter(function(x){ return AI_SRC.indexOf(x.src) >= 0; });
@@ -27485,7 +27502,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     kpis(host, "ai", [
       { k: "conv", name: "Conversations", value: rows.length, line: "last 14 days: " + num(dl.v.reduce(function(s, x){ return s + x; }, 0)), spark: dl.v, partial: true, title: "Calls and chats the AI agents handled in the date range." },
       { k: "book", name: "Booked by AI", value: booked, line: rows.length ? pct(booked, rows.length) + "% of conversations" : "No conversations", bar: pct(booked, rows.length), title: "Conversations that led to an appointment." },
-      { k: "ooh", name: "Out of hours", value: rows.length ? pct(ooh, rows.length) : null, fmt: function(x){ return Math.round(x) + "%"; }, line: plural(ooh, "conversation") + " when the clinic was closed", bar: pct(ooh, rows.length), title: "Outside Monday\u2013Friday 08:00\u201320:00 (UK time)." },
+      { k: "ooh", name: "Out of hours", value: rows.length ? pct(ooh, rows.length) : null, fmt: function(x){ return Math.round(x) + "%"; }, line: plural(ooh, "conversation") + " when the clinic was closed", bar: pct(ooh, rows.length), title: "Outside " + hoursWords() + " (UK time)." },
       { k: "staff", name: "Handed to staff", value: staff, line: "passed to a person as a task", spark: daily(allAi.filter(function(x){ return outcomeOf(x) === "staff"; }), function(x){ return x.date; }, 14).v, partial: true, title: "Conversations the agent passed to staff (clinical escalations, hand-offs)." }
     ]);
     var C = AGENTS.some(function(a){ return a.out; }) ? aiCalls() : null, byInt = {};
@@ -28992,10 +29009,8 @@ body.pp-on #dateBar{display:none}
        Not paid = still open: not paid, not voided by a slot release, and - when the newest complete invoice list is newer than the
        invoice's first event - still listed there as open (the same rule as the Payments page: real requests only).
        Part paid counts as not paid (the £ is what is still due).
-     - 25 Dec REVIEW-16 M1 (owner option 1): a deposit request is not linked to a specific booking (no real booking has a
-       deposit_status), so the box shows "Upcoming bookings while a deposit is unpaid": the patient's bookings (appointments.contact_id
-       or practicehub_patient_id) that start today or later (UK date, Europe/London) and are still booked (not cancelled, missed /
-       no-show or attended) - counted ONLY while the patient has at least one unpaid deposit request (the rule above), else 0.
+     - 1 Jan 2027 D43: slots held = the patient's bookings (appointments.contact_id or practicehub_patient_id) that start today or later
+       (UK date), are still booked, and whose OWN deposit_status is 'pending'. Blank = "no deposit recorded", said apart, never counted.
        Today = starts on today's UK date; later = from tomorrow on; each later booking's UK date is listed ("12 Jan"; today's are all today)
        (deposit requested, not paid). 'paid', 'released' (slot given up because nobody paid, the booking is cancelled),
        'not_required' and empty never count. Today = starts on today's UK date; later = from tomorrow on.
@@ -29079,7 +29094,7 @@ body.pp-on #dateBar{display:none}
       if (!byInv[k]) { byInv[k] = []; order.push(k); }
       byInv[k].push(r);
     });
-    var res = { paid: { n: 0, v: 0 }, unpaid: { n: 0, v: 0, part: 0 }, heldToday: 0, heldLater: 0, todayDates: [], laterDates: [], invoices: [] };
+    var res = { paid: { n: 0, v: 0 }, unpaid: { n: 0, v: 0, part: 0 }, heldToday: 0, heldLater: 0, depUnknown: 0, todayDates: [], laterDates: [], invoices: [] };
     order.forEach(function (k) {
       var ev = byInv[k].slice().sort(function (a, b) { return str(a.occurred_at) < str(b.occurred_at) ? -1 : (str(a.occurred_at) > str(b.occurred_at) ? 1 : 0); });
       var first = ev[0], last = ev[ev.length - 1], lm = meta(last);
@@ -29104,11 +29119,12 @@ body.pp-on #dateBar{display:none}
       res.invoices.push({ invoice: k, state: state, amount: amount });
     });
     var seen = {};
-    if (res.unpaid.n > 0) (ctx.appts || []).forEach(function (a) {
+    (ctx.appts || []).forEach(function (a) { /* 1 Jan 2027 D43: only the booking's own deposit_status counts */
       if (!apptBelongs(a, who)) return;
       var id = str(a.id); if (id && seen[id]) return; if (id) seen[id] = 1;
       if (NOT_BOOKED[str(a.status).toLowerCase()]) return;
       var d = ukDay(a.starts_at); if (!d || d < today) return;
+      var ds = str(a.deposit_status).toLowerCase(); if (!ds) res.depUnknown++; if (ds !== "pending") return;
       if (d === today) { res.heldToday++; res.todayDates.push(d); } else { res.heldLater++; res.laterDates.push(d); }
     });
     res.laterDates.sort();
@@ -29157,8 +29173,8 @@ body.pp-on #dateBar{display:none}
     });
   }
   function fig(v, l, extra) { return '<div' + (extra || "") + '><b>' + v + '</b><span>' + esc(l) + '</span></div>'; }
-  var UP_LABEL = "Upcoming bookings while a deposit is unpaid";
-  var UP_NOTE = "A deposit request is not yet linked to a specific booking, so this shows the patient\u2019s upcoming bookings while a deposit is unpaid.";
+  var UP_LABEL = "Slots held, deposit not paid yet";
+  var UP_NOTE = "Upcoming bookings whose own deposit is recorded as waiting. Bookings without a recorded deposit are not counted.";
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function dLabel(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(d)); return m ? (+m[3]) + " " + MON[+m[2] - 1] : str(d); }
   /* "(12 Jan)", "(12 Jan, 19 Jan)"; more than 5 -> first 5 + "+N more" */
@@ -29173,6 +29189,7 @@ body.pp-on #dateBar{display:none}
     var un = okEv && okL ? r.unpaid.n + ' <small>\u00b7 ' + esc(money(r.unpaid.v)) + '</small>' : na();
     var up = okEv && okAp && okL ? 'today ' + r.heldToday + ' \u00b7 later ' + r.heldLater + ' <small>' + dates(r.laterDates) + '</small>' : na();
     var notes = [];
+    if (okAp && r.depUnknown) notes.push(r.depUnknown + (r.depUnknown === 1 ? " upcoming booking has" : " upcoming bookings have") + " no deposit recorded");
     if (okEv && okL && r.unpaid.part) notes.push(r.unpaid.part + " part paid \u2013 the \u00a3 shown is what is still due");
     return h + '<div class="pdep-figs">' + fig(paid, "Deposits paid", ' data-pdep="paid"') + fig(un, "Deposits not paid", ' data-pdep="unpaid"')
       + fig(up, UP_LABEL, ' class="pdep-wide" data-pdep="upcoming" title="' + esc(UP_NOTE) + '"') + '</div>'
@@ -29594,7 +29611,7 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
   function when12(v){
     var d = toDate(v); if (!d) return "";
     var p = parts(d), t = parts(new Date());
-    var day = p.key === t.key ? "Today" : (p.key === dayShift(t.key, -1) ? "Yesterday" : (p.key === dayShift(t.key, 1) ? "Tomorrow" : p.d + " " + MON[p.mo - 1] + (p.y !== t.y ? " " + p.y : "")));
+    var day = p.key === t.key ? "Today" : (p.key === dayShift(t.key, -1) ? "Yesterday" : (p.key === dayShift(t.key, 1) ? "Tomorrow" : p.d + " " + MON[p.mo - 1] + (p.y !== t.y && Math.abs(Date.parse(p.key) - Date.parse(t.key)) > 180 * 864e5 ? " " + p.y : "")));
     return day + ", " + hm12(p.h, p.mi);
   }
   function day12(v){ var d = toDate(v); if (!d) return ""; var p = parts(d), t = parts(new Date()); return p.key === t.key ? "Today" : p.d + " " + MON[p.mo - 1]; }
@@ -30388,7 +30405,8 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
       ["Meta Ads leads", "meta-leads", [fromPage("Leads received", "meta-leads", /^Leads/), fromPage("Booked", "meta-leads", /^Booked/), fromPage("In the flow", "meta-leads", /^Still in/, true), fromPage("Speed to first call", "meta-leads", /^Speed to first call|^Called/)]] /* 28 Dec 2026 T12-W3: the Meta page now has "Speed to first call" (M07) */,
       ["Referrals", "referrals", [fromPage("To check", "referrals", /^To check/, true), fromPage("Valid", "referrals", /^Valid/), fromPage("Not valid", "referrals", /^Not valid/)]],
       ["Waiting list", "waiting-list", [fromPage("Waiting", "waiting-list", /^Waiting/, true), fromPage("Offered a slot", "waiting-list", /^Offered/), fromPage("Booked from list", "waiting-list", /^Booked/)]],
-      ["Progress", "progress", [(function(){ var pb = ((window.t3State || {}).month === parts(new Date()).key.slice(0, 7)) ? pageBox("progress", /^New bookings/) : null; return pb && !pb.pending && pb.v != null ? box("Bookings", "progress", pb.v, monthName + " so far \u00b7 booked in the month", false) : box("Bookings", "progress", mr ? num(mr.bookings) : null, mr ? monthName + " so far" : "Not recorded yet", false, mr ? {} : { na: true }); })() /* 28 Dec 2026 T12-W3: the same number as Progress "New bookings" (M10) once it is drawn */, fromPage("Rebook rate", "cancellations", /^Rebooked$|^Rebooked\b/, false, function(b){ return b.s.replace(/ have a later visit/, " rebooked"); }),
+      ["Progress", "progress", [(function(){ var pb = ((window.t3State || {}).month === parts(new Date()).key.slice(0, 7)) ? pageBox("progress", /^New bookings/) : null; var nb = null; try { nb = window.T12W3 && window.T12W3.newBookings ? window.T12W3.newBookings() : null; } catch(_){} /* 1 Jan 2027 D43: one number, before and after the Progress page was opened */
+        return pb && !pb.pending && pb.v != null ? box("Bookings", "progress", pb.v, monthName + " so far \u00b7 booked in the month", false) : nb != null ? box("Bookings", "progress", num(nb), monthName + " so far \u00b7 booked in the month", false) : box("Bookings", "progress", mr ? num(mr.bookings) : null, mr ? monthName + " so far" : "Not recorded yet", false, mr ? {} : { na: true }); })() /* 28 Dec 2026 T12-W3: the same number as Progress "New bookings" (M10) once it is drawn */, fromPage("Rebook rate", "cancellations", /^Rebooked$|^Rebooked\b/, false, function(b){ return b.s.replace(/ have a later visit/, " rebooked"); }),
         fromPage("Tasks on time", "progress", /^On time|^Tasks on time/) /* 28 Dec 2026 T12-W3: Progress "On time" box (M10) */]],
       ["Physio performance", "performance", [box("2nd-visit rate", "performance", ps.newPts ? Math.round(ps.second / ps.newPts * 100) + "%" : null, ps.newPts ? "new patients, last 90 days" : "Not recorded yet", false, ps.newPts ? {} : { na: true }),
         box("Visits per patient", "performance", ps.perPatient == null ? null : ps.perPatient.toFixed(1), "average attended", false, ps.perPatient == null ? { na: true } : {}),
@@ -30777,10 +30795,10 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
       booking-note preview (full text on hover, never in a title attribute), the "To process" explanation.
    D. Enquiries (M06 v3 + M06b): new top boxes ("Why not booked", "By day and channel", the channel buttons and AI usage & costs
       leave this page), a "What we did" column, and the enquiry popup (where it stands now, conversation, contact attempts,
-      outcome, details, Stop follow-up · Pass to… · Book appointment).
+      outcome, details, Stop follow-up · Pass to…). 1 Jan 2027 D43: the booking button was removed (owner).
    Every save goes through a path the dashboard already uses (Pass to = tasks1Pass / fn_task_pass, or a new task through
-   fn_task_create_for_patient / tasks1Create). Stop follow-up and Book appointment have no write path / link yet: they show
-   disabled with "Available from go-live" (backend items in the dashboard repo t12-backend/). Nothing is made up: a figure that
+   fn_task_create_for_patient / tasks1Create). Stop follow-up is drawn by packs/D43-finish
+   (fn_sequence_stop) and only when a follow-up is running. Nothing is made up: a figure that
    is not recorded says so. Test-only: window.T12_LEGACY = true leaves the whole block off (older test packs). */
 (function(){
   "use strict";
@@ -30790,12 +30808,14 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
   var T1 = window.T12W1 || {};
   var body = document.body; body.classList.add("t12w2");
 
-  /* ---------- ONE place for the clinic hours (placeholders until Stuart gives the real times - Before Go-Live ask) ---------- */
+  /* ---------- ONE place for the clinic hours. 1 Jan 2027 D43: filled from the tables clinic_hours and clinic_closed_days
+     (packs/D43-finish/src/d43_1_hours.js); these values are the fallback until the tables have answered ---------- */
   var CLINIC_HOURS_CONFIG = {
-    confirmed: false,                 /* false = placeholder times, the boxes say "(to confirm)" */
-    openDays: [1, 2, 3, 4, 5],        /* Mon-Fri (0 = Sunday); Saturday / Sunday count as out of hours, as on the page before */
-    open: 8 * 60, close: 19 * 60,     /* 8:00 am - 7:00 pm, minutes after midnight, UK time */
-    lunchStart: 13 * 60, lunchEnd: 14 * 60   /* 1:00 - 2:00 pm */
+    source: "fallback",
+    days: { 1: [480, 1140], 2: [480, 1140], 3: [480, 1140], 4: [480, 1140], 5: [480, 1140], 6: [480, 1020], 7: [480, 1020] }, /* 1 = Monday ... 7 = Sunday; minutes after midnight, UK time; a missing day = closed */
+    closed: {},                       /* "YYYY-MM-DD": reason - bank holidays and other closed days */
+    placeholder: false,               /* true = the table says these times are not confirmed yet */
+    lunchStart: 13 * 60, lunchEnd: 14 * 60, lunchConfirmed: false   /* 1:00 - 2:00 pm, Mon-Fri; the clinic has not confirmed it */
   };
   window.T12_CLINIC_HOURS_CONFIG = CLINIC_HOURS_CONFIG;
 
@@ -30829,19 +30849,27 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
   function minTxt(m){ return hm12(Math.floor(m / 60), m % 60); }
   function todayKey(){ return (lp(new Date()) || {}).key; }
   function shiftKey(k, n){ var d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-  function dayShort(v){ var p = lp(v); if (!p) return ""; var t = todayKey(); return p.key === t ? "Today" : (p.key === shiftKey(t, -1) ? "Yesterday" : p.d + " " + MON[p.mo - 1] + (p.y !== +String(t).slice(0, 4) ? " " + p.y : "")); }
-  function dayLong(key){ var p = lp(key + "T12:00:00Z"); if (!p) return key; var t = todayKey(); var s = p.wd + " " + p.d + " " + MON[p.mo - 1] + (p.y !== +String(t).slice(0, 4) ? " " + p.y : ""); return key === t ? "Today \u00b7 " + s : (key === shiftKey(t, -1) ? "Yesterday \u00b7 " + s : s); }
+  /* 1 Jan 2027 D43: the year only for dates more than half a year away - with it on every December date the time was cut off in January */
+  function farYear(k, t){ return k.slice(0, 4) !== t.slice(0, 4) && Math.abs(Date.parse(k) - Date.parse(t)) > 180 * 864e5; }
+  function dayShort(v){ var p = lp(v); if (!p) return ""; var t = todayKey(); return p.key === t ? "Today" : (p.key === shiftKey(t, -1) ? "Yesterday" : p.d + " " + MON[p.mo - 1] + (farYear(p.key, t) ? " " + p.y : "")); }
+  function dayLong(key){ var p = lp(key + "T12:00:00Z"); if (!p) return key; var t = todayKey(); var s = p.wd + " " + p.d + " " + MON[p.mo - 1] + (farYear(p.key, t) ? " " + p.y : ""); return key === t ? "Today \u00b7 " + s : (key === shiftKey(t, -1) ? "Yesterday \u00b7 " + s : s); }
   function when12(v){ if (typeof T1.when12 === "function") return T1.when12(v); var p = lp(v); return p ? dayShort(v) + ", " + hm12(p.h, p.mi) : ""; }
   function whenWd(v){ var p = lp(v); if (!p) return ""; return p.wd + " " + p.d + " " + MON[p.mo - 1] + ", " + hm12(p.h, p.mi); }
   function time12(v){ var p = lp(v); return p ? hm12(p.h, p.mi) : ""; }
-  function hoursText(){ var c = CLINIC_HOURS_CONFIG; return "Clinic hours " + minTxt(c.open) + " \u2013 " + minTxt(c.close) + " \u00b7 lunch " + minTxt(c.lunchStart).replace(/ pm$/, "") + " \u2013 " + minTxt(c.lunchEnd) + (c.confirmed ? "" : " (to confirm)"); }
+  /* "Mon-Fri 8:00 am - 7:00 pm, Sat-Sun 8:00 am - 5:00 pm": days next to each other with the same times are put together */
+  function hoursLine(){
+    var c = CLINIC_HOURS_CONFIG, N = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], out = [], i = 1;
+    while (i <= 7){ var d = c.days[i], j = i; while (j < 7 && String(c.days[j + 1] || "") === String(d || "")) j++; if (d) out.push(N[i - 1] + (j > i ? "\u2013" + N[j - 1] : "") + " " + minTxt(d[0]) + " \u2013 " + minTxt(d[1])); i = j + 1; }
+    return (out.join(", ") || "no opening hours saved") + (c.placeholder ? " (to confirm)" : "");
+  }
+  function hoursText(){ var c = CLINIC_HOURS_CONFIG; return "Clinic hours " + hoursLine() + " \u00b7 lunch " + minTxt(c.lunchStart).replace(/ pm$/, "") + " \u2013 " + minTxt(c.lunchEnd) + (c.lunchConfirmed ? "" : " (to confirm)") + (Object.keys(c.closed).length ? " \u00b7 bank holidays count as out of hours" : ""); }
   function hoursBucket(v){
-    var p = lp(v); if (!p) return null; var c = CLINIC_HOURS_CONFIG, m = p.h * 60 + p.mi;
-    if (c.openDays.indexOf(p.dow) < 0 || m < c.open || m >= c.close) return "out";
-    if (m >= c.lunchStart && m < c.lunchEnd) return "lunch";
+    var p = lp(v); if (!p) return null; var c = CLINIC_HOURS_CONFIG, m = p.h * 60 + p.mi, wd = p.dow === 0 ? 7 : p.dow, d = c.days[wd];
+    if (!d || c.closed[p.key] !== undefined || m < d[0] || m >= d[1]) return "out";
+    if (wd <= 5 && m >= c.lunchStart && m < c.lunchEnd) return "lunch";
     return "in";
   }
-  W.hoursBucket = hoursBucket; W.CLINIC_HOURS_CONFIG = CLINIC_HOURS_CONFIG;
+  W.hoursBucket = hoursBucket; W.hoursLine = hoursLine; W.hoursText = hoursText; W.CLINIC_HOURS_CONFIG = CLINIC_HOURS_CONFIG;
   function gbp(v){ return "\u00a3" + Number(v || 0).toLocaleString("en-GB", { maximumFractionDigits: 2 }); }
   function toast(msg, warn){ try { if (window.tasks2Live && window.tasks2Live.toast) return window.tasks2Live.toast(msg, !!warn); } catch(_){} }
   function refresh(){ try { if (typeof window.fmRefreshLive === "function") window.fmRefreshLive(); } catch(_){} }
@@ -31282,7 +31310,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
     var aps = apptsFor(pid, P.ph).slice().reverse(), ns = [];
     if (typeof APPT_NOTES !== "undefined" && APPT_NOTES) aps.forEach(function(a){ var n = APPT_NOTES[String(a.id)]; if (n && (n.note || n.cancel)) ns.push({ a: a, n: n }); });
     return '<section class="t12w2-card"><h4>Booking notes (PracticeHub)</h4>' + (ns.length ? ns.map(function(x){ return '<div class="t12w2-note"><small>' + e(whenWd(x.a.startsAt) + (x.a.physio ? " \u00b7 " + x.a.physio : "")) + '</small>' + (x.n.note ? '<p>' + e(x.n.note) + '</p>' : "") + (x.n.cancel ? '<p><b>Cancel note:</b> ' + e(x.n.cancel) + '</p>' : "") + '</div>'; }).join("") : '<p class="t12w2-q">No booking notes on record for this patient.</p>') + '</section>'
-      + '<section class="t12w2-card"><h4>Treatment notes (PracticeHub)</h4><p class="t12w2-q">Not connected yet \u2013 shown from go-live. The treatment notes need a new read from PracticeHub.</p></section>';
+      + '<section class="t12w2-card"><h4>Treatment notes (PracticeHub)</h4><p class="t12w2-q">Not connected. Read the treatment notes in PracticeHub.</p></section>';
   }
   function pfBuild(pid){
     var bd = $("aaBackdrop"), sb = $("aaSBody"), wrap = $("profileWrap");
@@ -31352,7 +31380,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
       if (!r || r.state === "na" || r.state === "stale"){ if (!r || r.state !== "stale") set('<span class="t12w2-na">\u2013</span>', "Not available yet"); return; }
       if (r.state === "test"){ set('<span class="t12w2-na">\u2013</span>', "Test patient \u2013 left out"); return; }
       var x = r.result || {}, pd = x.paid || { n: 0, v: 0 }, un = x.unpaid || { n: 0, v: 0 };
-      set(e(gbp(pd.v)) + ' <small>paid</small>', e(gbp(un.v) + " owed \u00b7 " + plural((x.heldToday || 0) + (x.heldLater || 0), "slot") + " held"));
+      set(e(gbp(pd.v)) + ' <small>paid</small>', e(gbp(un.v) + " owed \u00b7 " + plural((x.heldToday || 0) + (x.heldLater || 0), "slot") + " held" + (x.depUnknown ? " \u00b7 " + x.depUnknown + " upcoming, deposit not recorded" : "")));
     }, function(){ set('<span class="t12w2-na">\u2013</span>', "Not available yet"); });
   }
   function pfShow(k){
@@ -31498,6 +31526,8 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
     return r === "owner" ? "stuart" : (r === "admin" ? "admin" : (r === "physio" ? "physio" : ""));
   }
   function enqRows(){ try { return typeof fx164Build === "function" ? fx164Build(false) : []; } catch(_){ return []; } }
+  /* 1 Jan 2027 D43 / 14.7: a booking whose deposit is not recorded is never shown as paid */
+  function depWords(rows){ var w = ""; try { w = window.A16_DEP && window.A16_DEP.words ? window.A16_DEP.words(rows) : ""; } catch(_){} return w ? '<br><span data-d43-dep>' + e(w) + '</span>' : ""; }
   function enqBoxes(){
     var lv = $("enqLevel1"); if (!lv) return;
     var host = $("t12w2EnqBoxes");
@@ -31517,7 +31547,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
     var KEY = { phone: "phone", meta: "meta", web: "web", instagram: "instagram", sms: "sms", whatsapp: "whatsapp", chat_unknown: "web", referral: "referral" };
     host.innerHTML = '<div class="t12w2-eb4">'
       + '<div class="t12w2-eb"><span class="l">New enquiries</span><b class="v">' + num(nw.length) + '</b><span class="s">' + e(chName + (rt ? " \u00b7 " + rt.toLowerCase() : "")) + '</span></div>'
-      + '<div class="t12w2-eb"><span class="l">Booked</span><b class="v">' + num(booked) + (tab.length ? ' <small>' + Math.round(booked / tab.length * 100) + '%</small>' : "") + '</b><span class="s">of the ' + num(tab.length) + (tabNew ? " new enquiries" : " enquiries from existing patients") + '</span></div>'
+      + '<div class="t12w2-eb"><span class="l">Booked</span><b class="v">' + num(booked) + (tab.length ? ' <small>' + Math.round(booked / tab.length * 100) + '%</small>' : "") + '</b><span class="s">of the ' + num(tab.length) + (tabNew ? " new enquiries" : " enquiries from existing patients") + depWords(tab) + '</span></div>'
       + '<div class="t12w2-eb"><span class="l">From existing patients</span><b class="v">' + num(ex.length) + '</b><span class="s t12w2-chn">' + (Object.keys(exCh).length ? Object.keys(exCh).sort(function(x, y){ return exCh[y] - exCh[x]; }).map(function(k){ return '<span title="' + e(typeof fx164ChLabel === "function" ? fx164ChLabel(k) : k) + '"><i>' + (ICO[KEY[k]] || ICO.other) + '</i>' + num(exCh[k]) + '</span>'; }).join("") : "none in these dates") + '</span></div>'
       + '<div class="t12w2-eb"><span class="l">Not booked yet \u2013 being followed up</span><b class="v">' + num(follow) + '</b><span class="s">not booked and not lost \u2013 still being followed up</span></div>'
       + '</div><div class="t12w2-eb2">'
@@ -31614,16 +31644,17 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
       + '<div><section class="t12w2-card"><h4>Outcome so far</h4><p class="t12w2-outc">' + e(en.next || sd.label) + '</p></section>'
       + '<section class="t12w2-card"><h4>Contact attempts</h4>' + (attempts.length ? attempts.slice(0, 6).map(function(c){ var i = convInfo(c); return '<div class="t12w2-att"><span class="ic">' + (ICO[i.ch] || ICO.other) + '</span><div><b>' + e(i.call ? "Call" + (c.tagLabel ? " \u2013 " + c.tagLabel.toLowerCase() : "") : "Text sent") + '</b> \u00b7 ' + e(whenWd(c.ts)) + '<small>' + e(i.text ? "the words of text messages are not kept yet" : (c.summary && !/^Not recorded$/i.test(c.summary) ? c.summary : i.who)) + '</small></div></div>'; }).join("") : '<p class="t12w2-q">No calls or texts from us recorded after the enquiry.</p>') + '</section>'
       + '<section class="t12w2-card"><h4>Details</h4>' + kv("Asked about", en.asked ? e(String(en.asked).slice(0, 80)) : "\u2013") + kv("Existing patient?", en.isNew ? "No \u2013 new" : "Yes") + kv("Passed to a person", Object.keys(passed).length ? e(Object.keys(passed).join(", ")) : "Not yet")
-        + kv("Task", (function(){ var ot = arr(en.openTasks).filter(function(t){ return !techTask(t); }), at = arr(en.tasks).filter(function(t){ return !techTask(t); }); return ot.length ? e(String(ot[0].title || "Open task").slice(0, 60)) : (at.length ? "Done" : "None"); })()) + kv("First reply", '<span class="t12w2-q">Not recorded yet</span>') + '</section></div></div></div>'
-      + '<div class="t12-hp-foot"><span class="who">Stop the sequence, book for them, or pass to a person</span>'
+        + kv("Task", (function(){ var ot = arr(en.openTasks).filter(function(t){ return !techTask(t); }), at = arr(en.tasks).filter(function(t){ return !techTask(t); }); return ot.length ? e(String(ot[0].title || "Open task").slice(0, 60)) : (at.length ? "Done" : "None"); })()) + (en.lead ? kv("First call", en.lead.seconds_to_first_call != null && isFinite(Number(en.lead.seconds_to_first_call)) ? e(Number(en.lead.seconds_to_first_call) < 90 ? Math.round(en.lead.seconds_to_first_call) + " seconds after the form" : Math.round(en.lead.seconds_to_first_call / 60) + " minutes after the form") : "Not called") : "") /* 1 Jan 2027 D43: the fixed "First reply: not recorded yet" line is gone - only a Meta lead has a recorded time */ + '</section></div></div></div>'
+      + '<div class="t12-hp-foot"><span class="who">' + e(stopSlot(en, sq) ? "Stop the follow-up, or pass to a person" : "Pass to a person") + '</span>'
       + lostSlot({ cid: en.pid, ghl: (en.lead && en.lead.ghl_contact_id) || "", name: name0(en), dnc: !!(P && P.dnc) || (en.lead && en.lead.status === "Do not contact") || /^Asked not to be contacted/.test(String(en.why || "")) })
-      + '<span class="t12w2-tipw t12w2-dis" tabindex="0"><button type="button" class="t12-btn" disabled aria-describedby="t12w2TipStop">Stop follow-up</button><span class="t12w2-tip" role="tooltip" id="t12w2TipStop">Available from go-live</span></span>'
+      + stopSlot(en, sq)
       + '<button type="button" class="t12-btn" data-t12w2-pass>Pass to\u2026</button>'
-      + '<span class="t12w2-tipw t12w2-dis" tabindex="0"><button type="button" class="t12-btn pri" disabled aria-describedby="t12w2TipBook">Book appointment</button><span class="t12w2-tip" role="tooltip" id="t12w2TipBook">Available from go-live</span></span>'
       + (en.pid != null && canSee("patient") ? '<button type="button" class="t12w2-lk" data-t12w2-eqfile="' + e(en.pid) + '">Open patient file \u2192</button>' : "")
       + '</div><div id="t12w2EqDlg"></div></div>';
     return h;
   }
+  /* 1 Jan 2027 D43: "Stop follow-up" (packs/D43-finish): only for a follow-up that is running; empty without it */
+  function stopSlot(en, sq){ try { return window.D43_STOP ? window.D43_STOP.slot(en, sq) : ""; } catch(_){ return ""; } }
   /* 1 Jan 2027 D41 / 10.9: the "Mark lead lost" place (drawn by packs/D41-lost-faults; empty without it) */
   function lostSlot(o){ try { return window.D41_LOST ? window.D41_LOST.slot(o) : ""; } catch(_){ return ""; } }
   function name0(en){ var n = (en.given && en.given.name) || en.name || ""; return /^(Unknown |Name not given|Patient$|Referral )/.test(n) ? "" : n; }
@@ -32046,8 +32077,7 @@ body.t12w3 #page-payments #abPay{display:none !important}
    F. Payments (M12 v2): Money in "£X taken · £Y of it from £20 deposits" with a split bar, by method (insurance one line), deposits
       (paid rate, time to pay, waiting, slots released), "Refunds, fees & cancellations", Waiting for payment with where each deposit is.
    Display only: every save goes through a path the dashboard already uses (tasks1Pass / fn_task_pass, fn_task_create_for_patient,
-   tasks2Decide / fn_referral_decide). Actions with no write path yet (waiting list: Remove / Send a new offer) show disabled with
-   "Available from go-live" (backend items in the dashboard repo t12-backend/). A figure that is not recorded says so - nothing is
+   tasks2Decide / fn_referral_decide). Remove / Put back on the waiting list and "Mark as checked" are drawn by packs/D43-finish. A figure that is not recorded says so - nothing is
    made up. Test-only: window.T12_LEGACY = true leaves the whole block off (older test packs). */
 (function(){
   "use strict";
@@ -32104,7 +32134,9 @@ body.t12w3 #page-payments #abPay{display:none !important}
   function todayKey(){ return (lp(new Date()) || {}).key; }
   function shiftKey(k, n){ var d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function dayDiff(a, b){ return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); }
-  function dayWd(v){ var p = lp(v); if (!p) return ""; var t = todayKey(); if (p.key === t) return "Today"; if (p.key === shiftKey(t, -1)) return "Yesterday"; return p.wd + " " + p.d + " " + MON[p.mo - 1] + (p.y !== +String(t).slice(0, 4) ? " " + p.y : ""); }
+  /* 1 Jan 2027 D43: the year only for dates more than half a year away - with it on every December date the time was cut off in January */
+  function farYear(k, t){ return k.slice(0, 4) !== t.slice(0, 4) && Math.abs(Date.parse(k) - Date.parse(t)) > 180 * 864e5; }
+  function dayWd(v){ var p = lp(v); if (!p) return ""; var t = todayKey(); if (p.key === t) return "Today"; if (p.key === shiftKey(t, -1)) return "Yesterday"; return p.wd + " " + p.d + " " + MON[p.mo - 1] + (farYear(p.key, t) ? " " + p.y : ""); }
   function dayShort(v){ var p = lp(v); if (!p) return ""; return p.wd + " " + p.d + " " + MON[p.mo - 1]; }
   function whenWd(v){ var p = lp(v); return p ? dayWd(v) + ", " + hm12(p.h, p.mi) : ""; }
   function time12(v){ var p = lp(v); return p ? hm12(p.h, p.mi) : ""; }
@@ -32143,7 +32175,8 @@ body.t12w3 #page-payments #abPay{display:none !important}
   function chChip(k, label){ return '<span class="t12w2-ch t12w3-ch"><i>' + (ICO[k] || ICO.other) + '</i>' + e(label || CH_LABEL[k] || "Other") + '</span>'; }
   function chTag(k, label){ return '<span class="t12-tag t12w3-cht">' + (ICO[k] || ICO.other) + e(label || CH_LABEL[k] || "Other") + '</span>'; }
   function chKey(s){ s = String(s || "").toLowerCase(); if (/whatsapp/.test(s)) return "whatsapp"; if (/insta/.test(s)) return "instagram"; if (/sms|text|message/.test(s)) return "sms"; if (/mail/.test(s)) return "email"; if (/web|chat|vapi/.test(s)) return "web"; if (/phone|call|voice|retell/.test(s)) return "phone"; if (/meta|facebook/.test(s)) return "meta"; return "other"; }
-  function disBtn(label, pri, id){ return '<span class="t12w2-tipw t12w2-dis t12w3-dis" tabindex="0"><button type="button" class="t12-btn' + (pri ? " pri" : "") + '" disabled' + (id ? ' aria-describedby="' + id + '"' : "") + '>' + e(label) + '</button><span class="t12w2-tip" role="tooltip"' + (id ? ' id="' + id + '"' : "") + '>Available from go-live</span></span>'; }
+  /* 1 Jan 2027 D43: the buttons of packs/D43-finish (referral "Mark as checked", waiting list "Remove" / "Put back"); empty without it */
+  function d43(k, x){ try { return window.D43_ACT && window.D43_ACT[k] ? window.D43_ACT[k](x) : ""; } catch(_){ return ""; } }
   /* a box the Overview can read (T12W1 pageBox: .t6-kpi / .t6-k-name / .t6-k-val / .t6-k-cmp) */
   function kbox(label, val, sub, o){
     o = o || {}; var na = val == null || val === "";
@@ -32334,7 +32367,7 @@ body.t12w3 #page-payments #abPay{display:none !important}
   var META_TABS = [["all", "All"], ["needs_action", "Needs a person"], ["follow_up", "In the flow"], ["booked", "Booked"], ["existing", "Existing patients"], ["closed", "Closed"]];
   function metaList(all){
     var M = W.meta, mk = metaMonth();
-    var base = all.filter(function(n){ return n.mk === mk || n.g === "needs_action"; }).sort(function(a, b){ return String(b.cameIn || "") < String(a.cameIn || "") ? -1 : 1; });
+    var base = all.filter(function(n){ return n.mk === mk || n.g === "needs_action" || (n.g === "follow_up" && n.st !== "existing" && mk === todayKey().slice(0, 7)); /* 1 Jan 2027 D43: a lead from last month that is still being followed up stays in the list (the box counts it) */ }).sort(function(a, b){ return String(b.cameIn || "") < String(a.cameIn || "") ? -1 : 1; });
     var forms = {}; base.forEach(function(n){ if (n.form) forms[n.form] = 1; });
     if (M.form !== "all" && !forms[M.form]) M.form = "all";
     var f1 = base.filter(function(n){ var qq = M.q.trim().toLowerCase(); return (M.form === "all" || n.form === M.form) && (!qq || (n.name + " " + n.form + " " + n.next).toLowerCase().indexOf(qq) >= 0); });
@@ -32509,15 +32542,15 @@ body.t12w3 #page-payments #abPay{display:none !important}
     var chk = ci ? ci.ch : chKey((t && md(t).channel) || md(r).channel || md(r).source || "");
     if (chk === "sms" && t && md(t).channel === "message" && !conv) chk = "web";
     var refBy = String(r.referred_by || "").trim(); if (!refBy || /^\(?to be confirmed\)?$/i.test(refBy)) refBy = "";
-    var hist = arr(md(r).decision_history), last = hist.length ? hist[hist.length - 1] : null, by = "";
+    var hist = arr(md(r).decision_history).filter(function(h){ return h && h.kind !== "checked"; }), chk1 = ms(md(r).checked_at), last = hist.length ? hist[hist.length - 1] : null, by = "";
     try { by = typeof window.tasks2DecidedBy === "function" ? window.tasks2DecidedBy(r) : ""; } catch(_){}
     var ex = existingBefore(r.contact_id, r.created_at);
     return { id: String(r.id), r: r, st: st, task: t, conv: conv, ci: ci, ch: chk, person: patientName(r.contact_id) || (r.contact_id != null ? "Patient #" + r.contact_id : "No contact linked"), cid: r.contact_id != null ? String(r.contact_id) : null,
-      refBy: refBy, refPid: matchPatient(refBy), created: r.created_at, decided: st !== "pending" ? r.decided_at : null, isNew: ex !== true, known: ex != null, by: by, note: (last && last.note) || (t && md(t).outcome) || "", detail: r.detail || "" };
+      refBy: refBy, refPid: matchPatient(refBy), created: r.created_at, checked: chk1 != null ? md(r).checked_at : null, checkedBy: cleanName(md(r).checked_by_name || ""), decided: st !== "pending" ? r.decided_at : null, isNew: ex !== true, known: ex != null, by: by, note: (last && last.note) || (t && md(t).outcome) || "", detail: r.detail || "" };
   }
   function refAll(){ return arr(window.REFERRALS).map(refNorm); }
   var REF_ST = { pending: { l: "Waiting to check", c: "a" }, valid: { l: "Valid", c: "g" }, notvalid: { l: "Not valid", c: "o" } };
-  function refStand(x){ if (x.st !== "pending") return REF_ST[x.st]; return x.task && /progress|waiting/i.test(String(x.task.status || "")) ? { l: "Being checked", c: "" } : REF_ST.pending; }
+  function refStand(x){ if (x.st !== "pending") return REF_ST[x.st]; return x.checked || (x.task && /progress|waiting/i.test(String(x.task.status || ""))) ? { l: "Being checked", c: "" } : REF_ST.pending; }
   function refAge(x){ var a = Date.now() - (ms(x.created) || Date.now()), d = a / 864e5; return tag(ageTxt(a), d >= REF_STRONG_D ? "as" : (d >= REF_AMBER_D ? "a" : "")); }
   function refRender(){
     var sec = $("page-referrals"); if (!sec) return;
@@ -32548,7 +32581,7 @@ body.t12w3 #page-payments #abPay{display:none !important}
       + rows.map(function(x){ var s = refStand(x);
         return '<tr tabindex="0" role="button" data-t12w3-ref="' + e(x.id) + '" aria-label="Open the referral for ' + e(x.person) + '"><td class="nw">' + e(whenWd(x.created)) + '</td><td>' + chChip(x.ch) + '</td><td class="nm">' + e(x.person) + '</td>'
           + '<td>' + (x.refBy ? e(x.refPid ? x.refBy : "\u201c" + x.refBy + "\u201d") : q("not given")) + '</td><td>' + (x.cid ? tag(x.isNew ? "New" : "Existing", x.isNew ? "o" : "") : dash()) + '</td>'
-          + '<td>' + (x.st === "pending" ? refAge(x) : dash()) + '</td><td>' + '<small class="t12w3-q">not recorded</small></td><td class="t12w3-num">' + (x.decided ? e(dur(ms(x.decided) - ms(x.created)) || "\u2013") : dash()) + '</td><td>' + tag(s.l, s.c) + '</td></tr>'; }).join("")
+          + '<td>' + (x.st === "pending" ? refAge(x) : dash()) + '</td><td>' + (x.checked ? '<span class="t12w3-num">' + e(dur(ms(x.checked) - ms(x.created)) || "\u2013") + '</span>' : '<small class="t12w3-q">' + (x.decided ? "no check saved" : "not checked yet") + '</small>') + '</td><td class="t12w3-num">' + (x.decided ? e(dur(ms(x.decided) - ms(x.created)) || "\u2013") : dash()) + '</td><td>' + tag(s.l, s.c) + '</td></tr>'; }).join("")
       + '</tbody></table></div>' : '<p class="t12w3-empty">' + (qq || R.src !== "all" ? "No referral matches these filters." : (R.show === "pending" ? "Nothing to check \u2013 every referral has a decision." : "No decisions " + (allDates ? "yet" : "in " + range) + ".")) + '</p>';
     var out = R.show !== "pending" ? all.filter(function(x){ return x.st !== "pending" && !(x.decided && inR(x.decided)); }).length : 0;
     h.innerHTML = '<div class="t12w3-kpis k4">' + boxes + '</div><div class="t12w3-bar">' + seg + tools + '</div>'
@@ -32569,8 +32602,8 @@ body.t12w3 #page-payments #abPay{display:none !important}
     var outcomeTxt = x.st === "pending" ? "Not decided yet." : (x.note || (x.st === "valid" ? "Valid \u2013 the referrer gets the credit." : "Not valid \u2013 no credit given."));
     var flow = '<div class="t12-flow t12w3-flow3">'
       + '<div class="t12-st"><span class="ic">' + (ICO[x.ch] || ICO.other) + '</span><span class="tt">Came in</span><span class="wh">' + e(CH_LABEL[x.ch] + (who && who !== "Not recorded" ? " \u00b7 " + who : "")) + '</span><span class="at">' + e(whenWd(x.created)) + '</span></div>'
-      + '<div class="t12-ln todo"><i></i><span class="d">\u2013</span><span class="w">not recorded yet</span></div>'
-      + '<div class="t12-st todo"><span class="ic">' + ICO.person + '</span><span class="tt">Checked</span><span class="wh">Not recorded yet</span><span class="at">the check itself is not saved</span></div>'
+      + '<div class="t12-ln' + (x.checked ? "" : " todo") + '"><i></i><span class="d">' + (x.checked ? e(dur(ms(x.checked) - ms(x.created)) || "\u2013") : "\u2013") + '</span><span class="w">' + (x.checked ? "came in \u2192 checked" : "not checked yet") + '</span></div>'
+      + '<div class="t12-st' + (x.checked ? "" : " todo") + '"><span class="ic">' + ICO.person + '</span><span class="tt">Checked</span><span class="wh">' + e(x.checked ? (x.checkedBy ? "by " + first(x.checkedBy) : "by a staff login") : (x.decided ? "No check saved" : "Not checked yet")) + '</span><span class="at">' + e(x.checked ? whenWd(x.checked) : "") + '</span></div>'
       + '<div class="t12-ln' + (x.decided ? "" : " todo") + '"><i></i><span class="d">' + e(x.decided ? dur(ms(x.decided) - ms(x.created)) || "\u2013" : "\u2013") + '</span><span class="w">' + (x.decided ? "came in \u2192 outcome" : "waiting") + '</span></div>'
       + '<div class="t12-st' + (x.decided ? " cur" : " todo") + '"><span class="ic">' + (x.decided ? ICO.check : ICO.other) + '</span><span class="tt">' + (x.decided ? "Outcome: " + (x.st === "valid" ? "Valid" : "Not valid") : "Outcome") + '</span><span class="wh">' + e(x.decided ? (x.by || "a staff login") : "Not decided yet") + '</span><span class="at">' + e(x.decided ? whenWd(x.decided) : "") + '</span></div></div>';
     var conv = convs.length ? '<div class="t12w3-conv">' + convs.map(function(c){ return typeof window.pcommsRowHTML === "function" ? window.pcommsRowHTML(c, "t12w3rf-") : '<p>' + e(c.summary || "") + '</p>'; }).join("") + '</div>'
@@ -32584,11 +32617,11 @@ body.t12w3 #page-payments #abPay{display:none !important}
       + '<section class="t12w2-card"><h4>Named as referrer</h4><p class="t12w3-who"><b>' + e(x.refBy || "Not given") + '</b> ' + (x.refPid ? tag("Existing patient") : (x.refBy ? tag("Not matched to a patient", "o") : "")) + '</p>'
         + (x.refPid ? '<p class="t12w3-q">' + e([refAps.length ? "patient since " + dayShort(refAps[0].startsAt).replace(/^\w+ /, "") : "", refAps.length && refAps[refAps.length - 1].physio !== "\u2014" ? "physio " + pShort(refAps[refAps.length - 1].physio) : "", refEarlier ? plural(refEarlier, "earlier referral") : "first referral"].filter(Boolean).join(" \u00b7 ")) + '</p>' : "") + '</section>'
       + '<section class="t12w2-card"><h4>Outcome</h4><div class="t12-out">' + e(outcomeTxt) + (x.decided ? '<small>' + e((x.by || "a staff login") + " \u00b7 " + whenWd(x.decided)) + '</small>' : "") + '</div></section>'
-      + '<section class="t12w2-card"><h4>Timing</h4>' + kv("Came in \u2192 checked", q("Not recorded yet")) + kv("Checked \u2192 outcome", "\u2013") + kv("Total", x.decided ? e(dur(ms(x.decided) - ms(x.created)) || "\u2013") : "still waiting \u00b7 " + e(ageTxt(Date.now() - (ms(x.created) || Date.now())))) + '</section>'
+      + '<section class="t12w2-card"><h4>Timing</h4>' + kv("Came in \u2192 checked", x.checked ? e(dur(ms(x.checked) - ms(x.created)) || "\u2013") : q(x.decided ? "No check saved" : "Not checked yet")) + kv("Checked \u2192 outcome", x.checked && x.decided ? e(dur(Math.max(0, ms(x.decided) - ms(x.checked))) || "\u2013") : "\u2013") + kv("Total", x.decided ? e(dur(ms(x.decided) - ms(x.created)) || "\u2013") : "still waiting \u00b7 " + e(ageTxt(Date.now() - (ms(x.created) || Date.now())))) + '</section>'
       + '</div></div><div class="t12w3-dlg"></div></div>'
       + '<div class="t12-hp-foot"><span class="who">' + e(taskLine) + '</span>'
       + (x.refPid && canSee("patient") ? '<button type="button" class="t12-btn" data-t12w3-file="' + e(x.refPid) + '">Open ' + e(refFirst) + '\u2019s file</button>' : "")
-      + (x.cid && canSee("patient") ? '<button type="button" class="t12-btn" data-t12w3-file="' + e(x.cid) + '">Open ' + e(pFirst) + '\u2019s file</button>' : "") + acts + '</div></div>';
+      + (x.cid && canSee("patient") ? '<button type="button" class="t12-btn" data-t12w3-file="' + e(x.cid) + '">Open ' + e(pFirst) + '\u2019s file</button>' : "") + d43("refBtn", x) + acts + '</div></div>';
     if (redraw && POP && POP.kind === "ref"){ var dl = POP.back.querySelector(".t12w3-dlg"); if (dl && dl.innerHTML && x.st !== "pending") return true; POP.back.innerHTML = html; return true; }
     W.ref.open = x.id;
     var back = openPop(html, opener, function(ev, t){
@@ -32708,7 +32741,7 @@ body.t12w3 #page-payments #abPay{display:none !important}
           + '<td class="nw">' + (x.done ? e(x.st.k === "booked" ? whenWd(x.done) : dayShort(x.done)) : dash()) + '</td></tr>';
       }).join("") + '</tbody></table></div>' : '<p class="t12w3-empty">' + (all.length ? "Nobody matches these filters." : "<b>Nobody is on the waiting list right now.</b><br>People appear here when the phone or website AI adds them.") + '</p>';
     h.innerHTML = '<div class="t12w3-kpis k7">' + boxes + '</div><div class="t12w3-bar">' + tabs + tools + '</div><div class="t12w3-card t12w3-list">' + tbl
-      + '<p class="t12w3-foot">Showing ' + num(rows.length) + ' of ' + num(all.length) + ' \u00b7 an entry with no reply for ' + WL_NOREPLY_D + ' days counts as dropped off \u00b7 click a patient to see every message since the first enquiry</p></div>';
+      + '<p class="t12w3-foot">Showing ' + num(rows.length) + ' of ' + num(all.length) + ' \u00b7 an entry with no reply for ' + WL_NOREPLY_D + ' days is counted as dropped off here; it stays open in the system until someone removes it \u00b7 click a patient to see every message since the first enquiry</p></div>';
     if (POP && POP.kind === "wl" && W.wl.open) wlPopup(W.wl.open, null, true);
   }
   W.wlRender = wlRender;
@@ -32739,6 +32772,8 @@ body.t12w3 #page-payments #abPay{display:none !important}
       var k = String(v.event_type || ""), t = ms(v.occurred_at); if (t == null) return;
       if (k === "joined") items.push({ t: t, side: "pt", ic: x.ch, who: r.patient, txt: "Joined the waiting list" + (r.consent === true ? " \u2013 happy to be messaged when a slot frees up" : ""), tg: ["Joined the list", ""] });
       else if (/handed_to_admin|assigned/.test(k)) items.push({ t: t, sys: "Assigned to " + (x.who ? x.who.name : "admin") });
+      else if (k === "reopened") items.push({ t: t, sys: "Put back on the list" + (v.actor ? " \u00b7 by " + first(v.actor) : "") });
+      else if (k === "closed_no_reply") items.push({ t: t, sys: "Closed \u2013 no reply for " + WL_NOREPLY_D + " days" });
       else if (/booked/.test(k)) items.push({ t: t, sys: "Booked into the freed slot" });
       else if (/ended|stopped|removed/.test(k)) items.push({ t: t, sys: (k === "ended" ? "Ended \u2013 the date passed" : (k === "removed" ? "Removed from the list" : "Stopped")) + (v.actor ? " \u00b7 by " + (v.actor === "agent" ? "the AI" : first(v.actor)) : "") });
     });
@@ -32765,15 +32800,18 @@ body.t12w3 #page-payments #abPay{display:none !important}
       + '<section class="t12w2-card"><h4>Offers \u00b7 ' + num(Math.max(offs.length, x.offers || 0)) + '</h4>' + (offs.length ? offs.map(function(o, i){ var rep = offerRep(o); return '<div class="t12w3-offer"><span class="n">' + (i + 1) + '</span><div><b>' + e((r.type || "Slot") + (offerPhys(o, r) ? " \u00b7 " + offerPhys(o, r) : "")) + '</b><small>' + e([o.slot_start ? whenWd(o.slot_start) : "", (o.offered_at || o.created_at) ? "sent " + dayShort(o.offered_at || o.created_at) : "", rep ? rep[0].toLowerCase() : (o.hold_until && ms(o.hold_until) > Date.now() ? "no reply yet" : "")].filter(Boolean).join(" \u00b7 ")) + '</small></div></div>'; }).join("") : '<p class="t12w3-q">Not offered a slot yet.</p>') + '</section>'
       + '<section class="t12w2-card"><h4>Completed</h4><p class="' + (x.done ? "" : "t12w3-q") + '">' + (x.done ? e(x.st.l + " \u00b7 " + whenWd(x.done) + (x.st.why ? " (" + x.st.why + ")" : "")) : "Not yet \u2013 closes when booked, removed or after " + WL_NOREPLY_D + " days with no reply.") + '</p></section>'
       + '</div></div><div class="t12w3-dlg"></div></div>'
-      + '<div class="t12-hp-foot"><span class="who">The same popup for the owner and the admin</span>' + disBtn("Remove from list", false, "t12w3TipRm")
-      + (r.task && taskById(r.task) && isOpenTask(taskById(r.task)) ? '<button type="button" class="t12-btn" data-t12w3-wpass>Reassign\u2026</button>' : disBtn("Reassign\u2026", false, "t12w3TipRa"))
-      + disBtn("Send a new offer", true, "t12w3TipOf") + (r.contactId != null && canSee("patient") ? '<button type="button" class="t12w2-lk" data-t12w3-file="' + e(r.contactId) + '">Open patient file \u2192</button>' : "") + '</div></div>';
+      + '<div class="t12-hp-foot"><span class="who">' + e(d43("wlNote", x)) + '</span>' + d43("wlBtns", x)
+      + (r.task && taskById(r.task) && isOpenTask(taskById(r.task)) ? '<button type="button" class="t12-btn" data-t12w3-wpass>Reassign\u2026</button>' : (x.st.k !== "booked" ? '<button type="button" class="t12-btn" data-t12w3-wnew>Pass to\u2026</button>' : ""))
+      + (r.contactId != null && canSee("patient") ? '<button type="button" class="t12w2-lk" data-t12w3-file="' + e(r.contactId) + '">Open patient file \u2192</button>' : "") + '</div></div>';
     if (redraw && POP && POP.kind === "wl"){ var dl = POP.back.querySelector(".t12w3-dlg"); if (dl && dl.innerHTML) return true; var b0 = POP.back.querySelector(".t12-hp-body"), tp = b0 ? b0.scrollTop : 0; POP.back.innerHTML = html; var b1 = POP.back.querySelector(".t12-hp-body"); if (b1) b1.scrollTop = tp; return true; }
     W.wl.open = x.id; wlLoadExtra(x.id);
-    openPop(html, opener, function(ev, t){ if (t.closest("[data-t12w3-wpass]")){ var cur = wlAll().filter(function(z){ return z.id === W.wl.open; })[0]; if (cur && cur.r.task) passDlg(POP.back, { taskId: cur.r.task }); } }, "wl");
+    openPop(html, opener, function(ev, t){ if (t.closest("[data-t12w3-wpass]")){ var cur = wlAll().filter(function(z){ return z.id === W.wl.open; })[0]; if (cur && cur.r.task) passDlg(POP.back, { taskId: cur.r.task }); return; }
+      if (t.closest("[data-t12w3-wnew]")){ var cu = wlAll().filter(function(z){ return z.id === W.wl.open; })[0]; if (cu) passDlg(POP.back, { cid: cu.r.contactId, title: "Waiting list \u2013 " + cu.r.patient, note: "Wants " + wlWants(cu) }); } }, "wl");
     return true;
   }
-  W.wlPopup = wlPopup;
+  W.wlPopup = wlPopup; W.wlAll = wlAll; W.refAll = refAll;
+  W.wlForget = function(id){ delete W.wl.ev[String(id)]; delete W.wl.offers[String(id)]; if (POP && POP.kind === "wl" && W.wl.open === String(id)) wlLoadExtra(String(id)); }; /* after Remove / Put back: read its history again */
+  W.popBack = function(){ return POP ? POP.back : null; };
   document.addEventListener("click", function(ev){
     var t = ev.target; if (!t || !t.closest || !t.closest("#t12w3Wl")) return; var x;
     if ((x = t.closest("[data-t12w3-wtab]"))){ W.wl.tab = x.getAttribute("data-t12w3-wtab"); wlRender(); return; }
@@ -32817,6 +32855,8 @@ body.t12w3 #page-payments #abPay{display:none !important}
     });
     return s;
   }
+  /* 1 Jan 2027 D43: bookings made this month so far - the Overview box uses the same rule as "New bookings" here */
+  W.newBookings = function(){ var t = todayKey(); return Array.isArray(window.APPOINTMENTS) && window.APPOINTMENTS.length ? apptStats(t.slice(0, 7) + "-01", shiftKey(t, 1)).n : null; };
   function hbars(rows, o){
     o = o || {}; if (!rows.length) return '<p class="t12w3-q">' + e(o.empty || "Nothing recorded in this period.") + '</p>';
     var mx = Math.max.apply(null, rows.map(function(r){ return r[1]; })) || 1;
@@ -33122,7 +33162,16 @@ body.t12w3 #page-payments #abPay{display:none !important}
       + kbox("Late-cancellation fees applied", late ? num(late.approved) : null, late ? (late.sum ? gbp(late.sum) : "\u00a3 not typed yet") + (late.pending ? " \u00b7 " + num(late.pending) + " to decide" : "") : "", { k: "r-late" })
       + kbox("Fees charged / waived", fee || late ? (fee ? num(fee.n) : "\u2013") + " / " + num(waived) : null, fee ? gbp(fee.v) + " charged \u00b7 " + num(waived) + " waived" : (late ? "charged: not recorded yet \u00b7 " + num(waived) + " waived" : ""), { k: "r-fees" })
       + kbox("Slots released", M.slotsLoaded ? num(arr(M.slots).length) : null, M.slotsLoaded ? "deposit not paid" : "", { k: "r-slots" })
-      + kbox("Cancelled without a fee", num(cancNoFee), "in time, or fee waived", { k: "r-nofee" }) + '</div></section>';
+      + kbox("Cancelled without a fee", num(cancNoFee), "no fee on record: in time, waived or not decided yet", { k: "r-nofee" }) + '</div></section>';
+    /* 1 Jan 2027 D43: packages sold - back on the page (they were on it from 25 Dec, the 28 Dec rebuild left them out). The price on the
+       package, never added to money in. */
+    var pkS = PS.pkgState, pkOk = !!M.pkg, pkPrev = pkOk && prevB && typeof PDX.packageTotals === "function" ? PDX.packageTotals(PS.pkg, prevB, function(r){ return payIsTest(r); }) : null, pkBy = {}, pkNo = 0;
+    if (pkOk) arr(PS.pkg).forEach(function(r){ if (payIsTest(r)) return; var d = String(r.sale_date || "").slice(0, 10); if (!d || !inB(d, b)) return; var k = String(r.package_name || "").trim() || "Name not recorded"; pkBy[k] = (pkBy[k] || 0) + 1; if (!(Number(r.price) > 0)) pkNo++; });
+    var pkRows = Object.keys(pkBy).map(function(k){ return [k, pkBy[k]]; }).sort(function(x, y){ return y[1] - x[1]; }).slice(0, 8), pkMsg = pkOk ? "" : (M.pkgNA ? "Not available" : (pkS === "failed" ? "Couldn\u2019t load" : "Loading\u2026"));
+    var pkgCard = '<section class="t12w3-card" data-d43-pkg><h3 class="t12w3-lh">Packages <span>sold in these dates \u00b7 the price on the package, not money received, so it is not part of any total on this page</span></h3><div class="t12w3-kpis k4">'
+      + kbox("Packages sold", pkOk ? num(M.pkg.n) : null, pkOk ? (pkPrev ? cmp(M.pkg.n, pkPrev.n, { abs: true, vs: " (" + prevLabel + ")" }) || "none in the period before" : "") : pkMsg, { k: "pk-n" })
+      + kbox("At list price", pkOk ? gbp(M.pkg.v) : null, pkOk ? (pkNo ? plural(pkNo, "package") + " without a price" : "money paid for packages is already in Money in") : pkMsg, { k: "pk-v" }) + '</div>'
+      + (pkOk ? '<div class="t12w3-chart"><h4>By package</h4>' + hbars(pkRows, { empty: "No packages sold in these dates." }) + '</div>' : "") + '</section>';
     /* waiting for payment */
     var td = todayKey(), wrows = opRows.slice().sort(function(x, y){ return String(x.sent || "") < String(y.sent || "") ? -1 : 1; }).map(function(x){ return { x: x, released: false }; });
     arr(M.slots).forEach(function(r){ var m = md(r); if (m.contact_name || m.contact_ref || m.invoice_ref) wrows.push({ x: { meta: m, amount: Number(m.amount_due) || 20, sent: ukKey(m.issue_date || ""), dueDay: "", row: r }, released: true }); });
@@ -33139,7 +33188,7 @@ body.t12w3 #page-payments #abPay{display:none !important}
           + '<td class="nw">' + (ap ? e(whenWd(ap.startsAt)) : q("not found")) + '</td><td><span class="t12w3-rem"><span class="seg">' + [1, 2, 3].map(function(i){ return '<i class="' + (i <= segs || (i === 1 && !w.released) ? "on" : "") + '"></i>'; }).join("") + '</span><span class="w">' + e(words) + '</span></span></td><td>' + stt + '</td></tr>';
       }).join("") + '</tbody></table></div>' : '<p class="t12w3-empty">' + (M.depLoaded ? "Nobody is waiting to pay a deposit." : (loading ? "Loading\u2026" : "Not recorded yet.")) + '</p>';
     var waitCard = '<section class="t12w3-card t12w3-list"><div class="t12w3-sech"><h3 class="t12w3-lh">Waiting for payment <span>deposits not paid yet \u00b7 oldest first</span></h3>' + (wrows.length > 6 ? '<button type="button" class="t12w2-lk" data-t12w3-payall>' + (W.pay.all ? "Show fewer" : "Show all " + num(wrows.length)) + '</button>' : "") + '</div>' + wt + '</section>';
-    h.innerHTML = moneyCard + depCard + rfCard + waitCard;
+    h.innerHTML = moneyCard + depCard + pkgCard + rfCard + waitCard;
   }
   W.payRender = payRender;
   document.addEventListener("click", function(ev){ var t = ev.target; if (t && t.closest && t.closest("#t12w3Pay [data-t12w3-payall]")){ W.pay.all = !W.pay.all; payRender(); } });
@@ -33397,7 +33446,9 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   function shiftKey(k, n){ var d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function dayDiff(a, b){ return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); }
   function dateOnly(v){ return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")); }
-  function dayWd(v){ if (dateOnly(v)) v = v + "T12:00:00Z"; var p = lp(v); if (!p) return ""; var t = todayKey(); if (p.key === t) return "Today"; if (p.key === shiftKey(t, -1)) return "Yesterday"; return p.wd + " " + p.d + " " + MON[p.mo - 1] + (p.y !== +String(t).slice(0, 4) ? " " + p.y : ""); }
+  /* 1 Jan 2027 D43: the year only for dates more than half a year away - with it on every December date the time was cut off in January */
+  function farYear(k, t){ return k.slice(0, 4) !== t.slice(0, 4) && Math.abs(Date.parse(k) - Date.parse(t)) > 180 * 864e5; }
+  function dayWd(v){ if (dateOnly(v)) v = v + "T12:00:00Z"; var p = lp(v); if (!p) return ""; var t = todayKey(); if (p.key === t) return "Today"; if (p.key === shiftKey(t, -1)) return "Yesterday"; return p.wd + " " + p.d + " " + MON[p.mo - 1] + (farYear(p.key, t) ? " " + p.y : ""); }
   function whenWd(v){ if (dateOnly(v)) return dayWd(v); var p = lp(v); return p ? dayWd(v) + ", " + hm12(p.h, p.mi) : ""; }
   function dLabel(v){ if (!v) return ""; var p = lp(dateOnly(v) ? v + "T12:00:00Z" : v); return p ? p.d + " " + MON[p.mo - 1] : ""; }
   function ukKey(v){ var p = lp(dateOnly(v) ? v + "T12:00:00Z" : v); return p ? p.key : ""; }
@@ -33582,7 +33633,8 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     if (co){ if (/waiv|not.?valid|no.?(fee|charge)|not.?charg|free/.test(co)) return ["Fee waived", "o", "waived"]; if (/charg|appl|fee.?valid|paid|taken/.test(co)) return ["Fee applied", "g", "applied"]; }
     return ["To check", "a", "check"];
   }
-  W.cxNotice = cxNotice; W.cxFee = cxFee;
+  W.cxNotice = cxNotice; W.cxFee = cxFee; W.cxRaw = cxRaw; W.cxName = cxName;
+  function d43cx(){ try { return window.D43_CX ? window.D43_CX.html() : ""; } catch(err){ warn("d43cx", err); return ""; } } /* 1 Jan 2027 D43: late fees in pounds, repeat late cancellers, fee decisions waiting (packs/D43-finish) */
   function cxRender(){
     var sec = $("page-cancellations"); if (!sec || !Array.isArray(window.CX_ROWS)) return;
     headLine(sec, "Cancellations & DNA", "Who cancelled or did not come, why, and whether the recovery messages brought them back");
@@ -33654,7 +33706,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var main = h.querySelector(":scope > .t12w4-main"), folds = h.querySelector(":scope > .t12w4-folds");
     if (!main){ h.innerHTML = '<div class="t12w4-main"></div><div class="t12w4-folds">' + fold("mxRecovery", "Recovery follow-ups by type") + fold("mxTouch", "Follow-up progress per patient") + '</div>'; main = h.firstChild; }
     keepFocus(main, function(){
-      main.innerHTML = '<div class="t12w3-kpis k5">' + boxes + '</div>' + notice + reasons + bar + '<div class="t12w3-card t12w3-list t12w4-list">' + tbl + (shown.length ? foot : "") + '</div>';
+      main.innerHTML = '<div class="t12w3-kpis k5">' + boxes + '</div>' + notice + d43cx() + reasons + bar + '<div class="t12w3-card t12w3-list t12w4-list">' + tbl + (shown.length ? foot : "") + '</div>';
     });
     placeFolds();
   }
@@ -34018,7 +34070,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   }
   function chatCh(x){ var p = String(x.plat || x.channel || "").toLowerCase(); return /whatsapp/.test(p) ? "whatsapp" : (/insta/.test(p) ? "instagram" : (/sms|text/.test(p) ? "sms" : "web")); }
   function ooh(x){ try { return typeof W2.hoursBucket === "function" ? W2.hoursBucket(x.ts) === "out" : false; } catch(_){ return false; } }
-  function hoursWords(){ var c = window.T12_CLINIC_HOURS_CONFIG || W2.CLINIC_HOURS_CONFIG; if (!c) return "outside clinic hours"; var t = function(m){ return hm12(Math.floor(m / 60), m % 60); }; return "before " + t(c.open) + ", after " + t(c.close) + ", weekends" + (c.confirmed ? "" : " (clinic hours to confirm)"); }
+  function hoursWords(){ try { return "outside " + W2.hoursLine(); } catch(_){ return "outside clinic hours"; } } /* 1 Jan 2027 D43: the real hours (T12-W2) */
   function aiRender(){
     var sec = $("page-ai"); if (!sec || typeof window.ENQUIRIES === "undefined" || !Array.isArray(window.ENQUIRIES)) return;
     headLine(sec, "AI agents", "What the agents cost, how much they were used and how many bookings came from them");
@@ -34043,23 +34095,26 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
       + kbox("Days counted", days ? num(days.n) : null, days ? e(dTxt) : "no conversations yet", { k: "days" });
     /* agent by agent: conversations, minutes, cost, cost per conversation, booked (% of conversations), out of hours */
     var tot = { n: 0, b: 0, o: 0, m: 0, mk: false };
-    /* 30 Dec 2026 A-16 / 14.10: a clear working sign per agent - the latest conversation (any date) against how often that agent normally talks */
-    var LIMIT_H = { "in": 24, chat: 24, meta: 168, dis: 96 };
+    /* 1 Jan 2027 D43 / 14.10: only what the records show - when this agent last had a conversation. A quiet agent is not called broken,
+       and an old conversation is never read as "working". */
+    var RECENT_H = 48;
     var health = function(a){
       var last = null; window.ENQUIRIES.forEach(function(x){ if (x.src === a.src && x.ts && (!last || x.ts > last)) last = x.ts; });
       if (!last) return '<span class="t12w4-hl">' + tag("No conversations yet", "") + '</span>';
-      var hrs = (Date.now() - new Date(last).getTime()) / 36e5, ago = hrs < 1 ? "under an hour ago" : (hrs < 48 ? Math.round(hrs) + " h ago" : Math.round(hrs / 24) + " days ago");
-      return hrs <= (LIMIT_H[a.k] || 24)
-        ? '<span class="t12w4-hl">' + tag("Working", "g") + '<small>last conversation ' + e(ago) + '</small></span>'
-        : '<span class="t12w4-hl">' + tag("Check", "a") + '<small>no conversation for ' + e(hrs < 48 ? Math.round(hrs) + " hours" : Math.round(hrs / 24) + " days") + '</small></span>';
+      var hrs = Math.max(0, (Date.now() - new Date(last).getTime()) / 36e5), ago = hrs < 1 ? "under an hour ago" : Math.round(hrs) + " h ago";
+      return hrs <= RECENT_H
+        ? '<span class="t12w4-hl">' + tag("In use", "") + '<small>last conversation ' + e(ago) + '</small></span>'
+        : '<span class="t12w4-hl">' + tag("No conversations since " + dLabel(last) + (farYear(ukKey(last), todayKey()) ? " " + ukKey(last).slice(0, 4) : ""), "") + '</span>';
     };
+    /* 1 Jan 2027 D43 / 14.7: how many of the booked ones have a deposit recorded as paid */
+    var depSmall = function(list){ var o = window.A16_DEP && window.A16_DEP.split ? window.A16_DEP.split(list) : null; return o && o.n ? '<small data-d43-dep>' + num(o.paid) + " paid" + (o.unknown ? " \u00b7 " + num(o.unknown) + " deposit not recorded" : "") + '</small>' : ""; };
     var line = function(name, sub, list, m, cost, cls, ico, st){
       var n = list.length, b = list.filter(function(x){ return x.booked; }).length, o = list.filter(ooh).length;
       return '<tr class="' + (cls || "") + '"><td>' + (ico ? '<span class="t12w4-agch">' + chChip(ico, name) + '</span>' : '<b>' + e(name) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : "") + (st || "")) + '</td>'
         + '<td class="r t12w3-num">' + num(n) + '</td><td class="r t12w3-num">' + (m == null ? "\u2013" : num(Math.round(m))) + '</td>'
         + '<td class="r t12w3-num">' + (cost == null ? (cls === "sub" ? "\u2013" : q("not recorded")) : '<b>' + e(usd(cost)) + '</b>') + '</td>'
         + '<td class="r t12w3-num">' + (cost != null && n ? e(usd(cost / n)) : "\u2013") + '</td>'
-        + '<td class="r t12w3-num">' + num(b) + ' \u00b7 ' + (n ? pct(b, n) + "%" : "\u2013") + '</td><td class="r t12w3-num">' + num(o) + '</td></tr>';
+        + '<td class="r t12w3-num">' + num(b) + ' \u00b7 ' + (n ? pct(b, n) + "%" : "\u2013") + depSmall(list) + '</td><td class="r t12w3-num">' + num(o) + '</td></tr>';
     };
     var trs = AGENTS.map(function(a){
       var list = rows.filter(function(x){ return x.src === a.src; }), m = a.k === "chat" ? null : mins(list);
@@ -34072,7 +34127,8 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var outBoth = !split && D ? ag(["out"]) : null;
     var agentT = '<div class="t12w3-card t12w4-ai"><h3 class="t12w3-lh">Agent by agent <span>the chat agent is split by channel</span></h3><div class="t12w3-tw"><table class="t12w3-t t12w4-agt"><thead><tr><th>Agent</th><th class="r">Conversations</th><th class="r">Minutes</th><th class="r">Cost</th><th class="r">Cost per<br>conversation</th><th class="r">Booked \u00b7 % of<br>conversations</th><th class="r">Out of hours</th></tr></thead><tbody>' + trs
       + (outBoth != null ? '<tr class="sub"><td><small>Mona and the discharge caller together</small></td><td></td><td></td><td class="r t12w3-num"><b>' + e(usd(outBoth)) + '</b></td><td></td><td></td><td></td></tr>' : "")
-      + '</tbody><tfoot><tr><td><b>All agents</b></td><td class="r t12w3-num"><b>' + num(tot.n) + '</b></td><td class="r t12w3-num"><b>' + (totMin != null ? num(Math.round(totMin)) : "\u2013") + '</b></td><td class="r t12w3-num"><b>' + (totCost != null ? e(usd(totCost)) : "\u2013") + '</b></td><td class="r t12w3-num">' + (totCost != null && tot.n ? e(usd(totCost / tot.n)) : "\u2013") + '</td><td class="r t12w3-num"><b>' + num(tot.b) + ' \u00b7 ' + (tot.n ? pct(tot.b, tot.n) + "%" : "\u2013") + '</b></td><td class="r t12w3-num"><b>' + num(tot.o) + '</b></td></tr></tfoot></table></div></div>';
+      + '</tbody><tfoot><tr><td><b>All agents</b></td><td class="r t12w3-num"><b>' + num(tot.n) + '</b></td><td class="r t12w3-num"><b>' + (totMin != null ? num(Math.round(totMin)) : "\u2013") + '</b></td><td class="r t12w3-num"><b>' + (totCost != null ? e(usd(totCost)) : "\u2013") + '</b></td><td class="r t12w3-num">' + (totCost != null && tot.n ? e(usd(totCost / tot.n)) : "\u2013") + '</td><td class="r t12w3-num"><b>' + num(tot.b) + ' \u00b7 ' + (tot.n ? pct(tot.b, tot.n) + "%" : "\u2013") + '</b>' + depSmall(rows) + '</td><td class="r t12w3-num"><b>' + num(tot.o) + '</b></td></tr></tfoot></table></div>'
+      + '<p class="t12w3-foot" data-d43-agnote>The dates only show when an agent was last used, not whether it works: make a test call or chat to check. The box above counts enquiries that came in to us, so calls made by Mona and the discharge caller are only in this table.</p></div>';
     /* AI usage & costs (moved here from Enquiries): what we pay for, how much was used, what it cost */
     var chats = rows.filter(function(x){ return x.src === "chat"; }).length, chatCost = ag(["chat"]);
     var dn = days ? plural(days.n, "day") : "";
@@ -34270,7 +34326,8 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
 /* 30 Dec 2026 A-16 / 14.14: diary fill per physio for the next 7 days (Physio performance, owner).
    Hours booked come from the appointments in the diary (start to end, cancelled left out). Hours available need each
    physio's working hours from the clinic: set them in PHYSIO_HOURS (weekly hours by physio name) and the card shows
-   available, free and % full; until then it says "working hours not set yet". Display only. */
+   available, free and % full; until then it says "working hours not set yet". Display only.
+   1 Jan 2027 D43: the working hours come from the Physio list page (packs/D43-finish, fn_physio_list); closed days and the break are taken out. */
 (function(){
   if (window.A16_CAP) return;
   var PHYSIO_HOURS = window.A16_PHYSIO_HOURS || {}; /* e.g. { "Lucy Byott": 30 } - from the clinic (go-live ask 9) */
@@ -34280,7 +34337,8 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
     (window.APPOINTMENTS || []).forEach(function(a){ if (!a || !a.startsAt || a.status === "cancelled") return; var s = new Date(a.startsAt).getTime(); if (!(s >= now && s < end)) return;
       var e = a.endsAt ? new Date(a.endsAt).getTime() : s + 45 * 60e3, h = Math.max(0, (e - s) / 36e5) || 0.75, k = a.physio || "Not assigned";
       var o = by[k] = by[k] || { name: k, hrs: 0, n: 0 }; o.hrs += h; o.n++; });
-    return Object.keys(by).map(function(k){ var o = by[k], av = PHYSIO_HOURS[k]; o.av = isFinite(av) ? Number(av) : null; return o; }).sort(function(a, b){ return b.hrs - a.hrs; });
+    var PL = window.D43_PHYSIOS; if (PL && PL.withHours) PL.withHours().forEach(function(n){ if (!by[n]) by[n] = { name: n, hrs: 0, n: 0 }; }); /* hours set, nothing booked: an empty diary is the one to see */
+    return Object.keys(by).map(function(k){ var o = by[k], av = PHYSIO_HOURS[k]; if (!isFinite(av) && PL && PL.avail) av = PL.avail(k, now, end); o.av = av != null && isFinite(av) ? Number(av) : null; return o; }).sort(function(a, b){ return b.hrs - a.hrs; });
   }
   function h1(x){ return (Math.round(x * 10) / 10).toString().replace(/\.0$/, ""); }
   function render(){
@@ -34288,7 +34346,7 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
     var L = calc(), card = document.getElementById("a16Cap");
     if (!card){ card = document.createElement("section"); card.id = "a16Cap"; card.className = "a16-next a16-cap"; sec.appendChild(card); }
     var anySet = L.some(function(o){ return o.av != null; });
-    card.innerHTML = '<h3>Diary, next 7 days</h3><p class="a16-rule">Hours booked from the diary' + (anySet ? "" : " \u00b7 working hours not set yet, so free time and % full show once the clinic sends each physio\u2019s hours") + '</p>'
+    card.innerHTML = '<h3>Diary, next 7 days</h3><p class="a16-rule">Hours booked from the diary' + (anySet ? "" : " \u00b7 working hours not set yet: add them on the Physio list page, then free time and % full show here") + '</p>'
       + (L.length ? '<table class="a16-capt"><thead><tr><th>Physio</th><th class="r">Appointments</th><th class="r">Hours booked</th><th class="r">Hours available</th><th class="r">Free</th><th>Full</th></tr></thead><tbody>'
         + L.map(function(o){ var full = o.av ? Math.min(100, Math.round(o.hrs / o.av * 100)) : null;
             return '<tr><td><b>' + esc(o.name) + '</b></td><td class="r">' + o.n + '</td><td class="r">' + h1(o.hrs) + '</td><td class="r">' + (o.av != null ? h1(o.av) : '<small>not set yet</small>') + '</td><td class="r">' + (o.av != null ? h1(Math.max(0, o.av - o.hrs)) : "\u2013") + '</td><td>'
@@ -34308,16 +34366,22 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
    After each data load, every "booked" enquiry is matched to its appointment (by the booking's own conversation
    link, else the same patient's appointment made within 3 days after the enquiry). If that appointment's £20 deposit
    is still waiting or the slot was released for non-payment, the enquiry no longer counts as booked anywhere.
-   Bookings with no deposit asked, or no appointment found, still count. Display only - no data is changed. */
+   Bookings with no deposit asked, or no appointment found, still count. Display only - no data is changed.
+   1 Jan 2027 D43: a blank deposit is NOT the same as paid. Such a booking stays "Booked" (an appointment was made) but is counted and
+   worded separately as "deposit not recorded" everywhere this rule shows: split() is the one place that sorts booked rows. */
 (function(){
   if (window.A16_DEP) return;
   var W = window.A16_DEP = { stats: null };
+  /* booked rows -> how many have the deposit recorded as paid, recorded as not needed, or not recorded at all */
+  W.kind = function(x){ var d = String((x && x.a16Dep) || "").toLowerCase().trim(); return d === "paid" ? "paid" : (/^not_(required|needed)$/.test(d) ? "none" : "unknown"); };
+  W.split = function(rows){ var o = { n: 0, paid: 0, none: 0, unknown: 0 }; (rows || []).forEach(function(x){ if (!x || !(x.booked || x.st === "booked")) return; o.n++; o[W.kind(x)]++; }); return o; };
+  W.words = function(rows){ var o = W.split(rows); return !o.n ? "" : [o.paid + " deposit paid", o.none ? o.none + " no deposit needed" : "", o.unknown ? o.unknown + " deposit not recorded" : ""].filter(Boolean).join(" \u00b7 "); };
   function apply(){
     var E = window.ENQUIRIES, A = window.APPOINTMENTS || []; if (!Array.isArray(E)) return;
     var byId = {}, M = window.A16_PERSON.map(); /* 1 Jan 2027: the person's appointments under the contact id AND the PracticeHub number */
     A.forEach(function(a){ if (a) byId[String(a.id)] = a; });
     var link = {}; (((window.FX164_RAW || {}).apptSource) || []).forEach(function(r){ if (r && r.interaction_id != null && byId[String(r.appointment_id)]) link[String(r.interaction_id)] = byId[String(r.appointment_id)]; });
-    var st = { paidNew: 0, waiting: 0, released: 0, counted: 0 };
+    var st = { paidNew: 0, waiting: 0, released: 0, unknown: 0, counted: 0 };
     E.forEach(function(x){
       if (!x) return;
       if (x.a16Any === undefined) x.a16Any = !!x.booked;
@@ -34333,7 +34397,7 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
       x.a16Dep = dep || null;
       x.booked = !(dep === "pending" || dep === "released");
       if (dep === "pending") st.waiting++; else if (dep === "released") st.released++;
-      if (x.booked){ st.counted++; if (x.isNew && dep === "paid" && !(ap && window.A16_PERSON.earlier(ap))) st.paidNew++; }
+      if (x.booked){ st.counted++; if (x.isNew && W.kind(x) === "unknown") st.unknown++; if (x.isNew && dep === "paid" && !(ap && window.A16_PERSON.earlier(ap))) st.paidNew++; }
     });
     W.stats = st;
   }
@@ -34342,12 +34406,13 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
      deposit is still waiting or was released goes back to "In follow-up" until the deposit is paid */
   var fb = window.fx164Build;
   if (typeof fb === "function") window.fx164Build = function(allDates){
-    var rows = fb.apply(this, arguments), st = { paidNew: 0, waiting: 0, released: 0 };
+    var rows = fb.apply(this, arguments), st = { paidNew: 0, waiting: 0, released: 0, unknown: 0 };
     try { (rows || []).forEach(function(e){
       if (!e || e.st !== "booked") return;
-      var dep = e.appt ? String(e.appt.deposit_status || "") : "";
+      var dep = e.appt ? String(e.appt.deposit_status || "") : ""; e.a16Dep = dep || null;
       if (dep === "pending" || dep === "released"){ e.st = "follow"; e.booked = false; e.a16Dep = dep; if (dep === "pending") st.waiting++; else st.released++; e.why = dep === "pending" ? "Booked – waiting for the £20 deposit" : "Slot released – deposit not paid in time"; }
-      else if (dep === "paid" && e.isNew) st.paidNew++;
+      else if (dep === "paid"){ if (e.isNew) st.paidNew++; }
+      else if (W.kind(e) === "unknown"){ if (e.isNew) st.unknown++; if (e.next && !/deposit/i.test(e.next)) e.next += " \u00b7 deposit not recorded"; }
     }); if (!allDates) W.pageStats = st; } catch(_){}
     return rows;
   };
@@ -34360,9 +34425,10 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
     if (!n){ n = document.createElement("p"); n.id = "a16DepNote"; n.className = "a16-dep";
       var anchor = sec.querySelector(".t12w2-kpis, .aa-kpis, .fx164-kpis, .kpis"); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(n, anchor.nextSibling); else sec.insertBefore(n, sec.children[1] || null); }
     var s = S2, bits = ["<b>" + s.paidNew + "</b> new patient" + (s.paidNew === 1 ? "" : "s") + " booked with the £20 deposit paid"];
+    if (s.unknown) bits.push("<b>" + s.unknown + "</b> booked, deposit not recorded (not counted as paid)");
     if (s.waiting) bits.push(s.waiting + " waiting for the deposit (not counted yet)");
     if (s.released) bits.push(s.released + " released – deposit not paid in time (not counted)");
-    n.innerHTML = "A booking counts once its deposit is paid · " + bits.join(" · ");
+    n.innerHTML = "A booking is complete once its deposit is paid · " + bits.join(" · ");
   }
   var sp = window.showPage;
   if (typeof sp === "function") window.showPage = function(id){ var r = sp.apply(this, arguments); try { if ((window.activePage || id) === "enquiries") setTimeout(note, 0); } catch(_){} return r; };
@@ -34458,27 +34524,30 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
 /* 30 Dec 2026 A-05 / 1.70: every phone call in one of the clinic's outcomes A-F, with a count per letter (AI agents page).
    Phone calls = interactions from the phone agents (provider retell / assistant, voice). Calls that fit no letter
    (cancellations, moves, questions answered) are counted as "Other admin calls" instead of being forced into a letter.
-   C (slot held) is not recorded yet: it needs the clinic's answer on slot holds. Display only. */
+   C (slot held) is not recorded yet: it needs the clinic's answer on slot holds. Display only.
+   1 Jan 2027 D43: only a deposit recorded as "paid" is A and only "pending" is B. A booking whose deposit is not recorded, needs no deposit,
+   or whose slot was released is never called paid: each has its own box (N, X, R), so all the boxes still add up to the number of calls. */
 (function(){
   if (window.A16_OUT) return;
   var MAP = { appointment_booked: "AB", no_enquiry: "D", booking_unavailable: "D", dnc: "D",
     callback_required: "E", clinical_escalation: "E", complaint: "E", refund_requested: "E", insurance_query: "E", package_service_concern: "E",
     booking_verification_failed: "E", identity_verification_failed: "E", missed_first_call: "F", missed_final_call: "F", blocked_calling_hours: "F" };
-  var LET = [["A", "Booked and paid", "deposit paid or none owed"], ["B", "Booked, link sent", "£20 deposit still waiting"], ["C", "Slot held", "not recorded yet – needs the clinic's answer on slot holds"],
-    ["D", "Not a fit", "no enquiry, nothing suitable, do not call"], ["E", "Person to call back", "a task was passed to the team"], ["F", "No contact", "missed calls, outside calling hours"], ["O", "Other admin calls", "cancellations, moves, questions answered"]];
+  var LET = [["A", "Booked and paid", "deposit recorded as paid"], ["B", "Booked, link sent", "£20 deposit still waiting"], ["C", "Slot held", "not recorded yet – needs the clinic's answer on slot holds"],
+    ["D", "Not a fit", "no enquiry, nothing suitable, do not call"], ["E", "Person to call back", "a task was passed to the team"], ["F", "No contact", "missed calls, outside calling hours"], ["N", "Booked, deposit not recorded", "nobody saved whether the deposit was paid", 1], ["X", "Booked, no deposit needed", "recorded as not needed", 2], ["R", "Booked, slot given up", "deposit not paid in time", 2], ["O", "Other admin calls", "cancellations, moves, questions answered", 1]];
+  /* 1 = no letter of its own; 2 = the same, shown only when there is one */
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function inRangeDay(d){ try { return typeof inRange === "function" ? inRange(d) : true; } catch(_){ return true; } }
   function count(){
     var raw = ((window.FX164_RAW || {}).interactions) || [], A = window.APPOINTMENTS || [], src = ((window.FX164_RAW || {}).apptSource) || [];
     var byInt = {}; src.forEach(function(r){ if (r && r.interaction_id != null) byInt[String(r.interaction_id)] = r.appointment_id; });
     var dep = {}; A.forEach(function(a){ if (a) dep[String(a.id)] = String(a.deposit || ""); });
-    var n = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, O: 0 }, total = 0;
+    var n = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, N: 0, X: 0, R: 0, O: 0 }, total = 0;
     raw.forEach(function(x){
       if (!x) return; var p = String(x.provider || "").toLowerCase(), ch = String(x.channel || "").toLowerCase();
       if (!((p === "retell" || p === "assistant") && (ch === "voice" || ch === "phone" || ch === "call"))) return;
       if (!inRangeDay(String(x.created_at || "").slice(0, 10))) return;
       total++; var m = MAP[String(x.outcome || "").toLowerCase()];
-      if (m === "AB"){ var d = dep[String(byInt[String(x.id)])] || ""; n[d === "pending" ? "B" : "A"]++; }
+      if (m === "AB"){ var d = String(dep[String(byInt[String(x.id)])] || "").toLowerCase().trim(); n[d === "paid" ? "A" : d === "pending" ? "B" : d === "released" ? "R" : /^not_(required|needed)$/.test(d) ? "X" : "N"]++; }
       else if (m) n[m]++; else n.O++;
     });
     return { n: n, total: total };
@@ -34487,9 +34556,9 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
     var sec = document.getElementById("page-ai"); if (!sec || !sec.classList.contains("active")) return;
     var R = count(), card = document.getElementById("a16Out");
     if (!card){ card = document.createElement("section"); card.id = "a16Out"; card.className = "a16-next a16-out"; var anchor = document.getElementById("t12w4Ai"); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(card, anchor.nextSibling); else sec.appendChild(card); }
-    card.innerHTML = '<h3>Phone call outcomes <span class="a16-n">' + R.total + ' calls</span></h3><p class="a16-rule">Every phone call in one outcome, A to F (the clinic\u2019s list), for the dates picked above</p>'
-      + '<div class="a16-outg">' + LET.map(function(l){ var v = R.n[l[0]], pc = R.total ? Math.round(v / R.total * 100) : 0;
-          return '<div class="a16-outb' + (l[0] === "C" ? " na" : "") + '"><span class="a16-l">' + (l[0] === "O" ? "\u2013" : l[0]) + '</span><b>' + (l[0] === "C" ? "\u2013" : v) + '</b><span class="a16-t">' + esc(l[1]) + '</span><small>' + esc(l[2]) + (l[0] !== "C" && R.total ? " \u00b7 " + pc + "%" : "") + '</small></div>'; }).join("") + '</div>';
+    card.innerHTML = '<h3>Phone call outcomes <span class="a16-n">' + R.total + ' calls</span></h3><p class="a16-rule">Every phone call in one outcome, A to F (the clinic\u2019s list), for the dates picked above. A booking is only \u201cpaid\u201d when the payment is recorded on it.</p>'
+      + '<div class="a16-outg">' + LET.filter(function(l){ return l[3] !== 2 || R.n[l[0]]; }).map(function(l){ var v = R.n[l[0]], pc = R.total ? Math.round(v / R.total * 100) : 0;
+          return '<div class="a16-outb' + (l[0] === "C" ? " na" : "") + '" data-a16-o="' + l[0] + '"><span class="a16-l">' + (l[3] ? "\u2013" : l[0]) + '</span><b>' + (l[0] === "C" ? "\u2013" : v) + '</b><span class="a16-t">' + esc(l[1]) + '</span><small>' + esc(l[2]) + (l[0] !== "C" && R.total ? " \u00b7 " + pc + "%" : "") + '</small></div>'; }).join("") + '</div>';
   }
   var sp = window.showPage;
   if (typeof sp === "function") window.showPage = function(id){ var r = sp.apply(this, arguments); try { if ((window.activePage || id) === "ai") setTimeout(render, 0); } catch(_){} return r; };
@@ -34578,6 +34647,7 @@ body.t12w4 #page-ai > #a16Out.a16-out.a16-next{display:block!important}
 /* 1 Jan 2027 D41 / 10.9: Mark lead lost */
 .d41-slot{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
 .d41-slot:empty{display:none}
+.d41-nolink{font-size:13px;max-width:260px;line-height:1.35;white-space:normal}
 .d41-lost{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2)}
 .d41-slot .t12-btn,.d41-slot .btn{white-space:nowrap}
 .t12w2-pfsheet #aaSMeta .d41-slot{margin-top:6px}
@@ -34697,7 +34767,7 @@ html .t10-tabs.d41-tabs[hidden][hidden]{display:flex !important}
     var fail = function(t){ busy(X, false); if (D === X) msg(t); };
     var p; try { p = Promise.resolve(c.rpc(fn, args)); } catch(_){ fail(FAILED); return; }
     p.then(function(r){
-      if (!r || r.error){ var m = /[A-Z]+_[A-Z_]+:\s*([\s\S]+)/.exec(String((r && r.error && r.error.message) || "")); return fail(r && missing(r.error) ? NOT_SET_UP : (m && /^LOST_/.test(r.error.message) ? m[1].trim() : FAILED)); }
+      if (!r || r.error){ var m = /[A-Z]+_[A-Z_]+:\s*([\s\S]+)/.exec(String((r && r.error && r.error.message) || "")); return fail(r && missing(r.error) ? NOT_SET_UP : (m && /^(LOST|T12W\d|PHYS)_/.test(r.error.message) ? m[1].trim() : FAILED)); }
       var d = r.data; if (!d || d.ok !== true){ if (d && refused) try { refused(d); } catch(_){} return fail((d && d.ok === false && d.message) ? String(d.message) : FAILED); }
       X.busy = false; X.saved = true; done(d);
     }, function(){ fail(FAILED); });
@@ -34711,7 +34781,7 @@ html .t10-tabs.d41-tabs[hidden][hidden]{display:flex !important}
     if (ev.key === "Escape"){ ev.preventDefault(); ev.stopImmediatePropagation(); if (!X.busy) close(); return; }
     if (ev.key === "Enter" && ev.target && ev.target.matches && ev.target.matches('.d41-box input[type="text"]')){ ev.preventDefault(); ev.stopImmediatePropagation(); if (!X.busy) X.go(X); return; }
     if (ev.key !== "Tab") return;
-    var f = [].filter.call(X.back.querySelectorAll("button:not([disabled]),input,textarea"), function(x){ return x.offsetParent !== null; }); if (!f.length) return;
+    var f = [].filter.call(X.back.querySelectorAll("button:not([disabled]),input:not([disabled]),select,textarea"), function(x){ return x.offsetParent !== null; }); if (!f.length) return;
     var i = f.indexOf(document.activeElement); ev.stopImmediatePropagation();
     if (i < 0 || (ev.shiftKey && i === 0) || (!ev.shiftKey && i === f.length - 1)){ ev.preventDefault(); f[ev.shiftKey ? f.length - 1 : 0].focus(); }
   }, true);
@@ -34742,7 +34812,7 @@ html .t10-tabs.d41-tabs[hidden][hidden]{display:flex !important}
 (function(){
   if (window.D41_LOST) return;
   var REASONS = ["Booked elsewhere", "Too expensive", "No reply", "Times do not suit", "Feeling better"];
-  var NO_CONTACT = "Not on the patient list yet. Move the lead to Lost in GHL.";
+  var NO_CONTACT = "Not on the patient list yet: to mark this lead lost, move it to Lost in GHL.";
   var G = window.D41_DLG, e = G.e, missing = G.missing, person = G.person, day = G.day;
   var S = { by: {}, state: "new", tok: 0, ghl: {}, seq: 0 };
   function A(){ return window.ACCESS || {}; }
@@ -34788,7 +34858,7 @@ html .t10-tabs.d41-tabs[hidden][hidden]{display:flex !important}
     cid = cid || byGhl(ghl); var m = mark(cid);
     if (m) return '<span class="d41-lost"><span class="t12-tag" data-d41-tag>Lost</span><span>' + e("since " + day(m.since) + ", " + (m.reason || "no reason given") + (m.by ? ", by " + person(m.by) : "")) + '</span></span>'
       + '<button type="button" class="t12-btn" data-d41-back="' + e(cid) + '">Put back</button>';
-    if (!cid){ var id = "d41Tip" + (++S.seq); return '<span class="t12w2-tipw t12w2-dis" tabindex="0"><button type="button" class="t12-btn" disabled aria-describedby="' + id + '">Mark lead lost</button><span class="t12w2-tip" role="tooltip" id="' + id + '">' + e(NO_CONTACT) + '</span></span>'; }
+    if (!cid) return '<span class="t12w2-q d41-nolink" data-d41-nolink>' + e(NO_CONTACT) + '</span>'; /* 1 Jan 2027 D43: words instead of a button that is always off */
     return '<button type="button" class="t12-btn" data-d41-mark="' + e(cid) + '">Mark lead lost</button>';
   }
   /* o = { cid, ghl, name, dnc } -> the HTML for a popup's action row; empty for a physio and for anyone on the Do not contact list */
@@ -35188,6 +35258,387 @@ html .t10-tabs.d41-tabs[hidden][hidden]{display:flex !important}
   window.D41_HOLDS = { card: card, norm: norm, offer: offer, pause: askPause };
 })();
 </script><!-- 1 Jan 2027 D41 end -->
+<!-- 1 Jan 2027 D43 start --><style id="d43-css">
+/* 1 Jan 2027 D43 */
+.d43-hint{font-size:13px;max-width:230px;line-height:1.35}
+.d43-cx{margin:12px 0;padding:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.d43-cr,.d43-cl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.d43-cl{margin-top:14px;padding-top:14px;border-top:1px solid var(--hair)}
+.d43-cb .l,.d43-cx h4{display:block;margin:0;font-size:14px;font-weight:500;color:var(--text-2)}
+.d43-cb b{display:block;font-size:24px;line-height:1.3;font-weight:600;color:var(--text-1)}
+.d43-cb small{font-size:13px;color:var(--text-3)}
+.d43-cx h4 .n{display:inline-block;min-width:20px;text-align:center;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:600;background:var(--tag-neutral-bg);color:var(--tag-neutral)}
+.d43-cx h4 .n.amb{background:var(--tag-amber-bg);color:var(--tag-amber)}
+.d43-cx ul{list-style:none;margin:8px 0 0;padding:0}
+.d43-cx li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;font-size:14.5px;color:var(--text-1)}
+.d43-cx li .t12w2-lk{padding:0;height:auto;min-height:24px;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.d43-cx li small{flex:none;font-size:13px;color:var(--text-3)}
+.d43-cx section > p{margin:8px 0 0}
+#page-physios .d43-pt td{vertical-align:top}
+#page-physios .d43-st small,#page-physios .d43-hc small,#page-physios .d43-pt td.r small{display:block;margin-top:3px;font-size:13px;color:var(--text-3)}
+#page-physios .d43-pt td.r .d43-amb{color:var(--tag-amber)}
+.d43-hl{display:block;font-size:14px;line-height:1.5} .d43-hl b{font-weight:600}
+#page-physios .t12-btn{height:34px;padding:0 14px;font-size:14px}
+.d43-warn{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:var(--tag-amber-bg);color:var(--text-1);font-size:14.5px;line-height:1.5}
+.d43-note{margin-top:14px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.5;color:var(--text-2);max-width:900px}
+.d41-box.d43-wide{width:min(600px,100%)}
+.d43-2{display:flex;gap:6px 24px;flex-wrap:wrap}
+.d43-wide [data-d43-leftbox][hidden]{display:none}
+.d43-wide input[type=date],.d43-wide input[type=time],.d43-wide input[type=number],.d43-wide select{height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--text-1);font:400 15px/1 var(--font-ui,inherit);box-sizing:border-box;min-width:0;width:100%}
+.d43-wide input[type=date]{max-width:200px;margin-bottom:12px}
+.d43-wide input:disabled{opacity:.45}
+.d43-hh,.d43-hr{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) 92px;gap:8px 10px;align-items:center;margin-bottom:6px}
+.d43-hh{font-size:13px;color:var(--text-3);margin-bottom:2px}
+@media (max-width:640px){.d43-cr,.d43-cl{grid-template-columns:1fr}.d43-hh,.d43-hr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 72px}.d43-hr label{grid-column:1/-1;min-height:28px}.d43-hh span:first-child{display:none}.d43-wide input[type=time]{padding:0 6px}}
+</style>
+<script id="d43-js">
+/* 1 Jan 2027 D43 (packs/D43-finish). Two things about time.
+   1. Clinic hours: reads the tables clinic_hours (weekday 1 = Monday ... 7 = Sunday, opens, closes, is_placeholder) and clinic_closed_days
+      into the ONE hours setting (T12W2.CLINIC_HOURS_CONFIG). Enquiries, Meta Ads leads, AI agents and the Overview all ask that setting.
+      Not readable: the fallback stays (Mon-Fri 8 am - 7 pm, Sat-Sun 8 am - 5 pm).
+   3. Users & access opened by its address or after a reload stayed empty; now it reads its list every time it opens.
+   2. A dashboard left open past midnight: "today" was only set at sign-in, so the next morning (and the next month) the page kept
+      yesterday's date. It now moves on with the next data refresh. Nothing is written anywhere. */
+(function(){
+  if (window.D43_DAY) return;
+  var H = { at: 0, busy: false, state: "fallback" };
+  function client(){ return window.__fmSb || null; }
+  function min(t){ var m = /^(\d{1,2}):(\d{2})/.exec(String(t == null ? "" : t)); return m ? +m[1] * 60 + +m[2] : null; }
+  /* rows of the two tables -> true when the setting changed */
+  function use(hours, closed){
+    var C = (window.T12W2 || {}).CLINIC_HOURS_CONFIG; if (!C) return false;
+    var before = JSON.stringify([C.days, C.closed, C.placeholder]), days = {}, ph = false, n = 0;
+    (hours || []).forEach(function(r){
+      var d = Number(r && r.weekday), a = min(r && r.opens), b = min(r && r.closes); if (!(d >= 1 && d <= 7)) return; n++;
+      if (r.is_placeholder === true) ph = true; if (a != null && b === 0) b = 1440; if (a != null && b != null && b > a) days[d] = [a, b];
+    });
+    if (n){ C.days = days; C.placeholder = ph; C.source = "clinic_hours"; H.state = "ok"; }
+    if (closed){ var cl = {}; closed.forEach(function(r){ var k = String((r && r.day) || "").slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(k)) cl[k] = r.reason || ""; }); C.closed = cl; }
+    return JSON.stringify([C.days, C.closed, C.placeholder]) !== before;
+  }
+  function read(t, cols){ var c = client(); try { return Promise.resolve(c.from(t).select(cols).limit(400)).then(function(r){ return r && !r.error && Array.isArray(r.data) ? r.data : null; }, function(){ return null; }); } catch(_){ return Promise.resolve(null); } }
+  function load(force){
+    var c = client(); if (!c || typeof c.from !== "function" || H.busy || (!force && H.at && Date.now() - H.at < 600000)) return Promise.resolve(false);
+    H.busy = true;
+    return Promise.all([read("clinic_hours", "weekday,opens,closes,is_placeholder"), read("clinic_closed_days", "day,reason")]).then(function(x){
+      H.busy = false; H.at = x[0] ? Date.now() : 0;
+      var ch = use(x[0], x[1]); if (ch) redraw(); return ch;
+    }, function(){ H.busy = false; return false; });
+  }
+  function redraw(){
+    var p = window.activePage;
+    try { if (p === "enquiries" && typeof window.renderEnquiries === "function") window.renderEnquiries(); } catch(_){}
+    try { if (p === "ai" && window.T12W4 && T12W4.aiRender) T12W4.aiRender(); } catch(_){}
+    try { if (p === "meta-leads" && window.T12W3 && T12W3.metaRender) T12W3.metaRender(); } catch(_){}
+    try { if (p === "overview" && window.AUDITA && AUDITA.renderOverviewKpis) AUDITA.afterData(); } catch(_){}
+    try { if (p === "performance" && window.A16_CAP) A16_CAP.render(); } catch(_){}
+  }
+  function ukToday(){ try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch(_){ return new Date().toISOString().slice(0, 10); } }
+  /* window.__fmDay = the day the sign-in set; only then may the date move on */
+  function roll(){
+    var was = window.__fmDay, now = ukToday(); if (!was || was === now || typeof TODAY_ISO === "undefined") return false;
+    window.__fmDay = now; TODAY_ISO = now;
+    try { if (DATE_STATE.preset !== "range" && DATE_STATE.preset !== "custom"){ DATE_STATE.custom = now; DATE_STATE.from = isoAdd(now, -6); DATE_STATE.to = now; } } catch(_){}
+    [window.t6State, window.t3State].forEach(function(S){ if (S && S.month && S.month === was.slice(0, 7) && !S.picked) S.month = now.slice(0, 7); });
+    try { var t = document.getElementById("topbarDate"); if (t) t.textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date()).replace(",", "").replace("Sept", "Sep"); } catch(_){}
+    return true;
+  }
+  var ald = window.applyLiveData;
+  if (typeof ald === "function") window.applyLiveData = function(){ try { roll(); } catch(_){} var r = ald.apply(this, arguments); try { load(); } catch(_){} return r; };
+  /* Users & access: read the list however the page was opened (menu, its own address, a reload) */
+  var sp = window.showPage, seen = -1;
+  if (typeof sp === "function") window.showPage = function(){ var r = sp.apply(this, arguments); try { var q = window.__pageOpenSeq || 0; if (window.activePage === "users" && seen !== q && typeof window.__fmLoadUsers === "function"){ seen = q; window.__fmLoadUsers(); } } catch(_){} return r; };
+  window.D43_DAY = { load: load, use: use, roll: roll, state: function(){ return H.state; } };
+})();
+/* 1 Jan 2027 D43: buttons that were only for show, now working.
+   Stop follow-up (fn_sequence_stop) in the enquiry popup; referral "Mark as checked" (fn_referral_mark_checked); waiting list "Remove from
+   list" and "Put back on the list" (fn_waiting_list_remove / fn_waiting_list_reopen); the physio's own status words
+   (fn_physio_overview_status). The database parts are packs/SQL-PRECALL/B (B1, B2, B3, B7); without them every button answers
+   "Not set up yet" and nothing on the page changes. A button shows only where it can do something. */
+(function(){
+  if (window.D43_ACT) return;
+  var G = window.D41_DLG, e = G.e;
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function A(){ return window.ACCESS || {}; }
+  function allowed(){ var a = A(); return !!a.loaded && (!!a.isOwner || a.role === "admin"); }
+  function refresh(){ try { if (typeof window.fmRefreshLive === "function") window.fmRefreshLive(); } catch(_){} }
+  function radios(list){ return '<fieldset><legend>Reason</legend>' + list.map(function(r){ return '<label><input type="radio" name="d43R" value="' + e(r) + '">' + e(r) + '</label>'; }).join("") + '<label><input type="radio" name="d43R" value="__other">Other</label>'
+    + '<div data-d43-otherbox hidden><input type="text" maxlength="200" aria-label="Other reason" data-d43-other><small>200 characters at most, no medical details</small></div></fieldset>'; }
+  function wireOther(D){ D.back.addEventListener("change", function(){ var o = D.back.querySelector('input[value="__other"]'), b = D.back.querySelector("[data-d43-otherbox]"); if (!b) return; var was = b.hidden; b.hidden = !(o && o.checked); if (was && !b.hidden) b.querySelector("input").focus(); }); }
+  function reasonOf(D){ var r = D.back.querySelector('input[name="d43R"]:checked'); if (!r){ G.msg("Choose a reason first."); return null; }
+    var t = r.value === "__other" ? (D.back.querySelector("[data-d43-other]").value || "").replace(/\s+/g, " ").trim().slice(0, 200) : r.value; if (!t){ G.msg("Write the reason in a few words."); return null; } return t; }
+
+  /* ---------- Stop follow-up ---------- */
+  var ENDED = /^(completed|suppressed|cancelled|canceled|finished|ended|stopped)$/i;
+  function live(s){ return !!s && s.id != null && !ENDED.test(String(s.status || "")); }
+  function seqById(id){ var f = null; arr((window.DESIGNB_LISTS || {}).sequences).forEach(function(s){ if (s && String(s.id) === String(id)) f = s; }); return f; }
+  function seqName(s){ var d = arr((window.DESIGNB_LISTS || {}).seqDefs).filter(function(x){ return x && String(x.sequence_key) === String(s.sequence_key); })[0]; return (d && d.display_name) || "follow-up"; }
+  window.D43_STOP = { slot: function(en, sq){
+    if (!allowed() || !sq) return "";
+    if (sq.kind === "meta") return sq.state === "running" ? '<span class="t12w2-q d43-hint" data-d43-metahint>To stop Mona\u2019s calls and texts, use \u201cMark lead lost\u201d.</span>' : "";
+    if (!live(sq.inst)) return "";
+    return '<button type="button" class="t12-btn" data-d43-stop="' + e(sq.inst.id) + '" data-d43-sname="' + e(sq.name || "follow-up") + '" data-d43-who="' + e((en.given && en.given.name) || en.name || "") + '">Stop follow-up</button>';
+  } };
+  function askStop(b){
+    var id = b.getAttribute("data-d43-stop"), nm = b.getAttribute("data-d43-sname"), who = b.getAttribute("data-d43-who") || "this person", back = b.closest("[data-t12w2-eq]"), key = back ? back.getAttribute("data-t12w2-eq") : null;
+    var D = G.open({ kind: "stop", title: "Stop the follow-up for " + who + "?", ok: "Stop follow-up", first: 'input[type="radio"]',
+      html: '<p>The automatic messages of the \u201c' + e(nm) + '\u201d stop now. This follow-up can not be started again. New follow-ups can still start later: to stop everything for this person, use \u201cMark lead lost\u201d.</p>' + radios(["They asked us to stop", "Already sorted", "Booked another way", "We are calling them ourselves"]),
+      go: function(D){
+        if (!allowed()) return; var reason = reasonOf(D); if (!reason) return;
+        G.send(D, "fn_sequence_stop", { p_instance_id: Number(id), p_reason: reason }, function(d){
+          var s = seqById(id), cid = s && s.contact_id; if (s) s.status = d.status || "suppressed";
+          var more = arr((window.DESIGNB_LISTS || {}).sequences).filter(function(x){ return x && cid != null && String(x.contact_id) === String(cid) && String(x.id) !== String(id) && live(x); });
+          G.result(D, who, [d.already ? "This follow-up had already ended. No more messages come from it." : "The follow-up is stopped. No more messages come from it.",
+            more.length ? "Still running for this person: " + more.map(seqName).join(", ") + "." : ""]);
+        });
+      },
+      onClose: function(D){ if (!D.saved) return; try { if (key && window.T12W2 && T12W2.openEnquiry) T12W2.openEnquiry(key); } catch(_){} refresh(); } });
+    wireOther(D);
+  }
+
+  /* ---------- Referral: checked, when and by whom ---------- */
+  function askChecked(b){
+    var id = b.getAttribute("data-d43-check");
+    G.open({ kind: "check", title: "Mark this referral as checked?", ok: "Mark as checked",
+      html: '<p>Saves that you looked at it, with the time and your name. The decision (Valid or Not valid) stays open.</p><label class="d41-lab" for="d43Note">Note (optional)</label><input type="text" id="d43Note" maxlength="200" data-d43-note><small>200 characters at most, no medical details</small>',
+      go: function(D){
+        if (!allowed()) return; var note = (D.back.querySelector("[data-d43-note]").value || "").replace(/\s+/g, " ").trim() || null;
+        G.send(D, "fn_referral_mark_checked", { p_id: Number(id), p_note: note }, function(d){
+          arr(window.REFERRALS).forEach(function(r){ if (!r || String(r.id) !== String(id)) return; var m = r.metadata && typeof r.metadata === "object" ? r.metadata : {}; m.checked_at = d.checked_at || new Date().toISOString(); if (!d.already) m.checked_by_name = G.person(A().displayName || ""); r.metadata = m; });
+          G.result(D, "Referral", [d.already ? "It was already marked as checked. The first time stays." : "Checked. The time and your name are saved."]);
+        });
+      },
+      onClose: function(D){ if (!D.saved) return; try { T12W3.refRender(); T12W3.refPopup(id, null, true); } catch(_){} refresh(); } });
+  }
+
+  /* ---------- Waiting list ---------- */
+  var WL_END = /removed|booked|stopped|expired|cancelled|canceled|ended|closed|declined/;
+  function wlS(x){ return String((x && x.r && x.r.status) || "").toLowerCase(); }
+  function askWl(b){
+    var out = b.hasAttribute("data-d43-wlrm"), id = b.getAttribute(out ? "data-d43-wlrm" : "data-d43-wlback"), who = b.getAttribute("data-d43-who") || "this patient";
+    var D = G.open({ kind: out ? "wlrm" : "wlback", title: out ? "Take " + who + " off the waiting list?" : "Put " + who + " back on the waiting list?", ok: out ? "Remove from list" : "Put back", first: out ? 'input[type="radio"]' : "[data-d41-go]",
+      html: out ? '<p>They get no more offers from the waiting list. You can put them back later.</p>' + radios(["Asked to leave the list", "Booked another way", "No reply", "No longer needs it"]) : '<p>They wait for a free slot again, with the same wishes as before, and can get offers by text.</p>',
+      go: function(D){
+        if (!allowed()) return; var reason = out ? reasonOf(D) : null; if (out && !reason) return;
+        G.send(D, out ? "fn_waiting_list_remove" : "fn_waiting_list_reopen", { p_entry_id: Number(id), p_reason: reason }, function(d){
+          G.result(D, who, [out ? (d.already ? "This entry was already closed." : "Removed from the waiting list.") : (d.already ? "Already on the waiting list." : "Back on the waiting list.")]);
+        });
+      },
+      onClose: function(D){ if (!D.saved) return; try { T12W3.wlForget(id); } catch(_){} try { if (typeof window.fx179LoadWaitingList === "function") window.fx179LoadWaitingList(true); } catch(_){} } });
+    if (out) wireOther(D);
+  }
+  window.D43_ACT = {
+    refBtn: function(x){ return allowed() && x.st === "pending" && !x.checked ? '<button type="button" class="t12-btn" data-d43-check="' + e(x.id) + '">Mark as checked</button>' : ""; },
+    wlBtns: function(x){
+      if (!allowed()) return ""; var s = wlS(x), w = ' data-d43-who="' + e(x.r.patient || "") + '"';
+      if (!WL_END.test(s)) return '<button type="button" class="t12-btn" data-d43-wlrm="' + e(x.id) + '"' + w + '>Remove from list</button>';
+      if (/booked|stopped/.test(s)) return "";
+      return '<button type="button" class="t12-btn" data-d43-wlback="' + e(x.id) + '"' + w + '>Put back on the list</button>';
+    },
+    wlNote: function(x){ return /stopped/.test(wlS(x)) ? "The patient texted STOP. Only the patient can start these messages again." : (x.st.drop && !WL_END.test(wlS(x)) ? "No reply for 30 days. Remove the entry, or leave it open to keep offering." : ""); }
+  };
+  document.addEventListener("click", function(ev){
+    var t = ev.target, b = t && t.closest && t.closest("[data-d43-stop],[data-d43-check],[data-d43-wlrm],[data-d43-wlback]"); if (!b || !allowed()) return;
+    ev.preventDefault(); ev.stopPropagation(); if (b.hasAttribute("data-d43-stop")) askStop(b); else if (b.hasAttribute("data-d43-check")) askChecked(b); else askWl(b);
+  }, true);
+
+  /* ---------- the physio's own patients: open complaint, refund decided or not, recovery messages, discharge follow-up ---------- */
+  var PX = { st: "idle", rows: [], at: 0, busy: false };
+  window.D43_PHYS = {
+    state: function(){ return PX; },
+    load: function(force){
+      var c = window.__fmSb, a = A(); if (!c || typeof c.rpc !== "function" || a.isOwner || a.role !== "physio" || PX.busy || (!force && PX.at && Date.now() - PX.at < 60000)) return Promise.resolve();
+      PX.busy = true; if (PX.st === "idle") PX.st = "loading";
+      var done = function(st, rows){ PX.busy = false; PX.at = Date.now(); var ch = st !== PX.st || JSON.stringify(rows) !== JSON.stringify(PX.rows); PX.st = st; PX.rows = rows; if (ch && window.activePage === "overview" && window.T12W5 && T12W5.renderOverview) try { T12W5.renderOverview(); } catch(_){} };
+      var p; try { p = Promise.resolve(c.rpc("fn_physio_overview_status")); } catch(_){ done("error", []); return Promise.resolve(); }
+      return p.then(function(r){ if (!r || r.error) done(r && G.missing(r.error) ? "missing" : "error", PX.st === "ok" ? PX.rows : []); else done("ok", arr(r.data)); }, function(){ done("error", []); });
+    }
+  };
+})();
+/* 1 Jan 2027 D43 (owner approved): three more things on Cancellations & DNA. Read only, from data the page already has.
+   1. Late fees this month (calendar month), in pounds: charged and waived. Pounds only where the amount is saved on the fee decision;
+      otherwise the card says how many have no amount. The invoices of the booking system are named apart and never added.
+   2. Patients with 2 or more late cancellations (less than 24 hours' notice) in the last 90 days.
+   3. Fee decisions that have been open for more than 2 days. */
+(function(){
+  if (window.D43_CX) return;
+  var S = { rep: false, fee: false }, DAYS = 90, OPEN_D = 2, SHOW = 5;
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function e(s){ return window.D41_DLG.e(s); }
+  function md(t){ var m = t && t.metadata; if (typeof m === "string"){ try { m = JSON.parse(m); } catch(_){ m = {}; } } return m && typeof m === "object" ? m : {}; }
+  function ukDay(v){ if (!v) return ""; if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return String(v); var d = new Date(v); return isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
+  function add(k, n){ var d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function gbp(v){ v = Math.round(v * 100) / 100; return "\u00a3" + v.toLocaleString("en-GB", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function pl(n, a, b){ return n + " " + (n === 1 ? a : b); }
+  function testId(cid, ph){ try { var t = window.DesignBTestIdentity; return !!(t && t.isTestContact(cid == null ? null : cid, ph == null ? null : ph, null)); } catch(_){ return false; } }
+  function amount(m, keys){ for (var i = 0; i < keys.length; i++){ var v = m[keys[i]]; if (v != null && v !== "" && isFinite(Number(v)) && Number(v) > 0) return Number(v); } return null; }
+
+  function fees(){
+    var F = window.FX184; if (!F || !F.lateLoaded) return null;
+    var mk = ukDay(new Date()).slice(0, 7), o = { ch: { n: 0, v: 0, no: 0 }, wv: { n: 0, v: 0, no: 0 }, open: [] }, lim = Date.now() - OPEN_D * 864e5;
+    arr(F.late).forEach(function(t){
+      if (!t || testId(t.contact_id, md(t).practicehub_patient_id)) return;
+      var m = md(t), st = typeof window.fx184LateState === "function" ? window.fx184LateState(t.metadata) : "pending";
+      if (st === "pending"){ var s = String(t.status || "").toLowerCase(), c = Date.parse(t.created_at); if (s !== "completed" && s !== "cancelled" && c < lim) o.open.push({ t: t, c: c }); return; }
+      if (st !== "approved" && st !== "waived") return;
+      if (ukDay(m.decision_at || t.completed_at || t.created_at).slice(0, 7) !== mk) return;
+      var b = st === "approved" ? o.ch : o.wv, v = amount(m, st === "approved" ? ["fee_amount_gbp"] : ["waived_amount_gbp", "fee_amount_gbp"]); b.n++; if (v == null) b.no++; else b.v += v;
+    });
+    o.open.sort(function(a, b){ return a.c - b.c; });
+    /* what the booking system invoiced this month for late cancellations: only when the page may read it */
+    var PS = (window.AUDITB || {}).payState; o.inv = null;
+    if (PS && PS.feeState === "ok" && arr(PS.fee).length){ o.inv = { n: 0, v: 0 }; PS.fee.forEach(function(r){ if (r && r.kind === "late_cancel" && String(r.day || "").slice(0, 7) === mk){ o.inv.n += Number(r.invoices) || 0; o.inv.v += Number(r.amount_gbp) || 0; } }); }
+    return o;
+  }
+  function repeat(){
+    var W4 = window.T12W4 || {}, t = ukDay(new Date()), from = add(t, -DAYS), M = null, by = {};
+    try { M = window.A16_PERSON && window.A16_PERSON.map(); } catch(_){}
+    arr(window.CX_ROWS).forEach(function(r){
+      if (!r || r.type !== "cancelled") return; var raw = W4.cxRaw ? W4.cxRaw(r) || {} : {}, day = ukDay(raw.cancel_date) || String(r.dateISO || "").slice(0, 10);
+      if (!day || day < from || day > t) return; var n = W4.cxNotice ? W4.cxNotice(r, raw) : null; if (!n || n.k !== "lt") return;
+      var ph = raw.practicehub_patient_id, cid = raw.contact_id != null ? raw.contact_id : r.pid; if (testId(cid, ph)) return;
+      var k = M ? M.key(cid, ph) : (ph ? "p:" + ph : (cid != null ? "c:" + cid : null)); if (!k) return;
+      var o = by[k] = by[k] || { n: 0, last: "", pid: null, name: "" }; o.n++; if (day > o.last) o.last = day; if (r.pid != null) o.pid = r.pid; if (!o.name && W4.cxName) o.name = W4.cxName(r);
+    });
+    return Object.keys(by).map(function(k){ return by[k]; }).filter(function(o){ return o.n >= 2; }).sort(function(a, b){ return b.n - a.n || (a.last < b.last ? 1 : -1); });
+  }
+  function dShort(k){ return window.D41_DLG.day(k + "T12:00:00Z").replace(/ \d{4}$/, ""); } /* always within 90 days: no year needed */
+  function money(o, word){ return !o.n ? { v: gbp(0), s: "none " + word + " this month" } : { v: o.n > o.no ? gbp(o.v) : "\u2013", s: pl(o.n, "fee ", "fees ") + word + (o.no ? " \u00b7 " + (o.no === o.n ? (o.n === 1 ? "no amount saved" : "none has an amount saved") : o.no + " without an amount") : "") }; }
+  function box(k, l, v, s){ return '<div class="d43-cb" data-d43-cb="' + k + '"><span class="l">' + e(l) + '</span><b class="t12w3-num">' + e(v) + '</b><small>' + e(s) + '</small></div>'; }
+  function html(){
+    var F = fees(), R = repeat(), now = Date.now();
+    var h = '<div class="d43-cx"><div class="d43-cr">';
+    if (!F) h += box("ch", "Late fees charged this month", "\u2013", "not loaded yet") + box("wv", "Late fees waived this month", "\u2013", "not loaded yet");
+    else { var c = money(F.ch, "charged"), w = money(F.wv, "waived"); h += box("ch", "Late fees charged this month", c.v, c.s + (F.inv ? " \u00b7 invoiced in PracticeHub: " + (F.inv.n ? gbp(F.inv.v) + " (" + F.inv.n + ")" : "none") : "")) + box("wv", "Late fees waived this month", w.v, w.s); }
+    h += '</div><div class="d43-cl"><section data-d43-rep><h4>2 or more late cancellations (under 24 hours) in ' + DAYS + ' days <span class="n">' + R.length + '</span></h4>'
+      + (R.length ? '<ul>' + (S.rep ? R : R.slice(0, SHOW)).map(function(o){ var can = o.pid != null; return '<li>' + (can ? '<button type="button" class="t12w2-lk" data-d43-file="' + e(o.pid) + '">' + e(o.name || "Patient") + '</button>' : '<span>' + e(o.name || "Name not found") + '</span>') + '<small>' + o.n + ' late \u00b7 last ' + e(dShort(o.last)) + '</small></li>'; }).join("") + '</ul>' + (R.length > SHOW ? '<button type="button" class="link-btn" data-d43-more="rep">' + (S.rep ? "Show fewer" : "Show all " + R.length) + '</button>' : "") : '<p class="t12w3-q">Nobody.</p>') + '</section>'
+      + '<section data-d43-open><h4>Fee decisions open more than ' + OPEN_D + ' days <span class="n' + (F && F.open.length ? " amb" : "") + '">' + (F ? F.open.length : "\u2013") + '</span></h4>'
+      + (!F ? '<p class="t12w3-q">Not loaded yet.</p>' : (F.open.length ? '<ul>' + (S.fee ? F.open : F.open.slice(0, SHOW)).map(function(o){ var P = (window.PATIENTS || {})[String(o.t.contact_id)], nm = (P && P.name) || md(o.t).patient_name || "Fee check"; return '<li><button type="button" class="t12w2-lk" data-d43-task="' + e(o.t.id) + '">' + e(nm) + '</button><small>open ' + Math.floor((now - o.c) / 864e5) + ' days</small></li>'; }).join("") + '</ul>' + (F.open.length > SHOW ? '<button type="button" class="link-btn" data-d43-more="fee">' + (S.fee ? "Show fewer" : "Show all " + F.open.length) + '</button>' : "") : '<p class="t12w3-q">None.</p>')) + '</section></div></div>';
+    return h;
+  }
+  document.addEventListener("click", function(ev){
+    var t = ev.target, b = t && t.closest && t.closest("[data-d43-file],[data-d43-task],[data-d43-more]"); if (!b) return; ev.preventDefault();
+    if (b.hasAttribute("data-d43-more")){ var k = b.getAttribute("data-d43-more"); S[k] = !S[k]; try { T12W4.cxRender(); } catch(_){} return; }
+    if (b.hasAttribute("data-d43-file")){ try { T12W4.openFile(b.getAttribute("data-d43-file"), "jny"); } catch(_){} return; }
+    var id = b.getAttribute("data-d43-task"); try { if (window.T12W1 && T12W1.findTask && T12W1.findTask(id)) T12W1.openHistory(id, b); else if (typeof window.T18_openTask === "function") window.T18_openTask(id); } catch(_){}
+  });
+  /* the invoices are read by the Payments loader; ask for them once when the page opens */
+  var sp = window.showPage;
+  if (typeof sp === "function") window.showPage = function(id){ var r = sp.apply(this, arguments); try { if (window.activePage === "cancellations" && typeof canAccessPage === "function" && canAccessPage("payments")){ var B = window.AUDITB; if (B && B.payLoad && B.payState && B.payState.feeState !== "ok"){ B.payLoad(false); var n = 0, iv = setInterval(function(){ if (++n > 20 || window.activePage !== "cancellations" || B.payState.feeState === "ok" || B.payState.feeState === "failed"){ clearInterval(iv); if (window.activePage === "cancellations") try { T12W4.cxRender(); } catch(_){} } }, 500); } } } catch(_){} return r; };
+  window.D43_CX = { html: html, fees: fees, repeat: repeat };
+})();
+/* 1 Jan 2027 D43 / scope 15.4: the Physio list (owner and admin, under Users & access). Who works here, who left and when, who takes over
+   their patients, and the working hours per weekday. The hours also fill "Hours available" and "% full" on the diary card (14.14).
+   Reads fn_physio_list, saves with fn_physio_save (packs/D43-finish/sql/PHYSIOS_1_PASTE.sql). Without them: "Not set up yet", the names
+   from PracticeHub, no edit button. Saving changes this list only: no booking, task, login or assistant reads it or is moved by it. */
+(function(){
+  if (window.D43_PHYSIOS) return;
+  var G = window.D41_DLG, e = G.e, DN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], DS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  var S = { st: "idle", rows: [], busy: false, at: 0, tab: "active" };
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function A(){ return window.ACCESS || {}; }
+  function allowed(){ var a = A(); return !!a.loaded && (!!a.isOwner || a.role === "admin"); }
+  function min(t){ var m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? +m[1] * 60 + +m[2] : null; }
+  function t12(m){ var h = Math.floor(m / 60), i = m % 60; return (h % 12 || 12) + (i ? ":" + (i < 10 ? "0" : "") + i : "") + (h < 12 ? " am" : " pm"); }
+  function hrs(x){ return String(Math.round(x * 10) / 10); }
+
+  /* ---------- London clock: a day key + minutes -> the moment ---------- */
+  var DTF = null;
+  function ukp(ms){ DTF = DTF || new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); var p = {}; DTF.formatToParts(new Date(ms)).forEach(function(x){ p[x.type] = x.value; }); return { key: p.year + "-" + p.month + "-" + p.day, m: +p.hour % 24 * 60 + +p.minute }; }
+  function at(key, m){ var g = Date.parse(key + "T00:00:00Z") + m * 6e4, p = ukp(g), off = (Date.parse(p.key + "T00:00:00Z") + p.m * 6e4) - g; return g - off; }
+  function addDay(k, n){ var d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function wdOf(k){ return (new Date(k + "T12:00:00Z").getUTCDay() + 6) % 7 + 1; }
+
+  function rowOf(name){ var n = String(name || "").trim().toLowerCase(); return S.rows.filter(function(r){ return String(r.name || "").trim().toLowerCase() === n; })[0] || null; }
+  /* hours this physio works between two moments: closed days and the days after leaving are out, the break is taken off in proportion */
+  function avail(name, from, to){
+    var r = rowOf(name); if (S.st !== "ok" || !r) return null; var H = arr(r.hours); if (!H.length) return null;
+    if (r.status === "left" && !r.left_on) return 0;
+    var cl = ((window.T12W2 || {}).CLINIC_HOURS_CONFIG || {}).closed || {}, k = ukp(from).key, sum = 0;
+    for (var i = 0; i < 400; i++, k = addDay(k, 1)){
+      if (at(k, 0) >= to) break; if (cl[k] !== undefined || (r.status === "left" && k > r.left_on)) continue;
+      H.forEach(function(h){ if (Number(h.weekday) !== wdOf(k)) return; var a = min(h.starts), b = min(h.ends); if (a == null || b == null || b <= a) return;
+        var s = at(k, a), x = at(k, b), o = Math.min(x, to) - Math.max(s, from); if (o <= 0) return; sum += o / 36e5 * (1 - (Number(h.break_minutes) || 0) / (b - a)); });
+    }
+    return sum;
+  }
+  function withHours(){ return S.st === "ok" ? S.rows.filter(function(r){ return arr(r.hours).length && r.status !== "left"; }).map(function(r){ return r.name; }) : []; }
+
+  /* ---------- reading ---------- */
+  function fallback(){ return arr((window.DESIGNB_LISTS || {}).practitioners).map(function(p){ return { practitioner_id: p.practitioner_id, name: p.name, ph_active: p.active !== false, status: "active", hours: [] }; }); }
+  function load(force){
+    var c = window.__fmSb; if (!allowed() || !c || typeof c.rpc !== "function" || S.busy || (!force && S.at && Date.now() - S.at < 60000)) return Promise.resolve();
+    S.busy = true; if (S.st === "idle") S.st = "loading";
+    var done = function(st, rows){ S.busy = false; S.at = Date.now(); if (st === "ok" || S.st !== "ok"){ S.st = st; S.rows = rows; } render(); try { if (window.activePage === "performance" && window.A16_CAP) A16_CAP.render(); } catch(_){} };
+    var p; try { p = Promise.resolve(c.rpc("fn_physio_list")); } catch(_){ done("error", []); return Promise.resolve(); }
+    return p.then(function(r){ if (!r || r.error) done(r && G.missing(r.error) ? "missing" : "error", []); else if (r.data && r.data.ok === false) done("error", []); else done("ok", arr(r.data && r.data.physios ? r.data.physios : r.data)); }, function(){ done("error", []); });
+  }
+
+  /* ---------- the page ---------- */
+  function upcoming(name){ var n = 0, now = Date.now(); arr(window.APPOINTMENTS).forEach(function(a){ if (a && a.physio === name && a.status !== "cancelled" && a.status !== "missed" && a.startsAt && new Date(a.startsAt).getTime() > now) n++; }); return n; }
+  function span(h){ return t12(min(h.starts)) + " \u2013 " + t12(min(h.ends)) + (Number(h.break_minutes) ? ", " + h.break_minutes + " min break" : ""); }
+  function hoursCell(r){
+    var H = arr(r.hours).slice().sort(function(a, b){ return a.weekday - b.weekday; }); if (!H.length) return '<span class="t12w3-q">not set yet</span>';
+    var out = [], tot = 0; H.forEach(function(h){ tot += (min(h.ends) - min(h.starts) - (Number(h.break_minutes) || 0)) / 60; var l = out[out.length - 1], s = span(h); if (l && l.s === s && l.b === h.weekday - 1) l.b = h.weekday; else out.push({ a: h.weekday, b: h.weekday, s: s }); });
+    return out.map(function(o){ return '<span class="d43-hl"><b>' + DS[o.a - 1] + (o.b > o.a ? "\u2013" + DS[o.b - 1] : "") + '</b> ' + e(o.s) + '</span>'; }).join("") + '<small>' + hrs(tot) + ' hours a week</small>';
+  }
+  function stTag(r){ return r.status === "left" ? '<span class="t12-tag o">Left</span><small>' + (r.left_on ? (r.left_on > ukp(Date.now()).key ? "leaves " : "") + e(G.day(r.left_on + "T12:00:00Z")) : "date not set") + '</small>' : '<span class="t12-tag g">Active</span>' + (r.ph_active === false ? "<small>switched off in PracticeHub</small>" : ""); }
+  function render(){
+    var h = document.getElementById("d43Phys"); if (!h) return;
+    if (!allowed()){ h.innerHTML = ""; return; }
+    var ok = S.st === "ok", rows = ok ? S.rows : fallback(), act = rows.filter(function(r){ return r.status !== "left"; }), left = rows.filter(function(r){ return r.status === "left"; });
+    var msg = ok ? "" : (S.st === "missing" ? '<p class="d43-warn" role="status"><b>Not set up yet.</b> The database step for this page still has to be added by the owner. Until then the names below come from PracticeHub and nothing can be changed here.</p>'
+      : (S.st === "error" ? '<p class="d43-warn" role="status"><b>Couldn\u2019t load the physio list.</b> The names below come from PracticeHub. <button type="button" class="link-btn" data-d43-pretry>Try again</button></p>' : '<p class="t12w3-q">Loading\u2026</p>'));
+    var list = S.tab === "left" ? left : (S.tab === "all" ? rows : act), noH = ok ? act.filter(function(r){ return !arr(r.hours).length; }).length : 0;
+    var tabs = [["active", "Active", act.length], ["left", "Left", left.length], ["all", "All", rows.length]];
+    h.innerHTML = msg + '<div class="t12w3-bar"><div class="t12w3-tabs" role="tablist" aria-label="Physios">' + tabs.map(function(t){ return '<button type="button" role="tab" aria-selected="' + (S.tab === t[0]) + '" class="' + (S.tab === t[0] ? "on" : "") + '" data-d43-ptab="' + t[0] + '">' + t[1] + ' <span class="n">' + t[2] + '</span></button>'; }).join("") + '</div></div>'
+      + '<div class="t12w3-card t12w3-list">' + (list.length ? '<div class="t12w3-tw"><table class="t12w3-t d43-pt"><thead><tr><th>Physio</th><th>Status</th><th>Working hours</th><th>Who takes over their patients</th><th class="r">Bookings<br>ahead</th>' + (ok ? "<th></th>" : "") + '</tr></thead><tbody>'
+        + list.map(function(r){ var n = upcoming(r.name), co = r.covered_by != null ? S.rows.filter(function(x){ return Number(x.practitioner_id) === Number(r.covered_by); })[0] : null;
+          return '<tr data-d43-prow="' + e(r.practitioner_id) + '"><td class="nm">' + e(r.name) + '</td><td class="d43-st">' + stTag(r) + '</td><td class="d43-hc">' + (ok ? hoursCell(r) : '<span class="t12w3-q">not set up yet</span>') + '</td><td>' + (co ? e(co.name) : (r.status === "left" ? '<span class="t12-tag a">nobody chosen</span>' : '<span class="t12w3-q">\u2013</span>')) + '</td><td class="r t12w3-num">' + n + (r.status === "left" && n ? '<small class="d43-amb">still with ' + e(r.name.split(" ")[0]) + '</small>' : "") + '</td>'
+            + (ok ? '<td class="r"><button type="button" class="t12-btn" data-d43-pedit="' + e(r.practitioner_id) + '" aria-label="Edit ' + e(r.name) + '">Edit</button></td>' : "") + '</tr>'; }).join("") + '</tbody></table></div>' : '<p class="t12w3-empty">' + (S.tab === "left" ? "Nobody is marked as left." : "No physios to show.") + '</p>')
+      + '<p class="t12w3-foot">' + (noH ? noH + (noH === 1 ? " active physio has" : " active physios have") + " no working hours yet \u00b7 " : "") + 'New physios appear here after they are added in PracticeHub.</p></div>'
+      + '<div class="d43-note"><b>What this page does not do.</b> Choosing who takes over does not move any booking or task, and does not change PracticeHub, the AI assistants or anyone\u2019s login. Move the bookings in PracticeHub, pass the tasks one by one, and ask the owner to switch off the login on Users &amp; access.</div>';
+  }
+
+  /* ---------- edit ---------- */
+  function edit(id){
+    var r = S.rows.filter(function(x){ return String(x.practitioner_id) === String(id); })[0]; if (!r || !allowed() || S.st !== "ok") return;
+    var H = {}; arr(r.hours).forEach(function(h){ H[h.weekday] = h; }); var left = r.status === "left";
+    var opts = S.rows.filter(function(x){ return x.practitioner_id !== r.practitioner_id && x.status !== "left"; }).map(function(x){ return '<option value="' + e(x.practitioner_id) + '"' + (Number(r.covered_by) === Number(x.practitioner_id) ? " selected" : "") + '>' + e(x.name) + '</option>'; }).join("");
+    var D = G.open({ kind: "physio", title: r.name, ok: "Save", first: 'input[name="d43St"]:checked',
+      html: '<fieldset><legend>Status</legend><div class="d43-2"><label><input type="radio" name="d43St" value="active"' + (left ? "" : " checked") + '>Works here</label><label><input type="radio" name="d43St" value="left"' + (left ? " checked" : "") + '>Left or leaving</label></div></fieldset>'
+        + '<div data-d43-leftbox' + (left ? "" : " hidden") + '><label class="d41-lab" for="d43LeftOn">Last working day</label><input type="date" id="d43LeftOn" value="' + e(r.left_on || "") + '"><label class="d41-lab" for="d43Cover">Who takes over their patients</label><select id="d43Cover"><option value="">Nobody chosen yet</option>' + opts + '</select><small>This is a note for the team. It does not move any booking or task.</small></div>'
+        + '<fieldset><legend>Working hours</legend><div class="d43-hh" aria-hidden="true"><span></span><span>From</span><span>To</span><span>Break (min)</span></div>' + DN.map(function(n, i){ var h = H[i + 1];
+          return '<div class="d43-hr" data-d43-wd="' + (i + 1) + '"><label><input type="checkbox" data-d43-on' + (h ? " checked" : "") + '>' + n + '</label><input type="time" aria-label="' + n + ' from" data-d43-a value="' + e(h ? String(h.starts).slice(0, 5) : "") + '"' + (h ? "" : " disabled") + '><input type="time" aria-label="' + n + ' to" data-d43-b value="' + e(h ? String(h.ends).slice(0, 5) : "") + '"' + (h ? "" : " disabled") + '><input type="number" min="0" max="240" step="5" aria-label="' + n + ' break in minutes" data-d43-k value="' + e(h ? Number(h.break_minutes) || 0 : "") + '"' + (h ? "" : " disabled") + '></div>'; }).join("") + '</fieldset>',
+      go: function(D){ save(D, r); },
+      onClose: function(D){ if (D.saved) load(true); } });
+    D.back.querySelector(".d41-box").classList.add("d43-wide");
+    D.back.addEventListener("change", function(ev){ var t = ev.target;
+      if (t.name === "d43St") D.back.querySelector("[data-d43-leftbox]").hidden = D.back.querySelector('input[name="d43St"]:checked').value !== "left";
+      if (t.hasAttribute("data-d43-on")){ var w = t.closest("[data-d43-wd]"); [].forEach.call(w.querySelectorAll("[data-d43-a],[data-d43-b],[data-d43-k]"), function(x){ x.disabled = !t.checked; }); if (t.checked && !w.querySelector("[data-d43-a]").value){ var prev = null; [].forEach.call(D.back.querySelectorAll("[data-d43-wd]"), function(z){ if (z !== w && z.querySelector("[data-d43-on]").checked && z.querySelector("[data-d43-b]").value && Number(z.getAttribute("data-d43-wd")) < Number(w.getAttribute("data-d43-wd"))) prev = z; }); if (prev) ["a", "b", "k"].forEach(function(k){ w.querySelector("[data-d43-" + k + "]").value = prev.querySelector("[data-d43-" + k + "]").value; }); w.querySelector("[data-d43-a]").focus(); } } });
+  }
+  function save(D, r){
+    if (!allowed()) return; var left = D.back.querySelector('input[name="d43St"]:checked').value === "left", on = D.back.querySelector("#d43LeftOn").value || null, cv = D.back.querySelector("#d43Cover").value || null, H = [], bad = "";
+    [].forEach.call(D.back.querySelectorAll("[data-d43-wd]"), function(w){ if (!w.querySelector("[data-d43-on]").checked || bad) return; var i = Number(w.getAttribute("data-d43-wd")), a = w.querySelector("[data-d43-a]").value, b = w.querySelector("[data-d43-b]").value, k = Number(w.querySelector("[data-d43-k]").value || 0);
+      if (!a || !b) bad = DN[i - 1] + ": fill in both times."; else if (min(b) <= min(a)) bad = DN[i - 1] + ": the end must be after the start."; else if (!(k >= 0 && Math.floor(k) === k && k < min(b) - min(a))) bad = DN[i - 1] + ": check the break.";
+      H.push({ weekday: i, starts: a, ends: b, break_minutes: k }); });
+    if (bad){ G.msg(bad); return; }
+    G.send(D, "fn_physio_save", { p_practitioner_id: Number(r.practitioner_id), p_status: left ? "left" : "active", p_left_on: left ? on : null, p_covered_by: left && cv ? Number(cv) : null, p_hours: H }, function(d){
+      var n = upcoming(r.name);
+      G.result(D, r.name, ["Saved.", left && n ? r.name.split(" ")[0] + " still has " + n + " booking" + (n === 1 ? "" : "s") + " ahead. Move them in PracticeHub: this page does not move them." : ""]);
+    });
+  }
+  document.addEventListener("click", function(ev){
+    var t = ev.target, b = t && t.closest && t.closest("#page-physios [data-d43-ptab],#page-physios [data-d43-pedit],#page-physios [data-d43-pretry]"); if (!b) return; ev.preventDefault();
+    if (b.hasAttribute("data-d43-ptab")){ S.tab = b.getAttribute("data-d43-ptab"); render(); } else if (b.hasAttribute("data-d43-pretry")) load(true); else edit(b.getAttribute("data-d43-pedit"));
+  });
+  var sp = window.showPage;
+  if (typeof sp === "function") window.showPage = function(id){ var r = sp.apply(this, arguments); try { if (window.activePage === "physios"){ render(); load(false); } else if (window.activePage === "performance" && allowed()) load(false); } catch(_){} return r; };
+  var ald = window.applyLiveData;
+  if (typeof ald === "function") window.applyLiveData = function(){ var r = ald.apply(this, arguments); try { if (window.activePage === "physios") render(); } catch(_){} return r; };
+  window.D43_PHYSIOS = { load: load, render: render, avail: avail, withHours: withHours, state: function(){ return S; } };
+})();
+</script><!-- 1 Jan 2027 D43 end -->
 <!-- ===== 29 Dec 2026 T12-W5 (fm-physio-testing packs/T12-W5/src) ===== -->
 <style id="t12w5-css">
 /* ===================== 29 Dec 2026 T12-W5 - admin Overview + Admin today, physio Overview + My tasks, the AI assistant popup, loading / click effects =====================
@@ -35495,7 +35946,7 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
   function shiftKey(k, n){ var d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function hm12(h, mi){ return (h % 12 || 12) + ":" + (mi < 10 ? "0" : "") + mi + " " + (h < 12 ? "am" : "pm"); }
   function time12(v){ var p = parts(v); return hm12(p.h, p.mi); }
-  function dayShort(key){ if (!key) return ""; var t = todayKey(); if (key === t) return "Today"; if (key === shiftKey(t, -1)) return "Yesterday"; if (key === shiftKey(t, 1)) return "Tomorrow"; var y = +key.slice(0, 4), mo = +key.slice(5, 7), d = +key.slice(8, 10); return d + " " + MON[mo - 1] + (y !== +t.slice(0, 4) ? " " + y : ""); }
+  function dayShort(key){ if (!key) return ""; var t = todayKey(); if (key === t) return "Today"; if (key === shiftKey(t, -1)) return "Yesterday"; if (key === shiftKey(t, 1)) return "Tomorrow"; var y = +key.slice(0, 4), mo = +key.slice(5, 7), d = +key.slice(8, 10); return d + " " + MON[mo - 1] + (y !== +t.slice(0, 4) && Math.abs(Date.parse(key) - Date.parse(t)) > 180 * 864e5 ? " " + y : ""); }
   function when12(v){ if (typeof T1().when12 === "function") return T1().when12(v); var d = toDate(v); if (!d) return ""; var p = parts(d); return dayShort(p.key) + ", " + hm12(p.h, p.mi); }
   function dur(ms){ if (typeof T1().dur === "function") return T1().dur(ms); var m = Math.max(0, Math.round(ms / 60000)); if (m < 60) return m + " m"; var h = Math.round(m / 60); if (h < 24) return h + " h"; return Math.floor(h / 24) + " d"; }
   function daysLate(ms){ var d = Math.floor(ms / 864e5); return d < 1 ? (Math.max(1, Math.round(ms / 36e5)) + " h") : d + " d"; }
@@ -35781,6 +36232,19 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
         else if (/declin|not valid/i.test(dec)) need.push({ k: "rfd", pid: x.pid, nm: nm, s: "decided \u2013 not valid", done: 1 });
       }
     });
+    /* 1 Jan 2027 D43: a physio's own status words (fn_physio_overview_status) - status only, never a reason or an amount */
+    var PX = window.D43_PHYS && role() === "physio" ? window.D43_PHYS.state() : null, pxOk = !!(PX && PX.st === "ok"), pxR = pxOk ? PX.rows.filter(function(r){ return r && r.contact_id != null; }) : [];
+    var pxWhy = !PX ? "Not recorded yet" : (PX.st === "missing" ? "Not set up yet" : (PX.st === "error" ? "Couldn\u2019t load" : "Loading\u2026"));
+    if (pxOk && !canCr) pxR.forEach(function(r){
+      var s = String(r.status || "").toLowerCase(), nm = patName(r.contact_id) || "Patient";
+      if (r.kind === "complaint" && s === "open") need.push({ k: "cp", pid: r.contact_id, nm: nm, s: "being looked at" });
+      if (r.kind === "refund") need.push(s === "waiting" ? { k: "rf2", pid: r.contact_id, nm: nm, s: "waiting for a decision" } : { k: "rfd", pid: r.contact_id, nm: nm, s: "decided \u2013 " + (s === "valid" ? "valid" : "not valid"), done: 1 });
+    });
+    if (pxOk && !dxLoaded){
+      dx = pxR.filter(function(r){ return r.kind === "discharge"; }).map(function(r){ return { contact_id: r.contact_id, patient_name: patName(r.contact_id) || "Patient", status: r.status, discharged_on: r.at ? parts(r.at).key : "", next_step: r.detail || "" }; }).sort(function(x, y){ return String(y.discharged_on).localeCompare(String(x.discharged_on)); });
+      dxM = dx.filter(function(r){ return monthKey(r.discharged_on) === mk; }); dxFollow = dxM.filter(function(r){ return /follow-up|no answer|paused|not contacted/i.test(String(r.status || "")); }).length; dxLoaded = true;
+    }
+    var pxRec = {}; pxR.forEach(function(r){ if (r.kind === "recovery") pxRec[String(r.contact_id)] = 1; });
     var since = shiftKey(t, -30);
     var lost = {};
     ap.filter(function(a){ return (isCanc(a) || isMiss(a)) && apptKey(a) >= since && apptKey(a) <= t; }).forEach(function(a){
@@ -35795,7 +36259,7 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
     /* my tasks: red flags first, then passed to me, then the rest of mine; "assigned by me" from the read below */
     var rank = function(x, y){ return String(dueAt(x) || "9").localeCompare(String(dueAt(y) || "9")); };
     var rfT = tasks.filter(isRf).sort(rank), passed = tasks.filter(function(a){ return !isRf(a) && section(a) === "passed"; }).sort(rank), own = tasks.filter(function(a){ return !isRf(a) && section(a) !== "passed"; }).sort(rank);
-    return { today: today, live: live, doneT: doneT, week: week, newPts: newPts, att: att, attPrev: attPrev, canc: canc, miss: miss, tasks: tasks, tod: tod, dx: dx, dxM: dxM, dxFollow: dxFollow, dxLoaded: dxLoaded, rec: canSeq ? Object.keys(rec).length : null, canCr: canCr, need: need, rfT: rfT, passed: passed, own: own, visitNo: visitNo, pm: MON[+pmk.slice(5, 7) - 1] };
+    return { today: today, live: live, doneT: doneT, week: week, newPts: newPts, att: att, attPrev: attPrev, canc: canc, miss: miss, tasks: tasks, tod: tod, dx: dx, dxM: dxM, dxFollow: dxFollow, dxLoaded: dxLoaded, rec: canSeq ? Object.keys(rec).length : (pxOk ? Object.keys(pxRec).length : null), pxOk: pxOk, pxWhy: pxWhy, canCr: canCr, need: need, rfT: rfT, passed: passed, own: own, visitNo: visitNo, pm: MON[+pmk.slice(5, 7) - 1] };
   }
   function assignedByMe(){
     var me = A(), c = client(); if (!c || !me.userId) return;
@@ -35825,7 +36289,7 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
     return '<div class="t12w5-need">' + tag + '<span class="nm"><b>' + e(n.nm || "Patient") + '</b><small>' + e(n.s) + '</small></span>' + (n.pid != null ? '<button type="button" class="t12w5-arrow" data-t12w5-file="' + e(n.pid) + '" aria-label="Open the patient file: ' + e(n.nm || "") + '">' + ICO.right + '</button>' : "") + '</div>';
   }
   function renderPhysioOv(host){
-    wantDue(); assignedByMe();
+    wantDue(); assignedByMe(); try { if (window.D43_PHYS) window.D43_PHYS.load(); } catch(_){}
     var D = physioData(), diffA = D.att - D.attPrev;
     var boxes = '<div class="t12w5-boxes n7">'
       + box("Today", num(D.live.length), num(D.doneT) + " done \u00b7 " + num(Math.max(0, D.live.length - D.doneT)) + " to come", { now: true, go: "my-appointments" })
@@ -35833,8 +36297,8 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
       + box("Attended this month", num(D.att), '<span class="' + (diffA >= 0 ? "up" : "down") + '">' + (diffA >= 0 ? "\u25B2 " : "\u25BC ") + Math.abs(diffA) + '</span> vs ' + D.pm, { html: true, go: "my-appointments" })
       + box("Cancel + no-show", num(D.canc + D.miss), num(D.canc) + " cancelled \u00b7 " + num(D.miss) + " no-show" + (D.miss === 1 ? "" : "s") + " this month", { go: "my-appointments" })
       + box("Open tasks", num(D.tasks.length), D.tod ? num(D.tod) + " overdue" : "none overdue", { amb: D.tod > 0, go: "my-tasks" })
-      + box("Discharged this month", D.dxLoaded ? num(D.dxM.length) : null, D.dxLoaded ? num(D.dxFollow) + " in follow-up" : "Not recorded yet")
-      + box("In recovery", D.rec == null ? null : num(D.rec), D.rec == null ? "Not recorded yet" : "cancelled, getting messages", { now: true }) + '</div>';
+      + box("Discharged this month", D.dxLoaded ? num(D.dxM.length) : null, D.dxLoaded ? num(D.dxFollow) + " in follow-up" : D.pxWhy)
+      + box("In recovery", D.rec == null ? null : num(D.rec), D.rec == null ? D.pxWhy : "cancelled, getting messages", { now: true }) + '</div>';
     var asg = W.asg.rows;
     var tk = (D.rfT.length ? '<div class="t12w5-grp">Red flags first</div>' + D.rfT.map(function(a){ return myTaskRow(a, fromLine(a)); }).join("") : "")
       + (D.passed.length ? '<div class="t12w5-grp">Passed to me</div>' + D.passed.map(function(a){ return myTaskRow(a, fromLine(a)); }).join("") : "")
@@ -35845,12 +36309,12 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
     var need = D.need.length ? D.need.slice(0, 8).map(needRow).join("") : '<p class="t12w5-empty">Nothing needs attention right now.</p>';
     var ta = D.today.length ? D.today.map(function(a){ var v = D.visitNo(a);
       return '<div class="t12w5-ap"><span class="tm">' + e(apptTime(a)) + '</span><span class="nm"><b>' + e(a.patient || "Patient") + '</b><small>' + e(apptType(a) + (v ? " \u00b7 " + (v === 1 ? "1st visit" : "visit " + v) : "")) + '</small></span><span class="tags">' + depTag(a) + apptTag(a) + '</span></div>'; }).join("") : '<p class="t12w5-empty">No appointments today.</p>';
-    var dx = !D.dxLoaded ? '<p class="t12w5-empty">The discharge follow-up is not recorded for your login yet.</p>' : (D.dx.length ? D.dx.slice(0, 5).map(function(r){ var nx = String(r.next_step || "").replace(/^Next automatic step\s*/i, "next step ").replace(/(\d{1,2}):(\d{2})/, function(_, h, m){ return hm12(+h, +m); });
+    var dx = !D.dxLoaded ? '<p class="t12w5-empty">The discharge follow-up of your patients: ' + e(D.pxWhy.charAt(0).toLowerCase() + D.pxWhy.slice(1)) + '.</p>' : (D.dx.length ? D.dx.slice(0, 5).map(function(r){ var nx = String(r.next_step || "").replace(/^Next automatic step\s*/i, "next step ").replace(/(\d{1,2}):(\d{2})/, function(_, h, m){ return hm12(+h, +m); });
       var bits = ["discharged " + dayShort(String(r.discharged_on || "").slice(0, 10)), r.outcome ? String(r.outcome).replace(/[\u201c\u201d"]/g, "") : "", nx && !/booked again/i.test(String(r.status || "")) ? nx : ""].filter(Boolean);
       return '<div class="t12w5-dx"><span class="nm"><b>' + e(r.patient_name || "Patient") + '</b><small>' + e(bits.join(" \u00b7 ")) + '</small></span>' + dxTag(r) + '</div>'; }).join("") : '<p class="t12w5-empty">No discharged patients of yours yet.</p>');
     host.innerHTML = boxes
       + '<div class="t12w5-g2 p">' + card("", "My tasks", num(D.tasks.length) + " open \u00b7 " + num(D.tod) + " overdue", ["My tasks", "my-tasks"], tk)
-      + card("", "Needs attention", "my patients", null, need + '<p class="t12w5-foot">Complaints and refunds show the status only \u2013 details and amounts stay with Stuart.' + (D.canCr ? "" : " Their status is not recorded for your login yet.") + '</p>') + '</div>'
+      + card("", "Needs attention", "my patients", null, need + '<p class="t12w5-foot">Complaints and refunds show the status only \u2013 details and amounts stay with Stuart.' + (D.canCr || D.pxOk ? "" : " Their status: " + e(D.pxWhy.charAt(0).toLowerCase() + D.pxWhy.slice(1)) + ".") + '</p>') + '</div>'
       + '<div class="t12w5-g2 p">' + card("", "Today", num(D.live.length) + " appointment" + (D.live.length === 1 ? "" : "s"), ["My appointments", "my-appointments"], ta)
       + card("", "My discharged patients", D.dxLoaded ? num(D.dxM.length) + " this month \u00b7 follow-up status" : "follow-up status", ["My patients", "my-patients"], dx) + '</div>';
   }
@@ -35948,7 +36412,7 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
   /* ======================= E. THE AI ASSISTANT (X1 / X1b) ======================= */
   var PAGE_NAMES = { overview: "Overview", "my-tasks": "My tasks", "team-tasks": "Team tasks", "admin-today": "Admin today", patients: "Patients", appointments: "Appointments", enquiries: "Enquiries", "meta-leads": "Meta Ads leads",
     referrals: "Referrals", "waiting-list": "Waiting list", progress: "Progress", performance: "Physio performance", payments: "Payments", cancellations: "Cancellations & DNA", complaints: "Complaints & refunds", discharged: "Discharged",
-    dnc: "Do not call", ai: "AI agents", users: "Users & access", "my-appointments": "My appointments", "my-patients": "My patients" };
+    dnc: "Do not call", ai: "AI agents", users: "Users & access", physios: "Physio list", "my-appointments": "My appointments", "my-patients": "My patients" };
   function pages(){
     var out = [];
     [].forEach.call(document.querySelectorAll(".nav-item[data-page]"), function(b){ var k = b.getAttribute("data-page"); if (b.hidden || b.offsetParent === null && getComputedStyle(b).display === "none" || !PAGE_NAMES[k] || !canSee(k) || out.some(function(x){ return x.k === k; })) return; var s = b.querySelector("svg"); out.push({ k: k, n: PAGE_NAMES[k], ico: s ? s.outerHTML : ICO.page }); });
