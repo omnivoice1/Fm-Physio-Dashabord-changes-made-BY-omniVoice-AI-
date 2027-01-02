@@ -144,3 +144,15 @@ index.html as of live commit d69390a, so **diff index.html between da7ccc6 and m
   - **New page:** Physio list (`#/physios`), owner + admin by role, not a tick.
   - Port checks: after the port open Cancellations, Enquiries, Payments, AI agents and Physio list as the owner and as the admin on real data; press Stop follow-up once on the test patient and see that no further message goes out.
   - Tests: packs/D43-finish/tests/d43_test.js, tests/run_sql_tests.sh (34). T12-W3 and T12-W5 now run on the real date (FM_TEST_NOW=2027-01-15T12:00:00Z runs them on another day).
+- **2 Jan D46 owner fixes** (rollback = a451df7). Not yet owner-checked. Build: `D46-owner-fixes/src/build_d46.py` after `D43-finish/src/build_d43.py` and `D45-vercel/src/build_d45.py` (`python3 <script> <index.html>`, 76 exact-text edits + one block after the D43 block; stops without writing when a text is not found exactly once). D45 is for the TEST address only, do not port it; one D46 edit changes the D45 line, so leave that edit out on the live page. Facts per item: packs/D46-owner-fixes/RESULT.md.
+  - **Works without SQL:** cost per call (owner, US dollars, from `calls.cost`), refund totals, owner switch "Show the test patient" (`window.D46_DEMO`, localStorage `fmShowTestPatient`, contact 117 / PracticeHub 5099, display only).
+  - **Needs the owner's SQL:** `sql/REFUND_1_PASTE.sql` (type and save a refund amount; key `tasks.metadata.refund_amount_gbp`). Optional `CHATCOST_1` + `CHATCOST_2` + n8n/CHAT_COST_PROPOSAL.md.
+  - **Needs a deploy by the owner:** functions `admin-users`, `ai-assistant`, `treatment-notes` (new; secret `PRACTICEHUB_V3_READ_KEY`; go-live: `TEST_LOCK = null`). The live addresses are in the allowed list of all three; check it again before the port.
+  - Before go-live decide whether the test patient switch stays: it is harmless when off, but an owner who leaves it on sees test bookings in the numbers.
+  - Port checks: as the owner, save a refund amount on a test refund task and see it on the four pages; as an admin and a physio, no cost and no switch anywhere.
+  - Tests: packs/D46-owner-fixes/tests (`run_all.sh` runs these and the 14 covering suites; `run_sql_tests.sh` 60).
+- **2 Jan D47 small repairs** (same commit as D46). Build: `D47-small-repairs/src/build_d47.py <in> <out>` after D46. Page only, no SQL.
+  - Phone (860 px and less): the words of a task have their own full line on My tasks and Team tasks; the 7-day diary table on Physio performance scrolls inside its card.
+  - Owner Overview: the header of "Pending by person" counts the same tasks as its table, and the page reads the exact due times itself (`fn_task_due_times`), so the overdue number no longer changes after Team tasks was opened.
+  - "Put back on the call list" is remembered after a redraw, so it cannot be pressed twice.
+  - Tests: packs/D47-small-repairs/tests/d47_test.js (30).

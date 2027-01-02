@@ -4,7 +4,7 @@
 <!-- ===== 2 Jan 2027 D45 test hosting ===== -->
 <script>(function(){ var B="https://qyvkseltcebgkojmmuno.supabase.co/functions/v1/", f=window.fetch;
   if (!/^fm-physio-test-dashboard[a-z0-9-]*\.vercel\.app$/.test(location.hostname) || typeof f !== "function") return;
-  window.fetch=function(u,o){ var s=typeof u==="string"?u:"", n=s.indexOf(B)===0?s.slice(B.length):""; return f.call(this, /^(admin-users|ai-costs|ai-assistant|auth-helper)$/.test(n) ? "/fn/"+n : u, o); };
+  window.fetch=function(u,o){ var s=typeof u==="string"?u:"", n=s.indexOf(B)===0?s.slice(B.length):""; return f.call(this, /^(admin-users|ai-costs|ai-assistant|auth-helper|treatment-notes)$/.test(n) ? "/fn/"+n : u, o); };
 })();</script>
 <!-- ===== end D45 ===== -->
 <meta charset="utf-8" />
@@ -2776,7 +2776,7 @@ function commsRowHTML(c, hostPrefix){
   var dur = (med.key === "call" && c.duration) ? " · " + fmtDur(c.duration) : "";
   var sum = c.summary ? '<div style="color:var(--text-3);font-weight:400">' + escHtml(c.summary) + '</div>' : "";
   var tag = c.tagLabel ? '<div class="cell-sub">' + escHtml(c.tagLabel) + '</div>' : "";
-  return '<div class="list-row clickable" data-comms-toggle="' + c.id + '" data-comms-host="' + hostPrefix + c.id + '" role="button" tabindex="0" title="Open transcript / recording"><div><div class="cell-main">' + escHtml(label) + dur + '</div>' + tag + sum + '</div></div>'
+  return '<div class="list-row clickable" data-comms-toggle="' + c.id + '" data-comms-host="' + hostPrefix + c.id + '" role="button" tabindex="0" title="Open transcript / recording"><div><div class="cell-main">' + escHtml(label) + dur + (window.D46_COST ? window.D46_COST.tag(c, " \u00b7 ") : "") /* 2 Jan 2027 D46 */ + '</div>' + tag + sum + '</div></div>'
     + '<div id="' + hostPrefix + c.id + '" hidden></div>';
 }
 /* 23 Dec 2026 FX-159 — the task detail showed ALL the patient's
@@ -3138,7 +3138,7 @@ function pcommsRowHTML(c, hostPrefix){
   return '<div class="pcomms-item">'
     + '<div class="pcomms-row" data-comms-toggle="' + escHtml(c.id) + '" data-comms-host="' + escHtml(hostId) + '" role="button" tabindex="0" aria-expanded="false" title="Open transcript / recording">'
     + '<span class="pcomms-ico pcomms-' + m.key + '" aria-hidden="true">' + PCOMMS_ICO[m.key] + '</span>'
-    + '<div class="pcomms-main"><div class="pcomms-top"><span class="pcomms-title">' + escHtml(title) + '</span><span class="pcomms-meta">' + escHtml(meta.filter(Boolean).join(" \u00b7 ")) + '</span>' + tag + '</div>'
+    + '<div class="pcomms-main"><div class="pcomms-top"><span class="pcomms-title">' + escHtml(title) + '</span><span class="pcomms-meta">' + escHtml(meta.filter(Boolean).join(" \u00b7 ")) + (window.D46_COST ? window.D46_COST.tag(c, " \u00b7 ") : "") /* 2 Jan 2027 D46 */ + '</span>' + tag + '</div>'
     + (c.summary ? '<div class="pcomms-sum">' + escHtml(c.summary) + '</div>' : '')
     + '</div>'
     + '<div class="pcomms-side"><span class="pcomms-when">' + escHtml(ukWhenLabel(c.ts) || c.when || "") + '</span><span class="pcomms-hint">' + hint + ' <span class="pcomms-chev">\u25B8</span></span></div>'
@@ -9036,6 +9036,8 @@ assistSyncProvider();
 
 function assistApplyStatus(data){
   var configured = !!(data && (data.configured || data.provider));
+  window.__d46Ast = { configured: configured, provider: (data && data.provider) || "" }; /* 2 Jan 2027 D46 */
+  if (data && data.notice && window.ACCESS && window.ACCESS.isOwner){ var nt46 = document.getElementById("assistSaveNote"); if (nt46 && !nt46.textContent) nt46.textContent = String(data.notice); }
   var label = configured
     ? "Configured: " + assistProviderName(data.provider) + (data.model ? " · " + data.model : "")
     : "Not configured yet";
@@ -9066,9 +9068,18 @@ document.getElementById("assistSave").addEventListener("click", function(){
   var note = document.getElementById("assistSaveNote");
   var btn = document.getElementById("assistSave");
   var apiKey = assistKeyEl.value.trim();
-  if(!apiKey){ note.textContent = "Paste the provider API key first."; return; }
   var provider = assistProvider.value;
   var model = assistModelEl.value.trim();
+  if(!apiKey && model && window.__d46Ast && window.__d46Ast.configured && window.__d46Ast.provider === provider){ /* 2 Jan 2027 D46: only the model */
+    btn.disabled = true; note.textContent = "Saving…";
+    aiFnPost({ action: "save_model", model: model }).then(function(res){
+      var d = res.data || {};
+      if (res.ok && d.ok === true && d.model){ note.textContent = "Model saved — " + d.model + ". The key was not changed."; assistModelEl.value = ""; assistApplyStatus({ configured: true, provider: d.provider || provider, model: d.model }); }
+      else note.textContent = d.error || d.message || "Could not save the model. Paste the key and the model together.";
+    }).catch(function(e){ note.textContent = fx184bErrText(e, "Couldn't reach the server — please try again."); }).then(function(){ btn.disabled = false; });
+    return;
+  }
+  if(!apiKey){ note.textContent = window.__d46Ast && window.__d46Ast.configured ? "Paste the provider API key, or type only a model name to change the model." : "Paste the provider API key first."; return; }
   btn.disabled = true;
   note.textContent = "Saving…";
   aiFnPost({ action: "save_key", provider: provider, model: model, base_url: assistBaseEl.value.trim(), api_key: apiKey })
@@ -10185,8 +10196,8 @@ function fetchAll(){
       return page(0).then(function(d){ lists.metaLeads = d; }).catch(function(){ lists.metaLeads = null; });
     }, function(d){ lists.metaLeads = null; }),
     /* Supabase call records (durations) for the one aggregate line on the
-       AI Agents page. Cost is NULL on all rows, so this line is minutes
-       only and never a second cost source. */
+       AI Agents page. The cost is read apart, for the
+       owner only (2 Jan 2027 D46, window.D46_COST). */
     gated(["ai","enquiries","overview","patients","admin-today","my-tasks","owner-overview","team-tasks","complaints"], function(){ return listAll("calls","id,duration_seconds,interaction_id,provider_call_id","created_at",false).then(function(d){ lists.calls = d; }).catch(function(){ lists.calls = []; }); }, function(d){ lists.calls = d; }),
     gated(["patients","enquiries","overview","owner-overview","referrals"], function(){ var RC = "id,contact_id,referred_by,detail,status,created_at,decided_at,decided_by"; /* 24 Dec 2026 TASKS-2: + who / when; metadata = history (after the TASKS-2 SQL) */ return listAll("referrals", RC + ",metadata", "created_at", false).catch(function(err){ if (err && (err.code === "42703" || /metadata/.test(String(err.message || "")))) return listAll("referrals", RC, "created_at", false); throw err; }).then(function(d){ lists.referrals = d; }); }, function(d){ lists.referrals = d; }),
     gated(["progress","overview","owner-overview"] /* 24 Dec 2026 PHYSIO-PERF: - performance */, function(){ return listQ("dashboard_monthly_performance","report_month,attended,no_shows,cancellations,bookings","report_month",true,12) /* 23 Dec 2026 FX-179: + bookings for Progress */.then(function(d){ lists.monthly = d; }); }, function(d){ lists.monthly = d; }),
@@ -12147,8 +12158,8 @@ function updateLiveTotals(counts, lists){
   setText("ovWaiting", fmtNum(waitingPhysio));
   setText("ovWaitingSub", "Open tasks linked to a physio");
   /* Supabase call records — one aggregate line on the AI Agents page.
-     Durations only: cost is NULL on every calls row, so this never
-     competes with the API cost/minutes figures. */
+     Durations only; the saved cost of each call is in window.D46_COST
+     (2 Jan 2027 D46). */
   var callsWithDur = (lists.calls || []).filter(function(c){ return c.duration_seconds != null; });
   var callsMins = Math.floor(callsWithDur.reduce(function(s, c){ return s + (Number(c.duration_seconds) || 0); }, 0) / 60);
   setText("aiCallsLine", callsWithDur.length ? ("Supabase call records · " + fmtNum(callsWithDur.length) + " calls · " + fmtNum(callsMins) + " min") : "Supabase call records · No call records yet");
@@ -14351,14 +14362,15 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
 
   /* ---------- Complaints & Refunds ---------- */
   window.fx184RefOk = function(t){ return F.refFilter === "all" || refState(t && t.metadata) === F.refFilter; };
-  window.fx184RefChip = function(t){ return (t && t.kind === "refund") ? " " + chip(REF, refState(t.metadata), false) : ""; }; /* 24 Dec 2026 FX-184c: small chip in the Status column */
+  window.fx184RefChip = function(t){ return (t && t.kind === "refund") ? " " + chip(REF, refState(t.metadata), false, window.D46_REF ? window.D46_REF.amount(t.metadata) : null) : ""; }; /* 24 Dec 2026 FX-184c: small chip in the Status column */
   window.fx184RefRowHTML = function(t){
     if (!t || t.kind !== "refund") return "";
     var st = refState(t.metadata), dis = blocked() ? " disabled" : "";
-    var b = canRefund() ? '<div class="fx184-ctl"><button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="refund_approved" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done. The money is refunded in GHL / PracticeHub."' + dis + '>Approve<span class="fx184-long"> refund</span></button>'
+    var d46 = window.D46_REF, d46s = d46 ? d46.saveBtn(t, t.metadata, false) : ""; /* 2 Jan 2027 D46: the amount of the refund */
+    var b = canRefund() ? '<div class="fx184-ctl">' + (d46 ? d46.input(t, t.metadata, false) : "") + (d46s ? d46s : '<button type="button" class="ref-btn valid' + (st === "approved" ? " on" : "") + '" data-fx184-decide="refund_approved" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done. It sends no money: refund it in PracticeHub / GHL."' + dis + '>Approve<span class="fx184-long"> refund</span></button>') /* D46 */
       + '<button type="button" class="ref-btn reject' + (st === "rejected" ? " on" : "") + '" data-fx184-decide="refund_rejected" data-fx184-task="' + e(t.id) + '" data-fx184-complete="1" title="Records Stuart\u2019s decision and marks the task done."' + dis + '>Reject<span class="fx184-long"> refund</span></button>'
       + (st !== "pending" ? undoBtn(t, "refund_pending", dis) : '') + '</div>' : '<span class="fx184-who">' + WHO_REF + '</span>'; /* 24 Dec 2026 FX-184b */
-    return strip(t.id, st, "Refund decision", chip(REF, st, false), st !== "pending" ? byLine(t.metadata) : "", b + '<span class="fx184-msg" role="status"></span>'); /* 24 Dec 2026 FX-184c */
+    return strip(t.id, st, "Refund decision", chip(REF, st, false, d46 ? d46.amount(t.metadata) : null), st !== "pending" ? byLine(t.metadata) + (d46 && d46.who(t.metadata) ? '<span class="cell-sub fx184-by">' + e(d46.who(t.metadata)) + '</span>' : "") : "", b + '<span class="fx184-msg" role="status"></span>'); /* 24 Dec 2026 FX-184c */
   };
   window.fx184CrRefSub = function(list){ return refSummary(refCounts(list)); };
   window.fx184CrBox = function(list){
@@ -14386,9 +14398,9 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       if (md.cancelled_at) facts += '<div><b>Cancelled (recorded in PracticeHub):</b> ' + e(fmtW(md.cancelled_at)) + (isFinite(nm) && md.notice_minutes != null ? ' \u00b7 ' + (nm < 0 ? e(dur(nm)) + ' after the start time' : e(dur(nm)) + ' before the start') : '') + '</div>';
       if (md.fx184_backfill) facts += '<div class="cell-sub">Backfill: this late cancellation happened before fee reviews started (24 Dec 2026).</div>';
     }
-    var amt = late ? feeOf(md) : null;
+    var d46 = late ? null : window.D46_REF, amt = late ? feeOf(md) : (d46 ? d46.amount(md) : null); /* 2 Jan 2027 D46: + the refund amount */
     var now = st === "pending" ? '<div class="fm-dec-now" style="color:var(--text-3)">No decision yet' + (late ? ' \u2013 contact the patient, then decide.' : '.') + '</div>'
-      : '<div class="fm-dec-now"><b>' + e((late ? LATE : REF)[st][2]) + '</b>' + (late && st === "approved" && amt != null ? ' \u00b7 <b>' + e(money(amt)) + '</b>' : '') + (md.decision_by ? ' \u00b7 ' + e(md.decision_by) : '') + (md.decision_at ? ' \u00b7 ' + e(fmtW(md.decision_at)) : '') + (md.decision_note ? ' \u00b7 \u201c' + e(md.decision_note) + '\u201d' : '') + '</div>';
+      : '<div class="fm-dec-now"><b>' + e((late ? LATE : REF)[st][2]) + '</b>' + (st === "approved" && amt != null ? ' \u00b7 <b>' + e(money(amt)) + '</b>' : (d46 && st === "approved" ? ' \u00b7 no amount saved' : '')) + (md.decision_by ? ' \u00b7 ' + e(md.decision_by) : '') + (md.decision_at ? ' \u00b7 ' + e(fmtW(md.decision_at)) : '') + (md.decision_note ? ' \u00b7 \u201c' + e(md.decision_note) + '\u201d' : '') + (d46 && amt != null ? '<div class="cell-sub">Amount' + e(d46.who(md)) + '</div>' : '') + (d46 ? d46.history(md) : '') + '</div>';
     var open = !(t.done === true || /^(done|cancelled|completed)$/i.test(String(t.st || t.status || "")));
     var opts = late ? [["fee_valid","Valid \u2013 fee applies","valid"],["fee_not_valid","Not valid \u2013 waive the fee","notvalid"]] : [["refund_approved","Approve refund","valid"],["refund_rejected","Reject refund","reject"]];
     var dis = blocked() ? " disabled" : "";
@@ -14396,14 +14408,14 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     var btns = can
       ? '<input class="fm-dec-note" type="text" maxlength="300" placeholder="Note (optional) \u2013 e.g. what the patient said">'
         + (open ? '<label class="fx184-done"><input type="checkbox" class="fx184-done-cb" checked> Also mark this task done</label>' : '')
-        + (late ? '<label class="fx184-ctl-cap" for="fx184amt' + e(t.id) + '">Fee amount (\u00a3) \u2013 needed for Valid</label>' : '') /* 24 Dec 2026 FX-184b */
+        + (late ? '<label class="fx184-ctl-cap" for="fx184amt' + e(t.id) + '">Fee amount (\u00a3) \u2013 needed for Valid</label>' : (d46 ? d46.input(t, md, true).replace(/<input.*$/, "") : '')) /* 24 Dec 2026 FX-184b */
         + '<div class="fm-dec-row fx184-ctl">'
-        + (late ? '<input class="fx184-amt" id="fx184amt' + e(t.id) + '" type="text" inputmode="decimal" maxlength="9" aria-label="Fee amount in pounds" placeholder="\u00a3 30.00" value="' + (amt != null ? amt.toFixed(2) : '') + '"' + dis + '>' : '')
-        + opts.map(function(o){ return '<button class="ref-btn ' + o[2] + '" type="button" data-fx184-decide="' + o[0] + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>' + e(o[1]) + '</button>'; }).join("")
+        + (late ? '<input class="fx184-amt" id="fx184amt' + e(t.id) + '" type="text" inputmode="decimal" maxlength="9" aria-label="Fee amount in pounds" placeholder="\u00a3 30.00" value="' + (amt != null ? amt.toFixed(2) : '') + '"' + dis + '>' : (d46 ? d46.input(t, md, true).replace(/^<label.*?<\/label>/, "") : ''))
+        + opts.map(function(o){ if (d46 && o[0] === "refund_approved"){ var sv = d46.saveBtn(t, md, true); if (sv) return sv; } return '<button class="ref-btn ' + o[2] + '" type="button" data-fx184-decide="' + o[0] + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>' + e(o[1]) + '</button>'; }).join("")
         + (st !== "pending" ? '<button class="fx184-undo" type="button" data-fx184-decide="' + (late ? "fee_pending" : "refund_pending") + '" data-fx184-task="' + e(t.id) + '" data-fx184-detail="1"' + dis + '>Back to pending</button>' : '') + '</div>'
         + (blocked() ? '<div class="fx184-setup">' + SETUP_MSG + '</div>' : '')
       : '<div class="fm-dec-now" style="color:var(--text-3)">' + (late ? WHO_LATE + ' the late-cancellation fee.' : WHO_REF + ' a refund (approve or reject).') + '</div>'; /* 24 Dec 2026 FX-184b */
-    var hint = late ? 'Type the fee in \u00a3, then Valid records that the fee applies \u2013 charge it in PracticeHub as usual. Not valid waives it. Nothing is sent to the patient.' : 'Records Stuart\u2019s decision only. The refund itself is still made in GHL / PracticeHub.';
+    var hint = late ? 'Type the fee in \u00a3, then Valid records that the fee applies \u2013 charge it in PracticeHub as usual. Not valid waives it. Nothing is sent to the patient.' : (d46 ? d46.hint() : 'Records Stuart\u2019s decision only. The refund itself is still made in GHL / PracticeHub.');
     return '<div class="fm-dec fx184-dec" data-fx184-box="' + e(t.id) + '"><h4>' + (late ? 'Late cancellation fee' : 'Refund decision') + ' ' + chip(late ? LATE : REF, st, false, amt) + '</h4>' + (facts ? '<div class="fx184-facts">' + facts + '</div>' : '') + now
       + '<div style="font-size:var(--fs-label);color:var(--text-3)">' + e(hint) + '</div>' + btns + '<div class="fm-dec-msg" role="status"></div></div>';
   };
@@ -14412,6 +14424,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
   function setupMissing(err){ var c = String((err && err.code) || ""), m = String((err && err.message) || ""); return c === "PGRST202" || c === "42883" || /could not find the function|function .*does not exist/i.test(m); }
   function friendly(err, late){
     var m = String((err && err.message) || "");
+    if (/D46_/.test(m) && window.D46_REF && window.D46_REF.friendly(m)) return window.D46_REF.friendly(m); /* 2 Jan 2027 D46 */
     if (/FX184B_FEE_AMOUNT_(REQUIRED|INVALID)/.test(m)) return AMT_MSG; /* 24 Dec 2026 FX-184b */
     if (/FX184B_REFUND_DECIDER_NOT_SET/.test(m)) return "Stuart\u2019s login was not found, so refunds can\u2019t be decided yet. Nothing was saved.";
     if (/FX184B_AMOUNT_NOT_ALLOWED/.test(m)) return "An amount is only saved with Valid. Nothing was saved.";
@@ -14424,6 +14437,8 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     var late = /^fee_/.test(decision), field = late ? "fee_decision" : "refund_decision", undo = /_pending$/.test(decision);
     function upd(md){
       md = Object.assign({}, md || {});
+      if (decision === "refund_amount") return window.D46_REF.patch(md, res, decision); /* 2 Jan 2027 D46: only the amount */
+      if (!late && window.D46_REF) window.D46_REF.patch(md, res, decision);
       if (undo){ delete md[field]; delete md.decision_by; delete md.decision_at; delete md.decision_note; delete md.fee_amount_gbp; md.review_status = "pending"; }
       else { md[field] = decision; md.review_status = (res && res.review_status) || ""; md.decision_by = (res && res.decision_by) || ((A().displayName) || "You"); md.decision_at = (res && res.decision_at) || new Date().toISOString();
         if (decision === "fee_valid") md.fee_amount_gbp = (res && res.fee_amount_gbp != null) ? Number(res.fee_amount_gbp) : amount; else if (late) delete md.fee_amount_gbp; } /* 24 Dec 2026 FX-184b */
@@ -14443,8 +14458,14 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     var sb = window.__fmSb; if (!sb) return Promise.resolve({ ok:false, msg:"Not connected. Refresh and try again." });
     var args = { p_task_id: Number(taskId), p_decision: decision, p_note: note || null, p_complete: !!complete };
     if (decision === "fee_valid"){ amount = parseFee(amount); if (amount == null) return Promise.resolve({ ok:false, amount:true, msg: AMT_MSG }); args.p_fee_amount = amount; } /* 24 Dec 2026 FX-184b: Valid needs the \u00a3 amount */
-    return Promise.resolve(sb.rpc("fn_review_decision", args)).then(function(r){
+    /* 2 Jan 2027 D46: a refund decision goes through fn_refund_decision (decision + amount in one step) when that function is there */
+    var d46 = /^refund_/.test(decision) && window.D46_REF && window.D46_REF.ready() ? window.D46_REF : null, fn46 = "fn_review_decision";
+    if (decision === "refund_amount" && !d46) return Promise.resolve({ ok:false, msg:"The amount can not be saved yet: one database step (refund amounts) still has to be added. Nothing was saved." });
+    if (d46){ fn46 = "fn_refund_decision"; args = { p_task_id: Number(taskId), p_decision: decision, p_amount: null, p_note: note || null, p_complete: !!complete };
+      if (decision === "refund_approved" || decision === "refund_amount"){ amount = d46.parse(amount); if (amount == null) return Promise.resolve({ ok:false, amount:true, msg: d46.msg(decision) }); args.p_amount = amount; } }
+    return Promise.resolve(sb.rpc(fn46, args)).then(function(r){
       r = r || {};
+      if (d46 && r.error && setupMissing(r.error)){ d46.setup = "missing"; setTimeout(rerender, 0); return { ok:false, msg:"Nothing was saved: the amount can not be saved yet (one database step is missing). The decision alone can still be saved." }; }
       if (r.error){ if (setupMissing(r.error)){ F.setup = /p_fee_amount/.test(String(r.error.message || "")) ? "v1" : "missing"; return { ok:false, setup:true, msg: SETUP_MSG.replace("Until then nothing can be saved here.", "Nothing was saved.") }; } return { ok:false, amount: /FX184B_FEE_AMOUNT/.test(String(r.error.message || "")), msg: friendly(r.error, /^fee_/.test(decision)) }; }
       F.setup = "ok";
       var res = Array.isArray(r.data) ? r.data[0] : r.data;
@@ -14452,7 +14473,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       return { ok:true, res: res };
     }, function(err){ return { ok:false, msg: friendly(err, /^fee_/.test(decision)) }; });
   };
-  var LBL = { fee_valid:"Valid \u2013 fee applies", fee_not_valid:"Not valid \u2013 fee waived", fee_pending:"Back to pending", refund_approved:"Refund approved", refund_rejected:"Refund rejected", refund_pending:"Back to pending" };
+  var LBL = { fee_valid:"Valid \u2013 fee applies", fee_not_valid:"Not valid \u2013 fee waived", fee_pending:"Back to pending", refund_approved:"Refund approved", refund_amount:"Refund amount" /* D46 */, refund_rejected:"Refund rejected", refund_pending:"Back to pending" };
   document.addEventListener("click", function(ev){
     var b = ev.target && ev.target.closest ? ev.target.closest("[data-fx184-decide]") : null; if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
@@ -14468,8 +14489,15 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
       if (amtEl) amtEl.classList.remove("fx184-bad");
       var curT = null; [F.late].forEach(function(L){ L.forEach(function(x){ if (String(x.id) === b.getAttribute("data-fx184-task")) curT = x; }); });
       if (curT && lateState(curT.metadata) === "approved" && feeOf(curT.metadata) === amount){ if (msg){ msg.className = msg.className.replace(/\s*\b(ok|err)\b/g, "") + " ok"; msg.textContent = "Already saved: Valid (" + money(amount) + ")."; } return; }
+    } else if ((dec === "refund_approved" || dec === "refund_amount") && window.D46_REF && window.D46_REF.ready()){ /* 2 Jan 2027 D46: a refund needs its amount, checked here before anything is sent */
+      if (dec === "refund_approved" && b.classList.contains("on")) return;
+      amount = window.D46_REF.parse(amtEl ? amtEl.value : "");
+      if (amount == null){ if (msg){ msg.className = msg.className.replace(/\s*\b(ok|err)\b/g, "") + " err"; msg.textContent = window.D46_REF.msg(dec); } if (amtEl){ amtEl.classList.add("fx184-bad"); try { amtEl.focus(); } catch(_) {} } return; }
+      if (amtEl) amtEl.classList.remove("fx184-bad");
+      var cur46 = null; F.refunds.forEach(function(x){ if (String(x.id) === b.getAttribute("data-fx184-task")) cur46 = x; });
+      if (dec === "refund_amount" && cur46 && window.D46_REF.amount(cur46.metadata) === amount){ if (msg){ msg.className = msg.className.replace(/\s*\b(ok|err)\b/g, "") + " ok"; msg.textContent = "Already saved: " + window.D46_REF.gbp(amount) + "."; } return; }
     } else if (b.classList.contains("on")) return;
-    var complete = detail ? !!(cb && cb.checked) : b.getAttribute("data-fx184-complete") === "1";
+    var complete = dec === "refund_amount" ? false : detail ? !!(cb && cb.checked) : b.getAttribute("data-fx184-complete") === "1";
     var all = box ? box.querySelectorAll("[data-fx184-decide]") : [b];
     Array.prototype.forEach.call(all, function(x){ x.disabled = true; });
     b.classList.add("fx184-busy");
@@ -14482,7 +14510,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
         if (out.setup) rerender();
         return;
       }
-      if (msg){ msg.innerHTML = "<b>Saved:</b> " + e(LBL[dec] || dec) + (dec === "fee_valid" && amount != null ? " (" + e(money(amount)) + ")" : "") + (complete && !/_pending$/.test(dec) ? " \u00b7 task marked done" : ""); msg.className += " ok"; }
+      if (msg){ msg.innerHTML = "<b>Saved:</b> " + e(LBL[dec] || dec) + (/^(fee_valid|refund_approved|refund_amount)$/.test(dec) && amount != null ? " (" + e(money(amount)) + ")" : "") + (/^refund_(approved|amount)$/.test(dec) ? " \u00b7 no money was sent, refund it in PracticeHub" : "") + (complete && !/_pending$/.test(dec) ? " \u00b7 task marked done" : ""); msg.className += " ok"; }
       if (detail){
         var host = b.closest(".fm-dec"), t = null;
         [F.late, F.refunds].forEach(function(L){ L.forEach(function(x){ if (String(x.id) === b.getAttribute("data-fx184-task")) t = x; }); });
@@ -14499,7 +14527,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
     document.addEventListener(evn, function(ev){
       var a = ev.target && ev.target.closest ? ev.target.closest(".fx184-amt") : null; if (!a) return;
       ev.stopPropagation();
-      if (evn === "keydown" && ev.key === "Enter"){ ev.preventDefault(); var bx = a.closest(".fm-dec") || a.closest(".fx184-fee"); var v = bx && bx.querySelector('[data-fx184-decide="fee_valid"]'); if (v) v.click(); }
+      if (evn === "keydown" && ev.key === "Enter"){ ev.preventDefault(); var bx = a.closest(".fm-dec") || a.closest(".fx184-fee"); var v = bx && bx.querySelector('[data-fx184-decide="fee_valid"],[data-fx184-decide="refund_amount"],[data-fx184-decide="refund_approved"]'); if (v) v.click(); /* D46: + refunds */ }
     }, true);
   });
   /* Owner Overview "Late cancellation fees" box + Overview "Late fees to check" → Cancellations, late cancellations only */
@@ -14561,7 +14589,7 @@ window.fx180UnprocRerender = function(){ unprocShowN = 100; if (LIVE && LIVE.lis
           + '<div class="fx184-kpis">'
           + '<button type="button" class="kpi kpi-link" data-goto="cancellations" data-fx184-golate="1"><div class="k-label">Late fees approved</div><div class="k-value num" id="fx184PayApproved">' + n(c.approved) + '</div><div class="k-sub" id="fx184PayApprovedSub">' + e(amtPart(c)) + ' to charge in PracticeHub</div></button>'
           + '<button type="button" class="kpi kpi-link" data-goto="cancellations" data-fx184-golate="pending"><div class="k-label">Late fees to decide</div><div class="k-value num" id="fx184PayPending">' + n(c.pending + c.none) + '</div><div class="k-sub">' + n(c.waived) + ' waived \u00b7 of ' + plural(c.total, "late cancellation") + '</div></button>'
-          + (rf ? '<button type="button" class="kpi kpi-link" data-goto="complaints"><div class="k-label">Refunds approved</div><div class="k-value num" id="fx184PayRefunds">' + n(rf.approved) + '</div><div class="k-sub">' + n(rf.pending) + ' to decide \u00b7 ' + n(rf.rejected) + ' rejected</div></button>' : '')
+          + (rf ? '<button type="button" class="kpi kpi-link" data-goto="complaints"><div class="k-label">Refunds approved</div><div class="k-value num" id="fx184PayRefunds">' + n(rf.approved) + '</div><div class="k-sub">' + (window.D46_REF && rf.approved ? e(window.D46_REF.value(window.D46_REF.total(F.refunds)) || "no amount saved") + ' \u00b7 ' : '') + n(rf.pending) + ' to decide \u00b7 ' + n(rf.rejected) + ' rejected</div></button>' : '')
           + '</div>';
         body.appendChild(p);
       } catch(_) {}
@@ -16392,6 +16420,7 @@ body.t3-on #dateBar{display:none}
     var R = { contactIds: {}, phIds: {}, ghlIds: {}, patterns: [], campaigns: {}, source: source || "fallback" };
     (listRows || []).forEach(function (r) {
       var k = String(r.kind || r[0] || ""), v = String(r.value != null ? r.value : r[1] || "").trim(); if (!v) return;
+      if (typeof window !== "undefined" && window.D46_DEMO && !window.D46_DEMO.keep(k, v)) return; /* 2 Jan 2027 D46 */
       if (k === "contact_id") R.contactIds[v] = 1;
       else if (k === "practicehub_patient_id") R.phIds[v] = 1;
       else if (k === "ghl_contact_id") R.ghlIds[v] = 1;
@@ -16424,6 +16453,7 @@ body.t3-on #dateBar{display:none}
   /* any row: tasks, journey, interactions, appointments copy, waiting list, payment events, Meta leads, package rows */
   function isTest(row, R) {
     if (!row || !R) return false;
+    if (typeof window !== "undefined" && window.D46_DEMO && window.D46_DEMO.shownRow(row)) return false; /* 2 Jan 2027 D46: the demo patient is switched on */
     if (row.test_mode === true) return true;
     if (row.contact_id != null && R.contactIds[String(row.contact_id)]) return true;
     if (row.practicehub_patient_id != null && R.phIds[String(row.practicehub_patient_id).trim()]) return true;
@@ -17816,6 +17846,7 @@ body.t3-on #dateBar{display:none}
 
   /* ---------- one lead, whatever the view version ---------- */
   function isTestLead(l){
+    if (window.D46_DEMO && window.D46_DEMO.shownRow(l)) return false; /* 2 Jan 2027 D46 */
     if (typeof l.is_test_lead === "boolean") return l.is_test_lead;
     var nm = String(l.patient_name || "");
     /* 24 Dec 2026 FIX-1 (REVIEW-3 #2): before the SQL only - the same identities as THE shared list fn_test_identity_list() (contacts 117 / 151 / 157,
@@ -17882,7 +17913,7 @@ body.t3-on #dateBar{display:none}
   function metaOut(ts, flag){ try { if (ts && window.T12W2 && T12W2.hoursBucket) return T12W2.hoursBucket(ts) === "out"; } catch(_){} return flag === true; } /* 1 Jan 2027 D43 */
   function enquiriesFor(mk, untilDay){
     var rows = [];
-    if (S.v5 && S.enq) S.enq.forEach(function(q){ if (q.is_test) return; var p = parts(q.came_in_at); if (!p || p.mk !== mk) return; if (untilDay && Number(p.key.slice(8, 10)) > untilDay) return;
+    if (S.v5 && S.enq) S.enq.forEach(function(q){ if (q.is_test && !(window.D46_DEMO && window.D46_DEMO.shownRow(q))) return; /* D46 */ var p = parts(q.came_in_at); if (!p || p.mk !== mk) return; if (untilDay && Number(p.key.slice(8, 10)) > untilDay) return;
       rows.push({ day: Number(p.key.slice(8, 10)), called: q.first_call_at != null, w5: q.called_within_5_min === true, booked: q.booked_appointment_id != null, ghl: q.ghl_contact_id, ooh: metaOut(q.came_in_at, q.came_in_out_of_hours) }); });
     else (S.leads || []).forEach(function(l){ var n = norm(l); if (n.test || n.mk !== mk) return; var p = parts(n.cameIn); if (untilDay && Number(p.key.slice(8, 10)) > untilDay) return;
       rows.push({ day: Number(p.key.slice(8, 10)), called: null, w5: null, booked: n.group === "booked", ghl: n.id }); });
@@ -18544,7 +18575,7 @@ button.kpi.fx179-kpi.selected{outline:2px solid var(--teal-deep);outline-offset:
       contactId: r.contact_id, patient: r.patient_name || ("Patient " + (r.practicehub_patient_id || r.contact_id || r.id)), phone: r.phone_e164 || "",
       physio: r.practitioner_name || "", type: r.appointment_type_name || "", dur: r.duration_minutes, wanted: r.wanted_date || "", win: w, only: insists(r),
       joined: r.joined_at || r.created_at || null, channel: CH[String(r.source_channel || "").toLowerCase()] || (r.source_channel ? String(r.source_channel) : ""),
-      consent: r.consent_to_messages, consentAt: r.consent_at || null, task: r.admin_task_id, notes: r.notes || "", test: r.test_mode === true,
+      consent: r.consent_to_messages, consentAt: r.consent_at || null, task: r.admin_task_id, notes: r.notes || "", test: r.test_mode === true && !(window.D46_DEMO && window.D46_DEMO.shownRow(r)) /* 2 Jan 2027 D46 */,
       offer: offer, offers: viaView ? Number(r.offers_count || 0) : null, viaView: !!viaView };
   }
   function missing(err){
@@ -19925,6 +19956,7 @@ body.t6-on #dateBar{display:none}
       return isTestContact(o.contact_id != null ? o.contact_id : o.id, o.practicehub_patient_id != null ? o.practicehub_patient_id : o.patient_ref,
                            nm, o.campaign != null ? o.campaign : o.campaign_name);
     }
+    try { if (typeof window !== "undefined" && window.D46_DEMO && window.D46_DEMO.shown(contactId, phPatientId)) return false; } catch (_) {} /* 2 Jan 2027 D46: the owner switched the demo patient on (display only) */
     if (contactId != null && TEST_IDENTITY.contactIds.indexOf(squeeze(contactId)) >= 0) return true;
     if (phPatientId != null && TEST_IDENTITY.practicehubPatientIds.indexOf(phId(phPatientId)) >= 0) return true;
     if (name != null && TEST_IDENTITY.namePattern.test(squeeze(name).toLowerCase())) return true;
@@ -20239,7 +20271,7 @@ body.t6-on #dateBar{display:none}
     var name = c ? str((c.first_name || "") + " " + (c.last_name || "")).trim() : "";
     if (!name && has(md.reported_patient_name) && md.reported_patient_name !== "not given") name = str(md.reported_patient_name);
     var ph = c ? c.practicehub_patient_id : (md.practicehub_patient_ref || md.patient_ref || null);
-    var test = TI ? TI.isTestContact(t && t.contact_id, ph, name, md.campaign || md.campaign_name) : false;
+    var test = TI ? !!TI.testReason(t && t.contact_id, ph, name, md.campaign || md.campaign_name) : false; /* 2 Jan 2027 D46: the "Test" tag stays when the demo patient is shown */
     return { contactId: t ? t.contact_id : null, name: name || (t && t.contact_id != null ? "Patient #" + t.contact_id : ""),
              phone: (c && c.phone_e164) || md.contact_phone || "", isTest: !!(test || md.test_mode === true),
              testReason: TI ? (TI.testReason(t && t.contact_id, ph, name) || (md.test_mode === true ? "test mode" : "")) : "" };
@@ -20466,7 +20498,7 @@ body.t6-on #dateBar{display:none}
     if (appt && appt.within24hLabel) row("within24h", "Within 24h?", appt.within24hLabel);
     if (appt && appt.rescheduleLabel) row("reschedule", "Reschedule offered?", appt.rescheduleLabel);
     if (others.length) row("others", "Other open tasks (" + others.length + ")", others.slice(0, 5).map(function (o) { return "#" + o.id + " " + o.title; }).join(" · "), others.length > 5 ? (others.length - 5) + " more on the patient file" : "", { tasks: others });
-    if (pat.name) row("patient", "Patient", pat.name + (pat.phone ? " · " + pat.phone : ""), pat.isTest ? "Test patient – left out of the numbers" : "", { contactId: pat.contactId });
+    if (pat.name) row("patient", "Patient", pat.name + (pat.phone ? " · " + pat.phone : ""), pat.isTest ? (typeof window !== "undefined" && window.D46_DEMO ? window.D46_DEMO.words(pat.contactId) : "Test patient – left out of the numbers") : "", { contactId: pat.contactId });
     if (physio) row("physio", "Treating physio", physio);
     row("with", "With", holderName(t, ctx) + (holderName(t, ctx) === "You" && ctx.me && ctx.me.name ? " (" + cleanName(ctx.me.name) + ")" : ""));
     if (sla && sla.dueAt) row("due", "Due", sla.dueLabel, "", { late: sla.tone === "late" });
@@ -20672,7 +20704,7 @@ body.t6-on #dateBar{display:none}
     var recording = !c ? "none" : (c.kind === "voice" ? "maybe" : "no");   // "maybe": fetchCallDetail says if one is stored
     var via = task && task.cameInVia ? task.cameInVia : (c ? { label: c.kind === "voice" ? "Phone call" : "Chat", at: c.ts, atLabel: whenLabel(c.ts, ctx) } : null);
     var rows = [
-      { key: "patient", label: "Patient", value: patient.name || "—", sub: patient.isTest ? "Test patient – left out of the numbers" : "", contactId: patient.contactId },
+      { key: "patient", label: "Patient", value: patient.name || "—", sub: patient.isTest ? (typeof window !== "undefined" && window.D46_DEMO ? window.D46_DEMO.words(patient.contactId) : "Test patient – left out of the numbers") : "", contactId: patient.contactId },
       { key: "referrer", label: "Referred by", value: ref.confirmed ? ref.name : ref.label },
       { key: "via", label: "Came in via", value: via ? via.label + (via.atLabel ? " · " + via.atLabel : "") : "Received " + whenLabel(r && r.created_at, ctx) },
       { key: "decision", label: "Decision", value: STATE[st] + (st !== "pending" && (r.decided_at || decidedBy(r, ctx)) ? " · " + [decidedBy(r, ctx), whenLabel(r.decided_at, ctx)].filter(Boolean).join(" · ") : ""), sub: md.decision_note ? "“" + md.decision_note + "”" : "" },
@@ -21033,7 +21065,7 @@ body.t6-on #dateBar{display:none}
     if (a.type === "complaint") tags.push('<span class="tag">Complaint</span>');
     else if (a.type === "refund") tags.push(typeof window.fx184RefChip === "function" ? window.fx184RefChip({ kind: "refund", metadata: a.metadata }).trim() || '<span class="tag">Refund</span>' : '<span class="tag">Refund</span>');
     else if (a.type === "late_cancellation_review" && window.FX184 && typeof window.fx184LateState === "function"){ var st = window.fx184LateState(a.metadata); tags.push('<span class="tag ' + (st === "approved" ? "green" : (st === "waived" ? "grey" : "amber")) + '">' + (st === "approved" ? "Fee approved" : (st === "waived" ? "Fee waived" : "Fee pending")) + '</span>'); }
-    if (TI.isTestContact(a.pid, null, a.patient) && tags.length < 2) tags.push('<span class="tag amber">Test</span>');
+    if (TI.testReason(a.pid, null, a.patient) && tags.length < 2) tags.push('<span class="tag amber">Test</span>');
     tags = tags.slice(0, 2);
     var o = (typeof window.tasks1Origin === "function") ? window.tasks1Origin(a) : { short: "" };
     var from = o.kind === "passed" ? "Passed by " + (o.from || "someone") : (o.kind === "copy" ? (/^Red-flag/.test(o.short) ? "Red-flag copy" : "Copy of #" + ((a.metadata || {}).copy_of_task_id || "")) : (o.kind === "escalated" ? "Red-flag rule" : (o.from ? "Created by " + o.from : "")));
@@ -21273,7 +21305,7 @@ body.t6-on #dateBar{display:none}
   function convHTML(D, hostId, raw){
     var C = D.conversation, h = '<div class="db-conv-h"><h3 class="t-h">Conversation</h3></div>';
     if (C.primary){
-      h += '<div class="db-src">' + e(C.sourceLine) + (C.via === "copy" ? " · from the original task #" + e(C.copyOf) : "") + '</div><div id="' + hostId + '"></div>';
+      h += '<div class="db-src">' + e(C.sourceLine) + (C.via === "copy" ? " · from the original task #" + e(C.copyOf) : "") + (window.D46_COST ? window.D46_COST.tag(C.primary, " \u00b7 ") : "") /* 2 Jan 2027 D46 */ + '</div><div id="' + hostId + '"></div>';
       if (C.convs.length > 1) h += '<details class="ds-fold"><summary>' + ICO.caret + 'Also linked to this task <span class="count">' + (C.convs.length - 1) + '</span></summary><div class="ds-fold-body">'
         + C.convs.slice(1).map(function(c){ return typeof commsRowHTML === "function" ? commsRowHTML(c, hostId + "-o") : ""; }).join("") + '</div></details>';
     } else {
@@ -24476,7 +24508,7 @@ body.aa-nodate #dateBar{display:none}
     if (!own) return;
     var groups = []; try { groups = ownerPendingGroups(); } catch(_){}
     var tot = 0, od = 0, max = 1; groups.forEach(function(g){ tot += g.pending; od += g.overdue; if (g.pending > max) max = g.pending; });
-    $("aaPendSub").textContent = tot ? num(tot) + " open \u00b7 " + num(od) + " overdue" : "";
+    $("aaPendSub").textContent = $("t12Pend") && window.T12_PEND_SUB != null ? window.T12_PEND_SUB : tot ? num(tot) + " open \u00b7 " + num(od) + " overdue" : ""; /* D47 */
     $("aaPendBars").innerHTML = groups.length ? groups.slice(0, 8).map(function(g){
       var ok = g.pending - g.overdue;
       return '<button type="button" class="aa-hb" data-oo-group="' + e(g.key) + '" title="' + e(g.name + ": " + g.pending + " open, " + g.overdue + " overdue") + '"><span class="nm">' + e(g.name) + '</span><span class="aa-hbar" style="width:' + Math.max(8, g.pending / max * 100).toFixed(1) + '%"><i style="width:' + (ok / Math.max(1, g.pending) * 100).toFixed(1) + '%;background:var(--aa-main)"></i><i style="width:' + (g.overdue / Math.max(1, g.pending) * 100).toFixed(1) + '%;background:var(--aa-red)"></i></span><span class="v">' + num(g.pending) + (g.overdue ? ' \u00b7 <b style="color:var(--red);font-weight:500">' + num(g.overdue) + ' late</b>' : '') + '</span></button>';
@@ -26927,7 +26959,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
   AB.crState = function(){ return { kind: AB.crKind || "all", tab: AB.tab.cr || "open" }; };
   function crRender(){
     var sec = $("page-complaints"); if (!sec || !Array.isArray(window.CR_TASKS)) return;
-    head("complaints", { title: "Complaints & refunds", about: '<ul><li><b>Open</b> = not dealt with yet. <b>Solved</b> = marked done. Boxes, tabs and the list count the same tasks, in the date range at the top.</li><li><b>On time</b> = complaints marked done by the contact time promised to the patient.</li><li>Refund decisions are Stuart\u2019s (Approve / Reject in the task popup). The money itself is refunded in PracticeHub / GHL. A refund closed without a decision says so.</li><li>Refund amounts and the time of the first reply are not recorded yet, so they are not shown.</li></ul>' });
+    head("complaints", { title: "Complaints & refunds", about: '<ul><li><b>Open</b> = not dealt with yet. <b>Solved</b> = marked done. Boxes, tabs and the list count the same tasks, in the date range at the top.</li><li><b>On time</b> = complaints marked done by the contact time promised to the patient.</li><li>Refund decisions are Stuart\u2019s (Approve / Reject in the task popup). The money itself is refunded in PracticeHub / GHL. A refund closed without a decision says so.</li><li>The refund amount is typed by Stuart when he approves. It is a record of the decision, no money is sent from here. The time of the first reply is not recorded yet.</li></ul>' });
     old("crLists");
     var v = view(sec, "abCr");
     var kind = AB.crKind || "all", tab = AB.tab.cr || "open";
@@ -27328,7 +27360,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
     var sec = $("page-payments"); if (!sec || !PDX) return;
     if (window.activePage !== "payments") return;
     var owner = payOwner();
-    head("payments", { ctl: '<span class="pay-period" data-pay-period>' + e(rText()) + '</span>', about: '<ul><li><b>Money in</b> = every payment recorded in the booking system in these dates, test patients left out \u2013 the same number and the same rule as Progress. Deposits paid by the deposit link are part of it, never added on top.</li><li><b>Packages sold</b> are shown at list price. That is the price on the package, not money received, so it is not added to anything.</li><li><b>Money out &amp; owed</b> is kept apart, with no combined total: refund requests (the \u00a3 is not recorded yet), unpaid deposit requests (real patients only, each invoice once; requests the messaging system no longer lists as open are left out), slots released, fees charged for no-shows and late cancellations (billed \u2013 whether the patient paid is not tracked) and late-fee decisions.</li><li>Every box follows the date bar.</li></ul>' });
+    head("payments", { ctl: '<span class="pay-period" data-pay-period>' + e(rText()) + '</span>', about: '<ul><li><b>Money in</b> = every payment recorded in the booking system in these dates, test patients left out \u2013 the same number and the same rule as Progress. Deposits paid by the deposit link are part of it, never added on top.</li><li><b>Packages sold</b> are shown at list price. That is the price on the package, not money received, so it is not added to anything.</li><li><b>Money out &amp; owed</b> is kept apart, with no combined total: refunds (the \u00a3 is what Stuart typed when he approved, not proof that the money was sent), unpaid deposit requests (real patients only, each invoice once; requests the messaging system no longer lists as open are left out), slots released, fees charged for no-shows and late cancellations (billed \u2013 whether the patient paid is not tracked) and late-fee decisions.</li><li>Every box follows the date bar.</li></ul>' });
     if (AB.about.payments) AB.about.payments.text = "";
     old("payBody", "mx-payments");
     payLoad(false);
@@ -27359,7 +27391,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       if (pk.innerHTML !== pkH) pk.innerHTML = pkH; pk.hidden = !pkH; }
     /* ---- money out & owed ---- */
     var out = [];
-    if (owner) out.push(M.refunds ? { k: "ref", name: "Refunds", value: M.refunds.length, line: "refund requests" + (M.refDecide != null ? " \u00b7 " + e(num(M.refDecide)) + " to decide" : "") + " \u00b7 \u00a3 not recorded yet", attr: can("complaints") ? ' data-pay-open="refunds"' : "", title: "Refund requests made in these dates (test patients left out). The refund amount is not recorded yet." } : stateBox("ref", "Refunds", "loading"));
+    if (owner) out.push(M.refunds ? { k: "ref", name: "Refunds", value: M.refunds.length, line: "refund requests" + (M.refDecide != null ? " \u00b7 " + e(num(M.refDecide)) + " to decide" : "") + (window.D46_REF && window.D46_REF.period() ? " \u00b7 " + e(window.D46_REF.line(window.D46_REF.period())) : ""), attr: can("complaints") ? ' data-pay-open="refunds"' : "", title: "Refund requests made in these dates (test patients left out). The amount is what Stuart approved in these dates; the money itself is sent in PracticeHub." } : stateBox("ref", "Refunds", "loading"));
     if (M.depLoaded){ var q = M.req;
       out.push({ k: "owed", name: "Deposit requests unpaid", value: q.v, fmt: gbp, line: q.n ? e(plural(q.n, "request")) + (q.overdue * 2 > q.n ? " \u00b7 " + e(num(q.overdue)) + " overdue \u00b7 most are old and may need cancelling" : " \u00b7 " + e(num(q.due)) + " due \u00b7 " + e(num(q.overdue)) + " overdue") : "None open",
         bar: q.n ? pct(q.overdue, q.n) : 0, barCls: "amber", attr: q.n ? ' data-pay-open="unpaid"' : "", title: "Deposit requests not paid yet \u2013 real patients only, each invoice once. " + num(q.due) + " due, " + num(q.overdue) + " overdue (past the due date). Requests the messaging system no longer lists as open are left out." });
@@ -27393,7 +27425,7 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
         if (a){ if (a.minus.n) parts.push("minus lines " + gbpS(a.minus.v) + " (" + num(a.minus.n) + ")"); if (a.system.n) parts.push("other system lines " + gbp(a.system.v) + " (" + num(a.system.n) + ")"); if (a.third.n) parts.push("a third-party booking site " + gbp(a.third.v) + " (" + num(a.third.n) + ")"); if (a.other.n) parts.push("other lines " + gbpS(a.other.v) + " (" + num(a.other.n) + ")"); }
         var oh = '<h3 class="ab-sec-h">Only you see this</h3>'
           + '<p class="ab-note">' + (a ? (parts.length ? "Booking-system adjustments, not counted anywhere above: " + e(parts.join(" \u00b7 ")) + " \u2013 to confirm with the clinic what these are." : "Booking-system adjustments not counted: none in these dates.") : "Booking-system adjustments: not loaded yet.") + '</p>'
-          + '<p class="ab-note">Referral rewards / credits given: not recorded yet. Refund amounts: not recorded yet. Fees charged are billed in the booking system; whether the patient paid is not tracked.</p>';
+          + '<p class="ab-note">Referral rewards / credits given: not recorded yet. Refund amounts are what Stuart typed when he approved; whether the money was sent is not tracked. Fees charged are billed in the booking system; whether the patient paid is not tracked.</p>';
         if (ow.getAttribute("data-pay-h") !== oh){ ow.innerHTML = oh; ow.setAttribute("data-pay-h", oh); }
       }
     }
@@ -27846,13 +27878,13 @@ body.ab-nodate #dateBar{display:none} /* C-6: the date bar is hidden where it do
       var have = bar ? bar.querySelector(".ab-dec-btn") : null;
       if (!pending){ sh.classList.remove("ab-decbar"); if (bar) [].forEach.call(bar.querySelectorAll(".ab-dec-btn,.ab-dec-hint"), function(x){ x.remove(); }); return; }
       sh.classList.add("ab-decbar");
-      var sig = btns.map(function(b){ return b.getAttribute("data-fx184-decide") + (b.disabled ? "d" : ""); }).join("|");
+      var sig = btns.map(function(b){ return b.getAttribute("data-fx184-decide") + (b.disabled ? "d" : ""); }).join("|") + (window.D46_REF && window.D46_REF.ready() ? "|a" : ""); /* D46 */
       if (have && bar.getAttribute("data-ab-dec") === sig) return;
       [].forEach.call(bar.querySelectorAll(".ab-dec-btn,.ab-dec-hint"), function(x){ x.remove(); });
       bar.setAttribute("data-ab-dec", sig);
       var late = /^fee_/.test(btns[0].getAttribute("data-fx184-decide"));
       var hint = document.createElement("span"); hint.className = "ab-dec-hint";
-      hint.textContent = late ? "Type the fee in \u00a3 above, then Valid. Charge it in PracticeHub as usual." : "Records Stuart\u2019s decision. The money itself is refunded in PracticeHub.";
+      hint.textContent = late ? "Type the fee in \u00a3 above, then Valid. Charge it in PracticeHub as usual." : (window.D46_REF && window.D46_REF.ready() ? "Type the \u00a3 above, then Approve. This sends no money: refund it in PracticeHub." : "Records Stuart\u2019s decision. The money itself is refunded in PracticeHub."); /* D46 */
       var msg = bar.querySelector(".db-msg"); if (msg && msg.nextSibling) bar.insertBefore(hint, msg.nextSibling); else bar.insertBefore(hint, bar.firstChild);
       var isYes = function(b){ var d = b.getAttribute("data-fx184-decide"); return d === "fee_valid" || d === "refund_approved" ? 1 : 0; };
       btns.slice().sort(function(a, b){ return isYes(a) - isYes(b); }).forEach(function(b){
@@ -30325,17 +30357,20 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
   }
   function money(v, cur){ if (v == null || !isFinite(v)) return null; return (cur || "\u00a3") + Number(v).toLocaleString("en-GB", { minimumFractionDigits: cur === "$" ? 2 : 0, maximumFractionDigits: 2 }); }
   function aiBoxes(){
-    var C = window.AI_COSTS || {}, d = C.data, tot = d && d.totals;
+    var C = window.AI_COSTS || {}, d = C.data, tot = d && d.totals, K = window.D46_COST, SV = K && !(tot && isFinite(tot.cost)) ? K.agents() : null, sc = SV && SV.callsOk ? K.usd(SV.all, SV) : null, sm = SV && SV.callsOk && SV.voice.sec ? SV.voice.sec / 60 : null; /* 2 Jan 2027 D46: what was saved with each call, when the bills can not be read */
     var why = C.testSite ? "Live dashboard only" : (C.loadError ? "Couldn\u2019t load" : (C.fetching ? "Loading\u2026" : "Not loaded yet"));
     var enq = window.ENQUIRIES || [], oh = 0, all = 0, AU = window.AUDITA;
     enq.forEach(function(q){ var iso = String(q.date || "").slice(0, 10); if (!inRangeISO(iso)) return; all++; try { if (AU && AU.outHours && AU.outHours(q.ts)) oh++; } catch(_){} });
     var out = [];
     if (tot && isFinite(tot.cost)) out.push(box("Agent cost", "ai", money(tot.cost, "$"), presetLabel().toLowerCase()));
+    else if (sc != null) out.push(box("Agent cost", "ai", money(sc, "$"), num(SV.voice.rec) + (SV.voice.rec === 1 ? " call" : " calls") + (SV.chat.rec ? ", " + num(SV.chat.rec) + (SV.chat.rec === 1 ? " chat" : " chats") : (SV.chat.n ? ", chats not recorded" : "")))); /* D46 */
     else out.push(box("Agent cost", "ai", null, why, false, { na: true }));
     if (tot && isFinite(tot.minutes)) out.push(box("Minutes used", "ai", num(Math.round(tot.minutes)), "all agents"));
+    else if (sm) out.push(box("Minutes used", "ai", num(Math.round(sm)), "phone calls"));
     else out.push(box("Minutes used", "ai", null, why, false, { na: true }));
     out.push(box("Out of hours", "ai", num(oh), all ? Math.round(oh / all * 100) + "% of enquiries" : "enquiries"));
     if (tot && tot.minutes > 0 && isFinite(tot.cost)) out.push(box("Cost per minute", "ai", money(tot.cost / tot.minutes, "$"), "average"));
+    else if (sm && K.usd(SV.voice, SV) != null) out.push(box("Cost per minute", "ai", money(K.usd(SV.voice, SV) / sm, "$"), "phone calls"));
     else out.push(box("Cost per minute", "ai", null, why, false, { na: true }));
     return out;
   }
@@ -30417,7 +30452,7 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
       ["Physio performance", "performance", [box("2nd-visit rate", "performance", ps.newPts ? Math.round(ps.second / ps.newPts * 100) + "%" : null, ps.newPts ? "new patients, last 90 days" : "Not recorded yet", false, ps.newPts ? {} : { na: true }),
         box("Visits per patient", "performance", ps.perPatient == null ? null : ps.perPatient.toFixed(1), "average attended", false, ps.perPatient == null ? { na: true } : {}),
         box("Packages sold", "performance", pk.has ? num(pk.n) : null, pk.has ? (pk.by || monthName) : "Not recorded yet", false, pk.has ? {} : { na: true })]],
-      ["Payments", "payments", payBoxes().concat([fromPage("Refunds", "complaints", /^Solved refunds/, false, function(b){ return "decided " + presetLabel().toLowerCase(); })])],
+      ["Payments", "payments", payBoxes().concat([fromPage("Refunds", "complaints", /^Solved refunds/, false, function(b){ var p46 = window.D46_REF ? window.D46_REF.period() : null; return "decided " + presetLabel().toLowerCase() + (p46 && p46.n ? " \u00b7 " + window.D46_REF.line(p46) : ""); })])] /* 2 Jan 2027 D46: + the amount */,
       ["Cancellations & DNA", "cancellations", [fromPage("Cancelled", "cancellations", /^Cancelled/), fromPage("No-shows", "cancellations", /^No-shows/), fromPage("Rebooked after", "cancellations", /^Rebooked$|^Rebooked\b/, false,
         function(b){ var mm = /^(\d[\d,]*%)/.exec(b.v); return mm ? mm[1] + " of them" : b.s; }, function(b){ var mm = /^(\d[\d,]*) of/.exec(b.s); return mm ? mm[1] : b.v; })]],
       ["Complaints & refunds", "complaints", [fromPage("Open complaints", "complaints", /^Open complaints/, true), fromPage("Refund requests", "complaints", /^Open refunds/, true), fromPage("Resolved", "complaints", /^Solved complaints/)]],
@@ -30450,6 +30485,7 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
     var g = {}, order = [];
     (window.TT_TASKS || []).forEach(function(a){ var h = holder(a) || "Not assigned yet"; if (!g[h]){ g[h] = { n: h, open: 0, od: 0, oldest: 0 }; order.push(h); } var x = g[h]; x.open++; if (overdue(a)) x.od++; var d = toDate(a.createdAt); if (d) x.oldest = Math.max(x.oldest, Date.now() - d.getTime()); });
     var rows = order.map(function(k){ return g[k]; }).sort(function(x, y){ return (x.n === "Not assigned yet") - (y.n === "Not assigned yet") || y.open - x.open; });
+    var sO = 0, sD = 0; rows.forEach(function(r){ sO += r.open; sD += r.od; }); window.T12_PEND_SUB = sO ? num(sO) + " open \u00b7 " + num(sD) + " overdue" : ""; /* D47: one number, one answer */
     if (!rows.length) return '<p style="color:var(--text-3)">No open tasks.</p>';
     return '<table class="t12-tbl"><colgroup><col><col style="width:52px"><col style="width:104px"><col style="width:70px"></colgroup><thead><tr><th>Person</th><th class="r">Open</th><th class="r">Overdue</th><th class="r">Oldest</th></tr></thead><tbody>'
       + rows.map(function(r){ var nm = r.n === "Not assigned yet" ? r.n : (/^admin\b|monique/i.test(r.n) ? "Monique (admin)" : first(r.n)); return '<tr class="t12-click" data-t12-go="team-tasks"><td>' + e(nm) + '</td><td class="r t12-num">' + num(r.open) + '</td><td class="r">' + (r.od ? '<span class="t12-tag a">' + num(r.od) + ' overdue</span>' : '<span class="t12-tag g">On time</span>') + '</td><td class="r t12-num">' + e(dur(r.oldest).replace(/ d$/, " days").replace(/^1 days$/, "1 day")) + '</td></tr>'; }).join("") + '</tbody></table>';
@@ -30474,6 +30510,16 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
     var p = parts(new Date());
     return (h < 12 ? "Good morning" : (h < 18 ? "Good afternoon" : "Good evening")) + (n ? ", " + n : "") + " \u00b7 " + p.wd + " " + p.d + " " + MONL[p.mo - 1];
   }
+  /* D47 (2 Jan 2027): read only; asks again after a refresh brought new tasks, at most every 30 seconds after a failed read */
+  var DUE = { at: 0, t: null };
+  function askDue(){
+    try {
+      var d = window.TASKS10 && window.TASKS10.due; if (!d || typeof window.t10ReloadDue !== "function" || !(window.TT_TASKS || []).length || DUE.t) return;
+      if (d.state !== "loading"){ if (d.state === "ok" && !d.stale) return; if (d.state === "error" && Date.now() - DUE.at < 30000) return; DUE.at = Date.now(); window.t10ReloadDue(true); }
+      var n = 0, wait = function(){ DUE.t = null; if (window.activePage !== "overview") return; if (d.state === "loading" && ++n < 100){ DUE.t = setTimeout(wait, 200); return; } if (d.state === "ok") renderOverview(); };
+      DUE.t = setTimeout(wait, 200);
+    } catch(_){}
+  }
   function renderOverview(){
     var sec = $("page-overview"); if (!sec) return;
     var own = isOwner() && A().loaded !== false && !LEG;
@@ -30489,6 +30535,7 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
       if (aaOv) sec.insertBefore(aaOv, host.nextSibling);
     }
     host.hidden = false;
+    askDue();
     var loaded = !!(window.APPOINTMENTS && window.APPOINTMENTS.length) || !!T.updatedAt;
     if (loaded && !PF.started) prefetch();
     var A2 = areas().filter(function(x){ return canSee(x[1]); });
@@ -30498,7 +30545,7 @@ body.t12 #page-appointments.aa-on .list-head.fx172-grid,body.t12 #page-appointme
     /* Needs your decision + Pending by person (the AUDIT-A owner block), with the Pending table drawn here */
     var own2 = $("aaOwner"); if (own2) own2.hidden = false;
     var pc = $("aaPendCard"), pb = $("aaPendBars");
-    if (pc){ if (pb) pb.hidden = true; var mine = $("t12Pend"); if (!mine){ mine = document.createElement("div"); mine.id = "t12Pend"; pc.appendChild(mine); mine.addEventListener("click", function(ev){ var g = ev.target.closest && ev.target.closest("[data-t12-go]"); if (g) goPage(g.getAttribute("data-t12-go")); }); } mine.innerHTML = pendingHTML(); }
+    if (pc){ if (pb) pb.hidden = true; var mine = $("t12Pend"); if (!mine){ mine = document.createElement("div"); mine.id = "t12Pend"; pc.appendChild(mine); mine.addEventListener("click", function(ev){ var g = ev.target.closest && ev.target.closest("[data-t12-go]"); if (g) goPage(g.getAttribute("data-t12-go")); }); } mine.innerHTML = pendingHTML(); var ps = $("aaPendSub"); if (ps) ps.textContent = window.T12_PEND_SUB; }
   }
   T.renderOverview = renderOverview;
   function goPage(p){ try { if (window.AUDITA && typeof window.AUDITA.go === "function") return window.AUDITA.go(p); window.fromOverviewPage = null; showPage(p); if (typeof rerenderPageFilters === "function") rerenderPageFilters(p); } catch(_){} }
@@ -30915,7 +30962,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
     arr(typeof CONVERSATIONS !== "undefined" ? CONVERSATIONS : null).forEach(function(c){ if (c && c.pid != null) (I.convByPid[String(c.pid)] = I.convByPid[String(c.pid)] || []).push(c); });
     Object.keys(I.convByPid).forEach(function(k){ I.convByPid[k].sort(function(x, y){ return String(x.ts) < String(y.ts) ? -1 : 1; }); });
     arr(L().sequences).forEach(function(s){ if (s && s.contact_id != null) (I.seqByCid[String(s.contact_id)] = I.seqByCid[String(s.contact_id)] || []).push(s); });
-    arr(L().metaLeads || window.T6_LIVE_LEADS).forEach(function(l){ if (l && l.contact_id != null && !l.is_test_lead && !l.test_mode) I.leadByCid[String(l.contact_id)] = l; });
+    arr(L().metaLeads || window.T6_LIVE_LEADS).forEach(function(l){ if (l && l.contact_id != null && ((!l.is_test_lead && !l.test_mode) || (window.D46_DEMO && window.D46_DEMO.shownRow(l))) /* D46 */) I.leadByCid[String(l.contact_id)] = l; });
     arr(L().dischargeRows).forEach(function(r){ if (r && r.contact_id != null) I.dxByCid[String(r.contact_id)] = r; });
     var crAdd = function(t, k){ if (!t || t.contact_id == null) return; var o = I.crByCid[String(t.contact_id)] = I.crByCid[String(t.contact_id)] || { complaint: [], refund: [] }; o[k].push(t); };
     arr(L().crComplaint).forEach(function(t){ crAdd(t, "complaint"); }); arr(L().crRefund).forEach(function(t){ crAdd(t, "refund"); });
@@ -31009,7 +31056,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
   function crOf(cid){
     var o = cid != null ? index().crByCid[String(cid)] : null; if (!o) return { complaint: 0, refund: 0, refundAll: 0, refundMade: 0, complaintAll: 0 };
     return { complaint: o.complaint.filter(isOpenTask).length, complaintAll: o.complaint.length, refund: o.refund.filter(isOpenTask).length, refundAll: o.refund.length,
-      refundMade: o.refund.filter(function(t){ var m = md(t); return /approv/i.test(String(m.refund_decision || m.decision || "")); }).length };
+      refundMade: o.refund.filter(function(t){ var m = md(t); return /approv/i.test(String(m.refund_decision || m.decision || "")); }).length, refundT: window.D46_REF ? window.D46_REF.total(o.refund) : null /* 2 Jan 2027 D46 */ };
   }
   /* packages: dashboard_packages (no money columns read), owner / admin logins, cached 5 minutes */
   function pkgLoad(cb){
@@ -31220,7 +31267,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
     var rf = arr(I.refByCid[String(pid)])[0];
     html += '<section class="t12w2-card"><h4>At a glance</h4>'
       + kv("Package", pk.st === "pkg" ? e(pk.visits ? pk.visits + " sessions \u00b7 " + (pk.used != null ? pk.used + " used \u00b7 " : "") + (pk.left != null ? pk.left + " left" : "") : pk.name) : (pk.st === "payg" ? "Pay as you go" : '<span class="t12w2-q">Not recorded yet</span>'))
-      + kv("Refunds", cr.refundAll ? e(cr.refundMade + " made \u00b7 " + cr.refund + " request" + (cr.refund === 1 ? "" : "s") + " open") : "None")
+      + kv("Refunds", cr.refundAll ? e(cr.refundMade + " approved" + (cr.refundT && cr.refundT.n && !(window.ACCESS && window.ACCESS.role === "physio") ? " (" + (window.D46_REF.value(cr.refundT) || "no amount saved") + (cr.refundT.no && cr.refundT.no < cr.refundT.n ? ", " + cr.refundT.no + " without an amount" : "") + ")" : "") + " \u00b7 " /* D46 */ + cr.refund + " request" + (cr.refund === 1 ? "" : "s") + " open") : "None")
       + kv("Reschedules", typeof APPT_RESCHED !== "undefined" && APPT_RESCHED ? num(rs) : '<span class="t12w2-q">Not recorded yet</span>')
       + kv("Cancellations / no-shows", num(can) + " / " + num(dna))
       + kv("Came from", src.src ? e(src.src + (src.at ? " \u00b7 " + dayShort(src.at) : "")) : '<span class="t12w2-q">Not recorded</span>')
@@ -31316,7 +31363,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
     var aps = apptsFor(pid, P.ph).slice().reverse(), ns = [];
     if (typeof APPT_NOTES !== "undefined" && APPT_NOTES) aps.forEach(function(a){ var n = APPT_NOTES[String(a.id)]; if (n && (n.note || n.cancel)) ns.push({ a: a, n: n }); });
     return '<section class="t12w2-card"><h4>Booking notes (PracticeHub)</h4>' + (ns.length ? ns.map(function(x){ return '<div class="t12w2-note"><small>' + e(whenWd(x.a.startsAt) + (x.a.physio ? " \u00b7 " + x.a.physio : "")) + '</small>' + (x.n.note ? '<p>' + e(x.n.note) + '</p>' : "") + (x.n.cancel ? '<p><b>Cancel note:</b> ' + e(x.n.cancel) + '</p>' : "") + '</div>'; }).join("") : '<p class="t12w2-q">No booking notes on record for this patient.</p>') + '</section>'
-      + '<section class="t12w2-card"><h4>Treatment notes (PracticeHub)</h4><p class="t12w2-q">Not connected. Read the treatment notes in PracticeHub.</p></section>';
+      + '<section class="t12w2-card"><h4>Treatment notes (PracticeHub)</h4>' + (window.D46_TN ? window.D46_TN.slot(pid, P) : '<p class="t12w2-q">Not connected. Read the treatment notes in PracticeHub.</p>') + '</section>'; /* 2 Jan 2027 D46 */
   }
   function pfBuild(pid){
     var bd = $("aaBackdrop"), sb = $("aaSBody"), wrap = $("profileWrap");
@@ -31393,6 +31440,7 @@ body.t12w2 #page-enquiries.t12w2-enq .fx164-row .fx164-chan{display:inline-flex;
     W.pfTab = k;
     [].forEach.call(document.querySelectorAll(".t12w2-pftabs [data-t12w2-tab]"), function(b){ var on = b.getAttribute("data-t12w2-tab") === k; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; b.classList.toggle("on", on); });
     PF_TABS.forEach(function(t){ var p = $("t12w2PfP-" + t[0]); if (p) p.hidden = t[0] !== k; });
+    if (k === "notes" && window.D46_TN) window.D46_TN.open(); /* 2 Jan 2027 D46: read only when the tab is opened */
     var sb = $("aaSBody"); if (sb) sb.scrollTop = 0;
   }
   W.pfShow = pfShow;
@@ -32390,7 +32438,7 @@ body.t12w3 #page-payments #abPay{display:none !important}
       body0 = '<div class="t12w3-tw"><table class="t12w3-t t12w3-mt"><thead><tr><th>Lead</th><th>Form</th><th>Came in</th><th class="r">1st call<br>after</th><th>Calls</th><th class="r">Texts</th><th>Status</th><th>Next step / outcome</th></tr></thead><tbody>'
         + shown.map(function(n){
           var p = lp(n.cameIn);
-          return '<tr tabindex="0" role="button" data-t12w3-lead="' + e(n.id) + '" aria-label="Open ' + e(n.name) + '"><td class="nm">' + e(n.name) + (n.test ? " " + tag("Test", "o") : "") + '</td><td class="fm" title="' + e(n.form) + '">' + (n.form ? e(n.form) : q("Not recorded")) + '</td>'
+          return '<tr tabindex="0" role="button" data-t12w3-lead="' + e(n.id) + '" aria-label="Open ' + e(n.name) + '"><td class="nm">' + e(n.name) + (n.test || (window.D46_DEMO && window.D46_DEMO.shownRow(n.raw)) /* D46 */ ? " " + tag("Test", "o") : "") + '</td><td class="fm" title="' + e(n.form) + '">' + (n.form ? e(n.form) : q("Not recorded")) + '</td>'
             + '<td class="nw">' + (p ? e(dayWd(n.cameIn) + ", " + hm12(p.h, p.mi)) : dash()) + '</td>'
             + '<td class="r nw t12w3-num' + firstCls(n.first) + '">' + (n.first != null ? e(secs(n.first)) : dash()) + '</td>'
             + '<td class="cl">' + (n.calls.length ? '<span class="t12w3-tags">' + n.calls.map(function(c){ return tag(c.o.l, c.o.c); }).join("") + '</span>' : q("not called")) + '</td>'
@@ -32439,7 +32487,7 @@ body.t12w3 #page-payments #abPay{display:none !important}
         line = (n.form ? "\u201c" + e(n.form) + "\u201d" : "") + (answers && ty === "enquiry" ? (n.form ? " \u00b7 " : "") + "<i>\u201c" + e(answers) + "\u201d</i>" : "");
       } else if (ty === "call"){
         callNo++; var o = callOut(t); ic = "phone"; title = "Call " + callNo;
-        tags = tag("Mona") + tag(o.l + (o.k === "picked" && t.talk_time ? " \u00b7 " + talk(t.talk_time) : ""), o.c);
+        tags = tag("Mona") + tag(o.l + (o.k === "picked" && t.talk_time ? " \u00b7 " + talk(t.talk_time) : ""), o.c) + (window.D46_COST ? '<span class="t12w3-q">' + window.D46_COST.tag({ intId: t.interaction_id, provider: "retell" }) + '</span>' : ""); /* 2 Jan 2027 D46 */
         var after = t0 != null && ms(t.at) != null ? secs((ms(t.at) - t0) / 1000) : null;
         line = [after ? "<b>" + e(after) + "</b> after the form" : "", t.ended ? e(String(t.ended).charAt(0).toLowerCase() + String(t.ended).slice(1)) : ""].filter(Boolean).join(" \u00b7 ");
         if (t.detail) say = '<b>About the call:</b> ' + e(t.detail);
@@ -33162,9 +33210,9 @@ body.t12w3 #page-payments #abPay{display:none !important}
       if (s0 === "approved" && m.appointment_id != null) feeApptIds[String(m.appointment_id)] = 1;
       if (/reject|waiv|not_valid|notvalid/i.test(s0) && inB(d, b)) waived++; });
     var cancNoFee = realAppts().filter(function(a){ return a.status === "cancelled" && inB(ukKey(a.cancelAt || a.startsAt), b) && !feeApptIds[String(a.id)]; }).length;
-    var late = M.late, fee = M.fee;
-    var rfCard = '<section class="t12w3-card"><h3 class="t12w3-lh">Refunds, fees &amp; cancellations <span>Money we gave back, fees we charged or let go, and slots we freed \u2013 kept apart from money in.</span></h3><div class="t12w3-kpis k5">'
-      + kbox("Refunds made", F.refLoaded ? (refHasV ? gbp(refV) : num(approved.length)) : null, F.refLoaded ? (refHasV ? plural(approved.length, "refund") : (approved.length === 1 ? "refund" : "refunds") + " \u00b7 \u00a3 not recorded yet") + (M.refDecide ? " \u00b7 " + num(M.refDecide) + " to decide" : "") : "", { k: "r-ref" })
+    var late = M.late, fee = M.fee, r46 = window.D46_REF ? window.D46_REF.period() : null; /* 2 Jan 2027 D46: one rule for refund amounts (decided in these dates) */
+    var rfCard = '<section class="t12w3-card"><h3 class="t12w3-lh">Refunds, fees &amp; cancellations <span>Refunds Stuart approved (the money itself is sent in PracticeHub), fees we charged or let go, and slots we freed \u2013 kept apart from money in.</span></h3><div class="t12w3-kpis k5">'
+      + kbox("Refunds approved", r46 ? e(window.D46_REF.value(r46) || num(r46.n)) : (F.refLoaded ? (refHasV ? gbp(refV) : num(approved.length)) : null), F.refLoaded ? (r46 ? e(window.D46_REF.words(r46)) : plural(approved.length, "refund")) + (M.refDecide ? " \u00b7 " + num(M.refDecide) + " to decide" : "") : "", { k: "r-ref" })
       + kbox("Late-cancellation fees applied", late ? num(late.approved) : null, late ? (late.sum ? gbp(late.sum) : "\u00a3 not typed yet") + (late.pending ? " \u00b7 " + num(late.pending) + " to decide" : "") : "", { k: "r-late" })
       + kbox("Fees charged / waived", fee || late ? (fee ? num(fee.n) : "\u2013") + " / " + num(waived) : null, fee ? gbp(fee.v) + " charged \u00b7 " + num(waived) + " waived" : (late ? "charged: not recorded yet \u00b7 " + num(waived) + " waived" : ""), { k: "r-fees" })
       + kbox("Slots released", M.slotsLoaded ? num(arr(M.slots).length) : null, M.slotsLoaded ? "deposit not paid" : "", { k: "r-slots" })
@@ -33751,8 +33799,8 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var m = md(crRaw(t.id) || t);
     if (t.rawStatus === "cancelled") return ["Cancelled", "o"];
     if (t.kind === "refund"){
-      var rs = refSt(t), amt = m.refund_amount_gbp != null ? m.refund_amount_gbp : m.refund_amount;
-      if (rs === "approved") return ["Approved" + (amt != null && isFinite(amt) ? " \u00b7 \u00a3" + Math.round(Number(amt)) : ""), "g"];
+      var rs = refSt(t), amt = window.D46_REF ? window.D46_REF.amount(m) : null; /* 2 Jan 2027 D46 */
+      if (rs === "approved") return ["Approved" + (amt != null ? " \u00b7 " + window.D46_REF.gbp(amt) : " \u00b7 no amount saved"), "g"];
       if (rs === "rejected") return ["Declined", "o"];
       return crOpen(t) ? ["Waiting for decision", "a"] : ["Closed \u2013 no decision", "o"];
     }
@@ -33812,7 +33860,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
           + '<td class="nw t12w3-num">' + e(span) + '</td><td class="nw">' + tag(st[0], st[1]) + '</td></tr>';
       }).join("") + '</tbody></table></div>' : '<p class="t12w3-empty">' + (all.length ? "Nothing here." + (S.tab === "resolved" || S.tab === "all" ? " Resolved ones follow the dates at the top." : "") : "No complaints or refund requests yet.") + '</p>';
     var foot = '<p class="t12w3-foot">' + (list.length > shown.length ? 'Showing ' + num(shown.length) + ' of ' + num(list.length) + ' \u00b7 <button type="button" class="link-btn" data-t12w4-more="cr">Show more</button> \u00b7 ' : "") + 'open ones first \u00b7 click a row for the full detail and the decision buttons, \u2192 for the patient file</p>';
-    keepFocus(h, function(){ h.innerHTML = '<div class="t12w3-kpis k5">' + boxes + '</div>' + bar + '<div class="t12w3-card t12w3-list t12w4-list">' + tbl + (shown.length ? foot : "") + '</div>'; });
+    keepFocus(h, function(){ h.innerHTML = '<div class="t12w3-kpis k5">' + boxes + '</div>' + (window.D46_REF && window.D46_REF.period() ? '<p class="t12w4-note" data-d46-reftot>' + ICO.info + '<span><b>Refunds approved ' + e(range) + ':' + (window.D46_REF.value(window.D46_REF.period()) ? ' ' + e(window.D46_REF.value(window.D46_REF.period())) + '</b> \u00b7 ' : '</b> ') + e(window.D46_REF.words(window.D46_REF.period())) + '. This is what Stuart decided here. The money itself is sent in PracticeHub.</span></p>' : "") /* 2 Jan 2027 D46 */ + bar + '<div class="t12w3-card t12w3-list t12w4-list">' + tbl + (shown.length ? foot : "") + '</div>'; });
   }
   W.crRender = crRender;
 
@@ -33933,7 +33981,7 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
           + '<td class="nw">' + (r.discharged_on ? e(dLabel(String(r.discharged_on).slice(0, 10))) : dash()) + '</td><td class="nw">' + (why ? e(why) : q("not recorded")) + '</td>'
           + '<td><span class="t12w3-2l"><span>' + e(sg.line) + '</span>' + (sg.sub ? '<small title="' + e(sg.sub) + '">' + e(sg.sub) + '</small>' : '<small>\u2013</small>') + '</span></td>'
           + '<td class="r t12w3-num nw">' + num(c.n) + ' / ' + num(c.a) + '</td><td class="r t12w3-num nw">' + num(tx.n) + ' / ' + (tx.d == null ? '<span title="Delivery is not recorded for discharge texts">\u2013</span>' : num(tx.d)) + ' / ' + (tx.r == null ? '<span title="Replies to discharge texts are not recorded yet">\u2013</span>' : num(tx.r)) + '</td>'
-          + '<td class="' + (st[0] === DX_NOT_REACHED ? "t12w4-dxst" : "nw") + '">' + tag(st[0], st[1] + (st[0] === DX_NOT_REACHED ? " t12w4-long" : "")) + ((st[0] === DX_NOT_REACHED || /^(Stopped|Spoke \u2013 not booked)$/.test(st[0])) && r.contact_id != null ? '<button type="button" class="t12w4-relist" data-t12w4-relist="' + e(String(r.contact_id)) + '" data-t12w4-relist-name="' + e(cleanName(r.patient_name) || "this patient") + '">Put back on the call list</button>' : '') + '</td><td class="t12w4-oc"><span class="t12w3-cut" title="' + e(oc) + '">' + (oc ? e(oc) : "\u2013") + '</span></td></tr>';
+          + '<td class="' + (st[0] === DX_NOT_REACHED ? "t12w4-dxst" : "nw") + '">' + tag(st[0], st[1] + (st[0] === DX_NOT_REACHED ? " t12w4-long" : "")) + ((st[0] === DX_NOT_REACHED || /^(Stopped|Spoke \u2013 not booked)$/.test(st[0])) && r.contact_id != null ? '<button type="button" class="t12w4-relist" data-t12w4-relist="' + e(String(r.contact_id)) + '" data-t12w4-relist-name="' + e(cleanName(r.patient_name) || "this patient") + '"' + (RELIST[r.contact_id] ? ' disabled>' + RELIST[r.contact_id] : '>Put back on the call list') + '</button>' : '') + '</td><td class="t12w4-oc"><span class="t12w3-cut" title="' + e(oc) + '">' + (oc ? e(oc) : "\u2013") + '</span></td></tr>';
       }).join("") + '</tbody></table></div>' : '<p class="t12w3-empty">' + (dxRowsAll() == null ? "No discharge follow-up recorded yet." : (N ? "Nobody matches these filters." : "Nobody discharged in these dates.")) + '</p>';
     var foot = '<p class="t12w3-foot">' + (list.length > shown.length ? 'Showing ' + num(shown.length) + ' of ' + num(list.length) + ' \u00b7 <button type="button" class="link-btn" data-t12w4-more="dx">Show more</button> \u00b7 ' : "") + 'click a row for the full call and message history in the patient file</p>';
     /* 30 Dec 2026 A-16 / 14.12: called and reached, and what they booked after discharge.
@@ -34085,19 +34133,19 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     var rows = window.ENQUIRIES.filter(function(x){ return srcs.indexOf(x.src) >= 0 && inR(x.date); });
     var secBy = {}; arr(L().calls).forEach(function(c){ if (c && c.interaction_id != null && isFinite(c.duration_seconds)) secBy[String(c.interaction_id)] = Number(c.duration_seconds); });
     var mins = function(list){ var s = 0, n = 0; list.forEach(function(x){ var k = String(x.id || "").replace(/^q/, ""); if (secBy[k] != null){ s += secBy[k]; n++; } }); return n ? s / 60 : null; };
-    var D = aiCosts(), days = aiDays(rows);
+    var D = aiCosts(), days = aiDays(rows), K = window.D46_COST, SV = K ? K.agents() : null, sv = !D && SV && SV.callsOk ? SV : null; /* 2 Jan 2027 D46: the cost saved with each call */
     var ag = function(keys){ if (!D || !D.agents) return null; var c = null; keys.forEach(function(k){ var a = D.agents[k]; if (a && isFinite(a.cost)) c = (c || 0) + Number(a.cost); }); return c; };
     var split = !!(D && D.agents && D.agents.out_discharge && D.agents.out_meta);
     var voiceRows = rows.filter(function(x){ return x.src !== "chat"; }), ourMin = mins(voiceRows);
     var totMin = D && D.totals && isFinite(D.totals.minutes) ? Number(D.totals.minutes) : ourMin;
-    var totCost = D && D.totals && isFinite(D.totals.cost) ? Number(D.totals.cost) : null;
-    var voiceCost = D && D.agents ? ag(["in", "out"]) : null;
+    var totCost = D && D.totals && isFinite(D.totals.cost) ? Number(D.totals.cost) : (sv ? K.usd(sv.all, sv) : null);
+    var voiceCost = D && D.agents ? ag(["in", "out"]) : (sv ? K.usd(sv.voice, sv) : null), cpmMin = sv ? sv.voice.sec / 60 : totMin;
     var oh = rows.filter(function(x){ return (x.src === "afterhours" || x.src === "chat") && ooh(x); }).length;
     var dTxt = days ? dLabel(days.from) + " \u2013 " + dLabel(days.to) : "";
-    var boxes = kbox("Total cost", totCost == null ? null : e(usd(totCost)), totCost == null ? "Not recorded yet \u2013 the cost of each call is not saved yet" : '<span class="t12w4-for">for ' + plural(days ? days.n : 0, "day") + (dTxt ? " \u00b7 " + e(dTxt) : "") + '</span>', { k: "cost" })
+    var boxes = kbox("Total cost", totCost == null ? null : e(usd(totCost)), totCost == null ? (SV && !SV.callsOk ? "The costs could not be read" : "No cost saved in these dates") : sv ? '<span>' + e("saved with " + plural(sv.voice.rec, "call") + (sv.chat.rec ? " and " + plural(sv.chat.rec, "chat") : "") + (sv.chat.n > sv.chat.rec ? " \u00b7 " + plural(sv.chat.n - sv.chat.rec, "chat") + " not recorded" : "")) + '</span>' : '<span class="t12w4-for">for ' + plural(days ? days.n : 0, "day") + (dTxt ? " \u00b7 " + e(dTxt) : "") + '</span>', { k: "cost" })
       + kbox("Total minutes", totMin == null ? null : num(Math.round(totMin)), totMin == null ? "Not recorded yet" : "phone calls, all agents", { k: "min" })
       + kbox("Out-of-hours enquiries handled", num(oh), e(hoursWords()), { k: "ooh" })
-      + kbox("Cost per minute", voiceCost != null && totMin ? e(usd(voiceCost / totMin)) : null, voiceCost != null && totMin ? "phone calls" : "Not recorded yet", { k: "cpm" })
+      + kbox("Cost per minute", voiceCost != null && cpmMin ? e(usd(voiceCost / cpmMin)) : null, voiceCost != null && cpmMin ? "phone calls" : (SV && !SV.callsOk ? "The costs could not be read" : "No cost saved in these dates"), { k: "cpm" })
       + kbox("Days counted", days ? num(days.n) : null, days ? e(dTxt) : "no conversations yet", { k: "days" });
     /* agent by agent: conversations, minutes, cost, cost per conversation, booked (% of conversations), out of hours */
     var tot = { n: 0, b: 0, o: 0, m: 0, mk: false };
@@ -34114,37 +34162,37 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
     };
     /* 1 Jan 2027 D43 / 14.7: how many of the booked ones have a deposit recorded as paid */
     var depSmall = function(list){ var o = window.A16_DEP && window.A16_DEP.split ? window.A16_DEP.split(list) : null; return o && o.n ? '<small data-d43-dep>' + num(o.paid) + " paid" + (o.unknown ? " \u00b7 " + num(o.unknown) + " deposit not recorded" : "") + '</small>' : ""; };
-    var line = function(name, sub, list, m, cost, cls, ico, st){
+    var line = function(name, sub, list, m, cost, cls, ico, st, costN){ /* D46: costN = how many of them have a saved cost */
       var n = list.length, b = list.filter(function(x){ return x.booked; }).length, o = list.filter(ooh).length;
       return '<tr class="' + (cls || "") + '"><td>' + (ico ? '<span class="t12w4-agch">' + chChip(ico, name) + '</span>' : '<b>' + e(name) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : "") + (st || "")) + '</td>'
         + '<td class="r t12w3-num">' + num(n) + '</td><td class="r t12w3-num">' + (m == null ? "\u2013" : num(Math.round(m))) + '</td>'
         + '<td class="r t12w3-num">' + (cost == null ? (cls === "sub" ? "\u2013" : q("not recorded")) : '<b>' + e(usd(cost)) + '</b>') + '</td>'
-        + '<td class="r t12w3-num">' + (cost != null && n ? e(usd(cost / n)) : "\u2013") + '</td>'
+        + '<td class="r t12w3-num">' + (cost != null && (costN || n) ? e(usd(cost / (costN || n))) : "\u2013") + '</td>'
         + '<td class="r t12w3-num">' + num(b) + ' \u00b7 ' + (n ? pct(b, n) + "%" : "\u2013") + depSmall(list) + '</td><td class="r t12w3-num">' + num(o) + '</td></tr>';
     };
     var trs = AGENTS.map(function(a){
       var list = rows.filter(function(x){ return x.src === a.src; }), m = a.k === "chat" ? null : mins(list);
-      var cost = a.k === "meta" || a.k === "dis" ? (split ? ag(a.cost) : null) : ag(a.cost);
+      var cost = sv ? K.usd(sv[a.k], sv) : a.k === "meta" || a.k === "dis" ? (split ? ag(a.cost) : null) : ag(a.cost); /* D46 */
       tot.n += list.length; tot.b += list.filter(function(x){ return x.booked; }).length; tot.o += list.filter(ooh).length; if (m != null){ tot.m += m; tot.mk = true; }
-      var out = line(a.t, a.sub + (!split && D && (a.k === "meta" || a.k === "dis") ? " \u00b7 cost billed together with the " + (a.k === "meta" ? "discharge caller" : "Meta caller") : ""), list, m, cost, "ag", null, health(a));
+      var out = line(a.t, a.sub + (!split && D && (a.k === "meta" || a.k === "dis") ? " \u00b7 cost billed together with the " + (a.k === "meta" ? "discharge caller" : "Meta caller") : ""), list, m, cost, "ag", null, health(a), sv ? sv[a.k].rec : 0);
       if (a.k === "chat") out += CHATS.map(function(c){ return line(c[1], "", list.filter(function(x){ return chatCh(x) === c[0]; }), null, null, "sub", c[0]); }).join("");
       return out;
     }).join("");
     var outBoth = !split && D ? ag(["out"]) : null;
     var agentT = '<div class="t12w3-card t12w4-ai"><h3 class="t12w3-lh">Agent by agent <span>the chat agent is split by channel</span></h3><div class="t12w3-tw"><table class="t12w3-t t12w4-agt"><thead><tr><th>Agent</th><th class="r">Conversations</th><th class="r">Minutes</th><th class="r">Cost</th><th class="r">Cost per<br>conversation</th><th class="r">Booked \u00b7 % of<br>conversations</th><th class="r">Out of hours</th></tr></thead><tbody>' + trs
       + (outBoth != null ? '<tr class="sub"><td><small>Mona and the discharge caller together</small></td><td></td><td></td><td class="r t12w3-num"><b>' + e(usd(outBoth)) + '</b></td><td></td><td></td><td></td></tr>' : "")
-      + '</tbody><tfoot><tr><td><b>All agents</b></td><td class="r t12w3-num"><b>' + num(tot.n) + '</b></td><td class="r t12w3-num"><b>' + (totMin != null ? num(Math.round(totMin)) : "\u2013") + '</b></td><td class="r t12w3-num"><b>' + (totCost != null ? e(usd(totCost)) : "\u2013") + '</b></td><td class="r t12w3-num">' + (totCost != null && tot.n ? e(usd(totCost / tot.n)) : "\u2013") + '</td><td class="r t12w3-num"><b>' + num(tot.b) + ' \u00b7 ' + (tot.n ? pct(tot.b, tot.n) + "%" : "\u2013") + '</b>' + depSmall(rows) + '</td><td class="r t12w3-num"><b>' + num(tot.o) + '</b></td></tr></tfoot></table></div>'
+      + '</tbody><tfoot><tr><td><b>All agents</b></td><td class="r t12w3-num"><b>' + num(tot.n) + '</b></td><td class="r t12w3-num"><b>' + (totMin != null ? num(Math.round(totMin)) : "\u2013") + '</b></td><td class="r t12w3-num"><b>' + (totCost != null ? e(usd(totCost)) : "\u2013") + '</b></td><td class="r t12w3-num">' + (totCost != null && (sv ? sv.all.rec : tot.n) ? e(usd(totCost / (sv ? sv.all.rec : tot.n))) : "\u2013") + '</td><td class="r t12w3-num"><b>' + num(tot.b) + ' \u00b7 ' + (tot.n ? pct(tot.b, tot.n) + "%" : "\u2013") + '</b>' + depSmall(rows) + '</td><td class="r t12w3-num"><b>' + num(tot.o) + '</b></td></tr></tfoot></table></div>'
       + '<p class="t12w3-foot" data-d43-agnote>The dates only show when an agent was last used, not whether it works: make a test call or chat to check. The box above counts enquiries that came in to us, so calls made by Mona and the discharge caller are only in this table.</p></div>';
     /* AI usage & costs (moved here from Enquiries): what we pay for, how much was used, what it cost */
-    var chats = rows.filter(function(x){ return x.src === "chat"; }).length, chatCost = ag(["chat"]);
+    var chats = rows.filter(function(x){ return x.src === "chat"; }).length, chatCost = sv ? K.usd(sv.chat, sv) : ag(["chat"]); /* D46 */
     var dn = days ? plural(days.n, "day") : "";
     var U = [["Phone calls (minutes)", totMin != null ? num(Math.round(totMin)) + " min" : "", voiceCost], ["Chat replies", plural(chats, "chat"), chatCost], ["Phone numbers", "", null], ["Texts sent by the agents", "", null]];
     var known = U.filter(function(u){ return u[2] != null; }), sum = known.reduce(function(s, u){ return s + u[2]; }, 0);
     var usage = '<div class="t12w3-card t12w4-ai"><h3 class="t12w3-lh">AI usage &amp; costs <span>what we pay for, how much was used, what it cost</span></h3><div class="t12w3-tw"><table class="t12w3-t t12w4-ust"><thead><tr><th>What we pay for</th><th class="r">Used</th><th class="r">Cost' + (dn ? " \u00b7 " + e(dn) : "") + '</th></tr></thead><tbody>'
       + U.map(function(u){ return '<tr><td>' + e(u[0]) + '</td><td class="r t12w3-num">' + (u[1] ? e(u[1]) : q("not recorded")) + '</td><td class="r t12w3-num">' + (u[2] != null ? '<b>' + e(usd(u[2])) + '</b>' : q("not recorded yet")) + '</td></tr>'; }).join("")
       + '</tbody><tfoot><tr><td><b>Total</b></td><td></td><td class="r t12w3-num"><b>' + (known.length ? e(usd(sum)) + (known.length < U.length ? "</b><small> of what is recorded</small><b>" : "") : "\u2013") + '</b></td></tr></tfoot></table></div></div>';
-    var note = '<p class="t12w4-note">' + ICO.info + '<span>The cost of each call and chat is not saved with the call yet, so costs per chat channel, phone numbers and texts show \u201cnot recorded\u201d. Agent costs come from the call and chat providers\u2019 bills for these dates when they can be read.</span></p>';
-    h.innerHTML = '<div class="t12w3-kpis k5">' + boxes + '</div>' + agentT + usage + note;
+    var note = '<p class="t12w4-note">' + ICO.info + '<span>' + (sv ? "The providers\u2019 bills can not be read right now, so the costs on this page are what was saved with each call." : "Agent costs come from the call and chat providers\u2019 bills for these dates. The card \u201cCost per call and chat\u201d uses what was saved with each call, so the two can differ a little.") + ' Costs per chat channel, phone numbers and texts are not recorded. All costs are in US dollars.</span></p>'; /* 2 Jan 2027 D46 */
+    h.innerHTML = '<div class="t12w3-kpis k5">' + boxes + '</div>' + agentT + (K ? K.card() : "") + usage + note;
   }
   W.aiRender = aiRender;
 
@@ -34162,11 +34210,12 @@ body.t12w4 #page-users > .page-head .t12-hr{margin-left:auto}
   if (typeof rb0 === "function"){ window.rangeBounds = function(){ if (window.activePage === "users") return null; return rb0.apply(this, arguments); }; }
 
   /* ---------------- clicks / inputs ---------------- */
+  var RELIST = {}; /* D47: contact id -> what the button says; until the page is loaded again */
   function relist(b){
     var id = b.getAttribute("data-t12w4-relist"), nm = b.getAttribute("data-t12w4-relist-name");
     if (!window.confirm("Put " + nm + " back on the discharge call list? The system checks the usual rules again (no future booking, not opted out, clinic hours) before it calls.")) return;
-    var sbc = window.__fmSb || (window.supabase && window.sb); b.disabled = true; b.textContent = "Saving\u2026";
-    var done = function(ok, msg){ b.textContent = ok ? "On the call list \u2713" : "Not added"; b.title = msg || ""; if (!ok) b.disabled = false; try { if (typeof window.showToast === "function") window.showToast(msg); } catch(_){} if (!ok) window.alert(msg); };
+    var sbc = window.__fmSb || (window.supabase && window.sb); b.disabled = true; b.textContent = RELIST[id] = "Saving\u2026";
+    var done = function(ok, msg){ if (ok) RELIST[id] = "On the call list \u2713"; else delete RELIST[id]; if (!b.isConnected && window.activePage === "discharged") dxRender(); b.textContent = ok ? "On the call list \u2713" : "Not added"; b.title = msg || ""; if (!ok) b.disabled = false; try { if (typeof window.showToast === "function") window.showToast(msg); } catch(_){} if (!ok) window.alert(msg); };
     try {
       if (!sbc || typeof sbc.rpc !== "function") return done(false, "Could not reach the database \u2013 try again.");
       sbc.rpc("fn_discharge_relist", { p_contact_id: Number(id), p_note: "Put back from the dashboard (Discharged page)" }).then(function(res){
@@ -35645,6 +35694,312 @@ html .t10-tabs.d41-tabs[hidden][hidden]{display:flex !important}
   window.D43_PHYSIOS = { load: load, render: render, avail: avail, withHours: withHours, state: function(){ return S; } };
 })();
 </script><!-- 1 Jan 2027 D43 end -->
+<!-- 2 Jan 2027 D46 start --><style id="d46-css">
+/* 2 Jan 2027 D46 */
+.d46-cost{white-space:nowrap}
+.d46-cost:empty{display:none}
+.d46-cline{margin:0 0 8px;font-size:13px;color:var(--text-3)}
+.d46-cline:empty{display:none}
+.d46-amt-cap{font-size:13px;color:var(--text-3)}
+.d46-hist{margin:6px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.5;color:var(--text-3)}
+.d46-cc td small,.d46-cc th small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--text-3)}
+.d46-tn{margin:10px 0 0;padding:12px 0 0;border-top:1px solid var(--hair)}
+.d46-tn:first-of-type{border-top:0;padding-top:2px}
+.d46-tn header{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:15px;color:var(--text-1)}
+.d46-tn header small{font-size:13px;color:var(--text-3)}
+.d46-tn h5{margin:10px 0 2px;font-size:13px;font-weight:600;color:var(--text-2)}
+.d46-tn p{margin:0;font-size:14.5px;line-height:1.55;color:var(--text-1);white-space:pre-wrap;overflow-wrap:anywhere}
+.d46-tn .g{margin:12px 0 0;font-size:12.5px;font-weight:600;color:var(--text-3)}
+.d46-tnf{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--text-3)}
+.d46-sw{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:6px 0;border:0;background:none;color:var(--sidebar-ink);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.d46-sw i{flex:none;position:relative;width:34px;height:20px;border-radius:10px;background:rgba(255,255,255,.22)}
+.d46-sw i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.d46-sw[aria-checked="true"] i{background:#b26a33}
+.d46-sw[aria-checked="true"] i::after{left:16px}
+.d46-sw:focus-visible,.d46-strip button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.d46-strip{position:sticky;top:0;z-index:31;display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;padding:0 24px;box-sizing:border-box;background:#7a4a12;color:#fff;font-size:14px}
+.d46-strip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d46-strip small{font-size:13px;opacity:.9}
+.d46-strip button{flex:none;min-height:28px;padding:2px 14px;border:1px solid rgba(255,255,255,.7);border-radius:8px;background:none;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+body.d46-test .topbar{top:40px}
+body.d46-test .datebar{top:105px}
+@media (max-width:860px){body.d46-test .topbar{top:48px}body.d46-test .datebar{top:109px}.d46-strip{height:48px;padding:0 12px;font-size:13px;line-height:1.35}.d46-strip span{white-space:normal}.d46-strip small{display:none}}
+.db-sheet.ab-decbar .ab-dec-btn,.db-sheet.ab-decbar .db-bar .btn{white-space:nowrap;flex:none}
+</style>
+<script id="d46-js">
+/* 2 Jan 2027 D46: "Show the test patient" (window.D46_DEMO). An owner-only switch in the menu, off by default, remembered in this browser
+   only. Off = every page exactly as before. On = the ONE demo patient (contact 117 / PracticeHub 5099) is no longer left out by the shared
+   test rules (DesignBTestIdentity.isTestContact, ProgressData.isTest, t6IsTestLead); the other test contacts (151, 157, names Zztest) stay out.
+   DISPLAY ONLY: nothing that decides where a message goes or what may be done reads this switch; those rules are on the server.
+   Switching loads the page again, so no number of the other state is left behind. Figures that come ready-made from the database
+   (Progress, Physio performance, Money in) leave every test patient out there, and this switch can not change that. */
+(function(){
+  if (window.D46_DEMO) return;
+  var KEY = "fmShowTestPatient", CID = "117", PH = "5099", T = window.D46_DEMO = {};
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function s(v){ return v == null ? "" : String(v).replace(/\s+/g, " ").trim(); }
+  function owner(){ var a = window.ACCESS || {}; return !!a.loaded && a.isOwner === true; }
+  function stored(){ try { return window.localStorage.getItem(KEY) === "1"; } catch(_){ return false; } }
+  T.on = function(){ return owner() && stored(); };
+  function file(){ var P = (window.PATIENTS || {})[CID]; if (P) return { ghl: s(P.ghl), name: s(P.name) };
+    var c = arr((window.DESIGNB_LISTS || {}).contacts).filter(function(x){ return x && String(x.id) === CID; })[0]; return c ? { ghl: s(c.ghl_contact_id), name: s(s(c.first_name) + " " + s(c.last_name)) } : { ghl: "", name: "" }; }
+  T.is = function(cid, ph){ return s(cid) === CID || (s(cid) === "" && s(ph).replace(/^ph-patient:/i, "") === PH) || (s(cid) !== "" && !/^(151|157)$/.test(s(cid)) && s(ph).replace(/^ph-patient:/i, "") === PH); };
+  /* any row of the pages: appointment, task, payment event, lead, waiting-list entry */
+  T.row = function(r){
+    if (!r || typeof r !== "object") return false;
+    var F = file(), md = r.metadata && typeof r.metadata === "object" ? r.metadata : {}, objs = [r, md, md.lead, md.gate_payload, r.lead];
+    for (var i = 0; i < objs.length; i++){ var m = objs[i]; if (!m || typeof m !== "object") continue;
+      if (T.is(m.contact_id, m.practicehub_patient_id)) return true;
+      if (F.ghl && s(m.ghl_contact_id) === F.ghl) return true;
+      var refs = [m.patient_ref, m.contact_ref, m.practicehub_patient_ref]; for (var j = 0; j < refs.length; j++){ var v = s(refs[j]); if (v === "ph-patient:" + PH || (F.ghl && v === "ghl-contact:" + F.ghl)) return true; } }
+    return false;
+  };
+  T.shown = function(cid, ph){ return T.is(cid, ph) && T.on(); };
+  T.shownRow = function(r){ return T.on() && T.row(r); };
+  /* the shared lists without the demo patient's own ids, while the switch is on */
+  T.keep = function(kind, v){ return !(T.on() && ((kind === "contact_id" && s(v) === CID) || (kind === "practicehub_patient_id" && s(v) === PH) || (kind === "ghl_contact_id" && file().ghl && s(v) === file().ghl))); };
+  T.words = function(cid, ph){ return T.shown(cid, ph) ? "Test patient \u2013 shown, \u201cShow the test patient\u201d is on" : "Test patient \u2013 left out of the numbers"; };
+  T.set = function(on){ if (!owner()) return; try { if (on) window.localStorage.setItem(KEY, "1"); else window.localStorage.removeItem(KEY); } catch(_){ return; } T.reload(); };
+  T.reload = function(){ window.location.reload(); };
+
+  /* ---------- the switch in the menu and the strip on every page ---------- */
+  function draw(){
+    var foot = document.querySelector(".sidebar-foot"), main = document.querySelector(".main"), sw = document.getElementById("d46Sw"), st = document.getElementById("d46Strip"), on = T.on();
+    if (!owner()){ if (sw) sw.parentNode.removeChild(sw); if (st) st.parentNode.removeChild(st); document.body.classList.remove("d46-test"); return; }
+    if (foot && !sw){ sw = document.createElement("button"); sw.type = "button"; sw.id = "d46Sw"; sw.className = "d46-sw"; sw.setAttribute("role", "switch"); sw.innerHTML = '<i aria-hidden="true"></i><span>Show the test patient</span>'; sw.title = "For demos: shows the one test patient on the pages and in the numbers. Only on this device, only on owner logins."; sw.addEventListener("click", function(){ T.set(!T.on()); }); foot.insertBefore(sw, foot.querySelector(".sidebar-actions") || null); }
+    if (sw) sw.setAttribute("aria-checked", on ? "true" : "false");
+    if (on && main && !st){ st = document.createElement("div"); st.id = "d46Strip"; st.className = "d46-strip"; st.setAttribute("role", "status");
+      st.innerHTML = '<span><b>Test patient shown</b> \u2013 the numbers include test bookings<small> \u00b7 some Progress, Physio performance and Money in figures leave them out</small></span><button type="button" id="d46Off">Turn off</button>';
+      main.insertBefore(st, main.firstChild); st.querySelector("#d46Off").addEventListener("click", function(){ T.set(false); }); }
+    if (!on && st) st.parentNode.removeChild(st);
+    document.body.classList.toggle("d46-test", on);
+    /* Meta Ads: the demo lead follows this switch (t6IsTestLead); the other, old test leads stay behind the page's own "Show test leads" tick */
+  }
+  T.draw = draw;
+  var ald = window.applyLiveData; if (typeof ald === "function") window.applyLiveData = function(){ try { draw(); } catch(_){} var r = ald.apply(this, arguments); try { draw(); } catch(_){} return r; };
+  var n = 0, tm = setInterval(function(){ n++; if ((window.ACCESS || {}).loaded){ clearInterval(tm); draw(); } else if (n > 600) clearInterval(tm); }, 300);
+})();
+/* 2 Jan 2027 D46: the amount of a refund. ONE rule for every page (window.D46_REF).
+   An amount counts only on an approved refund, from the one key metadata.refund_amount_gbp, and only when it was saved with or after the
+   decision (a later decision through the old button makes an older amount stale). Saving: fn_refund_decision (packs/D46-owner-fixes/sql/
+   REFUND_1_PASTE.sql). Without that function Approve and Reject work as before and the page says what is missing. It records, it sends no money. */
+(function(){
+  if (window.D46_REF) return;
+  var R = window.D46_REF = { setup: "unknown", max: 2000 };
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function e(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function md(t){ var m = t && t.metadata; if (typeof m === "string"){ try { m = JSON.parse(m); } catch(_){ m = {}; } } return m && typeof m === "object" ? m : {}; }
+  function gbp(v){ v = Math.round(Number(v) * 100) / 100; return "\u00a3" + v.toLocaleString("en-GB", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function day(v){ var d = new Date(v); return !v || isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
+  function when(v){ var d = new Date(v); return !v || isNaN(d.getTime()) ? "" : d.toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  function approved(m){ return m.refund_decision === "refund_approved"; }
+  R.gbp = gbp;
+  R.amount = function(m){
+    m = md({ metadata: m }); if (!approved(m)) return null;
+    var v = m.refund_amount_gbp; if (v == null || v === "" || !isFinite(Number(v)) || Number(v) <= 0) return null;
+    var a = Date.parse(m.refund_amount_at), d = Date.parse(m.decision_at); if (isFinite(a) && isFinite(d) && a < d) return null;
+    return Math.round(Number(v) * 100) / 100;
+  };
+  /* "40", "40.5", "\u00a31,200.00" -> a number; 0, minus, 3 decimals, words, over the maximum -> null */
+  R.parse = function(s){ s = String(s == null ? "" : s).replace(/^\s*\u00a3\s*/, "").trim(); if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(s)) s = s.replace(/,/g, ""); if (!/^\d{1,6}(\.\d{1,2})?$/.test(s)) return null; var v = Math.round(Number(s) * 100) / 100; return v > 0 && v <= R.max ? v : null; };
+  R.msg = function(dec){ return "Type the refund in \u00a3 (more than 0, at most " + gbp(R.max) + ", e.g. 40.00), then press " + (dec === "refund_amount" ? "Save amount." : "Approve."); };
+  R.ready = function(){ return R.setup === "ok"; };
+  function isTest(t){ try { var x = window.DesignBTestIdentity; return !!(x && x.isTestContact(t.contact_id == null ? null : t.contact_id, md(t).practicehub_patient_id || null, null)); } catch(_){ return false; } }
+  /* approved refunds of a list: how many, how much, how many without an amount */
+  R.total = function(list){ var o = { n: 0, v: 0, no: 0 }; arr(list).forEach(function(t){ var m = md(t); if (!approved(m)) return; o.n++; var a = R.amount(m); if (a == null) o.no++; else o.v = Math.round((o.v + a) * 100) / 100; }); return o; };
+  /* the one number of Complaints, Payments and the Overview: decided in the dates at the top, test patients left out. null = not loaded */
+  R.period = function(){
+    var F = window.FX184; if (!F || !F.refLoaded) return null;
+    var inR = function(d){ try { return typeof window.inRange === "function" ? window.inRange(d) : true; } catch(_){ return true; } }, test = 0;
+    var L = arr(F.refunds).filter(function(t){ var m = md(t); if (!approved(m) || !inR(day(m.decision_at || t.completed_at || t.created_at))) return false; if (isTest(t)){ test++; return false; } return true; });
+    var o = R.total(L); o.test = test; return o;
+  };
+  function pl(n, a){ return n + " " + a + (n === 1 ? "" : "s"); }
+  R.value = function(o){ return !o.n ? gbp(0) : (o.no === o.n ? null : gbp(o.v)); };
+  R.words = function(o){ return (o.n ? pl(o.n, "refund") + (o.no ? " \u00b7 " + (o.no === o.n ? (o.n === 1 ? "no amount saved" : "no amounts saved") : o.no + " without an amount") : "") : "none approved") + (o.test ? " \u00b7 " + pl(o.test, "test patient") + " left out" : ""); };
+  R.line = function(o){ var v = R.value(o); return (o.n ? "approved " + (v ? v + " in " : "") : "") + R.words(o); };
+
+  /* ---------- the input and the text in the decision block / the list row ---------- */
+  function off(){ return R.setup !== "ok"; }
+  R.input = function(t, m, cap){
+    var a = R.amount(m), id = "d46amt" + String(t.id).replace(/\W/g, "") + (cap ? "d" : "r");
+    if (off()) return "";
+    return (cap ? '<label class="d46-amt-cap" for="' + id + '">Refund amount (\u00a3) \u2013 the whole refund or a part</label>' : "")
+      + '<input class="fx184-amt d46-amt" id="' + id + '" type="text" inputmode="decimal" maxlength="10" aria-label="Refund amount in pounds" placeholder="\u00a3 40.00" title="The refund in pounds, the whole amount or a part. Needed to approve." value="' + (a != null ? a.toFixed(2) : "") + '">';
+  };
+  R.saveBtn = function(t, m, detail){
+    if (off() || !approved(md({ metadata: m }))) return "";
+    return '<button type="button" class="ref-btn valid d46-save" data-fx184-decide="refund_amount" data-fx184-task="' + e(t.id) + '"' + (detail ? ' data-fx184-detail="1"' : ' data-fx184-complete="0"') + ' title="Saves or corrects the amount. The old amount stays in the history.">Save amount</button>';
+  };
+  R.who = function(m){ m = md({ metadata: m }); var a = R.amount(m); if (a == null) return approved(m) ? " \u00b7 no amount saved" : ""; return " \u00b7 " + gbp(a) + (m.refund_amount_by ? " saved by " + String(m.refund_amount_by).split(" - ")[0] : "") + (m.refund_amount_at ? ", " + when(m.refund_amount_at) : ""); };
+  R.history = function(m){
+    var h = arr(md({ metadata: m }).refund_amount_history); if (h.length < 2) return "";
+    return '<ul class="d46-hist" aria-label="Earlier refund amounts">' + h.slice().reverse().map(function(x){ return '<li>' + e(when(x.at)) + ' \u00b7 ' + e(String(x.by || "").split(" - ")[0]) + ': ' + (x.previous_gbp != null ? e(gbp(x.previous_gbp)) + " \u2192 " : "") + (x.amount_gbp != null ? e(gbp(x.amount_gbp)) : "taken off") + (x.note ? ' \u00b7 \u201c' + e(x.note) + '\u201d' : "") + '</li>'; }).join("") + '</ul>';
+  };
+  R.hint = function(){ return "Records Stuart\u2019s decision" + (off() ? "" : " and the amount") + ". It does not send any money: make the refund itself in PracticeHub / GHL." + (R.setup === "missing" ? " The amount can not be saved yet: one database step (refund amounts) still has to be added." : ""); };
+  R.patch = function(m, res, decision){
+    ["refund_amount_gbp", "refund_amount_by", "refund_amount_by_user_id", "refund_amount_at"].forEach(function(k){ delete m[k]; });
+    if (res && res.refund_amount_gbp != null){ m.refund_amount_gbp = Number(res.refund_amount_gbp); m.refund_amount_by = res.refund_amount_by; m.refund_amount_at = res.refund_amount_at; }
+    if (res && Array.isArray(res.refund_amount_history)) m.refund_amount_history = res.refund_amount_history;
+    return m;
+  };
+  R.friendly = function(m){
+    if (/D46_AMOUNT_(REQUIRED|INVALID)/.test(m)) return R.msg("refund_approved");
+    if (/D46_NOT_APPROVED/.test(m)) return "Approve the refund first, then the amount can be saved.";
+    if (/D46_AMOUNT_NOT_ALLOWED/.test(m)) return "An amount is only saved with an approved refund. Nothing was saved.";
+    return "";
+  };
+  /* one read-only question: is the function there, and what is the most it accepts */
+  function probe(){
+    var sb = window.__fmSb; if (!sb || R.setup !== "unknown") return; R.setup = "checking";
+    Promise.resolve(sb.rpc("fn_refund_decision", { p_task_id: 0, p_decision: "d46_rights" })).then(function(r){
+      var d = r && !r.error ? (Array.isArray(r.data) ? r.data[0] : r.data) : null;
+      if (d && Number(d.version) >= 1){ R.setup = "ok"; if (Number(d.max_gbp) > 0) R.max = Number(d.max_gbp); }
+      else if (r && r.error && (r.error.code === "PGRST202" || r.error.code === "42883" || /could not find the function/i.test(String(r.error.message || "")))) R.setup = "missing";
+      else R.setup = "missing";
+      try { if (window.activePage === "complaints" && typeof window.renderComplaints === "function") window.renderComplaints(); } catch(_){}
+    }, function(){ R.setup = "unknown"; });
+  }
+  R.probe = function(){ R.setup = "unknown"; probe(); };
+  var n = 0, tm = setInterval(function(){ n++; var a = window.ACCESS || {}; if (window.__fmSb && a.loaded){ clearInterval(tm); if (a.isOwner) probe(); else R.setup = "other"; } else if (n > 240) clearInterval(tm); }, 500);
+})();
+/* 2 Jan 2027 D46: what each call and chat cost (window.D46_COST). Owner only: for every other login nothing is read and nothing is shown.
+   Phone calls: calls.cost_minor_units / currency (what Retell charged, saved after the call). Chats: interactions.cost_minor_units /
+   cost_currency (packs/D46-owner-fixes/sql/CHATCOST_1 + the chat workflow change); until that is there a chat says "not recorded".
+   The amounts are in the currency that is saved (US dollars today). Nothing is converted to pounds: the page has no exchange rate. */
+(function(){
+  if (window.D46_COST) return;
+  var C = window.D46_COST = { st: "idle", chats: "idle", by: {} }, PAGE = 1000;
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function owner(){ var a = window.ACCESS || {}; return !!a.loaded && !!a.isOwner; }
+  function e(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function num(v){ return v != null && v !== "" && isFinite(Number(v)) ? Number(v) : null; }
+  function fmt(units, cur){ var v = (units / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); cur = String(cur || "USD").toUpperCase(); return cur === "USD" ? "$" + v : (cur === "GBP" ? "\u00a3" + v : v + " " + cur); }
+  C.fmt = fmt;
+  function all(build){ var out = []; function page(i){ return Promise.resolve(build().range(i * PAGE, i * PAGE + PAGE - 1)).then(function(r){ if (!r || r.error) throw (r && r.error) || new Error("read"); var d = arr(r.data); out = out.concat(d); return d.length === PAGE && i < 50 ? page(i + 1) : out; }); } return page(0); }
+  C.load = function(force){
+    var sb = window.__fmSb; if (!owner() || !sb || C.busy || (C.st !== "idle" && !force)) return;
+    C.busy = true; if (C.st !== "ok") C.st = "loading"; var by = {};
+    var put = function(id, units, cur, sec, kind, at){ if (id == null) return; var o = by[String(id)]; units = num(units); if (!o) o = by[String(id)] = { u: null, cur: String(cur || "USD").toUpperCase(), sec: 0, kind: kind, at: at || "" }; if (units != null) o.u = (o.u || 0) + units; o.sec += num(sec) || 0; };
+    var calls = all(function(){ return sb.from("calls").select("interaction_id,cost_minor_units,currency,duration_seconds,created_at").order("id", { ascending: true }); })
+      .then(function(d){ d.forEach(function(r){ put(r.interaction_id, r.cost_minor_units, r.currency, r.duration_seconds, "call", r.created_at); }); return "ok"; }, function(){ return "failed"; });
+    var chats = all(function(){ return sb.from("interactions").select("id,cost_minor_units,cost_currency,created_at").eq("provider", "vapi").not("cost_minor_units", "is", null).order("id", { ascending: true }); })
+      .then(function(d){ var n = 0; d.forEach(function(r){ if (num(r.cost_minor_units) == null) return; n++; put(r.id, r.cost_minor_units, r.cost_currency, 0, "chat", r.created_at); }); return n ? "ok" : "none"; }, function(err){ return err && (err.code === "42703" || /does not exist/.test(String(err.message || ""))) ? "nocol" : "failed"; });
+    Promise.all([calls, chats]).then(function(r){ C.busy = false; if (!owner()){ C.st = "idle"; C.by = {}; return; } C.by = by; C.st = r[0]; C.chats = r[1]; fill(); redraw(); });
+  };
+  function redraw(){ try { if (window.activePage === "ai" && window.T12W4) T12W4.aiRender(); else if (window.activePage === "overview" && typeof window.renderOverview === "function") window.renderOverview(); } catch(_){} }
+  function provider(c){ return String(c.provider || "").toLowerCase(); }
+  function wordsFor(id, prov){
+    if (!owner() || id == null || (prov !== "retell" && prov !== "vapi")) return "";
+    if (C.st === "idle" || C.st === "loading") return ""; if (C.st === "failed" && prov === "retell") return "cost could not be read";
+    var o = C.by[String(id)]; return o && o.u != null ? "cost " + fmt(o.u, o.cur) : "cost not recorded";
+  }
+  C.words = function(c){ return c ? wordsFor(c.intId, provider(c)) : ""; };
+  /* a small place in a row or a popup; filled now, or as soon as the costs are in */
+  C.tag = function(c, sep){ if (!owner() || !c || c.intId == null) return ""; var p = provider(c); if (p !== "retell" && p !== "vapi") return ""; C.load(); var w = wordsFor(c.intId, p); return '<span class="d46-cost" data-d46-cost="' + e(c.intId) + '" data-d46-p="' + e(p) + '" data-d46-sep="' + e(sep || "") + '" title="What the provider charged for this ' + (p === "vapi" ? "chat" : "call") + ', in US dollars">' + (w ? e((sep || "") + w) : "") + '</span>'; };
+  function fill(){ [].forEach.call(document.querySelectorAll("[data-d46-cost]"), function(x){ var w = wordsFor(x.getAttribute("data-d46-cost"), x.getAttribute("data-d46-p")); x.textContent = w ? (x.getAttribute("data-d46-sep") || "") + w : ""; }); }
+
+  /* ---------- by agent, for the dates at the top ---------- */
+  function metaIds(){ var m = {}, L = arr((window.FX164_RAW || {}).metaLeads).concat(arr((window.t6State || {}).leads), arr(window.T6_LIVE_LEADS)); L.forEach(function(l){ arr(l && l.timeline).forEach(function(t){ if (t && t.interaction_id != null) m[String(t.interaction_id)] = 1; }); }); return m; }
+  function zero(){ return { n: 0, rec: 0, u: 0, sec: 0, max: 0, zero: 0 }; }
+  function inR(d){ try { return typeof window.inRange === "function" ? window.inRange(String(d || "").slice(0, 10)) : true; } catch(_){ return true; } }
+  function medium(c){ try { return window.commsMedium(c).key; } catch(_){ return ""; } }
+  C.agents = function(){
+    if (!owner()) return null; C.load(); if (C.st !== "ok" && C.st !== "failed") return null;
+    var o = { in: zero(), meta: zero(), dis: zero(), other: zero(), chat: zero(), voice: zero(), all: zero(), cur: "USD", mixed: false, callsOk: C.st === "ok", chatsOk: C.chats === "ok", chatState: C.chats }, M = metaIds(), seen = {}, curs = {};
+    var add = function(k, x){ [o[k], o.all].concat(k === "chat" ? [] : [o.voice]).forEach(function(z){ z.n++; if (x.u == null) return; z.rec++; z.u += x.u; z.sec += x.sec || 0; if (x.u > z.max) z.max = x.u; if (!x.u) z.zero++; }); if (x.u != null) curs[x.cur] = 1; };
+    arr(window.CONVERSATIONS).forEach(function(c){
+      if (!c || c.intId == null) return; var id = String(c.intId), p = provider(c), x = C.by[id];
+      if (seen[id]) return; if (!(p === "vapi" || x || (p === "retell" && medium(c) === "call"))) return; seen[id] = 1; if (!inR(c.ts)) return;
+      if (p === "vapi") add("chat", x || { u: null }); else add(M[id] ? "meta" : (String(c.dir || "").toLowerCase() === "outbound" ? "dis" : "in"), x || { u: null });
+    });
+    /* a saved cost whose conversation is not in the page's list still counts */
+    Object.keys(C.by).forEach(function(id){ if (seen[id]) return; var x = C.by[id]; if (inR(x.at)) add(x.kind === "chat" ? "chat" : (M[id] ? "meta" : "other"), x); });
+    var k = Object.keys(curs); o.cur = k[0] || "USD"; o.mixed = k.length > 1; return o;
+  };
+  /* US dollars of one agent, or null when nothing is recorded / the currencies differ */
+  C.usd = function(z, o){ return z && z.rec && o && !o.mixed && o.cur === "USD" ? z.u / 100 : null; };
+  C.card = function(){
+    var o = C.agents(), h = '<div class="t12w3-card t12w4-ai d46-cc" data-d46-card><h3 class="t12w3-lh">Cost per call and chat <span>what was saved with each call, in US dollars as the provider charged it</span></h3>';
+    if (!o) return owner() ? h + '<p class="t12w3-empty">Loading\u2026</p></div>' : "";
+    if (!o.callsOk) return h + '<p class="t12w3-empty">The costs of the calls could not be read.</p></div>';
+    if (o.mixed) return h + '<p class="t12w3-empty">The saved costs are in more than one currency, so they are not added up. Each call shows its own cost.</p></div>';
+    var row = function(name, sub, z, one, foot){ var b = function(x){ return foot ? "<b>" + x + "</b>" : x; }, no = z.n - z.rec;
+      return '<tr><td>' + b(e(name)) + (sub ? '<small>' + e(sub) + '</small>' : "") + '</td><td class="r t12w3-num">' + b(z.n) + (no ? '<small>' + no + ' not recorded</small>' : "") + (z.zero ? '<small>' + z.zero + ' at no charge</small>' : "") + '</td><td class="r t12w3-num">' + (z.rec ? '<b>' + e(fmt(z.u, o.cur)) + '</b>' : (z.n ? '<span class="t12w3-q">not recorded</span>' : "\u2013")) + '</td><td class="r t12w3-num">' + (z.rec ? b(e(fmt(z.u / z.rec, o.cur))) + (one ? '<small>per ' + one + '</small>' : "") : "\u2013") + '</td><td class="r t12w3-num">' + (z.rec ? b(e(fmt(z.max, o.cur))) : "\u2013") + '</td></tr>'; };
+    h += '<div class="t12w3-tw"><table class="t12w3-t t12w4-ust"><thead><tr><th>Agent</th><th class="r">Calls / chats</th><th class="r">Total cost</th><th class="r">Average</th><th class="r">Most expensive</th></tr></thead><tbody>'
+      + row("Phone receptionist", "calls answered", o.in, "call") + row("Mona", "calls to Meta ad leads", o.meta, "call") + row("Discharge caller", "other calls made by us", o.dis, "call") + (o.other.n ? row("Agent not known", "the conversation is not in the list", o.other, "call") : "") + row("Chat agent", "whole conversations", o.chat, "chat")
+      + '</tbody><tfoot>' + row("All", "", o.all, "", true) + '</tfoot></table></div>'
+      + '<p class="t12w3-foot">Averages use only the calls and chats with a saved cost; calls nobody answered cost nothing and count as $0. Test calls are in it: they were paid for too. Not converted to pounds.' + (o.chatsOk ? "" : " The cost of a chat is not saved with the chat yet" + (o.chatState === "nocol" ? " (a database step and a change in the chat workflow are needed)" : "") + ".") + '</p></div>';
+    return h;
+  };
+  /* a new login starts empty; the costs are read when the first place asks for them */
+  C.reset = function(){ C.st = "idle"; C.chats = "idle"; C.by = {}; };
+  var ald = window.applyLiveData; if (typeof ald === "function") window.applyLiveData = function(){ var r = ald.apply(this, arguments); try { if (!owner()) C.reset(); else if (C.st === "ok" || C.st === "failed") C.load(true); } catch(_){} return r; };
+})();
+/* 2 Jan 2027 D46: treatment notes on the patient page, straight from PracticeHub through the server function treatment-notes
+   (packs/D46-owner-fixes/functions/treatment-notes). Read only, loaded only when the Notes tab is opened, never stored: the notes of one
+   patient are kept in memory until another file is opened. Who may read is decided by the server. All note text is shown as plain text. */
+(function(){
+  if (window.D46_TN) return;
+  var S = { pid: null, ph: null, st: "idle", notes: [], page: 0, more: false, total: null, err: null, seq: 0, lock: false };
+  function e(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+  function $(id){ return document.getElementById(id); }
+  function owner(){ var a = window.ACCESS || {}; return !!a.isOwner; }
+  function day(k){ var d = new Date(String(k || "") + "T12:00:00Z"); return !k || isNaN(d.getTime()) ? "Date not recorded" : d.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" }); }
+  var OLD = "Notes written before the clinic moved to PracticeHub 2.0 do not show here until they are converted in PracticeHub.";
+  function why(c, d){
+    var own = owner();
+    switch (c){
+      case "not_connected": return ["Not connected yet.", own ? "A read-only PracticeHub key still has to be added. Until then, read the treatment notes in PracticeHub." : "Read the treatment notes in PracticeHub."];
+      case "not_deployed": return ["Not connected yet.", own ? "The server function for treatment notes is not installed. Until then, read the treatment notes in PracticeHub." : "Read the treatment notes in PracticeHub."];
+      case "wrong_key": return ["PracticeHub refuses the key.", own ? "It is wrong, expired or removed. Make a new read-only key in PracticeHub." : "Tell Stuart. Until then, read the notes in PracticeHub."];
+      case "no_permission": return ["The PracticeHub key may not read treatment notes.", own ? "Check the key in PracticeHub." : "Tell Stuart. Until then, read the notes in PracticeHub."];
+      case "practicehub_busy": case "too_many": return ["Too many requests just now.", "Try again in " + (Number(d && d.retry_after) || 60) + " seconds.", 1];
+      case "admin_refused": return ["Treatment notes are not shown on admin logins.", ""];
+      case "not_your_patient": return ["You can only read the notes of your own patients.", ""];
+      case "no_access": return ["Your login can not read treatment notes.", ""];
+      case "not_signed_in": return ["You are not signed in any more.", "Sign in again."];
+      case "test_lock": return ["Switched on for the test patient only.", "The notes of other patients stay closed until go-live."];
+      case "bad_patient": return ["This patient has no PracticeHub number, so there are no notes to read.", ""];
+      default: return ["The treatment notes could not be loaded.", "Try again in a minute, or read them in PracticeHub.", 1];
+    }
+  }
+  function noteHTML(n){
+    var last = "", secs = Array.isArray(n.sections) ? n.sections : [];
+    return '<article class="d46-tn"><header><b>' + e(day(n.date)) + '</b><small>' + e([n.physio, n.title].filter(Boolean).join(" \u00b7 ") || "Physio not recorded") + '</small></header>'
+      + (secs.length ? secs.map(function(s){ var g = s.group && s.group !== last ? '<div class="g">' + e(s.group) + '</div>' : ""; last = s.group || last; return g + '<h5>' + e(s.label || "Note") + '</h5><p>' + e(s.value) + '</p>'; }).join("") : '<p class="t12w2-q">No text in this note.</p>')
+      + (Number(n.pictures) > 0 ? '<p class="d46-tnf">There are drawings or files with this note. Open them in PracticeHub.</p>' : "") + '</article>';
+  }
+  function html(){
+    if (S.st === "idle") return '<p class="t12w2-q">Loads when this tab is opened.</p>';
+    var h = S.notes.map(noteHTML).join("");
+    if (S.st === "loading") return h + '<p class="t12w2-q" role="status">Loading the treatment notes\u2026</p>';
+    if (S.st === "err"){ var w = why(S.err && S.err.code, S.err); return h + '<p class="t12w2-q" role="status" data-d46-tnerr="' + e((S.err && S.err.code) || "error") + '"><b>' + e(w[0]) + '</b>' + (w[1] ? " " + e(w[1]) : "") + (w[2] ? ' <button type="button" class="t12w2-lk" data-d46-tnretry>Try again</button>' : "") + '</p>'; }
+    if (!S.notes.length) return '<p class="t12w2-q" data-d46-tnempty>No finished treatment notes for this patient. ' + e(OLD) + '</p>';
+    return h + (S.more ? '<p style="margin:12px 0 0"><button type="button" class="t12w2-lk" data-d46-tnmore>Show older notes</button></p>' : "") + '<p class="d46-tnf">' + (S.total != null ? e(S.notes.length + " of " + S.total + (S.total === 1 ? " note" : " notes") + ", newest first. ") : "") + 'Read straight from PracticeHub and not kept here. Drafts are not shown. ' + e(OLD) + '</p>';
+  }
+  function draw(){ var b = $("d46Tn"); if (b && b.getAttribute("data-pid") === String(S.pid)) b.innerHTML = html(); }
+  function ask(page){
+    var my = ++S.seq; S.at = Date.now(); S.st = "loading"; S.err = null; draw();
+    var fail = function(d){ if (my !== S.seq) return; S.st = "err"; S.err = d; if (/^(not_signed_in|no_access|not_your_patient|admin_refused)$/.test(d.code)) S.notes = []; draw(); };
+    if (!/^[1-9]\d*$/.test(String(S.ph || ""))){ fail({ code: "bad_patient" }); return; }
+    if (typeof window.aiAuthFetch !== "function" || typeof AI_SB_URL === "undefined"){ fail({ code: "not_deployed" }); return; }
+    var p; try { p = window.aiAuthFetch(AI_SB_URL + "/functions/v1/treatment-notes", { action: "list", patient_id: String(S.ph), page: page }); } catch(_){ fail({ code: "error" }); return; }
+    Promise.resolve(p).then(function(r){
+      if (my !== S.seq) return; var d = (r && r.data) || {};
+      if (d.ok === true && Array.isArray(d.notes)){ S.notes = (page === 1 ? [] : S.notes).concat(d.notes); S.page = page; S.more = d.more === true; S.total = d.total != null ? Number(d.total) : null; S.lock = d.test_lock === true; S.st = "ok"; draw(); return; }
+      if (d.ok === false && d.code) return fail(d);
+      fail({ code: /NOT_FOUND|not found/i.test(String(d.code || "") + " " + String(d.message || "")) ? "not_deployed" : "error" }); /* Supabase itself answers 404 when the function is not installed */
+    }, function(err){ fail({ code: /not signed in/i.test(String((err && err.message) || "")) ? "not_signed_in" : "error" }); });
+  }
+  window.D46_TN = {
+    slot: function(pid, P){ if (String(pid) !== String(S.pid)){ S.seq++; S.pid = String(pid); S.ph = P && P.ph != null ? String(P.ph).replace(/^ph-patient:/, "") : null; S.st = "idle"; S.notes = []; S.page = 0; S.more = false; S.err = null; } return '<div id="d46Tn" data-pid="' + e(pid) + '">' + html() + '</div>'; },
+    open: function(){ if (!$("d46Tn")) return; if (S.st === "idle" || (S.st === "err" && Date.now() - S.at > 30000)) ask(S.page + 1); },
+    clear: function(){ S.seq++; S.pid = null; S.notes = []; S.st = "idle"; var b = $("d46Tn"); if (b) b.innerHTML = ""; }
+  };
+  document.addEventListener("click", function(ev){ var t = ev.target, b = t && t.closest && t.closest("[data-d46-tnmore],[data-d46-tnretry]"); if (!b) return; ev.preventDefault(); ask(S.page + 1); });
+})();
+</script><!-- 2 Jan 2027 D46 end -->
 <!-- ===== 29 Dec 2026 T12-W5 (fm-physio-testing packs/T12-W5/src) ===== -->
 <style id="t12w5-css">
 /* ===================== 29 Dec 2026 T12-W5 - admin Overview + Admin today, physio Overview + My tasks, the AI assistant popup, loading / click effects =====================
@@ -35787,6 +36142,21 @@ body.t12w5-phys #myTaskRows .t12-r .c-tick{overflow:visible}
 @media (max-width:1280px){ body.t12w5-phys .t12-head.t12-my,body.t12w5-phys #myTaskRows .db-row.t12-my{grid-template-columns:84px minmax(150px,1fr) 104px 112px 40px 64px 92px 112px 44px} }
 @media (max-width:1100px){ body.t12w5-phys .t12-head.t12-my,body.t12w5-phys #myTaskRows .db-row.t12-my{grid-template-columns:84px minmax(150px,1fr) 104px 40px 92px 112px 44px} }
 @media (max-width:860px){ body.t12w5-phys #myTaskRows .db-row.t12-my{grid-template-columns:auto minmax(0,1fr) auto auto} }
+
+/* ---------- D47 (2 Jan 2027): phone repairs. 1: the words of a task get their own full line (they were squeezed to nothing next to
+   the patient). 3: the 7-day diary table scrolls inside its card, the page itself no longer slides sideways ---------- */
+@media (max-width:860px){
+  #myTaskRows .db-row.t12-r,#teamTaskRows .db-row.t12-r,body.t12w5-phys #myTaskRows .db-row.t12-my{grid-template-columns:auto minmax(0,1fr) auto auto;row-gap:5px;height:auto !important;padding-top:10px !important;padding-bottom:10px !important}
+  #myTaskRows .t12-r > .c-type,#teamTaskRows .t12-r > .c-type{grid-column:1 !important;grid-row:1 !important}
+  #myTaskRows .t12-r > .c-due,#teamTaskRows .t12-r > .c-due{grid-column:3 / -1 !important;grid-row:1 !important}
+  #myTaskRows .t12-r > .c-task,#teamTaskRows .t12-r > .c-task{grid-column:1 / -1 !important;grid-row:2 !important;display:block;white-space:normal;overflow:visible;line-height:1.4}
+  #myTaskRows .t12-r .t12-task .t,#teamTaskRows .t12-r .t12-task .t{display:inline;white-space:normal;overflow:visible}
+  #myTaskRows .t12-r .t12-task .t12-tag,#teamTaskRows .t12-r .t12-task .t12-tag{margin-right:7px}
+  body.t12w5-phys #myTaskRows .t12-r > .c-task{grid-column:1 / 3 !important}
+  body.t12w5-phys #myTaskRows .t12-r > .c-pat{grid-column:2 !important;grid-row:1 !important}
+  body.t12w5-phys #myTaskRows .t12-r > .c-tick{grid-column:3 / -1 !important;grid-row:2 !important;justify-self:end}
+  #a16Cap .a16-capt{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+}
 
 /* ---------- Done: the one-line outcome box ---------- */
 .t12w5-pop{position:fixed;z-index:400;background:var(--surface);color:var(--text-1);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow-pop,0 12px 32px rgba(0,0,0,.18));padding:12px 14px;box-sizing:border-box}
@@ -36522,14 +36892,15 @@ body.t12w5 button.t12w5-busy::before{content:"";display:inline-block;flex:none;w
     var done = function(text, ok){
       W.ai.busy = false; setBusy(false); if (!msg) return;
       var p = msg.querySelector(".t12w5-thinking"); if (!p) return;
+      var why46 = !ok && text && window.ACCESS && window.ACCESS.isOwner ? String(text) : ""; /* 2 Jan 2027 D46 */
       if (ok){ if (r === "physio" && /[\u00a3$]\s?\d/.test(text)) text = "That answer included money figures, which are not shown on your login."; p.outerHTML = '<div class="t12w5-atext">' + e(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n{2,}/).map(function(x){ return "<p>" + x.replace(/\n/g, "<br>") + "</p>"; }).join("") + '</div>'; }
-      else p.outerHTML = '<p class="t12w5-unav" role="status">' + e(UNAVAILABLE) + (F.cards.length || F.lines.length ? " The figures " + (F.cards.length ? "above" : "below") + " come straight from the pages." : " You can still open the pages.") + '</p>' + (F.lines.length ? '<ul class="t12w5-alines">' + F.lines.map(function(l){ return "<li>" + e(l) + "</li>"; }).join("") + '</ul>' : "");
+      else p.outerHTML = '<p class="t12w5-unav" role="status">' + e(why46 || UNAVAILABLE) + (F.cards.length || F.lines.length ? " The figures " + (F.cards.length ? "above" : "below") + " come straight from the pages." : " You can still open the pages.") + '</p>' + (F.lines.length ? '<ul class="t12w5-alines">' + F.lines.map(function(l){ return "<li>" + e(l) + "</li>"; }).join("") + '</ul>' : "");
       var log = $("t12w5AiLog"); if (log) log.scrollTop = log.scrollHeight;
     };
     var f = window.aiFnPost;
     if (typeof f !== "function"){ done("", false); return; }
     var p; try { p = f({ action: "chat", message: contextFor(F, q) }); } catch(_){ done("", false); return; }
-    Promise.resolve(p).then(function(res){ var d = res && res.data || {}; var t = d.reply || ""; if (res && res.ok !== false && t && !isFailReply(t)) done(String(t), true); else done("", false); }, function(){ done("", false); });
+    Promise.resolve(p).then(function(res){ var d = res && res.data || {}; var t = d.reply || ""; if (d.ok === false && d.code){ done(d.error || d.message || "", false); return; } /* D46 */ if (res && res.ok !== false && t && !isFailReply(t)) done(String(t), true); else done("", false); }, function(){ done("", false); });
   }
   W.ask = ask; W.topic = topic; W.figures = figures; W.contextFor = contextFor;
   function otherPhysio(q){
