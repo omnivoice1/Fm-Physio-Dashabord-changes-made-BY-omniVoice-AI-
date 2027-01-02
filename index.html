@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
+<!-- ===== 2 Jan 2027 D45 test hosting ===== -->
+<script>(function(){ var B="https://qyvkseltcebgkojmmuno.supabase.co/functions/v1/", f=window.fetch;
+  if (!/^fm-physio-test-dashboard[a-z0-9-]*\.vercel\.app$/.test(location.hostname) || typeof f !== "function") return;
+  window.fetch=function(u,o){ var s=typeof u==="string"?u:"", n=s.indexOf(B)===0?s.slice(B.length):""; return f.call(this, /^(admin-users|ai-costs|ai-assistant|auth-helper)$/.test(n) ? "/fn/"+n : u, o); };
+})();</script>
+<!-- ===== end D45 ===== -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />

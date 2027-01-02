@@ -1,0 +1,4 @@
+{
+  "rewrites": [{ "source": "/fn/:name(admin-users|ai-costs|ai-assistant|auth-helper)", "destination": "https://qyvkseltcebgkojmmuno.supabase.co/functions/v1/:name" }],
+  "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "X-Frame-Options", "value": "DENY" }, { "key": "Cache-Control", "value": "no-store" }] }]
+}
